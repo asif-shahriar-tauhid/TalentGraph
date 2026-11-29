@@ -30,9 +30,12 @@ export type CompanyMinAggregateOutputType = {
   description: string | null
   website: string | null
   logoUrl: string | null
+  logoPublicId: string | null
   verificationStatus: $Enums.CompanyVerificationStatus | null
   rejectionReason: string | null
   subscriptionTier: $Enums.SubscriptionTier | null
+  createdAt: Date | null
+  updatedAt: Date | null
 }
 
 export type CompanyMaxAggregateOutputType = {
@@ -41,9 +44,12 @@ export type CompanyMaxAggregateOutputType = {
   description: string | null
   website: string | null
   logoUrl: string | null
+  logoPublicId: string | null
   verificationStatus: $Enums.CompanyVerificationStatus | null
   rejectionReason: string | null
   subscriptionTier: $Enums.SubscriptionTier | null
+  createdAt: Date | null
+  updatedAt: Date | null
 }
 
 export type CompanyCountAggregateOutputType = {
@@ -52,11 +58,14 @@ export type CompanyCountAggregateOutputType = {
   description: number
   website: number
   logoUrl: number
+  logoPublicId: number
   verificationStatus: number
   verificationDocuments: number
   recruiterAffiliationProof: number
   rejectionReason: number
   subscriptionTier: number
+  createdAt: number
+  updatedAt: number
   _all: number
 }
 
@@ -67,9 +76,12 @@ export type CompanyMinAggregateInputType = {
   description?: true
   website?: true
   logoUrl?: true
+  logoPublicId?: true
   verificationStatus?: true
   rejectionReason?: true
   subscriptionTier?: true
+  createdAt?: true
+  updatedAt?: true
 }
 
 export type CompanyMaxAggregateInputType = {
@@ -78,9 +90,12 @@ export type CompanyMaxAggregateInputType = {
   description?: true
   website?: true
   logoUrl?: true
+  logoPublicId?: true
   verificationStatus?: true
   rejectionReason?: true
   subscriptionTier?: true
+  createdAt?: true
+  updatedAt?: true
 }
 
 export type CompanyCountAggregateInputType = {
@@ -89,11 +104,14 @@ export type CompanyCountAggregateInputType = {
   description?: true
   website?: true
   logoUrl?: true
+  logoPublicId?: true
   verificationStatus?: true
   verificationDocuments?: true
   recruiterAffiliationProof?: true
   rejectionReason?: true
   subscriptionTier?: true
+  createdAt?: true
+  updatedAt?: true
   _all?: true
 }
 
@@ -175,11 +193,14 @@ export type CompanyGroupByOutputType = {
   description: string
   website: string
   logoUrl: string
+  logoPublicId: string
   verificationStatus: $Enums.CompanyVerificationStatus
   verificationDocuments: runtime.JsonValue
   recruiterAffiliationProof: runtime.JsonValue
   rejectionReason: string | null
   subscriptionTier: $Enums.SubscriptionTier
+  createdAt: Date
+  updatedAt: Date
   _count: CompanyCountAggregateOutputType | null
   _min: CompanyMinAggregateOutputType | null
   _max: CompanyMaxAggregateOutputType | null
@@ -209,15 +230,19 @@ export type CompanyWhereInput = {
   description?: Prisma.StringFilter<"Company"> | string
   website?: Prisma.StringFilter<"Company"> | string
   logoUrl?: Prisma.StringFilter<"Company"> | string
+  logoPublicId?: Prisma.StringFilter<"Company"> | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFilter<"Company"> | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonFilter<"Company">
   recruiterAffiliationProof?: Prisma.JsonFilter<"Company">
   rejectionReason?: Prisma.StringNullableFilter<"Company"> | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFilter<"Company"> | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFilter<"Company"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Company"> | Date | string
   recruiters?: Prisma.RecruiterProfileListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   subscriptions?: Prisma.SubscriptionListRelationFilter
   transactions?: Prisma.TransactionListRelationFilter
+  assessmentTemplates?: Prisma.AssessmentTemplateListRelationFilter
 }
 
 export type CompanyOrderByWithRelationInput = {
@@ -226,15 +251,19 @@ export type CompanyOrderByWithRelationInput = {
   description?: Prisma.SortOrder
   website?: Prisma.SortOrder
   logoUrl?: Prisma.SortOrder
+  logoPublicId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verificationDocuments?: Prisma.SortOrder
   recruiterAffiliationProof?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
   recruiters?: Prisma.RecruiterProfileOrderByRelationAggregateInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
   subscriptions?: Prisma.SubscriptionOrderByRelationAggregateInput
   transactions?: Prisma.TransactionOrderByRelationAggregateInput
+  assessmentTemplates?: Prisma.AssessmentTemplateOrderByRelationAggregateInput
 }
 
 export type CompanyWhereUniqueInput = Prisma.AtLeast<{
@@ -246,15 +275,19 @@ export type CompanyWhereUniqueInput = Prisma.AtLeast<{
   description?: Prisma.StringFilter<"Company"> | string
   website?: Prisma.StringFilter<"Company"> | string
   logoUrl?: Prisma.StringFilter<"Company"> | string
+  logoPublicId?: Prisma.StringFilter<"Company"> | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFilter<"Company"> | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonFilter<"Company">
   recruiterAffiliationProof?: Prisma.JsonFilter<"Company">
   rejectionReason?: Prisma.StringNullableFilter<"Company"> | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFilter<"Company"> | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFilter<"Company"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Company"> | Date | string
   recruiters?: Prisma.RecruiterProfileListRelationFilter
   jobs?: Prisma.JobListRelationFilter
   subscriptions?: Prisma.SubscriptionListRelationFilter
   transactions?: Prisma.TransactionListRelationFilter
+  assessmentTemplates?: Prisma.AssessmentTemplateListRelationFilter
 }, "id">
 
 export type CompanyOrderByWithAggregationInput = {
@@ -263,11 +296,14 @@ export type CompanyOrderByWithAggregationInput = {
   description?: Prisma.SortOrder
   website?: Prisma.SortOrder
   logoUrl?: Prisma.SortOrder
+  logoPublicId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verificationDocuments?: Prisma.SortOrder
   recruiterAffiliationProof?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
   _count?: Prisma.CompanyCountOrderByAggregateInput
   _max?: Prisma.CompanyMaxOrderByAggregateInput
   _min?: Prisma.CompanyMinOrderByAggregateInput
@@ -282,11 +318,14 @@ export type CompanyScalarWhereWithAggregatesInput = {
   description?: Prisma.StringWithAggregatesFilter<"Company"> | string
   website?: Prisma.StringWithAggregatesFilter<"Company"> | string
   logoUrl?: Prisma.StringWithAggregatesFilter<"Company"> | string
+  logoPublicId?: Prisma.StringWithAggregatesFilter<"Company"> | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusWithAggregatesFilter<"Company"> | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonWithAggregatesFilter<"Company">
   recruiterAffiliationProof?: Prisma.JsonWithAggregatesFilter<"Company">
   rejectionReason?: Prisma.StringNullableWithAggregatesFilter<"Company"> | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierWithAggregatesFilter<"Company"> | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeWithAggregatesFilter<"Company"> | Date | string
+  updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Company"> | Date | string
 }
 
 export type CompanyCreateInput = {
@@ -295,15 +334,19 @@ export type CompanyCreateInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileCreateNestedManyWithoutCompanyInput
   jobs?: Prisma.JobCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateInput = {
@@ -312,15 +355,19 @@ export type CompanyUncheckedCreateInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedCreateNestedManyWithoutCompanyInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUpdateInput = {
@@ -329,15 +376,19 @@ export type CompanyUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUpdateManyWithoutCompanyNestedInput
   jobs?: Prisma.JobUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateInput = {
@@ -346,15 +397,19 @@ export type CompanyUncheckedUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedUpdateManyWithoutCompanyNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateManyInput = {
@@ -363,11 +418,14 @@ export type CompanyCreateManyInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type CompanyUpdateManyMutationInput = {
@@ -376,11 +434,14 @@ export type CompanyUpdateManyMutationInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type CompanyUncheckedUpdateManyInput = {
@@ -389,11 +450,14 @@ export type CompanyUncheckedUpdateManyInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type CompanyCountOrderByAggregateInput = {
@@ -402,11 +466,14 @@ export type CompanyCountOrderByAggregateInput = {
   description?: Prisma.SortOrder
   website?: Prisma.SortOrder
   logoUrl?: Prisma.SortOrder
+  logoPublicId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verificationDocuments?: Prisma.SortOrder
   recruiterAffiliationProof?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type CompanyMaxOrderByAggregateInput = {
@@ -415,9 +482,12 @@ export type CompanyMaxOrderByAggregateInput = {
   description?: Prisma.SortOrder
   website?: Prisma.SortOrder
   logoUrl?: Prisma.SortOrder
+  logoPublicId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type CompanyMinOrderByAggregateInput = {
@@ -426,9 +496,12 @@ export type CompanyMinOrderByAggregateInput = {
   description?: Prisma.SortOrder
   website?: Prisma.SortOrder
   logoUrl?: Prisma.SortOrder
+  logoPublicId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type CompanyScalarRelationFilter = {
@@ -447,6 +520,10 @@ export type EnumCompanyVerificationStatusFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type DateTimeFieldUpdateOperationsInput = {
+  set?: Date | string
 }
 
 export type CompanyCreateNestedOneWithoutRecruitersInput = {
@@ -475,6 +552,20 @@ export type CompanyUpdateOneRequiredWithoutJobsNestedInput = {
   upsert?: Prisma.CompanyUpsertWithoutJobsInput
   connect?: Prisma.CompanyWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutJobsInput, Prisma.CompanyUpdateWithoutJobsInput>, Prisma.CompanyUncheckedUpdateWithoutJobsInput>
+}
+
+export type CompanyCreateNestedOneWithoutAssessmentTemplatesInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutAssessmentTemplatesInput, Prisma.CompanyUncheckedCreateWithoutAssessmentTemplatesInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutAssessmentTemplatesInput
+  connect?: Prisma.CompanyWhereUniqueInput
+}
+
+export type CompanyUpdateOneRequiredWithoutAssessmentTemplatesNestedInput = {
+  create?: Prisma.XOR<Prisma.CompanyCreateWithoutAssessmentTemplatesInput, Prisma.CompanyUncheckedCreateWithoutAssessmentTemplatesInput>
+  connectOrCreate?: Prisma.CompanyCreateOrConnectWithoutAssessmentTemplatesInput
+  upsert?: Prisma.CompanyUpsertWithoutAssessmentTemplatesInput
+  connect?: Prisma.CompanyWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CompanyUpdateToOneWithWhereWithoutAssessmentTemplatesInput, Prisma.CompanyUpdateWithoutAssessmentTemplatesInput>, Prisma.CompanyUncheckedUpdateWithoutAssessmentTemplatesInput>
 }
 
 export type CompanyCreateNestedOneWithoutSubscriptionsInput = {
@@ -515,14 +606,18 @@ export type CompanyCreateWithoutRecruitersInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   jobs?: Prisma.JobCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutRecruitersInput = {
@@ -531,14 +626,18 @@ export type CompanyUncheckedCreateWithoutRecruitersInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutRecruitersInput = {
@@ -563,14 +662,18 @@ export type CompanyUpdateWithoutRecruitersInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   jobs?: Prisma.JobUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutRecruitersInput = {
@@ -579,14 +682,18 @@ export type CompanyUncheckedUpdateWithoutRecruitersInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   jobs?: Prisma.JobUncheckedUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutJobsInput = {
@@ -595,14 +702,18 @@ export type CompanyCreateWithoutJobsInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutJobsInput = {
@@ -611,14 +722,18 @@ export type CompanyUncheckedCreateWithoutJobsInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutJobsInput = {
@@ -643,14 +758,18 @@ export type CompanyUpdateWithoutJobsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutJobsInput = {
@@ -659,12 +778,112 @@ export type CompanyUncheckedUpdateWithoutJobsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedUpdateManyWithoutCompanyNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCompanyNestedInput
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyCreateWithoutAssessmentTemplatesInput = {
+  id?: string
+  name: string
+  description?: string
+  website?: string
+  logoUrl?: string
+  logoPublicId?: string
+  verificationStatus?: $Enums.CompanyVerificationStatus
+  verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  rejectionReason?: string | null
+  subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  recruiters?: Prisma.RecruiterProfileCreateNestedManyWithoutCompanyInput
+  jobs?: Prisma.JobCreateNestedManyWithoutCompanyInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCompanyInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyUncheckedCreateWithoutAssessmentTemplatesInput = {
+  id?: string
+  name: string
+  description?: string
+  website?: string
+  logoUrl?: string
+  logoPublicId?: string
+  verificationStatus?: $Enums.CompanyVerificationStatus
+  verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  rejectionReason?: string | null
+  subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  recruiters?: Prisma.RecruiterProfileUncheckedCreateNestedManyWithoutCompanyInput
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutCompanyInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCompanyInput
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCompanyInput
+}
+
+export type CompanyCreateOrConnectWithoutAssessmentTemplatesInput = {
+  where: Prisma.CompanyWhereUniqueInput
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutAssessmentTemplatesInput, Prisma.CompanyUncheckedCreateWithoutAssessmentTemplatesInput>
+}
+
+export type CompanyUpsertWithoutAssessmentTemplatesInput = {
+  update: Prisma.XOR<Prisma.CompanyUpdateWithoutAssessmentTemplatesInput, Prisma.CompanyUncheckedUpdateWithoutAssessmentTemplatesInput>
+  create: Prisma.XOR<Prisma.CompanyCreateWithoutAssessmentTemplatesInput, Prisma.CompanyUncheckedCreateWithoutAssessmentTemplatesInput>
+  where?: Prisma.CompanyWhereInput
+}
+
+export type CompanyUpdateToOneWithWhereWithoutAssessmentTemplatesInput = {
+  where?: Prisma.CompanyWhereInput
+  data: Prisma.XOR<Prisma.CompanyUpdateWithoutAssessmentTemplatesInput, Prisma.CompanyUncheckedUpdateWithoutAssessmentTemplatesInput>
+}
+
+export type CompanyUpdateWithoutAssessmentTemplatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
+  verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recruiters?: Prisma.RecruiterProfileUpdateManyWithoutCompanyNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutCompanyNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCompanyNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutCompanyNestedInput
+}
+
+export type CompanyUncheckedUpdateWithoutAssessmentTemplatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
+  verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recruiters?: Prisma.RecruiterProfileUncheckedUpdateManyWithoutCompanyNestedInput
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCompanyNestedInput
 }
@@ -675,14 +894,18 @@ export type CompanyCreateWithoutSubscriptionsInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileCreateNestedManyWithoutCompanyInput
   jobs?: Prisma.JobCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutSubscriptionsInput = {
@@ -691,14 +914,18 @@ export type CompanyUncheckedCreateWithoutSubscriptionsInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedCreateNestedManyWithoutCompanyInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutCompanyInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutSubscriptionsInput = {
@@ -723,14 +950,18 @@ export type CompanyUpdateWithoutSubscriptionsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUpdateManyWithoutCompanyNestedInput
   jobs?: Prisma.JobUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutSubscriptionsInput = {
@@ -739,14 +970,18 @@ export type CompanyUncheckedUpdateWithoutSubscriptionsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedUpdateManyWithoutCompanyNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutCompanyNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyCreateWithoutTransactionsInput = {
@@ -755,14 +990,18 @@ export type CompanyCreateWithoutTransactionsInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileCreateNestedManyWithoutCompanyInput
   jobs?: Prisma.JobCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyUncheckedCreateWithoutTransactionsInput = {
@@ -771,14 +1010,18 @@ export type CompanyUncheckedCreateWithoutTransactionsInput = {
   description?: string
   website?: string
   logoUrl?: string
+  logoPublicId?: string
   verificationStatus?: $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: string | null
   subscriptionTier?: $Enums.SubscriptionTier
+  createdAt?: Date | string
+  updatedAt?: Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedCreateNestedManyWithoutCompanyInput
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutCompanyInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCompanyInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCompanyInput
 }
 
 export type CompanyCreateOrConnectWithoutTransactionsInput = {
@@ -803,14 +1046,18 @@ export type CompanyUpdateWithoutTransactionsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUpdateManyWithoutCompanyNestedInput
   jobs?: Prisma.JobUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCompanyNestedInput
 }
 
 export type CompanyUncheckedUpdateWithoutTransactionsInput = {
@@ -819,14 +1066,18 @@ export type CompanyUncheckedUpdateWithoutTransactionsInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   website?: Prisma.StringFieldUpdateOperationsInput | string
   logoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  logoPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   verificationStatus?: Prisma.EnumCompanyVerificationStatusFieldUpdateOperationsInput | $Enums.CompanyVerificationStatus
   verificationDocuments?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   recruiterAffiliationProof?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiters?: Prisma.RecruiterProfileUncheckedUpdateManyWithoutCompanyNestedInput
   jobs?: Prisma.JobUncheckedUpdateManyWithoutCompanyNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCompanyNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCompanyNestedInput
 }
 
 
@@ -839,6 +1090,7 @@ export type CompanyCountOutputType = {
   jobs: number
   subscriptions: number
   transactions: number
+  assessmentTemplates: number
 }
 
 export type CompanyCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -846,6 +1098,7 @@ export type CompanyCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   jobs?: boolean | CompanyCountOutputTypeCountJobsArgs
   subscriptions?: boolean | CompanyCountOutputTypeCountSubscriptionsArgs
   transactions?: boolean | CompanyCountOutputTypeCountTransactionsArgs
+  assessmentTemplates?: boolean | CompanyCountOutputTypeCountAssessmentTemplatesArgs
 }
 
 /**
@@ -886,6 +1139,13 @@ export type CompanyCountOutputTypeCountTransactionsArgs<ExtArgs extends runtime.
   where?: Prisma.TransactionWhereInput
 }
 
+/**
+ * CompanyCountOutputType without action
+ */
+export type CompanyCountOutputTypeCountAssessmentTemplatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AssessmentTemplateWhereInput
+}
+
 
 export type CompanySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -893,15 +1153,19 @@ export type CompanySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   description?: boolean
   website?: boolean
   logoUrl?: boolean
+  logoPublicId?: boolean
   verificationStatus?: boolean
   verificationDocuments?: boolean
   recruiterAffiliationProof?: boolean
   rejectionReason?: boolean
   subscriptionTier?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
   recruiters?: boolean | Prisma.Company$recruitersArgs<ExtArgs>
   jobs?: boolean | Prisma.Company$jobsArgs<ExtArgs>
   subscriptions?: boolean | Prisma.Company$subscriptionsArgs<ExtArgs>
   transactions?: boolean | Prisma.Company$transactionsArgs<ExtArgs>
+  assessmentTemplates?: boolean | Prisma.Company$assessmentTemplatesArgs<ExtArgs>
   _count?: boolean | Prisma.CompanyCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["company"]>
 
@@ -911,11 +1175,14 @@ export type CompanySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   description?: boolean
   website?: boolean
   logoUrl?: boolean
+  logoPublicId?: boolean
   verificationStatus?: boolean
   verificationDocuments?: boolean
   recruiterAffiliationProof?: boolean
   rejectionReason?: boolean
   subscriptionTier?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
 }, ExtArgs["result"]["company"]>
 
 export type CompanySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -924,11 +1191,14 @@ export type CompanySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   description?: boolean
   website?: boolean
   logoUrl?: boolean
+  logoPublicId?: boolean
   verificationStatus?: boolean
   verificationDocuments?: boolean
   recruiterAffiliationProof?: boolean
   rejectionReason?: boolean
   subscriptionTier?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
 }, ExtArgs["result"]["company"]>
 
 export type CompanySelectScalar = {
@@ -937,19 +1207,23 @@ export type CompanySelectScalar = {
   description?: boolean
   website?: boolean
   logoUrl?: boolean
+  logoPublicId?: boolean
   verificationStatus?: boolean
   verificationDocuments?: boolean
   recruiterAffiliationProof?: boolean
   rejectionReason?: boolean
   subscriptionTier?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
 }
 
-export type CompanyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "description" | "website" | "logoUrl" | "verificationStatus" | "verificationDocuments" | "recruiterAffiliationProof" | "rejectionReason" | "subscriptionTier", ExtArgs["result"]["company"]>
+export type CompanyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "description" | "website" | "logoUrl" | "logoPublicId" | "verificationStatus" | "verificationDocuments" | "recruiterAffiliationProof" | "rejectionReason" | "subscriptionTier" | "createdAt" | "updatedAt", ExtArgs["result"]["company"]>
 export type CompanyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   recruiters?: boolean | Prisma.Company$recruitersArgs<ExtArgs>
   jobs?: boolean | Prisma.Company$jobsArgs<ExtArgs>
   subscriptions?: boolean | Prisma.Company$subscriptionsArgs<ExtArgs>
   transactions?: boolean | Prisma.Company$transactionsArgs<ExtArgs>
+  assessmentTemplates?: boolean | Prisma.Company$assessmentTemplatesArgs<ExtArgs>
   _count?: boolean | Prisma.CompanyCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CompanyIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -962,6 +1236,7 @@ export type $CompanyPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     jobs: Prisma.$JobPayload<ExtArgs>[]
     subscriptions: Prisma.$SubscriptionPayload<ExtArgs>[]
     transactions: Prisma.$TransactionPayload<ExtArgs>[]
+    assessmentTemplates: Prisma.$AssessmentTemplatePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -969,11 +1244,14 @@ export type $CompanyPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     description: string
     website: string
     logoUrl: string
+    logoPublicId: string
     verificationStatus: $Enums.CompanyVerificationStatus
     verificationDocuments: runtime.JsonValue
     recruiterAffiliationProof: runtime.JsonValue
     rejectionReason: string | null
     subscriptionTier: $Enums.SubscriptionTier
+    createdAt: Date
+    updatedAt: Date
   }, ExtArgs["result"]["company"]>
   composites: {}
 }
@@ -1372,6 +1650,7 @@ export interface Prisma__CompanyClient<T, Null = never, ExtArgs extends runtime.
   jobs<T extends Prisma.Company$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   subscriptions<T extends Prisma.Company$subscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   transactions<T extends Prisma.Company$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  assessmentTemplates<T extends Prisma.Company$assessmentTemplatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Company$assessmentTemplatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssessmentTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1406,11 +1685,14 @@ export interface CompanyFieldRefs {
   readonly description: Prisma.FieldRef<"Company", 'String'>
   readonly website: Prisma.FieldRef<"Company", 'String'>
   readonly logoUrl: Prisma.FieldRef<"Company", 'String'>
+  readonly logoPublicId: Prisma.FieldRef<"Company", 'String'>
   readonly verificationStatus: Prisma.FieldRef<"Company", 'CompanyVerificationStatus'>
   readonly verificationDocuments: Prisma.FieldRef<"Company", 'Json'>
   readonly recruiterAffiliationProof: Prisma.FieldRef<"Company", 'Json'>
   readonly rejectionReason: Prisma.FieldRef<"Company", 'String'>
   readonly subscriptionTier: Prisma.FieldRef<"Company", 'SubscriptionTier'>
+  readonly createdAt: Prisma.FieldRef<"Company", 'DateTime'>
+  readonly updatedAt: Prisma.FieldRef<"Company", 'DateTime'>
 }
     
 
@@ -1897,6 +2179,30 @@ export type Company$transactionsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.TransactionScalarFieldEnum | Prisma.TransactionScalarFieldEnum[]
+}
+
+/**
+ * Company.assessmentTemplates
+ */
+export type Company$assessmentTemplatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AssessmentTemplate
+   */
+  select?: Prisma.AssessmentTemplateSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AssessmentTemplate
+   */
+  omit?: Prisma.AssessmentTemplateOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AssessmentTemplateInclude<ExtArgs> | null
+  where?: Prisma.AssessmentTemplateWhereInput
+  orderBy?: Prisma.AssessmentTemplateOrderByWithRelationInput | Prisma.AssessmentTemplateOrderByWithRelationInput[]
+  cursor?: Prisma.AssessmentTemplateWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AssessmentTemplateScalarFieldEnum | Prisma.AssessmentTemplateScalarFieldEnum[]
 }
 
 /**

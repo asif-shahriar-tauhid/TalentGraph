@@ -467,10 +467,6 @@ export type EnumEvidenceTypeFieldUpdateOperationsInput = {
   set?: $Enums.EvidenceType
 }
 
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
-}
-
 export type EvidenceCreateWithoutCandidateSkillInput = {
   id?: string
   type: $Enums.EvidenceType

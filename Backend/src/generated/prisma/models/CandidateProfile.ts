@@ -40,6 +40,7 @@ export type CandidateProfileMinAggregateOutputType = {
   name: string | null
   headline: string | null
   cvUrl: string | null
+  cvPublicId: string | null
   githubSyncCount: number | null
   githubSyncResetAt: Date | null
   subscriptionTier: $Enums.SubscriptionTier | null
@@ -51,6 +52,7 @@ export type CandidateProfileMaxAggregateOutputType = {
   name: string | null
   headline: string | null
   cvUrl: string | null
+  cvPublicId: string | null
   githubSyncCount: number | null
   githubSyncResetAt: Date | null
   subscriptionTier: $Enums.SubscriptionTier | null
@@ -64,6 +66,7 @@ export type CandidateProfileCountAggregateOutputType = {
   education: number
   links: number
   cvUrl: number
+  cvPublicId: number
   githubSyncCount: number
   githubSyncResetAt: number
   subscriptionTier: number
@@ -85,6 +88,7 @@ export type CandidateProfileMinAggregateInputType = {
   name?: true
   headline?: true
   cvUrl?: true
+  cvPublicId?: true
   githubSyncCount?: true
   githubSyncResetAt?: true
   subscriptionTier?: true
@@ -96,6 +100,7 @@ export type CandidateProfileMaxAggregateInputType = {
   name?: true
   headline?: true
   cvUrl?: true
+  cvPublicId?: true
   githubSyncCount?: true
   githubSyncResetAt?: true
   subscriptionTier?: true
@@ -109,6 +114,7 @@ export type CandidateProfileCountAggregateInputType = {
   education?: true
   links?: true
   cvUrl?: true
+  cvPublicId?: true
   githubSyncCount?: true
   githubSyncResetAt?: true
   subscriptionTier?: true
@@ -209,6 +215,7 @@ export type CandidateProfileGroupByOutputType = {
   education: runtime.JsonValue
   links: runtime.JsonValue
   cvUrl: string
+  cvPublicId: string
   githubSyncCount: number
   githubSyncResetAt: Date | null
   subscriptionTier: $Enums.SubscriptionTier
@@ -245,6 +252,7 @@ export type CandidateProfileWhereInput = {
   education?: Prisma.JsonFilter<"CandidateProfile">
   links?: Prisma.JsonFilter<"CandidateProfile">
   cvUrl?: Prisma.StringFilter<"CandidateProfile"> | string
+  cvPublicId?: Prisma.StringFilter<"CandidateProfile"> | string
   githubSyncCount?: Prisma.IntFilter<"CandidateProfile"> | number
   githubSyncResetAt?: Prisma.DateTimeNullableFilter<"CandidateProfile"> | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFilter<"CandidateProfile"> | $Enums.SubscriptionTier
@@ -264,6 +272,7 @@ export type CandidateProfileOrderByWithRelationInput = {
   education?: Prisma.SortOrder
   links?: Prisma.SortOrder
   cvUrl?: Prisma.SortOrder
+  cvPublicId?: Prisma.SortOrder
   githubSyncCount?: Prisma.SortOrder
   githubSyncResetAt?: Prisma.SortOrderInput | Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
@@ -286,6 +295,7 @@ export type CandidateProfileWhereUniqueInput = Prisma.AtLeast<{
   education?: Prisma.JsonFilter<"CandidateProfile">
   links?: Prisma.JsonFilter<"CandidateProfile">
   cvUrl?: Prisma.StringFilter<"CandidateProfile"> | string
+  cvPublicId?: Prisma.StringFilter<"CandidateProfile"> | string
   githubSyncCount?: Prisma.IntFilter<"CandidateProfile"> | number
   githubSyncResetAt?: Prisma.DateTimeNullableFilter<"CandidateProfile"> | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFilter<"CandidateProfile"> | $Enums.SubscriptionTier
@@ -305,6 +315,7 @@ export type CandidateProfileOrderByWithAggregationInput = {
   education?: Prisma.SortOrder
   links?: Prisma.SortOrder
   cvUrl?: Prisma.SortOrder
+  cvPublicId?: Prisma.SortOrder
   githubSyncCount?: Prisma.SortOrder
   githubSyncResetAt?: Prisma.SortOrderInput | Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
@@ -326,6 +337,7 @@ export type CandidateProfileScalarWhereWithAggregatesInput = {
   education?: Prisma.JsonWithAggregatesFilter<"CandidateProfile">
   links?: Prisma.JsonWithAggregatesFilter<"CandidateProfile">
   cvUrl?: Prisma.StringWithAggregatesFilter<"CandidateProfile"> | string
+  cvPublicId?: Prisma.StringWithAggregatesFilter<"CandidateProfile"> | string
   githubSyncCount?: Prisma.IntWithAggregatesFilter<"CandidateProfile"> | number
   githubSyncResetAt?: Prisma.DateTimeNullableWithAggregatesFilter<"CandidateProfile"> | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierWithAggregatesFilter<"CandidateProfile"> | $Enums.SubscriptionTier
@@ -338,6 +350,7 @@ export type CandidateProfileCreateInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -357,6 +370,7 @@ export type CandidateProfileUncheckedCreateInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -374,6 +388,7 @@ export type CandidateProfileUpdateInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -393,6 +408,7 @@ export type CandidateProfileUncheckedUpdateInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -411,6 +427,7 @@ export type CandidateProfileCreateManyInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -423,6 +440,7 @@ export type CandidateProfileUpdateManyMutationInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -436,6 +454,7 @@ export type CandidateProfileUncheckedUpdateManyInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -449,6 +468,7 @@ export type CandidateProfileCountOrderByAggregateInput = {
   education?: Prisma.SortOrder
   links?: Prisma.SortOrder
   cvUrl?: Prisma.SortOrder
+  cvPublicId?: Prisma.SortOrder
   githubSyncCount?: Prisma.SortOrder
   githubSyncResetAt?: Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
@@ -464,6 +484,7 @@ export type CandidateProfileMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   headline?: Prisma.SortOrder
   cvUrl?: Prisma.SortOrder
+  cvPublicId?: Prisma.SortOrder
   githubSyncCount?: Prisma.SortOrder
   githubSyncResetAt?: Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
@@ -475,6 +496,7 @@ export type CandidateProfileMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   headline?: Prisma.SortOrder
   cvUrl?: Prisma.SortOrder
+  cvPublicId?: Prisma.SortOrder
   githubSyncCount?: Prisma.SortOrder
   githubSyncResetAt?: Prisma.SortOrder
   subscriptionTier?: Prisma.SortOrder
@@ -627,6 +649,7 @@ export type CandidateProfileCreateWithoutSkillsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -645,6 +668,7 @@ export type CandidateProfileUncheckedCreateWithoutSkillsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -677,6 +701,7 @@ export type CandidateProfileUpdateWithoutSkillsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -695,6 +720,7 @@ export type CandidateProfileUncheckedUpdateWithoutSkillsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -711,6 +737,7 @@ export type CandidateProfileCreateWithoutGithubReposInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -729,6 +756,7 @@ export type CandidateProfileUncheckedCreateWithoutGithubReposInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -761,6 +789,7 @@ export type CandidateProfileUpdateWithoutGithubReposInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -779,6 +808,7 @@ export type CandidateProfileUncheckedUpdateWithoutGithubReposInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -795,6 +825,7 @@ export type CandidateProfileCreateWithoutApplicationsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -813,6 +844,7 @@ export type CandidateProfileUncheckedCreateWithoutApplicationsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -845,6 +877,7 @@ export type CandidateProfileUpdateWithoutApplicationsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -863,6 +896,7 @@ export type CandidateProfileUncheckedUpdateWithoutApplicationsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -879,6 +913,7 @@ export type CandidateProfileCreateWithoutSubscriptionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -897,6 +932,7 @@ export type CandidateProfileUncheckedCreateWithoutSubscriptionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -929,6 +965,7 @@ export type CandidateProfileUpdateWithoutSubscriptionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -947,6 +984,7 @@ export type CandidateProfileUncheckedUpdateWithoutSubscriptionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -963,6 +1001,7 @@ export type CandidateProfileCreateWithoutTransactionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -981,6 +1020,7 @@ export type CandidateProfileUncheckedCreateWithoutTransactionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -1013,6 +1053,7 @@ export type CandidateProfileUpdateWithoutTransactionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -1031,6 +1072,7 @@ export type CandidateProfileUncheckedUpdateWithoutTransactionsInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -1047,6 +1089,7 @@ export type CandidateProfileCreateWithoutUserInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -1064,6 +1107,7 @@ export type CandidateProfileUncheckedCreateWithoutUserInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: string
+  cvPublicId?: string
   githubSyncCount?: number
   githubSyncResetAt?: Date | string | null
   subscriptionTier?: $Enums.SubscriptionTier
@@ -1097,6 +1141,7 @@ export type CandidateProfileUpdateWithoutUserInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -1114,6 +1159,7 @@ export type CandidateProfileUncheckedUpdateWithoutUserInput = {
   education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
   githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
   githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
@@ -1199,6 +1245,7 @@ export type CandidateProfileSelect<ExtArgs extends runtime.Types.Extensions.Inte
   education?: boolean
   links?: boolean
   cvUrl?: boolean
+  cvPublicId?: boolean
   githubSyncCount?: boolean
   githubSyncResetAt?: boolean
   subscriptionTier?: boolean
@@ -1219,6 +1266,7 @@ export type CandidateProfileSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   education?: boolean
   links?: boolean
   cvUrl?: boolean
+  cvPublicId?: boolean
   githubSyncCount?: boolean
   githubSyncResetAt?: boolean
   subscriptionTier?: boolean
@@ -1233,6 +1281,7 @@ export type CandidateProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   education?: boolean
   links?: boolean
   cvUrl?: boolean
+  cvPublicId?: boolean
   githubSyncCount?: boolean
   githubSyncResetAt?: boolean
   subscriptionTier?: boolean
@@ -1247,12 +1296,13 @@ export type CandidateProfileSelectScalar = {
   education?: boolean
   links?: boolean
   cvUrl?: boolean
+  cvPublicId?: boolean
   githubSyncCount?: boolean
   githubSyncResetAt?: boolean
   subscriptionTier?: boolean
 }
 
-export type CandidateProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "name" | "headline" | "education" | "links" | "cvUrl" | "githubSyncCount" | "githubSyncResetAt" | "subscriptionTier", ExtArgs["result"]["candidateProfile"]>
+export type CandidateProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "name" | "headline" | "education" | "links" | "cvUrl" | "cvPublicId" | "githubSyncCount" | "githubSyncResetAt" | "subscriptionTier", ExtArgs["result"]["candidateProfile"]>
 export type CandidateProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   skills?: boolean | Prisma.CandidateProfile$skillsArgs<ExtArgs>
@@ -1287,6 +1337,7 @@ export type $CandidateProfilePayload<ExtArgs extends runtime.Types.Extensions.In
     education: runtime.JsonValue
     links: runtime.JsonValue
     cvUrl: string
+    cvPublicId: string
     githubSyncCount: number
     githubSyncResetAt: Date | null
     subscriptionTier: $Enums.SubscriptionTier
@@ -1726,6 +1777,7 @@ export interface CandidateProfileFieldRefs {
   readonly education: Prisma.FieldRef<"CandidateProfile", 'Json'>
   readonly links: Prisma.FieldRef<"CandidateProfile", 'Json'>
   readonly cvUrl: Prisma.FieldRef<"CandidateProfile", 'String'>
+  readonly cvPublicId: Prisma.FieldRef<"CandidateProfile", 'String'>
   readonly githubSyncCount: Prisma.FieldRef<"CandidateProfile", 'Int'>
   readonly githubSyncResetAt: Prisma.FieldRef<"CandidateProfile", 'DateTime'>
   readonly subscriptionTier: Prisma.FieldRef<"CandidateProfile", 'SubscriptionTier'>

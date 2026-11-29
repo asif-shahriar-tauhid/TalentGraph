@@ -1,0 +1,532 @@
+import httpStatus from "http-status";
+import type { JobStatus } from "../../../generated/prisma/client";
+import { prisma } from "../../lib/prisma";
+import { AppError } from "../../utils/AppError";
+import { extractSkillsDeterministically, parseJDWithGemini } from "./job.helpers";
+import type {
+  ICreateJobPayload,
+  IParseJDPayload,
+  IPublicJobFilter,
+  IRecruiterJobFilter,
+  ISetJobRequirementsPayload,
+  IUpdateJobPayload,
+} from "./job.interface";
+
+const VALID_JOB_STATUSES = new Set<JobStatus>([
+  "DRAFT",
+  "PENDING_VERIFICATION",
+  "ACTIVE",
+  "CLOSED",
+  "ARCHIVED",
+]);
+
+const JOB_DETAIL_INCLUDE = {
+  company: {
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      website: true,
+      logoUrl: true,
+      verificationStatus: true,
+    },
+  },
+  assessment: {
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      overallDurationSecs: true,
+      _count: { select: { questions: true } },
+    },
+  },
+  requirements: {
+    include: {
+      skill: {
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          aliases: true,
+        },
+      },
+    },
+    orderBy: [{ isPreferred: "asc" as const }, { weight: "desc" as const }],
+  },
+  _count: {
+    select: {
+      applications: true,
+      requirements: true,
+    },
+  },
+};
+
+const getRecruiterContext = async (userId: string) => {
+  const recruiterProfile = await prisma.recruiterProfile.findUnique({
+    where: { userId },
+    include: { company: true },
+  });
+
+  if (!recruiterProfile || !recruiterProfile.company) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "You must create and link a company profile before managing job openings.",
+    );
+  }
+
+  return recruiterProfile;
+};
+
+const verifyAssessmentOwnership = async (
+  assessmentId: string,
+  companyId: string,
+) => {
+  const assessment = await prisma.assessmentTemplate.findUnique({
+    where: { id: assessmentId },
+    select: { id: true, companyId: true },
+  });
+
+  if (!assessment || assessment.companyId !== companyId) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Assessment template not found for your company.",
+    );
+  }
+};
+
+const verifySkillsExist = async (skillIds: string[]) => {
+  const uniqueIds = [...new Set(skillIds)];
+  const found = await prisma.skill.findMany({
+    where: { id: { in: uniqueIds } },
+    select: { id: true },
+  });
+  if (found.length !== uniqueIds.length) {
+    const foundSet = new Set(found.map((s) => s.id));
+    const missing = uniqueIds.filter((id) => !foundSet.has(id));
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Unknown skillId(s): ${missing.join(", ")}`,
+    );
+  }
+};
+
+const enforcePublishGate = (
+  verificationStatus: string,
+  requirementsCount: number,
+) => {
+  if (verificationStatus !== "VERIFIED") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Your company must be verified by an administrator before publishing active job openings.",
+    );
+  }
+  if (requirementsCount === 0) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "At least one skill requirement must be configured before publishing a job opening.",
+    );
+  }
+};
+
+const createJob = async (userId: string, payload: ICreateJobPayload) => {
+  const recruiter = await getRecruiterContext(userId);
+  const targetStatus = payload.status ?? "DRAFT";
+  const requirements = payload.requirements ?? [];
+
+  if (targetStatus === "ACTIVE") {
+    enforcePublishGate(recruiter.company.verificationStatus, requirements.length);
+  }
+
+  if (payload.assessmentId) {
+    await verifyAssessmentOwnership(payload.assessmentId, recruiter.companyId);
+  }
+
+  if (requirements.length > 0) {
+    await verifySkillsExist(requirements.map((r) => r.skillId));
+  }
+
+  const job = await prisma.job.create({
+    data: {
+      companyId: recruiter.companyId,
+      recruiterId: recruiter.id,
+      title: payload.title,
+      description: payload.description,
+      status: targetStatus,
+      assessmentId: payload.assessmentId ?? null,
+      ...(requirements.length > 0
+        ? {
+            requirements: {
+              create: requirements.map((r) => ({
+                skillId: r.skillId,
+                weight: r.weight,
+                minThreshold: r.minThreshold,
+                isPreferred: r.isPreferred ?? false,
+              })),
+            },
+          }
+        : {}),
+    },
+    include: JOB_DETAIL_INCLUDE,
+  });
+
+  return job;
+};
+
+const parseJobDescription = async (payload: IParseJDPayload) => {
+  const skills = await prisma.skill.findMany({
+    select: { id: true, name: true, aliases: true, category: true },
+  });
+
+  const fullText = [payload.title, payload.description].filter(Boolean).join("\n");
+  const geminiResult = await parseJDWithGemini(fullText, skills);
+  if (geminiResult) {
+    return geminiResult;
+  }
+
+  return extractSkillsDeterministically(fullText, skills);
+};
+
+const getPublicJobs = async (filters: IPublicJobFilter) => {
+  const page = Math.max(1, Number(filters.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(filters.limit) || 10));
+  const skip = (page - 1) * limit;
+
+  const andConditions: Record<string, unknown>[] = [
+    { status: "ACTIVE" },
+    { company: { verificationStatus: "VERIFIED" } },
+  ];
+
+  if (filters.companyId?.trim()) {
+    andConditions.push({ companyId: filters.companyId.trim() });
+  }
+
+  if (filters.searchTerm?.trim()) {
+    const term = filters.searchTerm.trim();
+    andConditions.push({
+      OR: [
+        { title: { contains: term, mode: "insensitive" } },
+        { description: { contains: term, mode: "insensitive" } },
+        { company: { name: { contains: term, mode: "insensitive" } } },
+      ],
+    });
+  }
+
+  if (filters.category?.trim()) {
+    andConditions.push({
+      requirements: {
+        some: {
+          skill: {
+            category: { equals: filters.category.trim(), mode: "insensitive" },
+          },
+        },
+      },
+    });
+  }
+
+  if (filters.skills?.trim()) {
+    const tokens = filters.skills
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (tokens.length > 0) {
+      andConditions.push({
+        requirements: {
+          some: {
+            OR: [
+              { skillId: { in: tokens } },
+              {
+                skill: {
+                  name: { in: tokens, mode: "insensitive" },
+                },
+              },
+            ],
+          },
+        },
+      });
+    }
+  }
+
+  const where = { AND: andConditions };
+  const sortOrder = filters.sortOrder === "asc" ? "asc" : "desc";
+
+  const [jobs, total] = await Promise.all([
+    prisma.job.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: sortOrder },
+      include: JOB_DETAIL_INCLUDE,
+    }),
+    prisma.job.count({ where }),
+  ]);
+
+  return {
+    jobs,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+const getPublicJobById = async (jobId: string) => {
+  const job = await prisma.job.findFirst({
+    where: {
+      id: jobId,
+      status: "ACTIVE",
+      company: { verificationStatus: "VERIFIED" },
+    },
+    include: JOB_DETAIL_INCLUDE,
+  });
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
+  }
+
+  return job;
+};
+
+const getRecruiterJobs = async (userId: string, filters: IRecruiterJobFilter) => {
+  const recruiter = await getRecruiterContext(userId);
+  const page = Math.max(1, Number(filters.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(filters.limit) || 10));
+  const skip = (page - 1) * limit;
+
+  const andConditions: Record<string, unknown>[] = [{ companyId: recruiter.companyId }];
+
+  if (filters.status) {
+    if (!VALID_JOB_STATUSES.has(filters.status)) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Invalid job status filter.");
+    }
+    andConditions.push({ status: filters.status });
+  }
+
+  if (filters.searchTerm?.trim()) {
+    const term = filters.searchTerm.trim();
+    andConditions.push({
+      OR: [
+        { title: { contains: term, mode: "insensitive" } },
+        { description: { contains: term, mode: "insensitive" } },
+      ],
+    });
+  }
+
+  const where = { AND: andConditions };
+
+  const [jobs, total] = await Promise.all([
+    prisma.job.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: "desc" },
+      include: JOB_DETAIL_INCLUDE,
+    }),
+    prisma.job.count({ where }),
+  ]);
+
+  return {
+    jobs,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+const getRecruiterJobById = async (userId: string, jobId: string) => {
+  const recruiter = await getRecruiterContext(userId);
+  const job = await prisma.job.findFirst({
+    where: { id: jobId, companyId: recruiter.companyId },
+    include: JOB_DETAIL_INCLUDE,
+  });
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
+  }
+
+  return job;
+};
+
+const updateJob = async (
+  userId: string,
+  jobId: string,
+  payload: IUpdateJobPayload,
+) => {
+  const recruiter = await getRecruiterContext(userId);
+  const existing = await prisma.job.findFirst({
+    where: { id: jobId, companyId: recruiter.companyId },
+    include: { _count: { select: { requirements: true } } },
+  });
+
+  if (!existing) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
+  }
+
+  if (payload.status === "ACTIVE") {
+    enforcePublishGate(
+      recruiter.company.verificationStatus,
+      existing._count.requirements,
+    );
+  }
+
+  if (payload.assessmentId) {
+    await verifyAssessmentOwnership(payload.assessmentId, recruiter.companyId);
+  }
+
+  const updated = await prisma.job.update({
+    where: { id: existing.id },
+    data: {
+      ...(payload.title !== undefined ? { title: payload.title } : {}),
+      ...(payload.description !== undefined ? { description: payload.description } : {}),
+      ...(payload.assessmentId !== undefined
+        ? { assessmentId: payload.assessmentId }
+        : {}),
+      ...(payload.status !== undefined ? { status: payload.status } : {}),
+    },
+    include: JOB_DETAIL_INCLUDE,
+  });
+
+  return updated;
+};
+
+const deleteOrArchiveJob = async (userId: string, jobId: string) => {
+  const recruiter = await getRecruiterContext(userId);
+  const existing = await prisma.job.findFirst({
+    where: { id: jobId, companyId: recruiter.companyId },
+    include: { _count: { select: { applications: true } } },
+  });
+
+  if (!existing) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
+  }
+
+  if (existing.status === "DRAFT" && existing._count.applications === 0) {
+    await prisma.$transaction(async (tx) => {
+      await tx.jobSkillRequirement.deleteMany({ where: { jobId: existing.id } });
+      await tx.job.delete({ where: { id: existing.id } });
+    });
+
+    return {
+      id: existing.id,
+      deleted: true,
+      archived: false,
+    };
+  }
+
+  const archived = await prisma.job.update({
+    where: { id: existing.id },
+    data: { status: "ARCHIVED" },
+    select: { id: true, status: true, updatedAt: true },
+  });
+
+  return {
+    id: archived.id,
+    status: archived.status,
+    deleted: false,
+    archived: true,
+  };
+};
+
+const setJobRequirements = async (
+  userId: string,
+  jobId: string,
+  payload: ISetJobRequirementsPayload,
+) => {
+  const recruiter = await getRecruiterContext(userId);
+  const existing = await prisma.job.findFirst({
+    where: { id: jobId, companyId: recruiter.companyId },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
+  }
+
+  await verifySkillsExist(payload.requirements.map((r) => r.skillId));
+
+  const saved = await prisma.$transaction(async (tx) => {
+    await tx.jobSkillRequirement.deleteMany({ where: { jobId: existing.id } });
+    await tx.jobSkillRequirement.createMany({
+      data: payload.requirements.map((r) => ({
+        jobId: existing.id,
+        skillId: r.skillId,
+        weight: r.weight,
+        minThreshold: r.minThreshold,
+        isPreferred: r.isPreferred ?? false,
+      })),
+    });
+
+    return tx.jobSkillRequirement.findMany({
+      where: { jobId: existing.id },
+      include: {
+        skill: {
+          select: { id: true, name: true, category: true, aliases: true },
+        },
+      },
+      orderBy: [{ isPreferred: "asc" }, { weight: "desc" }],
+    });
+  });
+
+  return saved;
+};
+
+const getJobRequirements = async (jobId: string, viewerUserId?: string) => {
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    select: {
+      id: true,
+      status: true,
+      companyId: true,
+      company: { select: { verificationStatus: true } },
+    },
+  });
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
+  }
+
+  const isPubliclyVisible =
+    job.status === "ACTIVE" && job.company.verificationStatus === "VERIFIED";
+
+  if (!isPubliclyVisible) {
+    let isOwningRecruiter = false;
+    if (viewerUserId) {
+      const recruiter = await prisma.recruiterProfile.findUnique({
+        where: { userId: viewerUserId },
+        select: { companyId: true },
+      });
+      isOwningRecruiter = recruiter?.companyId === job.companyId;
+    }
+
+    if (!isOwningRecruiter) {
+      throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
+    }
+  }
+
+  return prisma.jobSkillRequirement.findMany({
+    where: { jobId: job.id },
+    include: {
+      skill: {
+        select: { id: true, name: true, category: true, aliases: true },
+      },
+    },
+    orderBy: [{ isPreferred: "asc" }, { weight: "desc" }],
+  });
+};
+
+export const JobService = {
+  createJob,
+  parseJobDescription,
+  getPublicJobs,
+  getPublicJobById,
+  getRecruiterJobs,
+  getRecruiterJobById,
+  updateJob,
+  deleteOrArchiveJob,
+  setJobRequirements,
+  getJobRequirements,
+};

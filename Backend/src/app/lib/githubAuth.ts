@@ -7,6 +7,8 @@ export interface IGithubUserProfile {
   login: string;
   name: string;
   email: string;
+  /** true only when GitHub reports this address as verified. Never link accounts by an unverified email. */
+  emailVerified: boolean;
   avatarUrl: string;
 }
 
@@ -88,39 +90,36 @@ export const getGithubUserProfile = async (accessToken: string): Promise<IGithub
     avatar_url?: string;
   };
 
-  let primaryEmail = ghUser.email;
+  // The public profile email is NOT guaranteed to be verified, so always use /user/emails.
+  let verifiedEmail: string | null = null;
 
-  if (!primaryEmail) {
-    const emailsResponse = await fetch("https://api.github.com/user/emails", {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "User-Agent": "TalentGraph-Backend",
-        Accept: "application/vnd.github+json",
-      },
-    });
+  const emailsResponse = await fetch("https://api.github.com/user/emails", {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "User-Agent": "TalentGraph-Backend",
+      Accept: "application/vnd.github+json",
+    },
+  });
 
-    if (emailsResponse.ok) {
-      const emails = (await emailsResponse.json()) as Array<{
-        email: string;
-        primary: boolean;
-        verified: boolean;
-      }>;
-      const primary = emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified) || emails[0];
-      if (primary) {
-        primaryEmail = primary.email;
-      }
-    }
+  if (emailsResponse.ok) {
+    const emails = (await emailsResponse.json()) as Array<{
+      email: string;
+      primary: boolean;
+      verified: boolean;
+    }>;
+    const best =
+      emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified);
+    verifiedEmail = best?.email ?? null;
   }
 
-  if (!primaryEmail) {
-    primaryEmail = `${ghUser.login}@users.noreply.github.com`;
-  }
+  const primaryEmail = verifiedEmail ?? `${ghUser.login}@users.noreply.github.com`;
 
   return {
     id: String(ghUser.id),
     login: ghUser.login,
     name: ghUser.name || ghUser.login,
     email: primaryEmail.toLowerCase(),
+    emailVerified: verifiedEmail !== null,
     avatarUrl: ghUser.avatar_url || "",
   };
 };

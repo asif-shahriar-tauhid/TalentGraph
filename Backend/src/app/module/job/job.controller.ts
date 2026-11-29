@@ -1,0 +1,164 @@
+import type { Request, Response } from "express";
+import httpStatus from "http-status";
+import config from "../../config";
+import { catchAsync } from "../../utils/catchAsync";
+import { jwtUtils } from "../../utils/jwt";
+import { sendResponse } from "../../utils/sendResponse";
+import { JobService } from "./job.service";
+
+const extractOptionalUserId = (req: Request): string | undefined => {
+  const token =
+    req.cookies?.accessToken ||
+    (req.headers.authorization?.startsWith("Bearer ")
+      ? req.headers.authorization.split(" ")[1]
+      : undefined);
+  if (!token) return undefined;
+  const verified = jwtUtils.verifyToken(token, config.jwt_access_secret);
+  if (!verified.success || !verified.data) return undefined;
+  return typeof verified.data.userId === "string" ? verified.data.userId : undefined;
+};
+
+const createJob = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.createJob(req.user!.userId, req.body);
+
+  sendResponse(res, {
+    statusCode: httpStatus.CREATED,
+    success: true,
+    message: "Job opening created successfully.",
+    data: result,
+  });
+});
+
+const parseJobDescription = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.parseJobDescription(req.body);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job description parsed successfully.",
+    data: result,
+  });
+});
+
+const getPublicJobs = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.getPublicJobs(req.query);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job openings retrieved successfully.",
+    data: result.jobs,
+    meta: result.meta,
+  });
+});
+
+const getPublicJobById = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.getPublicJobById(req.params.id as string);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job opening retrieved successfully.",
+    data: result,
+  });
+});
+
+const getRecruiterJobs = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.getRecruiterJobs(req.user!.userId, req.query);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Company job openings retrieved successfully.",
+    data: result.jobs,
+    meta: result.meta,
+  });
+});
+
+const getRecruiterJobById = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.getRecruiterJobById(
+    req.user!.userId,
+    req.params.id as string,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Company job opening retrieved successfully.",
+    data: result,
+  });
+});
+
+const updateJob = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.updateJob(
+    req.user!.userId,
+    req.params.id as string,
+    req.body,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job opening updated successfully.",
+    data: result,
+  });
+});
+
+const deleteOrArchiveJob = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.deleteOrArchiveJob(
+    req.user!.userId,
+    req.params.id as string,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: result.deleted
+      ? "Draft job opening deleted successfully."
+      : "Job opening archived successfully.",
+    data: result,
+  });
+});
+
+const setJobRequirements = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.setJobRequirements(
+    req.user!.userId,
+    req.params.id as string,
+    req.body,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job skill requirements saved successfully.",
+    data: result,
+  });
+});
+
+const getJobRequirements = catchAsync(async (req: Request, res: Response) => {
+  const viewerUserId = extractOptionalUserId(req);
+  const result = await JobService.getJobRequirements(
+    req.params.id as string,
+    viewerUserId,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job skill requirements retrieved successfully.",
+    data: result,
+  });
+});
+
+export const JobController = {
+  createJob,
+  parseJobDescription,
+  getPublicJobs,
+  getPublicJobById,
+  getRecruiterJobs,
+  getRecruiterJobById,
+  updateJob,
+  deleteOrArchiveJob,
+  setJobRequirements,
+  getJobRequirements,
+};

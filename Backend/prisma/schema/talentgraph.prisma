@@ -6,6 +6,7 @@ model CandidateProfile {
   education         Json             @default("[]")
   links             Json             @default("{}")
   cvUrl             String           @default("")
+  cvPublicId        String           @default("")
   githubSyncCount   Int              @default(0)
   githubSyncResetAt DateTime?
   subscriptionTier  SubscriptionTier @default(FREE)
@@ -23,25 +24,34 @@ model Company {
   description               String                    @default("")
   website                   String                    @default("")
   logoUrl                   String                    @default("")
+  logoPublicId              String                    @default("")
   verificationStatus        CompanyVerificationStatus @default(DRAFT)
   verificationDocuments     Json                      @default("[]")
   recruiterAffiliationProof Json                      @default("{}")
   rejectionReason           String?
   subscriptionTier          SubscriptionTier          @default(FREE)
+  createdAt                 DateTime                  @default(now())
+  updatedAt                 DateTime                  @updatedAt
   recruiters                RecruiterProfile[]
   jobs                      Job[]
   subscriptions             Subscription[]
   transactions              Transaction[]
+  assessmentTemplates       AssessmentTemplate[]
+
+  @@index([verificationStatus, updatedAt])
 }
 
 model RecruiterProfile {
-  id        String  @id @default(uuid())
-  userId    String  @unique
-  companyId String
-  name      String
-  user      User    @relation(fields: [userId], references: [id])
-  company   Company @relation(fields: [companyId], references: [id])
-  jobs      Job[]
+  id                  String               @id @default(uuid())
+  userId              String               @unique
+  companyId           String
+  name                String
+  user                User                 @relation(fields: [userId], references: [id])
+  company             Company              @relation(fields: [companyId], references: [id])
+  jobs                Job[]
+  assessmentTemplates AssessmentTemplate[]
+
+  @@index([companyId])
 }
 
 model Skill {
@@ -66,16 +76,18 @@ model CandidateSkill {
 }
 
 model Evidence {
-  id               String                @id @default(uuid())
+  id               String                      @id @default(uuid())
   candidateSkillId String
   type             EvidenceType
   sourceUrl        String
   description      String
   extractedScore   Float
   metadata         Json
-  embedding        Unsupported("vector")?
-  createdAt        DateTime              @default(now())
-  candidateSkill   CandidateSkill        @relation(fields: [candidateSkillId], references: [id])
+  embedding        Unsupported("vector(768)")?
+  createdAt        DateTime                    @default(now())
+  candidateSkill   CandidateSkill              @relation(fields: [candidateSkillId], references: [id])
+
+  @@index([candidateSkillId])
 }
 
 model GitHubRepo {
@@ -90,6 +102,8 @@ model GitHubRepo {
   stargazers        Int
   lastCommitAt      DateTime
   candidate         CandidateProfile @relation(fields: [candidateId], references: [id])
+
+  @@unique([candidateId, repoUrl])
 }
 
 model Job {
@@ -98,7 +112,7 @@ model Job {
   recruiterId  String
   title        String
   description  String
-  status       String                @default("DRAFT")
+  status       JobStatus             @default(DRAFT)
   assessmentId String?
   createdAt    DateTime              @default(now())
   updatedAt    DateTime              @updatedAt
@@ -107,6 +121,10 @@ model Job {
   assessment   AssessmentTemplate?   @relation(fields: [assessmentId], references: [id])
   requirements JobSkillRequirement[]
   applications Application[]
+
+  @@index([companyId, status])
+  @@index([recruiterId])
+  @@index([status, createdAt])
 }
 
 model JobSkillRequirement {
@@ -120,6 +138,7 @@ model JobSkillRequirement {
   skill        Skill   @relation(fields: [skillId], references: [id])
 
   @@unique([jobId, skillId])
+  @@index([skillId])
 }
 
 model Application {
@@ -138,15 +157,23 @@ model Application {
   assessmentAttempts AssessmentAttempt[]
 
   @@unique([jobId, candidateId])
+  @@index([candidateId])
+  @@index([jobId, matchScore])
 }
 
 model AssessmentTemplate {
-  id                  String     @id @default(uuid())
+  id                  String           @id @default(uuid())
+  companyId           String
+  createdById         String
   title               String
   description         String
-  overallDurationSecs Int        @default(300)
+  overallDurationSecs Int              @default(300)
+  company             Company          @relation(fields: [companyId], references: [id])
+  createdBy           RecruiterProfile @relation(fields: [createdById], references: [id])
   jobs                Job[]
   questions           Question[]
+
+  @@index([companyId])
 }
 
 model Question {
@@ -160,6 +187,8 @@ model Question {
   timeLimitSecs Int
   template      AssessmentTemplate @relation(fields: [templateId], references: [id])
   answers       AssessmentAnswer[]
+
+  @@index([templateId])
 }
 
 model AssessmentAttempt {
@@ -179,6 +208,8 @@ model AssessmentAttempt {
   snapshots      AssessmentSnapshot[]
   audioSnapshots AssessmentAudioSnapshot[]
   integrityFlags IntegrityFlag[]
+
+  @@index([applicationId])
 }
 
 model AssessmentAnswer {
@@ -191,6 +222,8 @@ model AssessmentAnswer {
   timeTakenSecs  Int
   attempt        AssessmentAttempt @relation(fields: [attemptId], references: [id])
   question       Question          @relation(fields: [questionId], references: [id])
+
+  @@index([attemptId])
 }
 
 model AssessmentSnapshot {
@@ -199,6 +232,8 @@ model AssessmentSnapshot {
   imageUrl  String
   timestamp DateTime
   attempt   AssessmentAttempt @relation(fields: [attemptId], references: [id])
+
+  @@index([attemptId])
 }
 
 model AssessmentAudioSnapshot {
@@ -212,6 +247,8 @@ model AssessmentAudioSnapshot {
   timestamp          DateTime
   attempt            AssessmentAttempt @relation(fields: [attemptId], references: [id])
   flags              IntegrityFlag[]
+
+  @@index([attemptId])
 }
 
 model IntegrityFlag {
@@ -223,6 +260,8 @@ model IntegrityFlag {
   timestamp       DateTime
   attempt         AssessmentAttempt        @relation(fields: [attemptId], references: [id])
   audioSnapshot   AssessmentAudioSnapshot? @relation(fields: [audioSnapshotId], references: [id])
+
+  @@index([attemptId])
 }
 
 model Subscription {
@@ -240,6 +279,9 @@ model Subscription {
   updatedAt             DateTime           @updatedAt
   company               Company?           @relation(fields: [companyId], references: [id])
   candidate             CandidateProfile?  @relation(fields: [candidateId], references: [id])
+
+  @@index([companyId])
+  @@index([candidateId])
 }
 
 model Transaction {
@@ -255,6 +297,9 @@ model Transaction {
   createdAt            DateTime          @default(now())
   company              Company?          @relation(fields: [companyId], references: [id])
   candidate            CandidateProfile? @relation(fields: [candidateId], references: [id])
+
+  @@index([companyId])
+  @@index([candidateId])
 }
 
 model Notification {
@@ -267,6 +312,8 @@ model Notification {
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead, createdAt])
 }
 
 model BackgroundJob {
@@ -279,4 +326,7 @@ model BackgroundJob {
   errorSummary  String?
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
+
+  @@index([type, correlationId, status])
+  @@index([status, createdAt])
 }

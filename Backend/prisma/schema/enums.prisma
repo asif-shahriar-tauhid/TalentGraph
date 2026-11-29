@@ -53,6 +53,9 @@ enum SubscriptionTier {
   PRO
   TEAM
   PREMIUM
+  STARTER
+  GROWTH
+  PAY_PER_JOB
 }
 
 enum QuestionType {

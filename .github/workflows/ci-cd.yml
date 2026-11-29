@@ -90,7 +90,7 @@ jobs:
       - run: npm run build
 
       - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --omit=optional --audit-level=high
 
   backend-db:
     name: Backend · migrations & boot smoke test

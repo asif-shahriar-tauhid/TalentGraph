@@ -1,0 +1,38 @@
+export type TGithubFlow = "web" | "mobile";
+
+/**
+ * GitHub redirects every client to the same backend callback. We tell them apart by `state`:
+ *  - empty, or a site-relative path ("/candidate")  -> web: backend exchanges the code and redirects
+ *  - anything else (the mobile app's random CSRF state) -> mobile: hand the raw code back via deep link
+ */
+export const classifyGithubState = (state?: string): TGithubFlow => {
+  if (!state) return "web";
+  return state.startsWith("/") ? "web" : "mobile";
+};
+
+/** Only same-site relative paths, never protocol-relative or backslash tricks. */
+export const isSafeRedirectPath = (path?: string): path is string =>
+  Boolean(path) &&
+  path!.startsWith("/") &&
+  !path!.startsWith("//") &&
+  !path!.includes("\\") &&
+  !/[\u0000-\u001f]/.test(path!) &&
+  !path!.startsWith("/login") &&
+  !path!.startsWith("/register");
+
+export const getRoleDashboardPath = (role: string): string => {
+  if (role === "SYSTEM_ADMIN") return "/admin";
+  if (role === "RECRUITER" || role === "SUB_RECRUITER") return "/recruiter";
+  return "/candidate";
+};
+
+export const buildMobileRedirect = (
+  baseUrl: string,
+  params: Record<string, string | undefined>,
+): string => {
+  const url = new URL(baseUrl);
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) url.searchParams.set(key, value);
+  }
+  return url.toString();
+};

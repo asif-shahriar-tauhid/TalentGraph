@@ -8,11 +8,14 @@ const passwordSchema = z
   .regex(/[0-9]/, "Password must include at least one number.")
   .regex(/[^A-Za-z0-9]/, "Password must include at least one special character.");
 
+/** Only these can be self-selected; SUB_RECRUITER is created by a recruiter, SYSTEM_ADMIN is seeded. */
+const publicRoleSchema = z.enum(["CANDIDATE", "RECRUITER"]);
+
 const RegisterZodSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters").max(60),
-  email: z.string().email("Invalid email address format"),
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(60),
+  email: z.string().trim().email("Invalid email address format"),
   password: passwordSchema,
-  role: z.enum(["RECRUITER", "SUB_RECRUITER", "CANDIDATE"]).optional(),
+  role: publicRoleSchema.optional(),
 });
 
 const VerifyEmailZodSchema = z.object({
@@ -27,7 +30,7 @@ const LoginZodSchema = z.object({
 
 const GithubAuthZodSchema = z.object({
   code: z.string().min(1, "Authorization code is required"),
-  role: z.enum(["RECRUITER", "SUB_RECRUITER", "CANDIDATE"]).optional(),
+  role: publicRoleSchema.optional(),
 });
 
 const ConnectGithubZodSchema = z.object({

@@ -2113,6 +2113,7 @@ export const CandidateProfileScalarFieldEnum = {
   education: 'education',
   links: 'links',
   cvUrl: 'cvUrl',
+  cvPublicId: 'cvPublicId',
   githubSyncCount: 'githubSyncCount',
   githubSyncResetAt: 'githubSyncResetAt',
   subscriptionTier: 'subscriptionTier'
@@ -2127,11 +2128,14 @@ export const CompanyScalarFieldEnum = {
   description: 'description',
   website: 'website',
   logoUrl: 'logoUrl',
+  logoPublicId: 'logoPublicId',
   verificationStatus: 'verificationStatus',
   verificationDocuments: 'verificationDocuments',
   recruiterAffiliationProof: 'recruiterAffiliationProof',
   rejectionReason: 'rejectionReason',
-  subscriptionTier: 'subscriptionTier'
+  subscriptionTier: 'subscriptionTier',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 } as const
 
 export type CompanyScalarFieldEnum = (typeof CompanyScalarFieldEnum)[keyof typeof CompanyScalarFieldEnum]
@@ -2242,6 +2246,8 @@ export type ApplicationScalarFieldEnum = (typeof ApplicationScalarFieldEnum)[key
 
 export const AssessmentTemplateScalarFieldEnum = {
   id: 'id',
+  companyId: 'companyId',
+  createdById: 'createdById',
   title: 'title',
   description: 'description',
   overallDurationSecs: 'overallDurationSecs'
@@ -2579,6 +2585,20 @@ export type ListEnumEvidenceTypeFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
+ * Reference to a field of type 'JobStatus'
+ */
+export type EnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'JobStatus[]'
+ */
+export type ListEnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobStatus[]'>
     
 
 

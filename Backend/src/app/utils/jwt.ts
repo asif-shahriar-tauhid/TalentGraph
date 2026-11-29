@@ -4,9 +4,11 @@ const createToken = (
   payload: JwtPayload,
   secret: string,
   expiresIn: string | number,
+  options: Pick<SignOptions, "jwtid"> = {},
 ): string => {
   return jwt.sign(payload, secret, {
     expiresIn: expiresIn as any,
+    ...options,
   });
 };
 
