@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import path from "path";
 import bcrypt from "bcryptjs";
 import ejs from "ejs";
@@ -6,10 +5,11 @@ import httpStatus from "http-status";
 import config from "../../config";
 import { githubAuth } from "../../lib/githubAuth";
 import { transporter } from "../../lib/nodemailer";
+import { OTP_EXPIRY_SECONDS, generateOtp, verifyOtp } from "../../lib/otp";
+import { SessionService } from "../../lib/session";
 import { prisma } from "../../lib/prisma";
 import { redisClient } from "../../lib/redis";
 import { AppError } from "../../utils/AppError";
-import { jwtUtils } from "../../utils/jwt";
 import type {
   IChangePasswordPayload,
   IConnectGithubPayload,
@@ -22,8 +22,6 @@ import type {
   IVerifyEmailPayload,
 } from "./auth.interface";
 
-const OTP_EXPIRY_SECONDS = 5 * 60; // 5 minutes
-
 const registerUser = async (payload: IRegisterUserPayload) => {
   const email = payload.email.trim().toLowerCase();
   const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -33,10 +31,11 @@ const registerUser = async (payload: IRegisterUserPayload) => {
   }
 
   const hashedPassword = await bcrypt.hash(payload.password, config.bcrypt_salt_rounds);
-  const otp = crypto.randomInt(100000, 999999).toString();
+  const otp = generateOtp();
 
   const otpKey = `registration-otp:${email}`;
   const dataKey = `registration-data:${email}`;
+  const attemptsKey = `registration-otp-attempts:${email}`;
 
   await redisClient.set(otpKey, otp, { EX: OTP_EXPIRY_SECONDS });
   await redisClient.set(
@@ -45,29 +44,35 @@ const registerUser = async (payload: IRegisterUserPayload) => {
       name: payload.name,
       email,
       password: hashedPassword,
-      role: payload.role || "RECRUITER",
+      role: payload.role ?? "CANDIDATE",
     }),
     { EX: OTP_EXPIRY_SECONDS },
   );
-
-  const templatePath = path.join(process.cwd(), "src/app/templates/registrationOTP.ejs");
-  const html = await ejs.renderFile(templatePath, {
-    otpValue: otp,
-    APP_NAME: "TalentGraph",
-    USER_NAME: payload.name,
-    EXPIRY_MINUTES: OTP_EXPIRY_SECONDS / 60,
-    CURRENT_YEAR: new Date().getFullYear(),
-  });
+  await redisClient.del(attemptsKey);
 
   try {
+    const templatePath = path.join(process.cwd(), "src/app/templates/registrationOTP.ejs");
+    const html = await ejs.renderFile(templatePath, {
+      otpValue: otp,
+      APP_NAME: "TalentGraph",
+      USER_NAME: payload.name,
+      EXPIRY_MINUTES: OTP_EXPIRY_SECONDS / 60,
+      CURRENT_YEAR: new Date().getFullYear(),
+    });
+
     await transporter.sendMail({
       from: config.email_sender,
       to: email,
       subject: "Verify Your Email - TalentGraph",
       html,
     });
-  } catch (e) {
-    console.warn("Email skipped (verify):", e);
+  } catch (error) {
+    console.error("Failed to send verification email:", error);
+    await redisClient.del([otpKey, dataKey, attemptsKey]);
+    throw new AppError(
+      httpStatus.BAD_GATEWAY,
+      "We could not send the verification email. Please try again shortly.",
+    );
   }
 };
 
@@ -76,10 +81,13 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
   const otpKey = `registration-otp:${email}`;
   const dataKey = `registration-data:${email}`;
 
-  const storedOtp = await redisClient.get(otpKey);
-  if (!storedOtp || storedOtp !== payload.otp) {
-    throw new AppError(httpStatus.BAD_REQUEST, "Invalid or expired verification OTP.");
-  }
+  await verifyOtp({
+    otpKey,
+    provided: payload.otp,
+    attemptsKey: `registration-otp-attempts:${email}`,
+    relatedKeys: [dataKey],
+    invalidMessage: "Invalid or expired verification OTP.",
+  });
 
   const pendingDataStr = await redisClient.get(dataKey);
   if (!pendingDataStr) {
@@ -96,10 +104,10 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
       name: pendingData.name,
       email: pendingData.email,
       password: pendingData.password,
-      role: pendingData.role,
+      role: pendingData.role === "RECRUITER" ? "RECRUITER" : "CANDIDATE",
       emailVerified: true,
       authProvider: "CREDENTIAL",
-      ...(pendingData.role === "CANDIDATE"
+      ...(pendingData.role !== "RECRUITER"
         ? {
             candidateProfile: {
               create: {
@@ -116,23 +124,7 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 
   await redisClient.del([otpKey, dataKey]);
 
-  const jwtPayload = {
-    userId: newUser.id,
-    email: newUser.email,
-    name: newUser.name,
-    role: newUser.role,
-  };
-
-  const accessToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_access_secret,
-    config.jwt_access_expires_in,
-  );
-  const refreshToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_refresh_secret,
-    config.jwt_refresh_expires_in,
-  );
+  const { accessToken, refreshToken } = await SessionService.issueTokens(newUser);
 
   const { password: _, githubToken: _gh, ...userData } = newUser;
   return { user: userData, accessToken, refreshToken };
@@ -154,35 +146,22 @@ const loginUser = async (payload: ILoginUserPayload) => {
     throw new AppError(httpStatus.FORBIDDEN, "Account no longer exists.");
   }
 
-  if (!user.password && user.githubId) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "This account was created with GitHub. Please log in using GitHub.",
-    );
+  if (!user.password) {
+    if (user.githubId) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "This account was created with GitHub. Please log in using GitHub.",
+      );
+    }
+    throw new AppError(httpStatus.UNAUTHORIZED, "Invalid email or password.");
   }
 
-  const isPasswordValid = await bcrypt.compare(payload.password, user.password as string);
+  const isPasswordValid = await bcrypt.compare(payload.password, user.password);
   if (!isPasswordValid) {
     throw new AppError(httpStatus.UNAUTHORIZED, "Invalid email or password.");
   }
 
-  const jwtPayload = {
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-  };
-
-  const accessToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_access_secret,
-    config.jwt_access_expires_in,
-  );
-  const refreshToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_refresh_secret,
-    config.jwt_refresh_expires_in,
-  );
+  const { accessToken, refreshToken } = await SessionService.issueTokens(user);
 
   const { password: _, githubToken: _gh, ...userData } = user;
   return { user: userData, accessToken, refreshToken };
@@ -193,9 +172,14 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
   const ghProfile = await githubAuth.getGithubUserProfile(ghAccessToken);
   const githubUrl = `https://github.com/${ghProfile.login}`;
 
+  // Match by GitHub id always; match by email ONLY when GitHub says it is verified,
+  // otherwise anyone could take over an account by putting its email on their GitHub profile.
   let user = await prisma.user.findFirst({
     where: {
-      OR: [{ githubId: ghProfile.id }, { email: ghProfile.email }],
+      OR: [
+        { githubId: ghProfile.id },
+        ...(ghProfile.emailVerified ? [{ email: ghProfile.email }] : []),
+      ],
     },
     include: {
       candidateProfile: true,
@@ -261,7 +245,7 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
         githubToken: ghAccessToken,
         imageUrl: ghProfile.avatarUrl,
         authProvider: "GITHUB",
-        emailVerified: true,
+        emailVerified: ghProfile.emailVerified,
         role: targetRole,
         ...(targetRole === "CANDIDATE"
           ? {
@@ -280,23 +264,7 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
     });
   }
 
-  const jwtPayload = {
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-  };
-
-  const accessToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_access_secret,
-    config.jwt_access_expires_in,
-  );
-  const refreshToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_refresh_secret,
-    config.jwt_refresh_expires_in,
-  );
+  const { accessToken, refreshToken } = await SessionService.issueTokens(user);
 
   const { password: _, githubToken: _gh, ...userData } = user;
   return {
@@ -417,37 +385,19 @@ const refreshToken = async (token: string) => {
     throw new AppError(httpStatus.UNAUTHORIZED, "Refresh token is missing.");
   }
 
-  const verified = jwtUtils.verifyToken(token, config.jwt_refresh_secret);
-  if (!verified.success || !verified.data) {
-    throw new AppError(httpStatus.UNAUTHORIZED, "Invalid or expired refresh token.");
-  }
-
-  const { userId } = verified.data;
+  const { userId } = await SessionService.consumeRefreshToken(token);
   const user = await prisma.user.findUnique({ where: { id: userId } });
 
   if (!user || user.status !== "ACTIVE" || user.isDeleted) {
+    await SessionService.revokeAllSessions(userId);
     throw new AppError(httpStatus.UNAUTHORIZED, "User account is inactive or not found.");
   }
 
-  const jwtPayload = {
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-  };
+  return SessionService.issueTokens(user);
+};
 
-  const accessToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_access_secret,
-    config.jwt_access_expires_in,
-  );
-  const newRefreshToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_refresh_secret,
-    config.jwt_refresh_expires_in,
-  );
-
-  return { accessToken, refreshToken: newRefreshToken };
+const logout = async (token?: string) => {
+  await SessionService.revokeRefreshToken(token);
 };
 
 const forgotPassword = async (payload: IForgotPasswordPayload) => {
@@ -458,9 +408,11 @@ const forgotPassword = async (payload: IForgotPasswordPayload) => {
     throw new AppError(httpStatus.NOT_FOUND, "No active user found with this email.");
   }
 
-  const otp = crypto.randomInt(100000, 999999).toString();
+  const otp = generateOtp();
   const otpKey = `forgot-password-otp:${email}`;
+  const attemptsKey = `forgot-password-otp-attempts:${email}`;
   await redisClient.set(otpKey, otp, { EX: OTP_EXPIRY_SECONDS });
+  await redisClient.del(attemptsKey);
 
   const templatePath = path.join(process.cwd(), "src/app/templates/forgot-password.ejs");
   const html = await ejs.renderFile(templatePath, {
@@ -471,31 +423,42 @@ const forgotPassword = async (payload: IForgotPasswordPayload) => {
     CURRENT_YEAR: new Date().getFullYear(),
   });
 
-  await transporter.sendMail({
-    from: config.email_sender,
-    to: email,
-    subject: "Reset Your Password - OTP Code",
-    html,
-  });
+  try {
+    await transporter.sendMail({
+      from: config.email_sender,
+      to: email,
+      subject: "Reset Your Password - OTP Code",
+      html,
+    });
+  } catch (error) {
+    console.error("Failed to send password reset email:", error);
+    await redisClient.del([otpKey, attemptsKey]);
+    throw new AppError(
+      httpStatus.BAD_GATEWAY,
+      "We could not send the reset email. Please try again shortly.",
+    );
+  }
 };
 
 const resetPassword = async (payload: IResetPasswordPayload) => {
   const email = payload.email.trim().toLowerCase();
   const otpKey = `forgot-password-otp:${email}`;
-  const storedOtp = await redisClient.get(otpKey);
-
-  if (!storedOtp || storedOtp !== payload.otp) {
-    throw new AppError(httpStatus.BAD_REQUEST, "Invalid or expired OTP code.");
-  }
+  await verifyOtp({
+    otpKey,
+    provided: payload.otp,
+    attemptsKey: `forgot-password-otp-attempts:${email}`,
+    invalidMessage: "Invalid or expired OTP code.",
+  });
 
   const hashedPassword = await bcrypt.hash(payload.newPassword, config.bcrypt_salt_rounds);
 
-  await prisma.user.update({
+  const updated = await prisma.user.update({
     where: { email },
     data: { password: hashedPassword, needPasswordChange: false },
   });
 
   await redisClient.del(otpKey);
+  await SessionService.revokeAllSessions(updated.id);
 };
 
 const changePassword = async (requestUser: IRequestUser, payload: IChangePasswordPayload) => {
@@ -516,6 +479,10 @@ const changePassword = async (requestUser: IRequestUser, payload: IChangePasswor
     where: { id: user.id },
     data: { password: hashedPassword, needPasswordChange: false },
   });
+
+  // Kill every other device/session, then hand the caller a fresh pair so they stay signed in.
+  await SessionService.revokeAllSessions(user.id);
+  return SessionService.issueTokens(user);
 };
 
 const getMe = async (requestUser: IRequestUser) => {
@@ -550,6 +517,7 @@ export const AuthService = {
   connectGithubAccount,
   disconnectGithubAccount,
   refreshToken,
+  logout,
   forgotPassword,
   resetPassword,
   changePassword,

@@ -27,9 +27,18 @@ export const uploadToCloudinary = (
   });
 };
 
-export const deleteFromCloudinary = async (publicId: string) => {
-  if (publicId) {
-    await cloudinary.uploader.destroy(publicId);
+export type CloudinaryResourceType = "image" | "raw" | "video";
+
+/** Best-effort cleanup: never fails the request because an old asset could not be removed. */
+export const deleteFromCloudinary = async (
+  publicId: string,
+  resourceType: CloudinaryResourceType = "image",
+) => {
+  if (!publicId) return;
+  try {
+    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
+  } catch (error) {
+    console.warn(`[cloudinary] Failed to delete ${resourceType} asset ${publicId}:`, error);
   }
 };
 

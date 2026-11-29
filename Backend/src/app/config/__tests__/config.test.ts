@@ -1,0 +1,77 @@
+import "../../../test/setup";
+import assert from "node:assert/strict";
+import os from "node:os";
+import { afterEach, describe, it } from "node:test";
+
+const BASE = {
+  NODE_ENV: "production",
+  DATABASE_URL: "postgresql://u:p@db:5432/app",
+  JWT_ACCESS_SECRET: "prod_access_secret_value_0123456789",
+  JWT_REFRESH_SECRET: "prod_refresh_secret_value_9876543210",
+  SERVICE_API_KEY: "a-very-long-random-service-key-123456",
+  SYSTEM_ADMIN_PASSWORD: "Str0ng&UniqueAdminPass",
+};
+
+const saved = { ...process.env };
+let n = 0;
+
+const loadConfig = async (env: Record<string, string | undefined>) => {
+  for (const k of Object.keys(BASE)) delete process.env[k];
+  Object.assign(process.env, BASE);
+  for (const [k, v] of Object.entries(env)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  // Run from an empty dir so dotenv cannot pull values from the developer's real .env,
+  // and bust the ESM cache (query string) so config re-validates the current env.
+  const cwd = process.cwd();
+  process.chdir(os.tmpdir());
+  try {
+    return (await import(`../index.ts?case=${n++}`)).default;
+  } finally {
+    process.chdir(cwd);
+  }
+};
+
+afterEach(() => {
+  for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+  Object.assign(process.env, saved);
+});
+
+describe("config env validation", () => {
+  it("accepts a complete production environment", async () => {
+    const config = await loadConfig({});
+    assert.equal(config.service_api_key, BASE.SERVICE_API_KEY);
+  });
+
+  it("fails fast when a required secret is missing", async () => {
+    await assert.rejects(loadConfig({ JWT_ACCESS_SECRET: undefined }), /JWT_ACCESS_SECRET/);
+    await assert.rejects(loadConfig({ DATABASE_URL: undefined }), /DATABASE_URL/);
+  });
+
+  it("refuses production without SERVICE_API_KEY (no hardcoded fallback)", async () => {
+    await assert.rejects(loadConfig({ SERVICE_API_KEY: undefined }), /SERVICE_API_KEY/);
+  });
+
+  it("refuses production with the default admin password or weak service key", async () => {
+    await assert.rejects(loadConfig({ SYSTEM_ADMIN_PASSWORD: undefined }), /SYSTEM_ADMIN_PASSWORD/);
+    await assert.rejects(loadConfig({ SYSTEM_ADMIN_PASSWORD: "AdminPassword@123" }), /SYSTEM_ADMIN_PASSWORD/);
+    await assert.rejects(loadConfig({ SERVICE_API_KEY: "short" }), /SERVICE_API_KEY/);
+  });
+
+  it("refuses identical or placeholder JWT secrets in production", async () => {
+    await assert.rejects(
+      loadConfig({ JWT_REFRESH_SECRET: BASE.JWT_ACCESS_SECRET }),
+      /must differ/,
+    );
+    await assert.rejects(
+      loadConfig({ JWT_ACCESS_SECRET: "your_super_secret_access_jwt_key_123" }),
+      /placeholder/,
+    );
+  });
+
+  it("never falls back to a public service key in development", async () => {
+    const config = await loadConfig({ NODE_ENV: "development", SERVICE_API_KEY: undefined });
+    assert.equal(config.service_api_key, "");
+  });
+});

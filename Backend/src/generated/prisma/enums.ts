@@ -84,7 +84,10 @@ export const SubscriptionTier = {
   FREE: 'FREE',
   PRO: 'PRO',
   TEAM: 'TEAM',
-  PREMIUM: 'PREMIUM'
+  PREMIUM: 'PREMIUM',
+  STARTER: 'STARTER',
+  GROWTH: 'GROWTH',
+  PAY_PER_JOB: 'PAY_PER_JOB'
 } as const
 
 export type SubscriptionTier = (typeof SubscriptionTier)[keyof typeof SubscriptionTier]

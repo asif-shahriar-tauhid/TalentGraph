@@ -30,7 +30,7 @@ export type JobMinAggregateOutputType = {
   recruiterId: string | null
   title: string | null
   description: string | null
-  status: string | null
+  status: $Enums.JobStatus | null
   assessmentId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -42,7 +42,7 @@ export type JobMaxAggregateOutputType = {
   recruiterId: string | null
   title: string | null
   description: string | null
-  status: string | null
+  status: $Enums.JobStatus | null
   assessmentId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -177,7 +177,7 @@ export type JobGroupByOutputType = {
   recruiterId: string
   title: string
   description: string
-  status: string
+  status: $Enums.JobStatus
   assessmentId: string | null
   createdAt: Date
   updatedAt: Date
@@ -210,7 +210,7 @@ export type JobWhereInput = {
   recruiterId?: Prisma.StringFilter<"Job"> | string
   title?: Prisma.StringFilter<"Job"> | string
   description?: Prisma.StringFilter<"Job"> | string
-  status?: Prisma.StringFilter<"Job"> | string
+  status?: Prisma.EnumJobStatusFilter<"Job"> | $Enums.JobStatus
   assessmentId?: Prisma.StringNullableFilter<"Job"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Job"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Job"> | Date | string
@@ -247,7 +247,7 @@ export type JobWhereUniqueInput = Prisma.AtLeast<{
   recruiterId?: Prisma.StringFilter<"Job"> | string
   title?: Prisma.StringFilter<"Job"> | string
   description?: Prisma.StringFilter<"Job"> | string
-  status?: Prisma.StringFilter<"Job"> | string
+  status?: Prisma.EnumJobStatusFilter<"Job"> | $Enums.JobStatus
   assessmentId?: Prisma.StringNullableFilter<"Job"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Job"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Job"> | Date | string
@@ -282,7 +282,7 @@ export type JobScalarWhereWithAggregatesInput = {
   recruiterId?: Prisma.StringWithAggregatesFilter<"Job"> | string
   title?: Prisma.StringWithAggregatesFilter<"Job"> | string
   description?: Prisma.StringWithAggregatesFilter<"Job"> | string
-  status?: Prisma.StringWithAggregatesFilter<"Job"> | string
+  status?: Prisma.EnumJobStatusWithAggregatesFilter<"Job"> | $Enums.JobStatus
   assessmentId?: Prisma.StringNullableWithAggregatesFilter<"Job"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Job"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Job"> | Date | string
@@ -292,7 +292,7 @@ export type JobCreateInput = {
   id?: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutJobsInput
@@ -308,7 +308,7 @@ export type JobUncheckedCreateInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -320,7 +320,7 @@ export type JobUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutJobsNestedInput
@@ -336,7 +336,7 @@ export type JobUncheckedUpdateInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -350,7 +350,7 @@ export type JobCreateManyInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -360,7 +360,7 @@ export type JobUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -371,7 +371,7 @@ export type JobUncheckedUpdateManyInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -512,6 +512,10 @@ export type JobUncheckedUpdateManyWithoutRecruiterNestedInput = {
   deleteMany?: Prisma.JobScalarWhereInput | Prisma.JobScalarWhereInput[]
 }
 
+export type EnumJobStatusFieldUpdateOperationsInput = {
+  set?: $Enums.JobStatus
+}
+
 export type JobCreateNestedOneWithoutRequirementsInput = {
   create?: Prisma.XOR<Prisma.JobCreateWithoutRequirementsInput, Prisma.JobUncheckedCreateWithoutRequirementsInput>
   connectOrCreate?: Prisma.JobCreateOrConnectWithoutRequirementsInput
@@ -586,7 +590,7 @@ export type JobCreateWithoutCompanyInput = {
   id?: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   recruiter: Prisma.RecruiterProfileCreateNestedOneWithoutJobsInput
@@ -600,7 +604,7 @@ export type JobUncheckedCreateWithoutCompanyInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -643,7 +647,7 @@ export type JobScalarWhereInput = {
   recruiterId?: Prisma.StringFilter<"Job"> | string
   title?: Prisma.StringFilter<"Job"> | string
   description?: Prisma.StringFilter<"Job"> | string
-  status?: Prisma.StringFilter<"Job"> | string
+  status?: Prisma.EnumJobStatusFilter<"Job"> | $Enums.JobStatus
   assessmentId?: Prisma.StringNullableFilter<"Job"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Job"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Job"> | Date | string
@@ -653,7 +657,7 @@ export type JobCreateWithoutRecruiterInput = {
   id?: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutJobsInput
@@ -667,7 +671,7 @@ export type JobUncheckedCreateWithoutRecruiterInput = {
   companyId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -705,7 +709,7 @@ export type JobCreateWithoutRequirementsInput = {
   id?: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutJobsInput
@@ -720,7 +724,7 @@ export type JobUncheckedCreateWithoutRequirementsInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -747,7 +751,7 @@ export type JobUpdateWithoutRequirementsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutJobsNestedInput
@@ -762,7 +766,7 @@ export type JobUncheckedUpdateWithoutRequirementsInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -773,7 +777,7 @@ export type JobCreateWithoutApplicationsInput = {
   id?: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutJobsInput
@@ -788,7 +792,7 @@ export type JobUncheckedCreateWithoutApplicationsInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -815,7 +819,7 @@ export type JobUpdateWithoutApplicationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutJobsNestedInput
@@ -830,7 +834,7 @@ export type JobUncheckedUpdateWithoutApplicationsInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -841,7 +845,7 @@ export type JobCreateWithoutAssessmentInput = {
   id?: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   company: Prisma.CompanyCreateNestedOneWithoutJobsInput
@@ -856,7 +860,7 @@ export type JobUncheckedCreateWithoutAssessmentInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   requirements?: Prisma.JobSkillRequirementUncheckedCreateNestedManyWithoutJobInput
@@ -894,7 +898,7 @@ export type JobCreateManyCompanyInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -904,7 +908,7 @@ export type JobUpdateWithoutCompanyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiter?: Prisma.RecruiterProfileUpdateOneRequiredWithoutJobsNestedInput
@@ -918,7 +922,7 @@ export type JobUncheckedUpdateWithoutCompanyInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -931,7 +935,7 @@ export type JobUncheckedUpdateManyWithoutCompanyInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -942,7 +946,7 @@ export type JobCreateManyRecruiterInput = {
   companyId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   assessmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -952,7 +956,7 @@ export type JobUpdateWithoutRecruiterInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutJobsNestedInput
@@ -966,7 +970,7 @@ export type JobUncheckedUpdateWithoutRecruiterInput = {
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -979,7 +983,7 @@ export type JobUncheckedUpdateManyWithoutRecruiterInput = {
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   assessmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -991,7 +995,7 @@ export type JobCreateManyAssessmentInput = {
   recruiterId: string
   title: string
   description: string
-  status?: string
+  status?: $Enums.JobStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1000,7 +1004,7 @@ export type JobUpdateWithoutAssessmentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneRequiredWithoutJobsNestedInput
@@ -1015,7 +1019,7 @@ export type JobUncheckedUpdateWithoutAssessmentInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   requirements?: Prisma.JobSkillRequirementUncheckedUpdateManyWithoutJobNestedInput
@@ -1028,7 +1032,7 @@ export type JobUncheckedUpdateManyWithoutAssessmentInput = {
   recruiterId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumJobStatusFieldUpdateOperationsInput | $Enums.JobStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1168,7 +1172,7 @@ export type $JobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     recruiterId: string
     title: string
     description: string
-    status: string
+    status: $Enums.JobStatus
     assessmentId: string | null
     createdAt: Date
     updatedAt: Date
@@ -1605,7 +1609,7 @@ export interface JobFieldRefs {
   readonly recruiterId: Prisma.FieldRef<"Job", 'String'>
   readonly title: Prisma.FieldRef<"Job", 'String'>
   readonly description: Prisma.FieldRef<"Job", 'String'>
-  readonly status: Prisma.FieldRef<"Job", 'String'>
+  readonly status: Prisma.FieldRef<"Job", 'JobStatus'>
   readonly assessmentId: Prisma.FieldRef<"Job", 'String'>
   readonly createdAt: Prisma.FieldRef<"Job", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Job", 'DateTime'>

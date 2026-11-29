@@ -30,15 +30,49 @@ const educationItemSchema = z
   })
   .passthrough();
 
-const updateCandidateProfileZodSchema = z.object({
-  headline: z
-    .string()
-    .trim()
-    .max(250, "Headline cannot exceed 250 characters")
-    .optional(),
-  education: z.array(educationItemSchema).optional(),
-  links: z.record(z.string(), z.string().trim()).optional(),
-});
+const isHttpUrl = (value: string): boolean => {
+  if (value === "") return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const linkValueSchema = z
+  .string()
+  .trim()
+  .max(500, "Link URL cannot exceed 500 characters")
+  .refine(isHttpUrl, {
+    message: "Link must be a valid http:// or https:// URL.",
+  });
+
+const linksRecordSchema = z
+  .record(z.string().trim().min(1).max(50), linkValueSchema)
+  .transform((record) =>
+    Object.fromEntries(Object.entries(record).filter(([, value]) => value !== "")),
+  );
+
+const updateCandidateProfileZodSchema = z
+  .object({
+    headline: z
+      .string()
+      .trim()
+      .max(250, "Headline cannot exceed 250 characters")
+      .optional(),
+    education: z.array(educationItemSchema).optional(),
+    links: linksRecordSchema.optional(),
+  })
+  .refine(
+    (data) =>
+      data.headline !== undefined ||
+      data.education !== undefined ||
+      data.links !== undefined,
+    {
+      message: "At least one field (headline, education, or links) must be provided.",
+    },
+  );
 
 export const CandidateProfileValidation = {
   ALLOWED_CV_MIME_TYPES,

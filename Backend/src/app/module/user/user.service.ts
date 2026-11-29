@@ -2,7 +2,9 @@ import bcrypt from "bcryptjs";
 import httpStatus from "http-status";
 import config from "../../config";
 import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
+import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
+import { SessionService } from "../../lib/session";
 import { AppError } from "../../utils/AppError";
 import type {
   ICreateSubRecruiterPayload,
@@ -25,7 +27,11 @@ const sanitizeUser = <
   };
 };
 
-const uploadProfileImage = async (buffer: Buffer, userId: string) => {
+const uploadProfileImage = async (buffer: Buffer, mimetype: string, userId: string) => {
+  if (!hasValidSignature(buffer, mimetype)) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Uploaded file content does not match an allowed image type.");
+  }
+
   const currentUser = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, imagePublicId: true, imageUrl: true, isDeleted: true },
@@ -215,6 +221,8 @@ const deleteMyAccount = async (userId: string, payload?: IDeleteMyAccountPayload
     return updated;
   });
 
+  await SessionService.revokeAllSessions(userId);
+
   return { id: user.id, status: "DELETED", deletedAt: updatedUser.deletedAt };
 };
 
@@ -352,6 +360,8 @@ const removeSubRecruiter = async (
       recruiterProfile: true,
     },
   });
+
+  await SessionService.revokeAllSessions(subRecruiterUserId);
 
   return sanitizeUser(updatedSubRecruiter);
 };
@@ -571,6 +581,10 @@ const updateUserStatus = async (
     },
   });
 
+  if (payload.status === "BLOCKED" || payload.status === "DELETED") {
+    await SessionService.revokeAllSessions(id);
+  }
+
   return sanitizeUser(updatedUser);
 };
 
@@ -640,6 +654,8 @@ const softDeleteUserByAdmin = async (id: string, adminUserId: string) => {
       githubToken: null,
     },
   });
+
+  await SessionService.revokeAllSessions(id);
 
   return sanitizeUser(updatedUser);
 };

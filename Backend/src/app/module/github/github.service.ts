@@ -2,6 +2,14 @@ import type { Prisma } from "../../../generated/prisma/client";
 import httpStatus from "http-status";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
+import {
+  MAX_GITHUB_PAGES,
+  MONTHLY_SYNC_LIMIT,
+  computeQuotaWindow,
+  extractGithubUsername,
+  parseNextLinkHeader,
+  parseRepoUrl,
+} from "./github.helpers";
 import type {
   IGitHubRepoResponse,
   ISelectRepositoriesPayload,
@@ -38,15 +46,84 @@ export const getDhakaMonthDetails = (referenceDate = new Date()) => {
   };
 };
 
-const extractGithubUsername = (githubUrlOrHandle?: string): string | null => {
-  if (!githubUrlOrHandle) return null;
-  const trimmed = githubUrlOrHandle.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    const parts = trimmed.split("/").filter(Boolean);
-    return parts[parts.length - 1] || null;
+const GITHUB_HEADERS = {
+  "User-Agent": "TalentGraph-Backend",
+  Accept: "application/vnd.github+json",
+};
+
+const githubFetch = (url: string, token?: string | null) =>
+  fetch(url, {
+    headers: { ...GITHUB_HEADERS, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    signal: AbortSignal.timeout(8000),
+  });
+
+/** The candidate's own GitHub login: from their connected token if any, else their profile link. */
+const resolveGithubLogin = async (
+  token: string | null,
+  links: unknown,
+): Promise<string | null> => {
+  if (token) {
+    try {
+      const res = await githubFetch("https://api.github.com/user", token);
+      if (res.ok) {
+        const body = (await res.json()) as { login?: string };
+        if (body.login) return body.login;
+      }
+    } catch {
+      // fall through to the profile link
+    }
   }
-  return trimmed;
+  if (links && typeof links === "object" && !Array.isArray(links)) {
+    const gh = (links as Record<string, unknown>).github;
+    if (typeof gh === "string") return extractGithubUsername(gh);
+  }
+  return null;
+};
+
+/** Facts come from GitHub, never from the client. */
+const fetchRepoFacts = async (owner: string, repo: string, token: string | null) => {
+  let repoRes: Response;
+  try {
+    repoRes = await githubFetch(`https://api.github.com/repos/${owner}/${repo}`, token);
+  } catch {
+    throw new AppError(httpStatus.BAD_GATEWAY, "Could not reach GitHub. Please try again shortly.");
+  }
+
+  if (repoRes.status === 404) {
+    throw new AppError(httpStatus.NOT_FOUND, `Repository ${owner}/${repo} was not found or is not public.`);
+  }
+  if (!repoRes.ok) {
+    throw new AppError(httpStatus.BAD_GATEWAY, "GitHub rejected the repository lookup. Please try again shortly.");
+  }
+
+  const data = (await repoRes.json()) as {
+    name: string;
+    private: boolean;
+    stargazers_count: number;
+    pushed_at?: string;
+    updated_at: string;
+    owner: { login: string };
+  };
+
+  if (data.private) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Only public repositories can be used as evidence.");
+  }
+
+  let languages: Record<string, number> = {};
+  try {
+    const langRes = await githubFetch(`https://api.github.com/repos/${owner}/${repo}/languages`, token);
+    if (langRes.ok) languages = (await langRes.json()) as Record<string, number>;
+  } catch {
+    // languages are optional; the sync worker will fill them in
+  }
+
+  return {
+    repoName: data.name,
+    ownerLogin: data.owner.login,
+    stargazers: data.stargazers_count,
+    languages,
+    lastCommitAt: new Date(data.pushed_at ?? data.updated_at),
+  };
 };
 
 const getPublicRepositories = async (
@@ -89,7 +166,7 @@ const getPublicRepositories = async (
   }
 
   const token = user.githubToken || null;
-  let remoteRepos: Array<{
+  type RemoteGithubRepo = {
     name: string;
     html_url: string;
     description?: string;
@@ -97,32 +174,73 @@ const getPublicRepositories = async (
     stargazers_count: number;
     updated_at: string;
     pushed_at?: string;
-  }> = [];
+  };
+  const remoteRepos: RemoteGithubRepo[] = [];
+  let fetchedFromGithub = false;
 
   if (token || ghUsername) {
-    try {
-      const headers: Record<string, string> = {
-        "User-Agent": "TalentGraph-Backend",
-        Accept: "application/vnd.github+json",
-      };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
+    let nextUrl: string | null = token
+      ? "https://api.github.com/user/repos?type=public&sort=updated&per_page=100"
+      : `https://api.github.com/users/${encodeURIComponent(ghUsername!)}/repos?type=public&sort=updated&per_page=100`;
+
+    for (let page = 0; page < MAX_GITHUB_PAGES && nextUrl; page += 1) {
+      let response: Response;
+      try {
+        response = await githubFetch(nextUrl, token);
+      } catch (err) {
+        console.warn("[github] Network error fetching public repositories:", err);
+        if (remoteRepos.length > 0 || savedRepos.length > 0) break;
+        throw new AppError(
+          httpStatus.BAD_GATEWAY,
+          "Could not reach GitHub to fetch repositories. Please try again shortly.",
+        );
       }
 
-      const url = token
-        ? "https://api.github.com/user/repos?type=public&sort=updated&per_page=100"
-        : `https://api.github.com/users/${encodeURIComponent(ghUsername!)}/repos?type=public&sort=updated&per_page=100`;
-
-      const response = await fetch(url, { headers });
-      if (response.ok) {
-        remoteRepos = await response.json();
+      if (response.status === 401 && token) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { githubToken: null },
+        });
+        console.warn(`[github] Cleared revoked GitHub token for user ${user.id}`);
+        throw new AppError(
+          httpStatus.BAD_GATEWAY,
+          "Your GitHub connection has expired or been revoked. Please reconnect your GitHub account.",
+        );
       }
-    } catch {
-      // Fallback to local DB records if network or rate limit blocks
+
+      if (response.status === 404 && !token) {
+        if (savedRepos.length > 0) break;
+        throw new AppError(
+          httpStatus.NOT_FOUND,
+          `GitHub user "${ghUsername}" was not found.`,
+        );
+      }
+
+      if (!response.ok) {
+        const isRateLimited =
+          response.status === 429 ||
+          (response.status === 403 &&
+            response.headers.get("x-ratelimit-remaining") === "0");
+        console.warn(
+          `[github] GitHub API error (${response.status}) fetching public repositories for user ${user.id}`,
+        );
+        if (remoteRepos.length > 0 || savedRepos.length > 0) break;
+        throw new AppError(
+          isRateLimited ? httpStatus.TOO_MANY_REQUESTS : httpStatus.BAD_GATEWAY,
+          isRateLimited
+            ? "GitHub API rate limit exceeded. Please try again later or connect your GitHub account."
+            : "GitHub rejected the repository listing request. Please try again shortly.",
+        );
+      }
+
+      const pageRepos = (await response.json()) as RemoteGithubRepo[];
+      remoteRepos.push(...pageRepos);
+      fetchedFromGithub = true;
+      nextUrl = parseNextLinkHeader(response.headers.get("link"));
     }
   }
 
-  if (remoteRepos.length > 0) {
+  if (fetchedFromGithub) {
     return remoteRepos.map((remote) => {
       const saved = savedRepoMap.get(remote.html_url.toLowerCase());
       return {
@@ -171,201 +289,197 @@ const selectRepositories = async (
     throw new AppError(httpStatus.NOT_FOUND, "Candidate not found.");
   }
 
-  let profile = user.candidateProfile;
-  if (!profile) {
-    profile = await prisma.candidateProfile.create({
-      data: { userId: user.id, name: user.name },
-    });
-  }
+  const profile =
+    user.candidateProfile ??
+    (await prisma.candidateProfile.upsert({
+      where: { userId: user.id },
+      update: {},
+      create: { userId: user.id, name: user.name },
+    }));
 
-  const items = payload.repositories;
-  const results = [];
+  // Last entry per URL wins (URLs are already canonical lower-case from validation).
+  const byUrl = new Map(payload.repositories.map((r) => [r.repoUrl, r]));
+  const items = [...byUrl.values()];
 
-  for (const item of items) {
-    const existing = await prisma.gitHubRepo.findFirst({
-      where: {
-        candidateId: profile.id,
-        repoUrl: item.repoUrl,
-      },
-    });
+  const existing = await prisma.gitHubRepo.findMany({
+    where: { candidateId: profile.id, repoUrl: { in: items.map((i) => i.repoUrl) } },
+  });
+  const existingByUrl = new Map(existing.map((r) => [r.repoUrl, r]));
 
-    if (existing) {
-      const updated = await prisma.gitHubRepo.update({
-        where: { id: existing.id },
-        data: {
-          isSelected: item.isSelected,
-          ...(item.languages
-            ? {
-                languages:
-                  item.languages as unknown as Prisma.InputJsonValue,
-              }
-            : {}),
-          ...(item.dependencies
-            ? {
-                dependencies:
-                  item.dependencies as unknown as Prisma.InputJsonValue,
-              }
-            : {}),
-          ...(item.stargazers !== undefined
-            ? { stargazers: item.stargazers }
-            : {}),
-          ...(item.lastCommitAt
-            ? { lastCommitAt: new Date(item.lastCommitAt) }
-            : {}),
-        },
-      });
-      results.push(updated);
-    } else {
-      const created = await prisma.gitHubRepo.create({
-        data: {
-          candidateId: profile.id,
-          repoName: item.repoName,
-          repoUrl: item.repoUrl,
-          isSelected: item.isSelected,
-          languages: (item.languages || {}) as unknown as Prisma.InputJsonValue,
-          dependencies: (item.dependencies ||
-            {}) as unknown as Prisma.InputJsonValue,
-          stargazers: item.stargazers || 0,
-          lastCommitAt: item.lastCommitAt
-            ? new Date(item.lastCommitAt)
-            : new Date(),
-        },
-      });
-      results.push(created);
+  // Only brand-new selections need verification against GitHub.
+  const toCreate = items.filter((i) => i.isSelected && !existingByUrl.has(i.repoUrl));
+  const factsByUrl = new Map<string, Awaited<ReturnType<typeof fetchRepoFacts>>>();
+
+  if (toCreate.length > 0) {
+    const login = await resolveGithubLogin(user.githubToken, profile.links);
+    if (!login) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Connect your GitHub account or add your GitHub profile link before selecting repositories.",
+      );
+    }
+
+    for (const item of toCreate) {
+      const parsed = parseRepoUrl(item.repoUrl)!;
+      if (parsed.owner !== login.toLowerCase()) {
+        throw new AppError(
+          httpStatus.FORBIDDEN,
+          `You can only select repositories owned by your GitHub account (${login}).`,
+        );
+      }
+      const facts = await fetchRepoFacts(parsed.owner, parsed.repo, user.githubToken);
+      if (facts.ownerLogin.toLowerCase() !== login.toLowerCase()) {
+        throw new AppError(
+          httpStatus.FORBIDDEN,
+          `You can only select repositories owned by your GitHub account (${login}).`,
+        );
+      }
+      factsByUrl.set(item.repoUrl, facts);
     }
   }
 
-  return results;
+  return prisma.$transaction(async (tx) => {
+    const results = [];
+    for (const item of items) {
+      const facts = factsByUrl.get(item.repoUrl);
+      if (!item.isSelected && !existingByUrl.has(item.repoUrl)) continue;
+
+      results.push(
+        await tx.gitHubRepo.upsert({
+          where: { candidateId_repoUrl: { candidateId: profile.id, repoUrl: item.repoUrl } },
+          update: { isSelected: item.isSelected },
+          create: {
+            candidateId: profile.id,
+            repoName: facts?.repoName ?? item.repoName,
+            repoUrl: item.repoUrl,
+            isSelected: item.isSelected,
+            languages: (facts?.languages ?? {}) as Prisma.InputJsonValue,
+            dependencies: {} as Prisma.InputJsonValue,
+            stargazers: facts?.stargazers ?? 0,
+            lastCommitAt: facts?.lastCommitAt ?? new Date(),
+          },
+        }),
+      );
+    }
+    return results;
+  });
 };
+
+const quotaDetails = (used: number, resetAt: Date | null) => ({
+  total: MONTHLY_SYNC_LIMIT,
+  used,
+  remaining: Math.max(0, MONTHLY_SYNC_LIMIT - used),
+  resetAt,
+});
 
 const syncRepositories = async (userId: string) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: {
-      candidateProfile: {
-        include: {
-          githubRepos: true,
-        },
-      },
-    },
+    include: { candidateProfile: true },
   });
 
   if (!user || user.isDeleted) {
     throw new AppError(httpStatus.NOT_FOUND, "Candidate not found.");
   }
 
-  let profile = user.candidateProfile;
-  if (!profile) {
-    profile = await prisma.candidateProfile.create({
-      data: { userId: user.id, name: user.name },
+  const profile =
+    user.candidateProfile ??
+    (await prisma.candidateProfile.upsert({
+      where: { userId: user.id },
+      update: {},
+      create: { userId: user.id, name: user.name },
+    }));
+
+  // Everything below runs under a row lock on the candidate: concurrent syncs queue up here,
+  // so the 3/month quota and the "one active job" rule cannot be bypassed by racing requests.
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "CandidateProfile" WHERE "id" = ${profile.id} FOR UPDATE`;
+
+    const locked = await tx.candidateProfile.findUniqueOrThrow({
+      where: { id: profile.id },
       include: { githubRepos: true },
     });
-  }
 
-  // 1. Quota reset check (Asia/Dhaka timezone)
-  const now = new Date();
-  const { nextResetDate } = getDhakaMonthDetails(now);
+    const now = new Date();
+    const { nextResetDate } = getDhakaMonthDetails(now);
+    const window = computeQuotaWindow(
+      locked.githubSyncCount,
+      locked.githubSyncResetAt,
+      now,
+      nextResetDate,
+    );
 
-  let currentSyncCount = profile.githubSyncCount;
-  let currentResetAt = profile.githubSyncResetAt;
+    const selectedRepos = locked.githubRepos.filter((r) => r.isSelected);
+    if (selectedRepos.length === 0) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "No repositories selected. Please select at least one public repository before initiating sync.",
+      );
+    }
 
-  if (!currentResetAt || now >= currentResetAt) {
-    currentSyncCount = 0;
-    currentResetAt = nextResetDate;
-    await prisma.candidateProfile.update({
-      where: { id: profile.id },
+    // Idempotent retry: an in-flight job is returned as-is and consumes no quota.
+    const existingActiveJob = await tx.backgroundJob.findFirst({
+      where: {
+        type: "GITHUB_SYNC",
+        correlationId: locked.id,
+        status: { in: ["PENDING", "PROCESSING"] },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (existingActiveJob) {
+      return {
+        message: "A repository sync job is already in progress.",
+        jobId: existingActiveJob.id,
+        status: existingActiveJob.status,
+        quota: `${window.used}/${MONTHLY_SYNC_LIMIT}`,
+        quotaDetails: quotaDetails(window.used, window.resetAt),
+      };
+    }
+
+    if (window.used >= MONTHLY_SYNC_LIMIT) {
+      throw new AppError(
+        httpStatus.TOO_MANY_REQUESTS,
+        `Monthly GitHub repository sync quota exceeded (${MONTHLY_SYNC_LIMIT}/${MONTHLY_SYNC_LIMIT}). Limit resets on ${window.resetAt.toISOString()}.`,
+      );
+    }
+
+    const newSyncCount = window.used + 1;
+    await tx.candidateProfile.update({
+      where: { id: locked.id },
+      data: { githubSyncCount: newSyncCount, githubSyncResetAt: window.resetAt },
+    });
+
+    // shortcut: BackgroundJob stored in DB without worker runner, upgrade when n8n/BullMQ consumer is hooked up
+    const backgroundJob = await tx.backgroundJob.create({
       data: {
-        githubSyncCount: 0,
-        githubSyncResetAt: nextResetDate,
+        type: "GITHUB_SYNC",
+        status: "PENDING",
+        correlationId: locked.id,
+        payload: {
+          candidateId: locked.id,
+          userId: user.id,
+          syncCount: newSyncCount,
+          selectedRepos: selectedRepos.map((r) => ({
+            id: r.id,
+            repoName: r.repoName,
+            repoUrl: r.repoUrl,
+          })),
+        },
       },
     });
-  }
 
-  // 2. Check if candidate has selected repositories
-  const selectedRepos = profile.githubRepos.filter((r) => r.isSelected);
-  if (selectedRepos.length === 0) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "No repositories selected. Please select at least one public repository before initiating sync.",
-    );
-  }
-
-  // 3. Idempotent check: if a sync job is already pending or processing, return it without consuming extra quota
-  const existingActiveJob = await prisma.backgroundJob.findFirst({
-    where: {
-      type: "GITHUB_SYNC",
-      correlationId: profile.id,
-      status: { in: ["PENDING", "PROCESSING"] },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  if (existingActiveJob) {
     return {
-      message: "A repository sync job is already in progress.",
-      jobId: existingActiveJob.id,
-      status: existingActiveJob.status,
-      quota: `${currentSyncCount}/3`,
-      quotaDetails: {
-        total: 3,
-        used: currentSyncCount,
-        remaining: Math.max(0, 3 - currentSyncCount),
-        resetAt: currentResetAt,
-      },
+      message: "GitHub repository sync initiated successfully.",
+      jobId: backgroundJob.id,
+      status: backgroundJob.status,
+      quota: `${newSyncCount}/${MONTHLY_SYNC_LIMIT}`,
+      quotaDetails: quotaDetails(newSyncCount, window.resetAt),
     };
-  }
-
-  // 4. Enforce quota: maximum 3 syncs per calendar month
-  if (currentSyncCount >= 3) {
-    throw new AppError(
-      httpStatus.TOO_MANY_REQUESTS,
-      `Monthly GitHub repository sync quota exceeded (3/3). Limit resets on ${currentResetAt?.toISOString()}.`,
-    );
-  }
-
-  // 5. Increment quota and update profile
-  const newSyncCount = currentSyncCount + 1;
-  const updatedProfile = await prisma.candidateProfile.update({
-    where: { id: profile.id },
-    data: {
-      githubSyncCount: newSyncCount,
-      githubSyncResetAt: currentResetAt,
-    },
   });
-
-  // shortcut: BackgroundJob stored in DB without worker runner, upgrade when n8n/BullMQ consumer is hooked up
-  const backgroundJob = await prisma.backgroundJob.create({
-    data: {
-      type: "GITHUB_SYNC",
-      status: "PENDING",
-      correlationId: profile.id,
-      payload: {
-        candidateId: profile.id,
-        userId: user.id,
-        syncCount: newSyncCount,
-        selectedRepos: selectedRepos.map((r) => ({
-          id: r.id,
-          repoName: r.repoName,
-          repoUrl: r.repoUrl,
-        })),
-      },
-    },
-  });
-
-  return {
-    message: "GitHub repository sync initiated successfully.",
-    jobId: backgroundJob.id,
-    status: backgroundJob.status,
-    quota: `${newSyncCount}/3`,
-    quotaDetails: {
-      total: 3,
-      used: newSyncCount,
-      remaining: Math.max(0, 3 - newSyncCount),
-      resetAt: updatedProfile.githubSyncResetAt,
-    },
-  };
 };
 
+/** Read-only: a stale window is reported as 0 used; the next sync persists the reset under lock. */
 const getSyncStatus = async (userId: string): Promise<ISyncStatusResponse> => {
   const profile = await prisma.candidateProfile.findUnique({
     where: { userId },
@@ -377,21 +491,12 @@ const getSyncStatus = async (userId: string): Promise<ISyncStatusResponse> => {
 
   const now = new Date();
   const { nextResetDate } = getDhakaMonthDetails(now);
-
-  let currentSyncCount = profile.githubSyncCount;
-  let currentResetAt = profile.githubSyncResetAt;
-
-  if (!currentResetAt || now >= currentResetAt) {
-    currentSyncCount = 0;
-    currentResetAt = nextResetDate;
-    await prisma.candidateProfile.update({
-      where: { id: profile.id },
-      data: {
-        githubSyncCount: 0,
-        githubSyncResetAt: nextResetDate,
-      },
-    });
-  }
+  const window = computeQuotaWindow(
+    profile.githubSyncCount,
+    profile.githubSyncResetAt,
+    now,
+    nextResetDate,
+  );
 
   const latestJob = await prisma.backgroundJob.findFirst({
     where: {
@@ -402,14 +507,9 @@ const getSyncStatus = async (userId: string): Promise<ISyncStatusResponse> => {
   });
 
   return {
-    quota: `${currentSyncCount}/3`,
-    quotaDetails: {
-      total: 3,
-      used: currentSyncCount,
-      remaining: Math.max(0, 3 - currentSyncCount),
-      resetAt: currentResetAt,
-    },
-    nextMonthlyResetAt: currentResetAt,
+    quota: `${window.used}/${MONTHLY_SYNC_LIMIT}`,
+    quotaDetails: quotaDetails(window.used, window.resetAt),
+    nextMonthlyResetAt: window.resetAt,
     activeJob: latestJob
       ? {
           jobId: latestJob.id,

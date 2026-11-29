@@ -5,12 +5,23 @@ import httpStatus from "http-status";
 import config from "./app/config";
 import { globalErrorHandler } from "./app/middleware/globalErrorHandler";
 import { notFound } from "./app/middleware/notFound";
+import { securityHeaders } from "./app/middleware/securityHeaders";
+import { AppError } from "./app/utils/AppError";
+import { AdminRoutes } from "./app/module/admin/admin.route";
 import { AuthRoutes } from "./app/module/auth/auth.route";
 import { CandidateProfileRoutes } from "./app/module/candidateProfile/candidateProfile.route";
+import { CompanyRoutes } from "./app/module/company/company.route";
 import { GithubRoutes } from "./app/module/github/github.route";
+import { JobRoutes, RecruiterJobRoutes } from "./app/module/job/job.route";
 import { UserRoutes } from "./app/module/user/user.route";
 
 const app: Application = express();
+
+app.disable("x-powered-by");
+if (config.trust_proxy > 0) {
+  app.set("trust proxy", config.trust_proxy);
+}
+app.use(securityHeaders);
 
 const allowedOrigins = new Set(
   [
@@ -33,14 +44,14 @@ app.use(
         callback(null, true);
         return;
       }
-      callback(new Error(`Origin ${origin} not allowed by CORS`));
+      callback(new AppError(httpStatus.FORBIDDEN, `Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
   }),
 );
 
 app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
 // Health Check
@@ -56,9 +67,13 @@ app.use("/api/v1/auth", AuthRoutes);
 app.use("/api/v1/users", UserRoutes);
 app.use("/api/v1/candidate", CandidateProfileRoutes);
 app.use("/api/v1/candidate/github", GithubRoutes);
+app.use("/api/v1/recruiter/company", CompanyRoutes);
+app.use("/api/v1/recruiter/jobs", RecruiterJobRoutes);
+app.use("/api/v1/jobs", JobRoutes);
+app.use("/api/v1/admin", AdminRoutes);
 
 // Error Handling Middlewares
-app.use(globalErrorHandler);
 app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;

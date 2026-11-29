@@ -1,12 +1,58 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import httpStatus from "http-status";
-import { uploadToCloudinary } from "../../lib/cloudinary";
+import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
+import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import type {
   ICandidateProfileResponse,
   IUpdateCandidateProfilePayload,
 } from "./candidateProfile.interface";
+
+const formatCandidateProfile = (
+  user: { id: string; name: string; email: string; imageUrl: string },
+  profile: {
+    id: string;
+    name: string;
+    headline: string;
+    education: unknown;
+    links: unknown;
+    cvUrl: string;
+    subscriptionTier: ICandidateProfileResponse["subscriptionTier"];
+    githubSyncCount: number;
+    githubSyncResetAt: Date | null;
+    skills: Array<{
+      skillId: string;
+      overallScore: number;
+      skill: { name: string; category: string };
+      evidence: unknown[];
+    }>;
+  },
+): ICandidateProfileResponse => ({
+  id: profile.id,
+  userId: user.id,
+  name: profile.name || user.name,
+  email: user.email,
+  imageUrl: user.imageUrl,
+  headline: profile.headline,
+  education: profile.education,
+  links: profile.links,
+  cvUrl: profile.cvUrl,
+  subscriptionTier: profile.subscriptionTier,
+  syncQuota: {
+    total: 3,
+    used: profile.githubSyncCount,
+    remaining: Math.max(0, 3 - profile.githubSyncCount),
+    resetAt: profile.githubSyncResetAt,
+  },
+  verifiedSkills: profile.skills.map((s) => ({
+    id: s.skillId,
+    name: s.skill.name,
+    category: s.skill.category,
+    overallScore: s.overallScore,
+    evidenceCount: s.evidence.length,
+  })),
+});
 
 const getCandidateProfile = async (
   userId: string,
@@ -49,44 +95,16 @@ const getCandidateProfile = async (
     });
   }
 
-  const syncQuota = {
-    total: 3,
-    used: profile.githubSyncCount,
-    remaining: Math.max(0, 3 - profile.githubSyncCount),
-    resetAt: profile.githubSyncResetAt,
-  };
-
-  const verifiedSkills = profile.skills.map((s) => ({
-    id: s.skillId,
-    name: s.skill.name,
-    category: s.skill.category,
-    overallScore: s.overallScore,
-    evidenceCount: s.evidence.length,
-  }));
-
-  return {
-    id: profile.id,
-    userId: user.id,
-    name: profile.name || user.name,
-    email: user.email,
-    imageUrl: user.imageUrl,
-    headline: profile.headline,
-    education: profile.education,
-    links: profile.links,
-    cvUrl: profile.cvUrl,
-    subscriptionTier: profile.subscriptionTier,
-    syncQuota,
-    verifiedSkills,
-  };
+  return formatCandidateProfile(user, profile);
 };
 
 const updateCandidateProfile = async (
   userId: string,
   payload: IUpdateCandidateProfilePayload,
-) => {
+): Promise<ICandidateProfileResponse> => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, isDeleted: true },
+    select: { id: true, name: true, email: true, imageUrl: true, isDeleted: true },
   });
 
   if (!user || user.isDeleted) {
@@ -127,36 +145,17 @@ const updateCandidateProfile = async (
     },
   });
 
-  const syncQuota = {
-    total: 3,
-    used: updatedProfile.githubSyncCount,
-    remaining: Math.max(0, 3 - updatedProfile.githubSyncCount),
-    resetAt: updatedProfile.githubSyncResetAt,
-  };
-
-  const verifiedSkills = updatedProfile.skills.map((s) => ({
-    id: s.skillId,
-    name: s.skill.name,
-    category: s.skill.category,
-    overallScore: s.overallScore,
-    evidenceCount: s.evidence.length,
-  }));
-
-  return {
-    id: updatedProfile.id,
-    userId,
-    name: updatedProfile.name,
-    headline: updatedProfile.headline,
-    education: updatedProfile.education,
-    links: updatedProfile.links,
-    cvUrl: updatedProfile.cvUrl,
-    subscriptionTier: updatedProfile.subscriptionTier,
-    syncQuota,
-    verifiedSkills,
-  };
+  return formatCandidateProfile(user, updatedProfile);
 };
 
 const uploadCV = async (userId: string, file: Express.Multer.File) => {
+  if (!hasValidSignature(file.buffer, file.mimetype)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Uploaded file content does not match its declared PDF/DOCX type.",
+    );
+  }
+
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: { candidateProfile: true },
@@ -177,13 +176,18 @@ const uploadCV = async (userId: string, file: Express.Multer.File) => {
   }
 
   const uploadResult = await uploadToCloudinary(file.buffer, "candidate_cvs", {
-    resource_type: "auto",
+    resource_type: "raw",
   });
 
+  const previousCvPublicId = profile.cvPublicId;
   const updatedProfile = await prisma.candidateProfile.update({
     where: { id: profile.id },
-    data: { cvUrl: uploadResult.secure_url },
+    data: { cvUrl: uploadResult.secure_url, cvPublicId: uploadResult.public_id },
   });
+
+  if (previousCvPublicId && previousCvPublicId !== uploadResult.public_id) {
+    await deleteFromCloudinary(previousCvPublicId, "raw");
+  }
 
   // shortcut: BackgroundJob stored in DB without queue worker trigger, upgrade when n8n/BullMQ consumer is hooked up
   const backgroundJob = await prisma.backgroundJob.create({
