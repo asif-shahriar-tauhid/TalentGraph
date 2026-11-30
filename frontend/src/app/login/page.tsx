@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getGithubAuthUrl } from "@/api/auth.api";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
-import { Navbar } from "@/components/Navbar";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useLogin } from "@/hooks/auth.hooks";
 import { resolvePostAuthUrl } from "@/lib/authUtils";
@@ -95,9 +94,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#0D0D0F] px-3 py-4 text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
-      <Navbar variant="dark" />
-
+    <div className="flex min-h-0 flex-1 flex-col justify-between bg-[#0D0D0F] px-3 py-4 text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
       <main className="flex flex-1 items-center justify-center py-6 sm:py-10">
         <div className="w-full max-w-lg min-w-0">
           <section

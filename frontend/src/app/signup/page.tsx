@@ -21,7 +21,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getGithubAuthUrl } from "@/api/auth.api";
-import { Navbar } from "@/components/Navbar";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useRegister } from "@/hooks/auth.hooks";
 import { RegisterZodSchema } from "@/validation";
@@ -180,9 +179,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
-      <Navbar />
-
+    <div className="flex min-h-0 flex-1 flex-col bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
       <section
         aria-label="Simulation State Control (Playbook B3)"
         className="mx-auto mt-4 flex w-full max-w-[1440px] flex-col gap-3 px-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8"

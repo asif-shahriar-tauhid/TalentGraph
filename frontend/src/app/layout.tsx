@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { GooeyToaster } from "@/components/ui/goey-toaster";
+import { RouteNavbar } from "@/components/RouteNavbar";
 import Providers from "@/providers";
 
 export const metadata: Metadata = {
@@ -27,9 +28,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-background font-sans antialiased text-foreground">
+      <body className="min-h-full flex flex-col bg-background font-sans antialiased text-foreground [--landing-navbar-height:53px]">
         <Providers>
-          {children}
+          <RouteNavbar />
+          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
           <GooeyToaster />
         </Providers>
       </body>
