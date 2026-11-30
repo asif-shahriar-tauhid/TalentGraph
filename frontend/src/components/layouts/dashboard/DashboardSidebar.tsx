@@ -162,12 +162,12 @@ export function DashboardSidebar({
             <div
               aria-label="Governance Policy: Enforced"
               title="Governance Policy: Enforced"
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#1F242D] bg-[#121417] px-1 py-2 lg:justify-between lg:gap-2 lg:px-3"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-1 py-2 lg:justify-between lg:gap-2 lg:px-3 dark:border-[#1F242D] dark:bg-[#121417]"
             >
               <span className="size-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(74,222,128,0.65)]" />
               <span
                 className={cn(
-                  "hidden font-medium text-zinc-300 lg:inline",
+                  "hidden font-medium text-slate-700 dark:text-zinc-300 lg:inline",
                   isRecruiterPortal ? "text-[13px]" : "text-xs",
                 )}
               >
@@ -175,7 +175,7 @@ export function DashboardSidebar({
               </span>
               <span
                 className={cn(
-                  "hidden font-semibold text-emerald-400 lg:inline",
+                  "hidden font-semibold text-emerald-800 dark:text-emerald-400 lg:inline",
                   isRecruiterPortal ? "text-[13px]" : "text-xs",
                 )}
               >

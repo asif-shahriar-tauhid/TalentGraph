@@ -42,7 +42,7 @@ export function LandingNavbar({
   const isRecruiter = pathname?.startsWith("/recruiter") ?? false;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#08090A]/95 text-sm text-zinc-300 backdrop-blur">
+    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 text-sm text-slate-900 backdrop-blur transition-colors duration-200 dark:border-white/10 dark:bg-[#08090A]/95 dark:text-white">
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-y-2 px-4 py-2 sm:px-6 lg:grid-cols-[1fr_auto_1fr] lg:gap-6 lg:px-8">
         <nav
           aria-label="Primary navigation"
@@ -51,7 +51,7 @@ export function LandingNavbar({
           {isDashboard && showMobileMenu && (
             <button
               aria-label="Toggle navigation menu"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-zinc-200 transition-colors hover:text-white lg:hidden"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white/70 text-slate-700 transition-colors hover:text-slate-950 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:text-white lg:hidden"
               onClick={onToggleSidebar}
               type="button"
             >
@@ -60,7 +60,7 @@ export function LandingNavbar({
           )}
           {leftLinks.map(({ label, href, dropdown }) => (
             <Link
-              className="inline-flex min-w-0 items-center gap-1 break-words py-1 text-sm font-medium text-zinc-200 transition-colors hover:text-white"
+              className="inline-flex min-w-0 items-center gap-1 break-words py-1 text-sm font-medium text-slate-700 transition-colors hover:text-slate-950 dark:text-zinc-200 dark:hover:text-white"
               href={href}
               key={label}
             >
@@ -74,7 +74,7 @@ export function LandingNavbar({
 
         <Link
           aria-label="TalentGraph home"
-          className="order-1 justify-self-center text-lg font-bold tracking-tight text-white lg:order-2"
+          className="order-1 justify-self-center text-lg font-bold tracking-tight text-slate-950 dark:text-white lg:order-2"
           href="/"
         >
           TalentGraph
@@ -82,7 +82,7 @@ export function LandingNavbar({
 
         <div className="order-3 flex min-w-0 flex-wrap items-center justify-center gap-2 lg:justify-end">
           <Link
-            className="rounded-lg px-2 py-1.5 font-medium transition-colors hover:text-white"
+            className="rounded-lg px-2 py-1.5 font-medium text-slate-700 transition-colors hover:text-slate-950 dark:text-zinc-200 dark:hover:text-white"
             href="/#about"
           >
             About
@@ -91,7 +91,7 @@ export function LandingNavbar({
             <>
               <Link
                 aria-label={`Open ${user?.name || "user"} workspace`}
-                className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pl-1.5 pr-3 text-sm font-medium text-zinc-200 transition-colors hover:text-white"
+                className="flex items-center gap-2 rounded-full border border-slate-300 bg-white/70 py-1 pl-1.5 pr-3 text-sm font-medium text-slate-700 transition-colors hover:text-slate-950 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:text-white"
                 href={dashboardUrl}
               >
                 <UserAvatar
@@ -105,7 +105,7 @@ export function LandingNavbar({
               </Link>
               <button
                 aria-label="Sign out"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-zinc-200 transition-colors hover:text-white disabled:opacity-50"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white/70 text-slate-700 transition-colors hover:text-slate-950 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:text-white"
                 disabled={logoutPending}
                 onClick={() => logout()}
                 title="Sign out"
@@ -116,7 +116,7 @@ export function LandingNavbar({
             </>
           ) : (
             <Link
-              className="rounded-lg px-2 py-1.5 text-sm font-medium text-zinc-200 transition-colors hover:text-white"
+              className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:text-slate-950 dark:text-zinc-200 dark:hover:text-white"
               href={
                 isAuthenticated
                   ? dashboardUrl
@@ -130,7 +130,8 @@ export function LandingNavbar({
           )}
           <button
             aria-label={`Switch to ${nextTheme} mode`}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-zinc-200 transition-colors hover:text-white"
+            aria-pressed={resolvedTheme === "light"}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-slate-800 transition-colors hover:text-slate-950 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:text-white"
             onClick={toggleTheme}
             title={`Switch to ${nextTheme} mode`}
             type="button"
@@ -142,7 +143,7 @@ export function LandingNavbar({
             )}
           </button>
           <Link
-            className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-full bg-[#F97316] px-4 py-2 font-semibold text-[#17120F] transition-colors hover:bg-[#FB923C]"
+            className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-full bg-[#F97316] px-4 py-2 font-semibold text-white transition-colors hover:bg-[#FB923C]"
             href={
               isDashboard
                 ? isRecruiter

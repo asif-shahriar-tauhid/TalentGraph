@@ -147,7 +147,7 @@ export default function LoginPage() {
                 </span>
               </button>
 
-              <p className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-900/50 bg-emerald-950/30 p-2.5 text-xs leading-relaxed text-emerald-400">
+              <p className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-xs font-medium leading-relaxed text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400">
                 <LockKeyhole
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0"

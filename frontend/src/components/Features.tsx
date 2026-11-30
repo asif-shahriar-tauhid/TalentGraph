@@ -468,7 +468,9 @@ function AudienceCard({
   accent: "emerald" | "orange";
 }) {
   const isCandidate = accent === "emerald";
-  const accentText = isCandidate ? "text-emerald-400" : "text-orange-300";
+  const accentText = isCandidate
+    ? "text-emerald-400"
+    : "text-orange-700 dark:text-orange-300";
   const accentBorder = isCandidate ? "border-emerald-500/30" : "border-orange-500/30";
   const accentBg = isCandidate ? "bg-emerald-500/10" : "bg-orange-500/10";
   const buttonClass = isCandidate

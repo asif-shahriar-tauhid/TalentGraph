@@ -24,14 +24,16 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("app-theme");var d=t==="light"?false:t==="system"?window.matchMedia("(prefers-color-scheme: dark)").matches:true;document.documentElement.classList.toggle("dark",d);document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem("app-theme");var d=t==="light"?false:t==="system"?window.matchMedia("(prefers-color-scheme: dark)").matches:true;document.documentElement.classList.toggle("dark",d);document.documentElement.classList.toggle("light",!d);document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();`,
           }}
         />
       </head>
       <body className="min-h-full flex flex-col bg-background font-sans antialiased text-foreground [--landing-navbar-height:53px]">
         <Providers>
           <RouteNavbar />
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          <div className="app-route-content flex min-h-0 flex-1 flex-col">
+            {children}
+          </div>
           <GooeyToaster />
         </Providers>
       </body>
