@@ -15,9 +15,10 @@ import {
   ShieldCheck,
   Smartphone,
   UserRound,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent, type LucideIcon } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   useCandidateCVStatus,
