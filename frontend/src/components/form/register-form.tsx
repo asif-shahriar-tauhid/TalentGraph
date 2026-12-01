@@ -5,6 +5,7 @@ import { ArrowRight, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { z } from "zod";
 import { getGithubAuthUrl } from "@/api/auth.api";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ export function RegisterForm() {
       role: "RECRUITER" as "RECRUITER" | "CANDIDATE",
     },
     validators: {
-      onSubmit: RegisterZodSchema,
+      onSubmit: RegisterZodSchema.extend({
+        role: z.enum(["RECRUITER", "CANDIDATE"]),
+      }),
     },
     onSubmit: ({ value }) => {
       register(
