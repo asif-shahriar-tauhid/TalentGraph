@@ -28,7 +28,9 @@ export function proxy(request: NextRequest) {
     process.env.NODE_ENV === "development" &&
     ["localhost", "127.0.0.1"].includes(request.nextUrl.hostname) &&
     !token &&
-    (pathname === "/recruiter" ||
+    (pathname === "/candidate" ||
+      pathname.startsWith("/candidate/") ||
+      pathname === "/recruiter" ||
       pathname.startsWith("/recruiter/") ||
       pathname === "/admin" ||
       pathname.startsWith("/admin/"))

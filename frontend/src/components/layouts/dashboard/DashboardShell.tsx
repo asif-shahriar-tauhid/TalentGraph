@@ -12,6 +12,7 @@ export function DashboardShell({
   roleBadge,
   roleBadgeClassName,
   alwaysVisibleSidebar = false,
+  candidateRail = false,
   allowDevelopmentPreview,
   companyStatus,
   companyStatusVerified,
@@ -52,6 +53,7 @@ export function DashboardShell({
         companyStatus={companyStatus}
         companyStatusVerified={companyStatusVerified}
         alwaysVisible={alwaysVisibleSidebar}
+        candidateRail={candidateRail}
         navGroups={navGroups}
         isOpen={isSidebarOpen}
         isCollapsed={isSidebarCollapsed}

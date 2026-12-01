@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  RefreshCw,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import { usePathname } from "next/navigation";
 import Logo from "@/asset/svg/Logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useGithubSyncStatus } from "@/hooks";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/authProvider";
 import type { NavGroup } from "./dashboard.types";
@@ -24,6 +26,7 @@ interface DashboardSidebarProps {
   companyStatus?: string;
   companyStatusVerified?: boolean;
   alwaysVisible?: boolean;
+  candidateRail?: boolean;
   navGroups: NavGroup[];
   isOpen?: boolean;
   isCollapsed?: boolean;
@@ -40,6 +43,7 @@ export function DashboardSidebar({
   companyStatus,
   companyStatusVerified = false,
   alwaysVisible = false,
+  candidateRail = false,
   navGroups,
   isOpen,
   isCollapsed = false,
@@ -51,11 +55,16 @@ export function DashboardSidebar({
   const pathname = usePathname() ?? "/";
   const normalizedPathname = pathname.replace(/\/+$/, "") || "/";
   const { user, role, logout, logoutPending } = useAuth();
+  const {
+    data: candidateSyncStatusRes,
+    isError: isCandidateQuotaError,
+  } = useGithubSyncStatus(candidateRail && Boolean(user));
   const collapsed = isCollapsed;
   const isRecruiterPortal =
-    alwaysVisible ||
-    role?.toLowerCase() === "recruiter" ||
-    roleTitle.toLowerCase() === "recruiter";
+    !candidateRail &&
+    (alwaysVisible ||
+      role?.toLowerCase() === "recruiter" ||
+      roleTitle.toLowerCase() === "recruiter");
   const userInitials =
     user?.name
       ?.split(/\s+/)
@@ -74,51 +83,68 @@ export function DashboardSidebar({
   const workspaceVerificationStatus = companyStatusVerified
     ? "Verified"
     : "Awaiting Verification";
+  const candidateQuotaUsed =
+    candidateSyncStatusRes?.data?.quotaDetails?.used ?? 0;
+  const candidateQuotaTotal =
+    candidateSyncStatusRes?.data?.quotaDetails?.total ?? 3;
 
   return (
     <>
       {/* Mobile backdrop */}
       {isOpen && !isRecruiterPortal && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+          className="fixed inset-x-0 bottom-0 top-[var(--landing-navbar-height)] z-40 bg-black/60 backdrop-blur-xs lg:hidden"
           onClick={onClose}
         />
       )}
 
       <aside
         id="dashboard-sidebar"
+        aria-label={candidateRail ? "Candidate Workspace sidebar" : undefined}
         className={cn(
           "z-50 flex h-dvh shrink-0 flex-col border-r border-border/80 bg-card transition-[transform,width] duration-300 lg:h-screen",
           isRecruiterPortal &&
             "border-[#E2E8F0] bg-white text-[#090D16] dark:border-[#1F242D] dark:bg-[#0B0C0E] dark:text-[#F5F5F5]",
-          alwaysVisible
+          candidateRail
             ? cn(
-                isRecruiterPortal
-                  ? "sticky top-0 h-dvh w-12 shrink-0 overflow-x-hidden sm:w-16 lg:h-screen lg:w-64"
-                  : "fixed inset-y-0 left-0 w-64 overflow-x-hidden",
-                !isRecruiterPortal &&
-                  (isOpen ? "translate-x-0" : "-translate-x-full"),
-                !isRecruiterPortal && "lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+                isOpen
+                  ? "fixed bottom-0 left-0 top-[var(--landing-navbar-height)] h-[calc(100dvh_-_var(--landing-navbar-height))] w-64 overflow-x-hidden shadow-2xl lg:sticky lg:bottom-auto lg:top-[var(--landing-navbar-height)] lg:h-[calc(100dvh_-_var(--landing-navbar-height))] lg:w-64 lg:shadow-none"
+                  : "sticky top-[var(--landing-navbar-height)] h-[calc(100dvh_-_var(--landing-navbar-height))] w-12 shrink-0 overflow-x-hidden sm:w-16 lg:h-[calc(100dvh_-_var(--landing-navbar-height))] lg:w-64",
                 collapsed && "lg:w-16",
               )
-            : cn(
-                "fixed top-0 bottom-0 left-0 w-64 lg:static lg:translate-x-0",
-                isOpen ? "translate-x-0" : "-translate-x-full",
-                collapsed ? "lg:w-16" : "lg:w-64",
-              ),
+            : alwaysVisible
+              ? cn(
+                  isRecruiterPortal
+                    ? "sticky top-0 h-dvh w-12 shrink-0 overflow-x-hidden sm:w-16 lg:h-screen lg:w-64"
+                    : "fixed inset-y-0 left-0 w-64 overflow-x-hidden",
+                  !isRecruiterPortal &&
+                    (isOpen ? "translate-x-0" : "-translate-x-full"),
+                  !isRecruiterPortal &&
+                    "lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+                  collapsed && "lg:w-16",
+                )
+              : cn(
+                  "fixed top-0 bottom-0 left-0 w-64 lg:static lg:translate-x-0",
+                  isOpen ? "translate-x-0" : "-translate-x-full",
+                  collapsed ? "lg:w-16" : "lg:w-64",
+                ),
         )}
       >
         {/* Brand & Workspace Title */}
         <div
           className={cn(
             "flex min-h-16 items-center border-b border-border/80",
+            candidateRail &&
+              "h-16 min-h-16 justify-center px-1 lg:h-20 lg:min-h-20 lg:justify-between lg:px-4",
             isRecruiterPortal &&
               "relative h-20 min-h-20 justify-center border-[#E2E8F0] px-2 dark:border-[#1F242D] lg:h-24 lg:min-h-24 lg:justify-between lg:px-4",
-            isRecruiterPortal
-              ? "justify-center px-2 lg:justify-between lg:px-4"
-              : collapsed && !alwaysVisible
-                ? "justify-center px-2"
-                : "justify-between px-5",
+            candidateRail
+              ? "justify-center px-1 lg:justify-between lg:px-4"
+              : isRecruiterPortal
+                ? "justify-center px-2 lg:justify-between lg:px-4"
+                : collapsed && !alwaysVisible
+                  ? "justify-center px-2"
+                  : "justify-between px-5",
           )}
         >
           <Link
@@ -126,13 +152,32 @@ export function DashboardSidebar({
             aria-label="TalentGraph home"
             className={cn(
               "flex items-center gap-2",
+              candidateRail && "justify-center",
               isRecruiterPortal &&
                 (collapsed ? "hidden" : "hidden lg:flex"),
               collapsed && !alwaysVisible && "hidden",
-              collapsed && alwaysVisible && !isRecruiterPortal && "lg:hidden",
+              collapsed &&
+                alwaysVisible &&
+                !isRecruiterPortal &&
+                !candidateRail &&
+                "lg:hidden",
             )}
+            title={candidateRail ? "TalentGraph" : undefined}
           >
-            {isRecruiterPortal ? (
+            {candidateRail ? (
+              <>
+                <Logo size={28} showText={false} />
+                <span
+                  className={cn(
+                    "text-sm font-bold text-foreground",
+                    !isOpen && "hidden lg:inline",
+                    collapsed && "lg:hidden",
+                  )}
+                >
+                  TalentGraph
+                </span>
+              </>
+            ) : isRecruiterPortal ? (
               <span className="flex flex-col items-start gap-1">
                 <span className="flex items-center gap-2">
                   <Logo size={28} />
@@ -194,7 +239,10 @@ export function DashboardSidebar({
             <button
               type="button"
               onClick={onClose}
-              className="cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-secondary lg:hidden"
+              className={cn(
+                "cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-secondary lg:hidden",
+                candidateRail && !isOpen && "hidden",
+              )}
               aria-label="Close navigation menu"
             >
               <X className="size-4" />
@@ -241,21 +289,80 @@ export function DashboardSidebar({
         )}
 
         {alwaysVisible && !isRecruiterPortal && (
-          <div
-            className="border-b border-border/60 bg-secondary/20 px-1 py-2"
-          >
+          <div className="border-b border-border/60 bg-secondary/20 px-1 py-2">
             <div className="flex justify-center">
               <span
                 className={cn(
-                  "max-w-full break-words rounded border border-orange-500/20 bg-orange-500/10 px-1 py-0.5 text-center font-bold uppercase leading-tight tracking-wide text-orange-400 [overflow-wrap:anywhere] lg:leading-normal lg:tracking-wider",
+                  "max-w-full break-words rounded border border-orange-500/20 bg-orange-500/10 px-1 py-0.5 text-center font-bold uppercase leading-tight tracking-wide [overflow-wrap:anywhere] lg:leading-normal lg:tracking-wider",
+                  candidateRail
+                    ? "text-[#B94F0B] dark:text-[#E47735]"
+                    : "text-orange-400",
                   isRecruiterPortal
                     ? "text-[13px]"
-                    : "text-[8px] lg:whitespace-nowrap lg:text-[9px]",
+                    : candidateRail
+                      ? "mx-auto flex h-7 w-9 items-center justify-center overflow-hidden whitespace-nowrap p-0 text-[10px] font-semibold lg:h-auto lg:w-auto lg:px-1 lg:py-0.5 lg:text-[9px]"
+                      : "text-[8px] lg:whitespace-nowrap lg:text-[9px]",
                 )}
+                aria-label={roleBadge}
+                title={roleBadge}
+                role={candidateRail ? "img" : undefined}
               >
-                {roleBadge}
+                {candidateRail ? (
+                  <>
+                    <span className="lg:hidden">CA</span>
+                    <span className="hidden lg:inline">{roleBadge}</span>
+                  </>
+                ) : (
+                  roleBadge
+                )}
               </span>
             </div>
+          </div>
+        )}
+
+        {candidateRail && (
+          <div
+            aria-label={
+              isCandidateQuotaError
+                ? "AST sync quota unavailable"
+                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used`
+            }
+            className={cn(
+              "mx-1 flex min-h-9 items-center justify-center gap-1 border-b border-border/60 px-1 py-1 text-muted-foreground sm:mx-2 lg:justify-between lg:gap-2 lg:px-2",
+              candidateRail &&
+                !isOpen &&
+                "mx-auto w-9 px-0 sm:mx-auto lg:mx-2 lg:w-auto lg:px-2",
+            )}
+            title={
+              isCandidateQuotaError
+                ? "AST sync quota unavailable"
+                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used`
+            }
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={cn(
+                "size-3.5 shrink-0",
+                candidateRail && !isOpen && "hidden lg:block",
+              )}
+            />
+            <span
+              className={cn(
+                "font-mono text-[9px] font-semibold",
+                candidateRail &&
+                  !isOpen &&
+                  "mx-auto flex h-7 w-9 items-center justify-center overflow-hidden whitespace-nowrap text-[10px] lg:mx-0 lg:h-auto lg:w-auto",
+              )}
+            >
+              {isCandidateQuotaError
+                ? "—"
+                : `${candidateQuotaUsed}/${candidateQuotaTotal}`}
+            </span>
+            <span className="hidden truncate text-[10px] font-medium lg:inline">
+              {isCandidateQuotaError
+                ? "AST sync quota unavailable"
+                : "AST sync quota"}
+            </span>
           </div>
         )}
 
@@ -360,6 +467,8 @@ export function DashboardSidebar({
             className={cn(
               "flex items-center border-b border-border/60 bg-secondary/40 py-2.5",
               collapsed ? "justify-center px-2 lg:px-0" : "justify-between px-5",
+              candidateRail &&
+                (isOpen ? "flex" : collapsed ? "hidden" : "hidden lg:flex"),
             )}
           >
             <span
@@ -378,6 +487,7 @@ export function DashboardSidebar({
                 roleBadgeClassName ||
                   "border-primary/30 bg-primary/10 text-primary",
                 alwaysVisible && "hidden lg:inline-flex",
+                candidateRail && "hidden",
                 collapsed && "hidden",
               )}
             >
@@ -399,10 +509,15 @@ export function DashboardSidebar({
                 ? collapsed
                   ? "px-2 lg:px-2"
                   : "px-2 lg:px-3.5"
-                : "px-3.5 lg:px-3.5"
+                : candidateRail
+                  ? "px-1 sm:px-2 lg:px-3.5"
+                  : "px-3.5 lg:px-3.5"
               : collapsed
                 ? "px-2 lg:px-1"
                 : "px-3.5",
+            candidateRail && collapsed && "lg:px-1",
+            candidateRail &&
+              "space-y-1.5 overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:space-y-6",
           )}
         >
           {navGroups.map((group, groupIdx) => (
@@ -413,13 +528,20 @@ export function DashboardSidebar({
                     "px-2.5 font-bold uppercase tracking-widest text-muted-foreground/80",
                     isRecruiterPortal ? "text-[13px]" : "text-[10px]",
                     isRecruiterPortal && "hidden",
+                    candidateRail && "hidden lg:block",
                     collapsed && "lg:hidden",
                   )}
                 >
                   {group.title}
                 </div>
               )}
-              <div className={cn("space-y-1", alwaysVisible && "lg:space-y-1.5")}>
+              <div
+                className={cn(
+                  "space-y-1",
+                  alwaysVisible && "lg:space-y-1.5",
+                  candidateRail && "space-y-1.5",
+                )}
+              >
                 {group.items.map((item, itemIdx) => {
                   const candidateEvidenceRoute =
                     normalizedPathname.includes("/candidates/");
@@ -457,18 +579,26 @@ export function DashboardSidebar({
                           ? cn(
                               isRecruiterPortal
                                 ? "mx-auto h-8 w-8 min-h-0 justify-center gap-0 whitespace-nowrap px-0 py-0 sm:h-10 sm:w-10 lg:mx-0 lg:h-auto lg:min-h-11 lg:w-full lg:justify-start lg:gap-2.5 lg:px-3 lg:py-2"
-                                : "mx-0 min-h-11 w-full justify-start gap-2.5 px-3 py-2",
+                                : candidateRail
+                                  ? "mx-auto h-9 w-9 min-h-0 justify-center gap-0 rounded-lg px-0 py-0 lg:mx-0 lg:h-11 lg:w-full lg:rounded-xl lg:justify-start lg:gap-2.5 lg:px-3 lg:py-2"
+                                  : "mx-0 min-h-11 w-full justify-start gap-2.5 px-3 py-2",
                               collapsed &&
                                 "lg:mx-auto lg:h-10 lg:w-10 lg:min-h-0 lg:justify-center lg:gap-0 lg:px-0 lg:py-0",
                               !collapsed &&
                                 !isRecruiterPortal &&
+                                !candidateRail &&
                                 "lg:mx-0 lg:h-11 lg:w-auto lg:justify-start lg:gap-2.5 lg:px-3 lg:py-2",
+                              candidateRail &&
+                                isOpen &&
+                                "h-auto w-full min-h-11 justify-start gap-2.5 px-3 py-2",
                             )
                           : collapsed
                             ? "min-h-11 justify-center px-0 lg:justify-center"
                             : "min-h-11 justify-between px-3",
                         isActive
-                          ? "bg-[#F97316] text-white shadow-xs font-bold"
+                          ? candidateRail
+                            ? "bg-[#F97316] text-[#18181B] shadow-xs font-bold"
+                            : "bg-[#F97316] text-white shadow-xs font-bold"
                           : isRecruiterPortal
                             ? "text-[#090D16] hover:bg-[#F8FAFC] dark:text-zinc-300 dark:hover:bg-[#121417]"
                             : "text-muted-foreground hover:bg-secondary hover:text-foreground",
@@ -487,7 +617,11 @@ export function DashboardSidebar({
                         className={cn(
                           "flex min-w-0 items-center",
                           alwaysVisible
-                            ? isRecruiterPortal
+                            ? candidateRail
+                              ? isOpen
+                                ? "justify-start gap-2.5"
+                                : "justify-center gap-0 lg:justify-start lg:gap-2.5"
+                              : isRecruiterPortal
                               ? "justify-center gap-0 lg:justify-start lg:gap-2.5"
                               : "justify-start gap-2.5"
                             : collapsed
@@ -500,7 +634,9 @@ export function DashboardSidebar({
                             "shrink-0 transition-colors",
                             isRecruiterPortal ? "size-5" : "size-4",
                             isActive
-                              ? "text-white"
+                              ? candidateRail
+                                ? "text-[#18181B]"
+                                : "text-white"
                               : "text-muted-foreground group-hover:text-foreground",
                           )}
                         />
@@ -510,7 +646,13 @@ export function DashboardSidebar({
                               "min-w-0",
                               alwaysVisible
                                 ? cn(
-                                    isRecruiterPortal ? "hidden lg:inline" : "inline",
+                                    candidateRail
+                                      ? isOpen
+                                        ? "inline"
+                                        : "hidden lg:inline"
+                                      : isRecruiterPortal
+                                        ? "hidden lg:inline"
+                                        : "inline",
                                     isRecruiterPortal
                                       ? "whitespace-nowrap"
                                       : "lg:truncate",
@@ -545,7 +687,8 @@ export function DashboardSidebar({
                           aria-hidden="true"
                           className={cn(
                             "absolute right-1 top-1 size-1.5 rounded-full bg-[#F97316]",
-                            isActive && "bg-white",
+                            isActive &&
+                              (candidateRail ? "bg-[#18181B]" : "bg-white"),
                             "lg:hidden",
                           )}
                         />
@@ -567,6 +710,8 @@ export function DashboardSidebar({
             alwaysVisible
               ? "flex flex-col items-stretch gap-2 p-1 lg:p-3.5"
               : cn("space-y-3 p-2.5", collapsed && "lg:flex lg:justify-center"),
+            candidateRail &&
+              "items-center p-1 sm:p-2 lg:items-stretch lg:p-3.5",
           )}
         >
           {!isRecruiterPortal &&
@@ -633,20 +778,44 @@ export function DashboardSidebar({
           {alwaysVisible && !isRecruiterPortal && (
             <div
               className={cn(
-                "flex flex-col items-stretch justify-center gap-2",
-                !collapsed && "lg:flex-row lg:justify-start",
-                collapsed && "lg:hidden",
+                "flex flex-col items-center justify-center gap-2",
+                !collapsed &&
+                  !candidateRail &&
+                  "lg:flex-row lg:justify-start",
+                candidateRail &&
+                  !collapsed &&
+                  "lg:flex-row lg:justify-start",
+                candidateRail &&
+                  isOpen &&
+                  "items-stretch lg:flex-row lg:items-center",
+                collapsed && !candidateRail && "lg:hidden",
+                candidateRail && collapsed && !isOpen && "lg:hidden",
               )}
             >
               <div
-                aria-label={user?.name || "Recruiter profile"}
                 className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-full border border-[#3A3A40] bg-[#27272B] font-semibold text-white",
+                  "flex size-9 shrink-0 items-center justify-center rounded-full border font-semibold",
+                  candidateRail
+                    ? "border-slate-200 bg-[#F8FAFC] text-[#090D16] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white"
+                    : "border-[#3A3A40] bg-[#27272B] text-white",
                   isRecruiterPortal ? "text-sm" : "text-xs",
+                  candidateRail &&
+                    !isOpen &&
+                    "mx-auto mb-2 lg:mx-0 lg:mb-0",
                 )}
-                title={user?.name || "Recruiter profile"}
+                role={candidateRail ? "img" : undefined}
+                aria-label={
+                  candidateRail
+                    ? "Candidate Account — Role Unassigned"
+                    : user?.name || "Recruiter profile"
+                }
+                title={
+                  candidateRail
+                    ? "Candidate Account — Role Unassigned"
+                    : user?.name || "Recruiter profile"
+                }
               >
-                {userInitials}
+                {candidateRail ? "CA" : userInitials}
               </div>
               <div
                 className={cn(
@@ -654,6 +823,9 @@ export function DashboardSidebar({
                   collapsed && !alwaysVisible && "hidden",
                   alwaysVisible &&
                     "max-w-full text-left lg:text-left",
+                  candidateRail && !isOpen && "hidden lg:block",
+                  candidateRail && isOpen && "block",
+                  candidateRail && collapsed && "lg:hidden",
                 )}
               >
                 <p
@@ -668,7 +840,7 @@ export function DashboardSidebar({
                       : "truncate",
                   )}
                 >
-                  {user?.name || "Recruiter"}
+                  {candidateRail ? "Candidate Account" : user?.name || "Recruiter"}
                 </p>
                 <p
                   className={cn(
@@ -682,7 +854,7 @@ export function DashboardSidebar({
                       : "truncate",
                   )}
                 >
-                  {role || roleTitle}
+                  {candidateRail ? "Role Unassigned" : role || roleTitle}
                 </p>
               </div>
               <Button

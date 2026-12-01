@@ -3,6 +3,7 @@
 import {
   Bell,
   Briefcase,
+  CreditCard,
   FileText,
   LayoutDashboard,
   Network,
@@ -18,19 +19,20 @@ export default function CandidateLayout({ children }: { children: ReactNode }) {
     <DashboardShell
       userRole="CANDIDATE"
       roleTitle="Candidate Workspace"
-      roleBadge="Developer"
+      roleBadge="CANDIDATE"
       roleBadgeClassName="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-      footerNote="Evidence-Based Developer Portal"
-      footerSecurityText="Monthly GitHub Sync Quota: Active"
+      allowDevelopmentPreview={process.env.NODE_ENV === "development"}
+      alwaysVisibleSidebar
+      candidateRail
       navGroups={[
         {
           title: "My Portfolio",
           items: [
             {
-              label: "Overview",
-              href: "/candidate",
+              label: "Dashboard",
+              href: "/candidate/dashboard",
               icon: LayoutDashboard,
-              isActive: (path) => path === "/candidate",
+              isActive: (path) => path === "/candidate/dashboard",
             },
             {
               label: "My Profile",
@@ -83,6 +85,12 @@ export default function CandidateLayout({ children }: { children: ReactNode }) {
               href: "/candidate/settings",
               icon: Settings,
               isActive: (path) => path.startsWith("/candidate/settings"),
+            },
+            {
+              label: "Subscription",
+              href: "/pricing",
+              icon: CreditCard,
+              isActive: (path) => path === "/pricing",
             },
           ],
         },
