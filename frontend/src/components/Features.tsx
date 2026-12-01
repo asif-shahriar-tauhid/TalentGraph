@@ -229,7 +229,7 @@ export function Features() {
     <div className="bg-[#0B0C0E] text-white">
       <section
         aria-labelledby="features-title"
-        className="border-b border-zinc-800 px-3 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="border-b border-zinc-800 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
         id="evidence"
       >
         <div className="mx-auto max-w-7xl">
@@ -285,7 +285,7 @@ export function Features() {
 
       <section
         aria-labelledby="audiences-title"
-        className="border-b border-zinc-800 px-3 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="border-b border-zinc-800 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
         id="roles"
       >
         <div className="mx-auto max-w-7xl">
@@ -330,7 +330,7 @@ export function Features() {
 
       <section
         aria-labelledby="screening-title"
-        className="px-3 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
@@ -468,7 +468,9 @@ function AudienceCard({
   accent: "emerald" | "orange";
 }) {
   const isCandidate = accent === "emerald";
-  const accentText = isCandidate ? "text-emerald-400" : "text-orange-300";
+  const accentText = isCandidate
+    ? "text-emerald-400"
+    : "text-orange-700 dark:text-orange-300";
   const accentBorder = isCandidate ? "border-emerald-500/30" : "border-orange-500/30";
   const accentBg = isCandidate ? "bg-emerald-500/10" : "bg-orange-500/10";
   const buttonClass = isCandidate

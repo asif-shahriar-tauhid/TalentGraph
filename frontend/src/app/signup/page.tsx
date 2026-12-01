@@ -21,7 +21,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getGithubAuthUrl } from "@/api/auth.api";
-import { Navbar } from "@/components/Navbar";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useRegister } from "@/hooks/auth.hooks";
 import { RegisterZodSchema } from "@/validation";
@@ -180,9 +179,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
-      <Navbar />
-
+    <div className="flex min-h-0 flex-1 flex-col bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
       <section
         aria-label="Simulation State Control (Playbook B3)"
         className="mx-auto mt-4 flex w-full max-w-[1440px] flex-col gap-3 px-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8"
@@ -192,7 +189,7 @@ export default function SignupPage() {
             <CircleDot aria-hidden="true" className="size-4 text-emerald-400" />
             SIMULATION STATE CONTROL (PLAYBOOK B3)
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-300 sm:text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-900 sm:text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
             ENV: STAGING
           </span>
@@ -790,7 +787,7 @@ export default function SignupPage() {
                     Static analysis connects skill signals to inspectable source
                     context.
                   </p>
-                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-emerald-700/50 bg-emerald-950/30 px-2 py-1 text-[10px] font-medium text-emerald-300">
+                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10px] font-medium text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-950/30 dark:text-emerald-300">
                     ✓ AST verified: 84.2% Author Dominance
                   </span>
                 </div>
@@ -808,7 +805,7 @@ export default function SignupPage() {
                     A separate timed assessment contributes another reviewable
                     evidence source.
                   </p>
-                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-amber-700/50 bg-amber-950/30 px-2 py-1 text-[10px] font-medium text-amber-300">
+                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-300">
                     📊 Benchmark: 94th Pctl Distributed Systems
                   </span>
                 </div>
@@ -826,7 +823,7 @@ export default function SignupPage() {
                     Hiring teams review supporting evidence and make the final
                     decision.
                   </p>
-                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-[#D4621A]/40 bg-[#D4621A]/10 px-2 py-1 text-[10px] font-medium text-[#F0A374]">
+                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-orange-300 bg-orange-50 px-2 py-1 text-[10px] font-medium text-orange-900 dark:border-[#D4621A]/40 dark:bg-[#D4621A]/10 dark:text-[#F0A374]">
                     Proofline Complete: Zero Unsubstantiated Claims
                   </span>
                 </div>

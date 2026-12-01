@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getGithubAuthUrl } from "@/api/auth.api";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
-import { Navbar } from "@/components/Navbar";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useLogin } from "@/hooks/auth.hooks";
 import { resolvePostAuthUrl } from "@/lib/authUtils";
@@ -95,9 +94,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#0D0D0F] px-3 py-4 text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
-      <Navbar variant="dark" />
-
+    <div className="flex min-h-0 flex-1 flex-col justify-between bg-[#0D0D0F] px-3 py-4 text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
       <main className="flex flex-1 items-center justify-center py-6 sm:py-10">
         <div className="w-full max-w-lg min-w-0">
           <section
@@ -150,7 +147,7 @@ export default function LoginPage() {
                 </span>
               </button>
 
-              <p className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-900/50 bg-emerald-950/30 p-2.5 text-xs leading-relaxed text-emerald-400">
+              <p className="mt-3 flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-xs font-medium leading-relaxed text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400">
                 <LockKeyhole
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0"

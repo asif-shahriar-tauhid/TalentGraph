@@ -54,7 +54,7 @@ const proofCards = [
 
 function ProofCard({ card }: { card: (typeof proofCards)[number] }) {
   return (
-    <article className="min-w-0 rounded-2xl border border-white/10 bg-[#111215]/95 p-3 text-left shadow-2xl backdrop-blur-md">
+    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-[#111215]/95">
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden="true"
@@ -64,13 +64,13 @@ function ProofCard({ card }: { card: (typeof proofCards)[number] }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="break-words text-xs font-semibold text-white">{card.name}</span>
+            <span className="break-words text-xs font-semibold text-slate-900 dark:text-white">{card.name}</span>
             <BadgeCheck aria-label="Verified" className="size-3.5 shrink-0 text-sky-400" />
           </div>
-          <p className="break-words text-[11px] text-zinc-400">{card.role}</p>
+          <p className="break-words text-[11px] text-slate-600 dark:text-zinc-400">{card.role}</p>
         </div>
       </div>
-      <p className="mt-2 break-words text-[13px] leading-snug text-zinc-300">
+      <p className="mt-2 break-words text-[13px] leading-snug text-slate-600 dark:text-zinc-300">
         &ldquo;{card.quote}&rdquo;
       </p>
     </article>
@@ -82,7 +82,7 @@ export function Hero() {
     <div className="contents">
       <section
         aria-labelledby="hero-title"
-        className="relative isolate flex min-h-screen flex-col justify-between overflow-hidden bg-[#08090A] px-4 py-4 text-center text-white sm:px-6 lg:h-[calc(100dvh_-_var(--landing-navbar-height))] lg:min-h-0 lg:max-h-[calc(100dvh_-_var(--landing-navbar-height))] lg:px-8"
+        className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col justify-center overflow-hidden bg-[#FAFAFA] px-4 py-4 text-center text-slate-950 transition-colors duration-200 dark:bg-[#08090A] dark:text-white sm:px-6 lg:px-8"
         id="about"
       >
       <div
@@ -104,35 +104,45 @@ export function Hero() {
 
       <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center">
         <div className="relative z-20 mx-auto flex w-full max-w-[520px] flex-col items-center px-4 text-center xl:max-w-[580px]">
-          <p className="mb-5 inline-flex max-w-full items-center rounded-full border border-[#F97316]/30 bg-[#F97316]/10 px-4 py-2 text-xs font-semibold tracking-wide text-[#FDBA74]">
+          <p className="mb-5 inline-flex max-w-full items-center rounded-full border border-[#F97316]/30 bg-[#F97316]/10 px-4 py-2 text-xs font-semibold tracking-wide text-orange-800 dark:text-[#FDBA74]">
             Evidence-based technical recruitment
           </p>
           <h1
-            className="font-serif text-[clamp(2.5rem,3.8vw,3.5rem)] font-medium leading-[1.03] tracking-tight text-white"
+            className="font-serif text-[clamp(2rem,8vw,3rem)] font-medium leading-[1.03] tracking-tight text-slate-950 dark:text-white sm:text-[clamp(2.5rem,3.8vw,3.5rem)]"
             id="hero-title"
           >
             <span className="block">Don&rsquo;t just claim a skill.</span>
-            <span className="block font-serif italic text-[#FDBA74]">Prove it.</span>
+            <span className="block font-serif italic text-[#E85D04] dark:text-[#FDBA74]">
+              Prove it.
+            </span>
           </h1>
-          <p className="mx-auto mt-5 max-w-full text-base leading-relaxed text-zinc-300 sm:text-lg">
+          <p className="mx-auto mt-5 max-w-full text-base leading-relaxed text-slate-600 dark:text-zinc-300 sm:text-lg">
             TalentGraph connects candidate claims with CV, selected GitHub
             repositories, and technical assessment evidence&mdash;delivering
             transparent, verifiable job fit without black-box scores.
           </p>
           <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
             <Link
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-[#17120F] shadow-lg shadow-[#F97316]/20 transition-colors hover:bg-[#FB923C]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-white shadow-lg shadow-[#F97316]/20 transition-colors hover:bg-[#FB923C]"
               href="/register"
             >
               Get Started
               <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
             </Link>
             <Link
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/15 bg-[#121417] px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#1A1D22]"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1D22]"
               href="#evidence"
             >
               See How It Works
             </Link>
+          </div>
+          <div
+            aria-label="Verified proof conversations"
+            className="grid grid-cols-1 gap-4 mt-10 sm:grid-cols-2 lg:hidden"
+          >
+            {proofCards.map((card) => (
+              <ProofCard card={card} key={card.name} />
+            ))}
           </div>
         </div>
 
@@ -142,15 +152,15 @@ export function Hero() {
         >
           <div
             aria-hidden="true"
-            className="absolute left-[12%] top-[25%] h-36 w-[min(22rem,30%)] rotate-[-5deg] rounded-2xl border border-white/10 bg-[#111215]/40 opacity-30 blur-sm"
+            className="absolute left-[12%] top-[25%] h-36 w-[min(22rem,30%)] rotate-[-5deg] rounded-2xl border border-slate-200 bg-slate-300/20 opacity-30 blur-sm dark:border-white/10 dark:bg-[#111215]/40"
           />
           <div
             aria-hidden="true"
-            className="absolute right-[13%] top-[35%] h-36 w-[min(22rem,30%)] rotate-[4deg] rounded-2xl border border-white/10 bg-[#111215]/40 opacity-25 blur-sm"
+            className="absolute right-[13%] top-[35%] h-36 w-[min(22rem,30%)] rotate-[4deg] rounded-2xl border border-slate-200 bg-slate-300/20 opacity-25 blur-sm dark:border-white/10 dark:bg-[#111215]/40"
           />
           <div
             aria-hidden="true"
-            className="absolute left-[34%] top-[78%] h-36 w-[min(22rem,30%)] rotate-[-2deg] rounded-2xl border border-white/10 bg-[#111215]/35 opacity-20 blur-sm"
+            className="absolute left-[34%] top-[78%] h-36 w-[min(22rem,30%)] rotate-[-2deg] rounded-2xl border border-slate-200 bg-slate-300/20 opacity-20 blur-sm dark:border-white/10 dark:bg-[#111215]/35"
           />
           {proofCards.map((card) => (
             <div
@@ -164,18 +174,13 @@ export function Hero() {
       </div>
 
       <Link
-        className="mx-auto inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-zinc-400 transition-colors hover:text-white"
+        className="mx-auto inline-flex shrink-0 items-center gap-2 pt-6 text-xs font-semibold tracking-[0.18em] text-slate-600 transition-colors hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white lg:pt-0"
         href="#evidence"
       >
         EXPLORE PROVENANCE METHODOLOGY
         <ChevronDown aria-hidden="true" className="size-4 animate-bounce" />
       </Link>
       </section>
-      <div className="grid min-w-0 grid-cols-1 gap-3 bg-[#08090A] px-4 pb-8 text-left sm:px-6 lg:hidden">
-        {proofCards.map((card) => (
-          <ProofCard card={card} key={card.name} />
-        ))}
-      </div>
     </div>
   );
 }

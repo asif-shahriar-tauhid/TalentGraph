@@ -187,7 +187,7 @@ export function RegisterForm() {
             {(field) => (
               <Field>
                 <FieldLabel htmlFor={field.name}>Account Type</FieldLabel>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => field.handleChange("RECRUITER")}

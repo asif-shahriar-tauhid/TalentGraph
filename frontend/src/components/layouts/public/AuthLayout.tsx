@@ -1,7 +1,4 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import Logo from "@/asset/svg/Logo";
-import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -11,16 +8,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
-      {/* Auth Topbar */}
-      <header className="flex h-16 w-full items-center justify-between border-b border-border/80 px-4 sm:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <Logo size={32} />
-        </Link>
-        <ThemeToggle />
-      </header>
-
-      {/* Auth Main Card Viewport */}
+    <div className="flex min-h-0 w-full flex-1 flex-col bg-background">
       <main className="flex flex-1 items-center justify-center p-4 sm:p-6 lg:p-8">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center space-y-1.5">

@@ -103,7 +103,7 @@ function StatusBadge({
 }) {
   const classes =
     tone === "green"
-      ? "border-[#214833] bg-[#12251B] text-emerald-400"
+      ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#214833] dark:bg-[#12251B] dark:text-emerald-400"
       : tone === "amber"
         ? "border-[#633314] bg-[#2A1B11] text-[#FDBA74]"
         : "border-[#30343C] bg-[#20242B] text-[#B3B7BF]";
