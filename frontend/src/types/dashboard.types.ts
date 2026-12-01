@@ -35,6 +35,7 @@ export interface DashboardShellProps {
   roleBadge: string;
   roleBadgeClassName?: string;
   alwaysVisibleSidebar?: boolean;
+  candidateRail?: boolean;
   allowDevelopmentPreview?: boolean;
   companyStatus?: string;
   companyStatusVerified?: boolean;
