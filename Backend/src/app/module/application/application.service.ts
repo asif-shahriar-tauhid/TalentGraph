@@ -1,0 +1,672 @@
+import httpStatus from "http-status";
+import type { ApplicationStatus, Prisma } from "../../../generated/prisma/client";
+import { uploadToCloudinary } from "../../lib/cloudinary";
+import { hasValidSignature } from "../../lib/fileSignature";
+import { prisma } from "../../lib/prisma";
+import { AppError } from "../../utils/AppError";
+import { NotificationService } from "../notification/notification.service";
+import {
+  MIN_COHORT_REQUIRED,
+  computeAnonymizedPercentile,
+} from "../skill/skill.helpers";
+import { computeDeterministicMatch } from "./application.helpers";
+import type {
+  IApplicantFilter,
+  ICandidateApplicationFilter,
+  ICreateApplicationPayload,
+  IUpdateApplicationStatusPayload,
+} from "./application.interface";
+
+const VALID_APPLICATION_STATUSES = new Set<ApplicationStatus>([
+  "APPLIED",
+  "ASSESSMENT_PENDING",
+  "UNDER_REVIEW",
+  "SHORTLISTED",
+  "INTERVIEW",
+  "REJECTED",
+]);
+
+const parsePagination = (pageRaw?: string | number, limitRaw?: string | number) => {
+  const page = Math.max(1, Number(pageRaw) || 1);
+  const limit = Math.min(100, Math.max(1, Number(limitRaw) || 20));
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+};
+
+const getCandidateProfileOrCreate = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, isDeleted: true },
+  });
+
+  if (!user || user.isDeleted) {
+    throw new AppError(httpStatus.NOT_FOUND, "Candidate not found.");
+  }
+
+  let profile = await prisma.candidateProfile.findUnique({
+    where: { userId: user.id },
+    include: {
+      skills: {
+        include: {
+          evidence: { select: { type: true } },
+        },
+      },
+    },
+  });
+
+  if (!profile) {
+    profile = await prisma.candidateProfile.create({
+      data: { userId: user.id, name: user.name },
+      include: {
+        skills: {
+          include: {
+            evidence: { select: { type: true } },
+          },
+        },
+      },
+    });
+  }
+
+  return profile;
+};
+
+const getRecruiterCompanyId = async (userId: string) => {
+  const recruiter = await prisma.recruiterProfile.findUnique({
+    where: { userId },
+    select: { id: true, companyId: true },
+  });
+
+  if (!recruiter || !recruiter.companyId) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "You must be linked to a company profile to manage applicants.",
+    );
+  }
+
+  return recruiter;
+};
+
+const computePercentilesForApplication = async (
+  candidateId: string,
+  requirements: Array<{ skillId: string; skill: { name: string } }>,
+) => {
+  const skillIds = requirements.map((r) => r.skillId);
+  if (skillIds.length === 0) {
+    return { hasEnoughCohortData: false, percentiles: [] };
+  }
+
+  const [candidateSkills, cohortRecords] = await Promise.all([
+    prisma.candidateSkill.findMany({
+      where: { candidateId, skillId: { in: skillIds } },
+      include: { evidence: { select: { id: true } } },
+    }),
+    prisma.candidateSkill.findMany({
+      where: { skillId: { in: skillIds }, evidence: { some: {} } },
+      select: { skillId: true, overallScore: true },
+    }),
+  ]);
+
+  const scoreBySkill = new Map<string, number>();
+  for (const cs of candidateSkills) {
+    if (cs.evidence.length > 0) {
+      scoreBySkill.set(cs.skillId, cs.overallScore);
+    }
+  }
+
+  const cohortBySkill = new Map<string, number[]>();
+  for (const row of cohortRecords) {
+    const list = cohortBySkill.get(row.skillId) ?? [];
+    list.push(row.overallScore);
+    cohortBySkill.set(row.skillId, list);
+  }
+
+  const percentiles = requirements.map((req) =>
+    computeAnonymizedPercentile(
+      req.skillId,
+      req.skill.name,
+      scoreBySkill.get(req.skillId) ?? 0,
+      cohortBySkill.get(req.skillId) ?? [],
+      MIN_COHORT_REQUIRED,
+    ),
+  );
+
+  return {
+    hasEnoughCohortData: percentiles.some((p) => p.isAvailable),
+    percentiles,
+  };
+};
+
+const applyToJob = async (
+  userId: string,
+  payload: ICreateApplicationPayload,
+  file?: Express.Multer.File,
+) => {
+  const profile = await getCandidateProfileOrCreate(userId);
+
+  const job = await prisma.job.findFirst({
+    where: {
+      id: payload.jobId,
+      status: "ACTIVE",
+      company: { verificationStatus: "VERIFIED" },
+    },
+    include: {
+      company: { select: { id: true, name: true, logoUrl: true } },
+      recruiter: { select: { userId: true } },
+      requirements: {
+        include: {
+          skill: { select: { id: true, name: true, category: true } },
+        },
+      },
+    },
+  });
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Active job opening not found.");
+  }
+
+  const existing = await prisma.application.findUnique({
+    where: {
+      jobId_candidateId: {
+        jobId: job.id,
+        candidateId: profile.id,
+      },
+    },
+    select: { id: true },
+  });
+
+  if (existing) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "You have already applied to this job opening.",
+    );
+  }
+
+  let cvSnapshotUrl = profile.cvUrl?.trim() || "";
+  if (file) {
+    if (!hasValidSignature(file.buffer, file.mimetype)) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Uploaded CV content does not match its declared PDF/DOCX type.",
+      );
+    }
+    const uploaded = await uploadToCloudinary(file.buffer, "application_cvs", {
+      resource_type: "raw",
+    });
+    cvSnapshotUrl = uploaded.secure_url;
+  }
+
+  if (!cvSnapshotUrl) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "A saved CV on your profile (or an uploaded CV file) is required before applying.",
+    );
+  }
+
+  const { matchScore, perSkillBreakdown } = computeDeterministicMatch(
+    job.requirements,
+    profile.skills,
+  );
+
+  const initialStatus: ApplicationStatus = job.assessmentId
+    ? "ASSESSMENT_PENDING"
+    : "APPLIED";
+
+  const application = await prisma.application.create({
+    data: {
+      jobId: job.id,
+      candidateId: profile.id,
+      status: initialStatus,
+      cvSnapshotUrl,
+      matchScore,
+      perSkillBreakdown: perSkillBreakdown as unknown as Prisma.InputJsonValue,
+    },
+    include: {
+      job: {
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          assessmentId: true,
+          company: {
+            select: { id: true, name: true, logoUrl: true, verificationStatus: true },
+          },
+        },
+      },
+    },
+  });
+
+  const notifications = [
+    {
+      userId,
+      category: job.assessmentId ? "ASSESSMENT_INVITE" : "APPLICATION",
+      title: job.assessmentId
+        ? `Assessment Required: ${job.title}`
+        : `Application Submitted: ${job.title}`,
+      message: job.assessmentId
+        ? `Your application to ${job.company.name} for ${job.title} was received. Complete the required assessment on mobile.`
+        : `Your application to ${job.company.name} for ${job.title} has been submitted.`,
+      targetUrl: "/candidate/applications",
+    },
+  ];
+
+  if (job.recruiter?.userId && job.recruiter.userId !== userId) {
+    notifications.push({
+      userId: job.recruiter.userId,
+      category: "APPLICATION",
+      title: `New Applicant: ${job.title}`,
+      message: `${profile.name} applied for ${job.title} (Match Score: ${matchScore}%).`,
+      targetUrl: `/recruiter/applicants?jobId=${job.id}`,
+    });
+  }
+
+  await NotificationService.sendMany(notifications);
+
+  return application;
+};
+
+const getCandidateApplications = async (
+  userId: string,
+  filters: ICandidateApplicationFilter,
+) => {
+  const profile = await getCandidateProfileOrCreate(userId);
+  const { page, limit, skip } = parsePagination(filters.page, filters.limit);
+
+  const where: Record<string, unknown> = { candidateId: profile.id };
+  if (filters.status) {
+    if (!VALID_APPLICATION_STATUSES.has(filters.status)) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Invalid application status filter.");
+    }
+    where.status = filters.status;
+  }
+
+  const [applications, total] = await Promise.all([
+    prisma.application.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: "desc" },
+      include: {
+        job: {
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            assessmentId: true,
+            company: {
+              select: {
+                id: true,
+                name: true,
+                logoUrl: true,
+                verificationStatus: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+    prisma.application.count({ where }),
+  ]);
+
+  return {
+    applications,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+const getCandidateApplicationById = async (
+  userId: string,
+  applicationId: string,
+) => {
+  const profile = await getCandidateProfileOrCreate(userId);
+
+  const application = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      candidateId: profile.id,
+    },
+    include: {
+      job: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          status: true,
+          assessmentId: true,
+          company: {
+            select: {
+              id: true,
+              name: true,
+              website: true,
+              logoUrl: true,
+              verificationStatus: true,
+            },
+          },
+          requirements: {
+            include: {
+              skill: { select: { id: true, name: true, category: true } },
+            },
+          },
+        },
+      },
+      assessmentAttempts: {
+        select: {
+          id: true,
+          status: true,
+          totalScore: true,
+          startedAt: true,
+          completedAt: true,
+        },
+        orderBy: { startedAt: "desc" },
+      },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(httpStatus.NOT_FOUND, "Application not found.");
+  }
+
+  const percentileSummary = await computePercentilesForApplication(
+    profile.id,
+    application.job.requirements,
+  );
+
+  return {
+    ...application,
+    ...percentileSummary,
+  };
+};
+
+const getApplicationPercentiles = async (
+  userId: string,
+  applicationId: string,
+) => {
+  const profile = await getCandidateProfileOrCreate(userId);
+
+  const application = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      candidateId: profile.id,
+    },
+    include: {
+      job: {
+        select: {
+          id: true,
+          title: true,
+          requirements: {
+            include: {
+              skill: { select: { id: true, name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(httpStatus.NOT_FOUND, "Application not found.");
+  }
+
+  const percentileSummary = await computePercentilesForApplication(
+    profile.id,
+    application.job.requirements,
+  );
+
+  return {
+    applicationId: application.id,
+    jobId: application.jobId,
+    ...percentileSummary,
+  };
+};
+
+const getJobApplicantsForRecruiter = async (
+  userId: string,
+  jobId: string,
+  filters: IApplicantFilter,
+) => {
+  const recruiter = await getRecruiterCompanyId(userId);
+
+  const job = await prisma.job.findFirst({
+    where: { id: jobId, companyId: recruiter.companyId },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      requirements: {
+        include: {
+          skill: { select: { id: true, name: true, category: true } },
+        },
+      },
+    },
+  });
+
+  if (!job) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Job opening not found in your company.",
+    );
+  }
+
+  const { page, limit, skip } = parsePagination(filters.page, filters.limit);
+  const andConditions: Record<string, unknown>[] = [{ jobId: job.id }];
+
+  if (filters.status) {
+    if (!VALID_APPLICATION_STATUSES.has(filters.status)) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Invalid application status filter.");
+    }
+    andConditions.push({ status: filters.status });
+  }
+
+  if (filters.searchTerm?.trim()) {
+    const term = filters.searchTerm.trim();
+    andConditions.push({
+      candidate: {
+        OR: [
+          { name: { contains: term, mode: "insensitive" } },
+          { headline: { contains: term, mode: "insensitive" } },
+          { user: { email: { contains: term, mode: "insensitive" } } },
+        ],
+      },
+    });
+  }
+
+  const where = { AND: andConditions };
+
+  const [applicants, total] = await Promise.all([
+    prisma.application.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: [{ matchScore: "desc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        jobId: true,
+        candidateId: true,
+        status: true,
+        cvSnapshotUrl: true,
+        matchScore: true,
+        perSkillBreakdown: true,
+        createdAt: true,
+        updatedAt: true,
+        candidate: {
+          select: {
+            id: true,
+            name: true,
+            headline: true,
+            links: true,
+            user: {
+              select: {
+                id: true,
+                email: true,
+                imageUrl: true,
+                isAssessmentBanned: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: { assessmentAttempts: true },
+        },
+      },
+    }),
+    prisma.application.count({ where }),
+  ]);
+
+  const rankedApplicants = applicants.map((app, index) => ({
+    rank: skip + index + 1,
+    ...app,
+  }));
+
+  return {
+    job,
+    applicants: rankedApplicants,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+const getRecruiterApplicationById = async (
+  userId: string,
+  applicationId: string,
+) => {
+  const recruiter = await getRecruiterCompanyId(userId);
+
+  const application = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      job: { companyId: recruiter.companyId },
+    },
+    include: {
+      job: {
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          companyId: true,
+          requirements: {
+            include: {
+              skill: { select: { id: true, name: true, category: true } },
+            },
+          },
+        },
+      },
+      candidate: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              imageUrl: true,
+              isAssessmentBanned: true,
+            },
+          },
+          skills: {
+            where: { evidence: { some: {} } },
+            include: {
+              skill: { select: { id: true, name: true, category: true } },
+              evidence: {
+                orderBy: { createdAt: "desc" },
+              },
+            },
+          },
+          githubRepos: {
+            where: { isSelected: true },
+            select: {
+              id: true,
+              repoName: true,
+              repoUrl: true,
+              stargazers: true,
+              languages: true,
+              lastSyncCommitSha: true,
+              lastCommitAt: true,
+            },
+          },
+        },
+      },
+      assessmentAttempts: {
+        select: {
+          id: true,
+          status: true,
+          totalScore: true,
+          reviewVerdict: true,
+          startedAt: true,
+          completedAt: true,
+        },
+        orderBy: { startedAt: "desc" },
+      },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Application not found in your company.",
+    );
+  }
+
+  return application;
+};
+
+const updateApplicationStatus = async (
+  userId: string,
+  applicationId: string,
+  payload: IUpdateApplicationStatusPayload,
+) => {
+  const recruiter = await getRecruiterCompanyId(userId);
+
+  const existing = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      job: { companyId: recruiter.companyId },
+    },
+    include: {
+      job: {
+        select: {
+          title: true,
+          company: { select: { name: true } },
+        },
+      },
+      candidate: { select: { userId: true } },
+    },
+  });
+
+  if (!existing) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Application not found in your company.",
+    );
+  }
+
+  const updated = await prisma.application.update({
+    where: { id: existing.id },
+    data: { status: payload.status },
+  });
+
+  await NotificationService.send({
+    userId: existing.candidate.userId,
+    category: "APPLICATION_STATUS",
+    title: `Application Update: ${existing.job.title}`,
+    message: `Your application to ${existing.job.company.name} for ${existing.job.title} is now ${payload.status}.`,
+    targetUrl: "/candidate/applications",
+  });
+
+  return updated;
+};
+
+export const ApplicationService = {
+  applyToJob,
+  getCandidateApplications,
+  getCandidateApplicationById,
+  getApplicationPercentiles,
+  getJobApplicantsForRecruiter,
+  getRecruiterApplicationById,
+  updateApplicationStatus,
+};
