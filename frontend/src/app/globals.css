@@ -782,6 +782,78 @@ html:not(.dark) .app-route-content :is(
   color: #FFFFFF !important;
 }
 
+html:not(.dark) {
+  overflow-x: clip;
+  color-scheme: light;
+}
+
+html:not(.dark) body,
+html:not(.dark) .app-route-content {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+html:not(.dark) .app-route-content :is(
+  [class*="bg-[#08090A]"],
+  [class*="bg-[#0B0C0E]"]
+) {
+  background-color: #F8FAFC !important;
+}
+
+html:not(.dark) .app-route-content :is(
+  [class*="bg-[#111215]"],
+  [class*="bg-[#121417]"]
+) {
+  background-color: #FFFFFF !important;
+}
+
+html:not(.dark) .app-route-content :is(
+  [class*="text-emerald-300"],
+  [class*="text-emerald-400"],
+  [class*="text-green-400"]
+) {
+  color: #065F46 !important;
+  font-weight: 600;
+}
+
+html:not(.dark) .app-route-content :is(
+  [class*="bg-emerald-500/10"],
+  [class*="bg-emerald-500/20"],
+  [class*="bg-emerald-950/"],
+  [class*="bg-green-500/10"],
+  [class*="bg-green-500/20"],
+  [class*="bg-green-950/"]
+) {
+  background-color: #ECFDF5 !important;
+  color: #065F46 !important;
+}
+
+html:not(.dark) .app-route-content :is(
+  [class*="bg-amber-500/10"],
+  [class*="bg-amber-500/20"],
+  [class*="bg-amber-950/"],
+  [class*="bg-yellow-500/10"],
+  [class*="bg-yellow-500/20"]
+) {
+  background-color: #FEF3C7 !important;
+  color: #78350F !important;
+}
+
+html:not(.dark) .app-route-content :is(
+  [class*="bg-orange-500"],
+  [class*="bg-orange-600"]
+) {
+  background-color: #F97316 !important;
+}
+
+html:not(.dark) .app-route-content [class*="bg-[#F97316]"] {
+  background-color: #F97316 !important;
+}
+
+html:not(.dark) .app-route-content [class*="bg-[#E85D04]"] {
+  background-color: #E85D04 !important;
+}
+
 html:not(.dark).light body :is(*, .app-route-content):is(
   [class*="bg-[#0"],
   [class*="bg-[#1"],

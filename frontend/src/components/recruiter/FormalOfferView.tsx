@@ -741,7 +741,7 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
                   Single-Trigger 50% Acceleration on M&amp;A
                 </span>
               </div>
-              <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   {
                     year: "Yr 1 Cliff",

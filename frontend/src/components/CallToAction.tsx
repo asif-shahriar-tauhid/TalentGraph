@@ -5,10 +5,10 @@ export function CallToAction() {
   return (
     <section
       aria-labelledby="final-cta-title"
-      className="bg-[#F1F5F9] px-4 pt-4 pb-5 transition-colors duration-200 dark:bg-[#0B0C0E] sm:px-6 lg:px-8 lg:pt-5 lg:pb-6"
+      className="scroll-mt-24 bg-[#F1F5F9] px-4 pt-4 pb-5 transition-colors duration-200 dark:bg-[#0B0C0E] sm:px-6 lg:px-8 lg:pt-5 lg:pb-6"
       id="cta-section"
     >
-      <div className="relative isolate mx-auto min-w-0 max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200 bg-white px-7 py-6 transition-colors duration-200 dark:border-white/10 dark:bg-[#090A0C] lg:px-10 lg:py-7">
+      <div className="relative isolate mx-auto min-w-0 max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200 bg-white py-12 px-5 transition-colors duration-200 dark:border-white/10 dark:bg-[#090A0C] sm:p-12 lg:p-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 -z-10 flex items-stretch gap-2 overflow-hidden sm:gap-4"
@@ -36,14 +36,14 @@ export function CallToAction() {
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#F97316] px-6 py-3 text-base font-semibold text-[#17120F] shadow-lg shadow-[#F97316]/25 transition-colors hover:bg-[#FB923C]"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-4 py-3 text-base font-semibold text-[#17120F] shadow-lg shadow-[#F97316]/25 transition-colors hover:bg-[#FB923C] sm:w-auto sm:px-6"
               href="/register"
             >
               Create Candidate Account
               <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
             </Link>
             <Link
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-6 py-3 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1D22]"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1D22] sm:w-auto sm:px-6"
               href="/pricing"
             >
               <BriefcaseBusiness aria-hidden="true" className="size-5 shrink-0" />

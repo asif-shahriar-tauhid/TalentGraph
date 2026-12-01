@@ -474,7 +474,7 @@ export default function CandidateEvaluationView({
             </div>
             <div
               aria-label="Source file slots"
-              className="mt-4 grid grid-cols-3 gap-1 rounded-lg border border-[#1F242D] bg-[#0F1114] p-1"
+              className="mt-4 flex min-w-0 gap-1 overflow-x-auto rounded-lg border border-[#1F242D] bg-[#0F1114] p-1"
               role="tablist"
             >
               {["source_slot_1.ast", "source_slot_2.ast", "source_slot_3.ast"].map(
@@ -484,7 +484,7 @@ export default function CandidateEvaluationView({
                     <button
                       key={source}
                       aria-selected={isActive}
-                      className={`${monoClass} flex min-w-0 items-center justify-center gap-2 rounded-md border px-2 py-2 text-[11px] transition-colors duration-200 ${
+                      className={`${monoClass} flex min-w-0 shrink-0 items-center justify-center gap-2 rounded-md border px-2 py-2 text-[11px] transition-colors duration-200 ${
                         isActive
                           ? "border-[#F97316]/40 bg-[#F97316]/10 text-[#F97316]"
                           : "border-transparent text-[#A1A1AA] hover:bg-[#171A1F] hover:text-white"

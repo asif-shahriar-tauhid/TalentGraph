@@ -82,7 +82,7 @@ export function Hero() {
     <div className="contents">
       <section
         aria-labelledby="hero-title"
-        className="relative isolate flex min-h-screen flex-col justify-between overflow-hidden bg-[#FAFAFA] px-4 py-4 text-center text-slate-950 transition-colors duration-200 dark:bg-[#08090A] dark:text-white sm:px-6 lg:h-[calc(100dvh_-_var(--landing-navbar-height))] lg:min-h-0 lg:max-h-[calc(100dvh_-_var(--landing-navbar-height))] lg:px-8"
+        className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col justify-center overflow-hidden bg-[#FAFAFA] px-4 py-4 text-center text-slate-950 transition-colors duration-200 dark:bg-[#08090A] dark:text-white sm:px-6 lg:px-8"
         id="about"
       >
       <div
@@ -108,7 +108,7 @@ export function Hero() {
             Evidence-based technical recruitment
           </p>
           <h1
-            className="font-serif text-[clamp(2.5rem,3.8vw,3.5rem)] font-medium leading-[1.03] tracking-tight text-slate-950 dark:text-white"
+            className="font-serif text-[clamp(2rem,8vw,3rem)] font-medium leading-[1.03] tracking-tight text-slate-950 dark:text-white sm:text-[clamp(2.5rem,3.8vw,3.5rem)]"
             id="hero-title"
           >
             <span className="block">Don&rsquo;t just claim a skill.</span>
@@ -135,6 +135,14 @@ export function Hero() {
             >
               See How It Works
             </Link>
+          </div>
+          <div
+            aria-label="Verified proof conversations"
+            className="grid grid-cols-1 gap-4 mt-10 sm:grid-cols-2 lg:hidden"
+          >
+            {proofCards.map((card) => (
+              <ProofCard card={card} key={card.name} />
+            ))}
           </div>
         </div>
 
@@ -166,18 +174,13 @@ export function Hero() {
       </div>
 
       <Link
-        className="mx-auto inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-slate-600 transition-colors hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white"
+        className="mx-auto inline-flex shrink-0 items-center gap-2 pt-6 text-xs font-semibold tracking-[0.18em] text-slate-600 transition-colors hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white lg:pt-0"
         href="#evidence"
       >
         EXPLORE PROVENANCE METHODOLOGY
         <ChevronDown aria-hidden="true" className="size-4 animate-bounce" />
       </Link>
       </section>
-      <div className="grid min-w-0 grid-cols-1 gap-3 bg-[#F8FAFC] px-4 pb-8 text-left transition-colors duration-200 dark:bg-[#08090A] sm:px-6 lg:hidden">
-        {proofCards.map((card) => (
-          <ProofCard card={card} key={card.name} />
-        ))}
-      </div>
     </div>
   );
 }

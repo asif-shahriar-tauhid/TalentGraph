@@ -546,7 +546,7 @@ export default function AdminDashboardPage() {
                 99.8% uptime
               </span>
             </div>
-            <div className="mt-6 mb-5 grid grid-cols-3 gap-4">
+            <div className="mt-6 mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 { value: "18", label: "Active jobs" },
                 { value: "420ms", label: "Median latency" },

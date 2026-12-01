@@ -66,7 +66,7 @@ export function DashboardSidebar({
   return (
     <>
       {/* Mobile backdrop */}
-      {!alwaysVisible && isOpen && (
+      {isOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
           onClick={onClose}
@@ -74,11 +74,14 @@ export function DashboardSidebar({
       )}
 
       <aside
+        id="dashboard-sidebar"
         className={cn(
-          "z-50 flex h-screen shrink-0 flex-col border-r border-border/80 bg-card transition-[transform,width] duration-300",
+          "z-50 flex h-dvh shrink-0 flex-col border-r border-border/80 bg-card transition-[transform,width] duration-300 lg:h-screen",
           alwaysVisible
             ? cn(
-                "sticky top-0 w-[68px] overflow-x-hidden lg:w-64",
+                "fixed inset-y-0 left-0 w-64 overflow-x-hidden",
+                isOpen ? "translate-x-0" : "-translate-x-full",
+                "lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
                 collapsed && "lg:w-16",
               )
             : cn(
@@ -92,10 +95,10 @@ export function DashboardSidebar({
         <div
           className={cn(
             "flex min-h-16 items-center border-b border-border/80",
-            collapsed
+            collapsed && !alwaysVisible
               ? "justify-center px-2"
               : alwaysVisible
-                ? "justify-center px-2 lg:justify-between lg:px-5"
+                ? "justify-between px-5"
                 : "justify-between px-5",
           )}
         >
@@ -104,27 +107,12 @@ export function DashboardSidebar({
             aria-label="TalentGraph home"
             className={cn(
               "flex items-center gap-2",
-              alwaysVisible && "hidden lg:flex",
-              collapsed && "hidden",
+              collapsed && !alwaysVisible && "hidden",
+              collapsed && alwaysVisible && "lg:hidden",
             )}
           >
             <Logo size={32} />
           </Link>
-          {alwaysVisible && (
-            <Link
-              aria-label="TalentGraph home"
-              className={cn(
-                "flex items-center justify-center",
-                "lg:hidden",
-              )}
-              href="/"
-              title="TalentGraph"
-            >
-              <span className="flex size-10 items-center justify-center rounded-full bg-[#E56218] text-sm font-bold tracking-tight text-white">
-                TG
-              </span>
-            </Link>
-          )}
           <button
             type="button"
             onClick={onToggleCollapse}
@@ -149,7 +137,6 @@ export function DashboardSidebar({
             onClick={onClose}
             className={cn(
               "cursor-pointer rounded-lg p-1 text-muted-foreground hover:bg-secondary lg:hidden",
-              alwaysVisible && "hidden",
             )}
             aria-label="Close navigation menu"
           >
@@ -167,7 +154,7 @@ export function DashboardSidebar({
               <span className="size-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(74,222,128,0.65)]" />
               <span
                 className={cn(
-                  "hidden font-medium text-slate-700 dark:text-zinc-300 lg:inline",
+                  "font-medium text-slate-700 dark:text-zinc-300",
                   isRecruiterPortal ? "text-[13px]" : "text-xs",
                 )}
               >
@@ -175,7 +162,7 @@ export function DashboardSidebar({
               </span>
               <span
                 className={cn(
-                  "hidden font-semibold text-emerald-800 dark:text-emerald-400 lg:inline",
+                  "font-semibold text-emerald-800 dark:text-emerald-400",
                   isRecruiterPortal ? "text-[13px]" : "text-xs",
                 )}
               >
@@ -209,7 +196,6 @@ export function DashboardSidebar({
           <div
             className={cn(
               "border-b border-border/60 bg-secondary/40 p-2 lg:px-2",
-              alwaysVisible && "px-0",
               collapsed && "lg:px-0",
             )}
           >
@@ -217,7 +203,7 @@ export function DashboardSidebar({
               className={cn(
                 "relative flex min-h-9 min-w-0 items-center gap-2 rounded-lg border border-border/70 bg-card px-2",
                 alwaysVisible &&
-                  "flex-col justify-center gap-1 px-1 py-1 text-center lg:flex-row lg:flex-wrap lg:justify-start lg:gap-2 lg:px-2 lg:text-left",
+                  "flex-row flex-wrap justify-start gap-2 px-2 py-2 text-left lg:flex-row lg:flex-wrap lg:justify-start lg:gap-2 lg:px-2 lg:text-left",
                 collapsed && !alwaysVisible && "lg:justify-center lg:px-1",
               )}
               title={`${companyStatus} — ${companyStatusVerified ? "Verified" : "Pending verification"}`}
@@ -273,7 +259,7 @@ export function DashboardSidebar({
                   isRecruiterPortal ? "text-[13px]" : "text-[11px]",
                   alwaysVisible &&
                     cn(
-                      "hidden lg:block lg:text-left",
+                      "block min-w-0 text-left lg:text-left",
                       isRecruiterPortal && companyStatus === "Unassigned"
                         ? "lg:whitespace-nowrap"
                         : isRecruiterPortal
@@ -293,8 +279,7 @@ export function DashboardSidebar({
                   companyStatusVerified
                     ? "text-emerald-700 dark:text-emerald-400"
                     : "text-amber-700 dark:text-amber-400",
-                  alwaysVisible &&
-                    "hidden lg:block lg:ml-auto lg:text-left",
+                  alwaysVisible && "ml-auto block lg:text-left",
                   collapsed && !alwaysVisible && "lg:hidden",
                 )}
               >
@@ -339,7 +324,7 @@ export function DashboardSidebar({
           className={cn(
             "flex-1 space-y-1 overflow-y-auto py-2 lg:space-y-6 lg:py-4",
             alwaysVisible
-              ? "px-0 lg:px-3.5"
+              ? "px-3.5 lg:px-3.5"
               : collapsed
                 ? "px-2 lg:px-1"
                 : "px-3.5",
@@ -350,7 +335,7 @@ export function DashboardSidebar({
               {group.title && (
                 <div
                   className={cn(
-                    "hidden px-2.5 font-bold uppercase tracking-widest text-muted-foreground/80 lg:block",
+                    "px-2.5 font-bold uppercase tracking-widest text-muted-foreground/80",
                     isRecruiterPortal ? "text-[13px]" : "text-[10px]",
                     collapsed && "lg:hidden",
                   )}
@@ -382,9 +367,9 @@ export function DashboardSidebar({
                           : "text-xs",
                         alwaysVisible
                           ? cn(
-                              "mx-auto h-10 w-10 justify-center px-0 py-0",
+                                "mx-0 min-h-11 w-full justify-start gap-2.5 px-3 py-2",
                               collapsed
-                                ? "lg:mx-auto lg:h-10 lg:w-10 lg:px-0 lg:py-0"
+                                  ? "lg:mx-auto lg:h-10 lg:w-10 lg:min-h-0 lg:justify-center lg:gap-0 lg:px-0 lg:py-0"
                                 : isRecruiterPortal
                                   ? "lg:mx-0 lg:min-h-11 lg:h-auto lg:w-auto lg:justify-start lg:gap-2.5 lg:px-3 lg:py-2"
                                   : "lg:mx-0 lg:h-11 lg:w-auto lg:justify-start lg:gap-2.5 lg:px-3 lg:py-2",
@@ -406,7 +391,7 @@ export function DashboardSidebar({
                         className={cn(
                           "flex min-w-0 items-center",
                           alwaysVisible
-                            ? "justify-center lg:justify-start lg:gap-2.5"
+                            ? "justify-start gap-2.5"
                             : collapsed
                               ? "justify-center"
                               : "gap-2.5",
@@ -421,13 +406,13 @@ export function DashboardSidebar({
                               : "text-muted-foreground group-hover:text-foreground",
                           )}
                         />
-                        {!collapsed && (
+                        {(!collapsed || alwaysVisible) && (
                           <span
                             className={cn(
                               "min-w-0",
                               alwaysVisible
                                 ? cn(
-                                    "hidden lg:inline",
+                                    "inline",
                                     isRecruiterPortal
                                       ? "lg:break-words"
                                       : "lg:truncate",
@@ -479,7 +464,7 @@ export function DashboardSidebar({
           className={cn(
             "border-t border-border/80 bg-secondary/20 p-2.5 lg:p-3.5",
             alwaysVisible
-              ? "flex flex-col items-center gap-2 lg:items-stretch"
+              ? "flex flex-col items-stretch gap-2"
               : cn("space-y-3", collapsed && "lg:flex lg:justify-center"),
           )}
         >
@@ -487,7 +472,7 @@ export function DashboardSidebar({
             (footerNote || footerSecurityText) && (
             <div
               className={cn(
-                "hidden px-1 leading-relaxed text-muted-foreground lg:block",
+                "px-1 leading-relaxed text-muted-foreground",
                 isRecruiterPortal ? "text-[13px]" : "text-[10px]",
                 collapsed && "lg:hidden",
               )}
@@ -499,7 +484,7 @@ export function DashboardSidebar({
           {alwaysVisible && (
             <div
               className={cn(
-                "hidden flex-col items-center justify-center gap-2 lg:flex",
+                "flex flex-col items-stretch justify-center gap-2",
                 !collapsed && "lg:flex-row lg:justify-start",
                 collapsed && "lg:hidden",
               )}
@@ -519,7 +504,7 @@ export function DashboardSidebar({
                   "min-w-0 flex-1",
                   collapsed && !alwaysVisible && "hidden",
                   alwaysVisible &&
-                    "max-w-full text-center lg:text-left",
+                    "max-w-full text-left lg:text-left",
                 )}
               >
                 <p
@@ -528,7 +513,7 @@ export function DashboardSidebar({
                     isRecruiterPortal ? "text-[15px]" : "text-[11px]",
                     alwaysVisible
                       ? cn(
-                          "break-words text-center [overflow-wrap:anywhere] lg:text-left",
+                          "break-words text-left [overflow-wrap:anywhere] lg:text-left",
                           isRecruiterPortal ? "lg:break-words" : "lg:truncate",
                         )
                       : "truncate",
@@ -542,7 +527,7 @@ export function DashboardSidebar({
                     isRecruiterPortal ? "text-[13px]" : "text-[10px]",
                     alwaysVisible
                       ? cn(
-                          "break-words text-center [overflow-wrap:anywhere] lg:text-left",
+                          "break-words text-left [overflow-wrap:anywhere] lg:text-left",
                           isRecruiterPortal ? "lg:break-words" : "lg:truncate",
                         )
                       : "truncate",

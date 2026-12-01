@@ -1071,7 +1071,7 @@ export default function RecruiterSettingsView() {
                     Not provisioned
                   </span>
                 </div>
-                <div className="grid min-w-0 grid-cols-2 gap-2">
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className={`${insetClass} flex min-w-0 flex-col gap-1`}>
                     <span className="break-words font-mono text-[10px] uppercase tracking-wider text-[#858A94]">
                       OFFERS SEALED

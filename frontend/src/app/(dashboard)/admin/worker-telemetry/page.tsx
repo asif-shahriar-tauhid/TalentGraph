@@ -587,7 +587,7 @@ export default function WorkerTelemetryPage() {
                   </p>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-2 border-y border-[#222227] py-3 text-center">
+              <div className="grid grid-cols-1 gap-2 border-y border-[#222227] py-3 text-center sm:grid-cols-3">
                 {[
                   ["Active Jobs", selectedQueue ? String(selectedQueue.active) : "0"],
                   ["Median Latency", selectedQueue ? `${selectedQueue.latency}ms` : "0ms"],
@@ -644,7 +644,7 @@ export default function WorkerTelemetryPage() {
                     value={justification}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#27272C] bg-[#161619] px-2 text-[10px] font-medium text-[#A1A1AA] disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={!selectedQueue || !justification.trim()}

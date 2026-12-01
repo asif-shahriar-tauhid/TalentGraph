@@ -9,7 +9,10 @@ export function RouteNavbar() {
     pathname?.startsWith("/recruiter") ||
     pathname?.startsWith("/candidate") ||
     pathname?.startsWith("/admin");
-  const showMobileMenu = pathname?.startsWith("/candidate") ?? false;
+  const showMobileMenu =
+    pathname?.startsWith("/candidate") ||
+    pathname?.startsWith("/recruiter") ||
+    false;
 
   return (
     <LandingNavbar

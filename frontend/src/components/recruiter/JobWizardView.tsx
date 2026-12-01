@@ -93,7 +93,7 @@ function StepCard({
       onClick={() => onSelect(step)}
       aria-current={active ? "step" : undefined}
       aria-label={`Step ${step}: ${stepNames[step - 1]}${locked ? ", preview final gate" : ""}`}
-      className={`flex min-w-0 items-center gap-3 rounded-lg border p-2.5 text-left transition-colors ${
+      className={`flex w-[min(82vw,280px)] min-w-0 shrink-0 items-center gap-3 rounded-lg border p-2.5 text-left transition-colors sm:w-auto sm:shrink ${
         active
           ? "border-2 border-[#F97316] bg-[#202126]"
           : completed
@@ -453,7 +453,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
 
       <main className="mx-auto w-full max-w-[1440px] space-y-5 p-4 pb-8 sm:p-6 sm:pb-8">
         <section className={`${cardClass} p-3 sm:p-4`} aria-label="Wizard steps">
-          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-5">
             {stepNames.map((_, index) => {
               const step = index + 1;
               return (

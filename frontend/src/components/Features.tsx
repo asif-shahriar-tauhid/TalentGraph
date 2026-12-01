@@ -229,7 +229,7 @@ export function Features() {
     <div className="bg-[#0B0C0E] text-white">
       <section
         aria-labelledby="features-title"
-        className="border-b border-zinc-800 px-3 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="border-b border-zinc-800 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
         id="evidence"
       >
         <div className="mx-auto max-w-7xl">
@@ -285,7 +285,7 @@ export function Features() {
 
       <section
         aria-labelledby="audiences-title"
-        className="border-b border-zinc-800 px-3 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="border-b border-zinc-800 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
         id="roles"
       >
         <div className="mx-auto max-w-7xl">
@@ -330,7 +330,7 @@ export function Features() {
 
       <section
         aria-labelledby="screening-title"
-        className="px-3 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">

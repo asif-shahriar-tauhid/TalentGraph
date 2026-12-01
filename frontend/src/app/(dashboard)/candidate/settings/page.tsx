@@ -178,7 +178,7 @@ export default function CandidateSettingsPage() {
             <Spinner className="size-5 text-primary" />
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-xl border border-border/60 bg-secondary/30 p-3">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                 Account Role
