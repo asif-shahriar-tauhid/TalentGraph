@@ -56,7 +56,11 @@ export function LandingNavbar({
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 text-sm text-slate-900 backdrop-blur transition-colors duration-200 dark:border-white/10 dark:bg-[#08090A]/95 dark:text-white">
+    <header
+      className={`sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 text-sm text-slate-900 backdrop-blur transition-colors duration-200 dark:border-white/10 dark:bg-[#08090A]/95 dark:text-white ${
+        isDashboard && isRecruiter ? "hidden sm:block" : ""
+      }`}
+    >
       <div className="relative mx-auto flex min-h-14 w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:gap-6 lg:px-8">
         <div className="flex min-w-0 shrink-0 items-center gap-2">
           {!isDashboard || showMobileMenu ? (

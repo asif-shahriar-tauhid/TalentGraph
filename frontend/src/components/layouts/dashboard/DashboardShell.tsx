@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Menu } from "lucide-react";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { RoleGuard } from "@/components/common/RoleGuard";
 import type { UserRole } from "@/types/auth.types";
 import { DashboardSidebar } from "./DashboardSidebar";
@@ -44,6 +45,8 @@ export function DashboardShell({
       : userRole === "ADMIN" || userRole === "SYSTEM_ADMIN"
         ? ["SYSTEM_ADMIN", "ADMIN"]
         : [userRole as UserRole];
+  const recruiterIconRail =
+    alwaysVisibleSidebar && userRole.toLowerCase() === "recruiter";
 
   const shell = (
     <div className="flex min-h-screen w-full bg-background">
@@ -66,18 +69,26 @@ export function DashboardShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-12 shrink-0 items-center px-4 lg:hidden">
-          <button
-            type="button"
-            aria-label="Open dashboard navigation"
-            aria-controls="dashboard-sidebar"
-            className="flex size-10 items-center justify-center rounded-lg border border-border bg-card text-foreground"
-            onClick={() => setIsSidebarOpen((open) => !open)}
-          >
-            <Menu aria-hidden="true" className="size-5" />
-          </button>
+        <div className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-slate-200 bg-white/95 px-3 backdrop-blur dark:border-white/[0.08] dark:bg-[#0B0C0E]/95 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            {!recruiterIconRail && (
+              <button
+                type="button"
+                aria-label="Open dashboard navigation"
+                aria-controls="dashboard-sidebar"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground lg:hidden"
+                onClick={() => setIsSidebarOpen((open) => !open)}
+              >
+                <Menu aria-hidden="true" className="size-5" />
+              </button>
+            )}
+            <span className="font-bold text-sm tracking-tight lg:hidden">
+              TalentGraph
+            </span>
+          </div>
+          <ThemeToggle />
         </div>
-        <main className="min-w-0 w-full flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="min-w-0 w-full flex-1 overflow-y-auto p-2.5 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>
