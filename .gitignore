@@ -45,3 +45,5 @@ MobileApp/**/*.keystore
 MobileApp/**/key.properties
 MobileApp/**/google-services.json
 MobileApp/**/GoogleService-Info.plist
+
+_temp/
