@@ -5,18 +5,25 @@ import { LandingNavbar } from "@/components/LandingNavbar";
 
 export function RouteNavbar() {
   const pathname = usePathname();
+  const isCandidateRoute = pathname?.startsWith("/candidate") ?? false;
   const isDashboardRoute =
     pathname?.startsWith("/recruiter") ||
-    pathname?.startsWith("/candidate") ||
+    isCandidateRoute ||
     pathname?.startsWith("/admin");
   const showMobileMenu =
-    pathname?.startsWith("/candidate") ||
+    isCandidateRoute ||
     pathname?.startsWith("/recruiter") ||
     false;
 
   return (
     <LandingNavbar
-      variant={isDashboardRoute ? "dashboard" : "public"}
+      variant={
+        isCandidateRoute
+          ? "candidate"
+          : isDashboardRoute
+            ? "dashboard"
+            : "public"
+      }
       showMobileMenu={showMobileMenu}
       onToggleSidebar={() =>
         window.dispatchEvent(new Event("talentgraph:toggle-dashboard-sidebar"))
