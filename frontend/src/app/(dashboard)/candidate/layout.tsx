@@ -88,9 +88,9 @@ export default function CandidateLayout({ children }: { children: ReactNode }) {
             },
             {
               label: "Subscription",
-              href: "/pricing",
+              href: "/candidate/subscription",
               icon: CreditCard,
-              isActive: (path) => path === "/pricing",
+              isActive: (path) => path.startsWith("/candidate/subscription"),
             },
           ],
         },
