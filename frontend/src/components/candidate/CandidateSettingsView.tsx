@@ -3,11 +3,11 @@
 import {
   AlertTriangle,
   ArrowRight,
-  BellRing,
-  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileText,
+  Fingerprint,
   GitBranch,
   KeyRound,
   Laptop,
@@ -28,6 +28,7 @@ import {
   useDeleteMyAccount,
   useDisconnectGithub,
   useGetMyPersonalData,
+  useCandidateProfile,
   useGithubPublicRepos,
   useGithubSyncStatus,
 } from "@/hooks";
@@ -269,10 +270,23 @@ function RepositoryRow({ repository }: { repository: GitHubRepoItem }) {
   );
 }
 
+function getGithubUsername(githubUrl?: string) {
+  if (!githubUrl) return "";
+
+  try {
+    const url = new URL(githubUrl);
+    if (url.hostname.toLowerCase() !== "github.com") return "";
+    return url.pathname.split("/").filter(Boolean)[0] ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function CandidateSettingsView() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
   const isGithubConnected = user?.isGithubConnected === true;
+  const { data: candidateProfileResponse } = useCandidateProfile(Boolean(user));
   const {
     data: repositoriesResponse,
     isError: isRepositoriesError,
@@ -314,6 +328,9 @@ export function CandidateSettingsView() {
   const [hardwareMessage, setHardwareMessage] = useState("");
   const [exportMessage, setExportMessage] = useState("");
   const [credentialMessage, setCredentialMessage] = useState("");
+  const [prooflineMessage, setProoflineMessage] = useState("");
+  const [isAnonymizedIndexingEnabled, setIsAnonymizedIndexingEnabled] =
+    useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -350,6 +367,15 @@ export function CandidateSettingsView() {
   const repositories =
     repositoriesResponse?.data?.filter((repository) => repository.isSelected) ??
     [];
+  const githubUsername = getGithubUsername(
+    candidateProfileResponse?.data?.links?.github,
+  );
+  const prooflineUri = githubUsername
+    ? `https://talentgraph.dev/c/${encodeURIComponent(githubUsername)}`
+    : "";
+  const syncedRepositoryCount = repositories.filter(
+    (repository) => Boolean(repository.lastSyncCommitSha),
+  ).length;
   const quota = syncStatusResponse?.data?.quotaDetails;
   const quotaTotal = isGithubConnected ? quota?.total : 3;
   const quotaUsed = isGithubConnected ? quota?.used : 0;
@@ -430,6 +456,19 @@ export function CandidateSettingsView() {
     setExportMessage("Your personal data export has been downloaded.");
   };
 
+  const handleCopyProofline = async () => {
+    if (!prooflineUri) return;
+
+    try {
+      await navigator.clipboard.writeText(prooflineUri);
+      setProoflineMessage("Proofline URL copied.");
+    } catch {
+      setProoflineMessage(
+        "Proofline URL could not be copied. Check browser clipboard permissions.",
+      );
+    }
+  };
+
   const handleConfirmDeletion = () => {
     if (deleteConfirmation !== "DELETE" || !deleteAcknowledged) return;
     deleteAccount(deleteReason.trim() ? { reason: deleteReason.trim() } : undefined);
@@ -462,127 +501,204 @@ export function CandidateSettingsView() {
               security, and your data-retention controls.
             </p>
           </div>
+          <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center lg:justify-end">
+            <button
+              className={secondaryButtonClassName}
+              disabled={isPersonalDataLoading || !personalDataResponse?.data}
+              onClick={handleExportPersonalData}
+              type="button"
+            >
+              <Download aria-hidden="true" className="size-4 shrink-0" />
+              Export Personal Data Archive (GDPR / ZIP)
+            </button>
+            {exportMessage && (
+              <p
+                aria-live="polite"
+                className="text-xs text-slate-600 dark:text-slate-400"
+                role="status"
+              >
+                {exportMessage}
+              </p>
+            )}
+          </div>
         </header>
+
+        <nav
+          aria-label="Settings categories"
+          className="min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-[#121417]"
+        >
+          <div className="flex min-w-max gap-1">
+            {[
+              ["identity-settings", "1. Account & Identity"],
+              ["security-settings", "2. Security & Active Sessions"],
+              ["github-settings", "3. GitHub Sync"],
+              ["panel-notifications", "4. Notification Rules"],
+              ["privacy-settings", "5. Privacy, Evidence & Deletion"],
+            ].map(([sectionId, label]) => (
+              <a
+                className="inline-flex min-h-10 items-center rounded-lg px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-orange-50 hover:text-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-300 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
+                href={`#${sectionId}`}
+                key={sectionId}
+                onClick={(event) => {
+                  const section = document.getElementById(sectionId);
+                  if (!section) return;
+                  event.preventDefault();
+                  section.scrollIntoView({ behavior: "smooth", block: "start" });
+                  window.history.replaceState(null, "", `#${sectionId}`);
+                }}
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+        </nav>
 
         <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-5 lg:col-span-8">
             <section
-              aria-labelledby="notification-preferences-heading"
-              className={`${cardClassName} flex flex-col gap-4`}
+              aria-labelledby="identity-settings-heading"
+              className={`${cardClassName} scroll-mt-6 flex flex-col gap-4`}
+              id="identity-settings"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300">
-                    <BellRing aria-hidden="true" className="size-5" />
+              <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-label={
+                      user?.name?.trim()
+                        ? `${user.name.trim()} avatar`
+                        : "Candidate fingerprint"
+                    }
+                    className="flex size-12 shrink-0 items-center justify-center rounded-full border border-orange-200 bg-orange-50 text-sm font-bold text-orange-800 dark:border-orange-400/20 dark:bg-orange-500/10 dark:text-orange-300"
+                    role="img"
+                  >
+                    {user?.name?.trim()
+                      ? user.name
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((part) => part[0])
+                          .join("")
+                          .toUpperCase()
+                      : <Fingerprint aria-hidden="true" className="size-6" />}
                   </span>
                   <div className="min-w-0">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-300">
+                      MOD_ID: IDN-01
+                    </p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Profile Identity &amp; Verification Status
+                    </p>
                     <h2
-                      className="text-base font-bold text-slate-900 dark:text-slate-100"
-                      id="notification-preferences-heading"
+                      className="mt-1 break-words text-lg font-bold text-slate-900 dark:text-slate-100"
+                      id="identity-settings-heading"
                     >
-                      Notification &amp; Alert Preferences
+                      {user?.name?.trim() || "Name unavailable"}
                     </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      Choose the events you want to receive in your account
-                      notifications.
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                      {syncedRepositoryCount === 0
+                        ? "0/3 repositories synced · Initial verification stage"
+                        : `${syncedRepositoryCount}/3 repositories synced · AST verification pending`}
                     </p>
                   </div>
                 </div>
-                <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                  DELIVERY RULES
-                </span>
+                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+                    <Shield aria-hidden="true" className="size-3.5" />
+                    {syncedRepositoryCount === 0
+                      ? "Unverified / Initial"
+                      : "Unverified"}
+                  </span>
+                  <Link
+                    className={secondaryButtonClassName}
+                    href="/candidate/profile"
+                  >
+                    Edit Professional Title
+                  </Link>
+                </div>
               </div>
 
-              <div className="divide-y divide-slate-200 dark:divide-white/10">
-                <PreferenceSwitch
-                  checked={preferences.assessmentInvitations}
-                  description="Assessment invitations, proctor checks, and score updates."
-                  label="Assessment invitations"
-                  onChange={() =>
-                    updatePreference(
-                      "assessmentInvitations",
-                      !preferences.assessmentInvitations,
-                    )
-                  }
-                />
-                <PreferenceSwitch
-                  checked={preferences.formalOffers}
-                  description="Formal offer dispatches and required offer actions."
-                  label="Formal offer alerts"
-                  onChange={() =>
-                    updatePreference("formalOffers", !preferences.formalOffers)
-                  }
-                />
-                <PreferenceSwitch
-                  checked={preferences.interviewConfirmations}
-                  description="Interview confirmations and schedule changes."
-                  label="Interview confirmations"
-                  onChange={() =>
-                    updatePreference(
-                      "interviewConfirmations",
-                      !preferences.interviewConfirmations,
-                    )
-                  }
-                />
-                <PreferenceSwitch
-                  checked={preferences.astSyncAlerts}
-                  description="SkillGraph AST indexing and repository sync updates."
-                  label="SkillGraph sync alerts"
-                  onChange={() =>
-                    updatePreference("astSyncAlerts", !preferences.astSyncAlerts)
-                  }
-                />
-                <PreferenceSwitch
-                  checked={preferences.monthlyQuotaReset}
-                  description="Monthly repository quota refresh notice on the 1st."
-                  label="Monthly quota refresh"
-                  onChange={() =>
-                    updatePreference(
-                      "monthlyQuotaReset",
-                      !preferences.monthlyQuotaReset,
-                    )
-                  }
-                />
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                <div className="min-w-0 rounded-lg bg-[#F8FAFC] p-3 dark:bg-[#0B0C0E]">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    GitHub Primary Identity
+                  </p>
+                  <p className="mt-2 break-all text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    {githubUsername ? `@${githubUsername}` : "Not linked"}
+                  </p>
+                </div>
+                <div className="min-w-0 rounded-lg bg-[#F8FAFC] p-3 dark:bg-[#0B0C0E]">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Verified Contact Route
+                  </p>
+                  <p className="mt-2 break-all text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    {user?.email?.trim() || "Pending verification"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                    {user?.emailVerified
+                      ? "Verified"
+                      : "Pending verification"}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  These preferences are stored locally in this browser.
-                </p>
-                <button
-                  className={primaryButtonClassName}
-                  disabled={!preferencesLoaded}
-                  onClick={handleSavePreferences}
-                  type="button"
-                >
-                  <Check aria-hidden="true" className="size-4" />
-                  Save Preferences
-                </button>
+
+              <div className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/10 dark:bg-[#0B0C0E] sm:p-4">
+                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                      Public Candidate Proofline URI
+                    </p>
+                    <p className="mt-1 break-all font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      {prooflineUri || "Not published · Link a GitHub identity first"}
+                    </p>
+                  </div>
+                  <button
+                    aria-label="Copy public candidate Proofline URL"
+                    className={`${secondaryButtonClassName} shrink-0`}
+                    disabled={!prooflineUri}
+                    onClick={handleCopyProofline}
+                    type="button"
+                  >
+                    <Copy aria-hidden="true" className="size-4" />
+                    Copy URL
+                  </button>
+                </div>
+                {prooflineMessage && (
+                  <p
+                    aria-live="polite"
+                    className={`mt-2 text-xs ${
+                      prooflineMessage.includes("could not")
+                        ? "text-red-700 dark:text-red-400"
+                        : "text-emerald-700 dark:text-emerald-400"
+                    }`}
+                    role={
+                      prooflineMessage.includes("could not")
+                        ? "alert"
+                        : "status"
+                    }
+                  >
+                    {prooflineMessage}
+                  </p>
+                )}
               </div>
-              {preferencesMessage && (
-                <p
-                  aria-live="polite"
-                  className={`text-xs ${
-                    preferencesMessage.includes("could not") ||
-                    preferencesMessage.includes("invalid")
-                      ? "text-red-700 dark:text-red-400"
-                      : "text-emerald-700 dark:text-emerald-400"
-                  }`}
-                  role={
-                    preferencesMessage.includes("could not") ||
-                    preferencesMessage.includes("invalid")
-                      ? "alert"
-                      : "status"
-                  }
-                >
-                  {preferencesMessage}
-                </p>
-              )}
+
+              <PreferenceSwitch
+                checked={isAnonymizedIndexingEnabled}
+                description="Allow anonymized skill evidence to contribute to the public SkillGraph index."
+                label="Public Anonymized SkillGraph Indexing"
+                onChange={() =>
+                  setIsAnonymizedIndexingEnabled((enabled) => !enabled)
+                }
+              />
+
+              <div className="border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-400">
+                Timezone &amp; Locale: Asia/Dhaka (BST, UTC+6)
+              </div>
             </section>
 
             <section
               aria-labelledby="github-scopes-heading"
               className="flex min-w-0 flex-col gap-4"
-              id="oauth-scope-matrix"
+              id="github-settings"
             >
               <SettingsSectionHeading
                 code="SPEC SEC-2.4"
@@ -590,7 +706,10 @@ export function CandidateSettingsView() {
                 id="github-scopes-heading"
                 title="GitHub Scopes & Evidence Authorizations"
               />
-              <div className={`${cardClassName} flex flex-col gap-4`}>
+              <div
+                className={`${cardClassName} flex flex-col gap-4`}
+                id="oauth-scope-matrix"
+              >
                 <div className="flex min-w-0 items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-400/20 dark:bg-amber-500/10 sm:p-4">
                   <LockKeyhole
                     aria-hidden="true"
@@ -784,6 +903,7 @@ export function CandidateSettingsView() {
             <section
               aria-labelledby="hardware-heading"
               className="flex min-w-0 flex-col gap-4"
+              id="security-settings"
             >
               <SettingsSectionHeading
                 code="HARDWARE_TEE_SYNC"
@@ -875,6 +995,7 @@ export function CandidateSettingsView() {
             <section
               aria-labelledby="retention-heading"
               className="flex min-w-0 flex-col gap-4"
+              id="privacy-settings"
             >
               <SettingsSectionHeading
                 code="GDPR-ART-17 COMPLIANT"
