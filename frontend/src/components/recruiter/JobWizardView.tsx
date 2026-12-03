@@ -381,10 +381,10 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
               <span>•</span>
               <span className="text-emerald-700 dark:text-emerald-400">VERSION_V1.3_STRICT</span>
             </div>
-            <h1 className="mt-1 break-words text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+            <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-foreground">
               {jobId ? "Edit Job Opening" : "Create New Job Opening"}
             </h1>
-            <p className="mt-1 text-xs leading-relaxed text-[#858A94]">
+            <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               Configure role specifications, deterministic weights, and timed
               mobile assessment protocol.
             </p>

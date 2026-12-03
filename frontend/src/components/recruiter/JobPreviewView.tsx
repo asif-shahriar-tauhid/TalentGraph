@@ -343,7 +343,7 @@ export default function JobPreviewView() {
         </div>
         <div className="mx-auto mt-3 flex max-w-[1440px] min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <h1 className="break-words text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-foreground">
               Preview &amp; Publish Job Opening
             </h1>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">

@@ -240,10 +240,10 @@ export default function RecruiterDashboardPage() {
               <span>Overview</span>
               <span className="ml-0.5 size-1.5 rounded-full bg-[#D4621A]" />
             </div>
-            <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground sm:text-2xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Recruitment Operations &amp; Pipeline
             </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               No recruiter data connected yet. Dashboard metrics populate when jobs
               and candidates are connected.
             </p>

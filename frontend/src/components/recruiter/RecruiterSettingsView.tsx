@@ -411,7 +411,7 @@ export default function RecruiterSettingsView() {
                 ACCOUNT &amp; PREFERENCES
               </span>
             </div>
-            <h1 className="mt-1 break-words text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+            <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-foreground">
               Recruiter settings
             </h1>
           </div>

@@ -84,7 +84,7 @@ const plans: Plan[] = [
 ];
 
 const panelClass =
-  "min-w-0 rounded-xl border border-[#1F242D] bg-zinc-50 dark:bg-[#121417]";
+  "min-w-0 rounded-xl border border-border bg-card";
 const monoClass = "font-mono [font-variant-numeric:tabular-nums]";
 
 const usageMetrics = [
@@ -154,23 +154,23 @@ export default function RecruiterBillingPage() {
   )?.name;
 
   return (
-    <div className="-m-4 min-w-0 space-y-6 bg-zinc-50 dark:bg-[#0B0C0E] p-4 text-zinc-700 dark:text-[#D4D4D8] sm:-m-6 sm:p-6 lg:-m-8 lg:p-8">
-      <header className="sticky top-0 z-20 -mx-4 -mt-4 border-b border-[#1F242D] bg-zinc-50/95 dark:bg-[#0B0C0E]/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
+    <div className="-m-4 min-w-0 space-y-6 bg-background p-4 text-foreground sm:-m-6 sm:p-6 lg:-m-8 lg:p-8">
+      <header className="sticky top-0 z-20 -mx-4 -mt-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
         <div className="mx-auto flex min-w-0 max-w-[1440px] flex-col justify-between gap-4 xl:flex-row xl:items-center">
           <div className="min-w-0">
-            <div className={`${monoClass} mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs uppercase tracking-wider text-[#71717A] sm:text-xs`}>
+            <div className={`${monoClass} mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs uppercase tracking-wider text-muted-foreground`}>
               <span>RECRUITER</span>
-              <span className="text-[#3F3F46]">/</span>
+              <span className="text-muted-foreground">/</span>
               <span>BILLING &amp; PLANS</span>
-              <span className="text-[#3F3F46]">/</span>
-              <span className="break-words text-zinc-700 dark:text-[#D4D4D8]">
+              <span className="text-muted-foreground">/</span>
+              <span className="break-words text-foreground">
                 SUBSCRIPTION MANAGEMENT
               </span>
             </div>
-            <h1 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-foreground">
               Billing &amp; Subscription Management
             </h1>
-            <p className="mt-1 break-words text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+            <p className="mt-1 break-words text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               Manage operational hiring plans, active job entitlements,
               assessment allowances, and verified BDT invoice history.
             </p>

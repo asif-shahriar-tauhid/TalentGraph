@@ -331,7 +331,7 @@ export default function HiringPipelineView({
                 TECHNICAL STAGE ADVANCEMENT
               </span>
             </nav>
-            <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
               Hiring Pipeline
             </h1>
           </div>
