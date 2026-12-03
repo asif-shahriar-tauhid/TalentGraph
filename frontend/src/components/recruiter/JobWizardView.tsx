@@ -85,7 +85,7 @@ function StepCard({
     ? "text-emerald-700 dark:text-emerald-400"
     : active
       ? "text-[#F97316]"
-      : "text-[#858A94]";
+      : "text-zinc-600 dark:text-[#A1A1AA]";
 
   return (
     <button
@@ -109,7 +109,7 @@ function StepCard({
             ? "border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
             : active
               ? "border-[#F97316] bg-[#F97316] text-zinc-950 dark:text-white"
-              : "border-[#3B4049] bg-[#22262D] text-zinc-600 dark:text-[#A1A1AA]"
+              : "border border-slate-200 bg-slate-100 text-slate-700 dark:border-[#27272A] dark:bg-[#1A1D24] dark:text-zinc-300"
         }`}
       >
         {completed ? (
@@ -135,7 +135,7 @@ function StepCard({
         </span>
         <span
           className={`mt-0.5 block break-words text-xs font-medium ${
-            active ? "text-zinc-950 dark:text-white" : locked ? "text-[#858A94]" : "text-zinc-700 dark:text-[#D4D4D8]"
+            active ? "text-zinc-950 dark:text-white" : locked ? "text-zinc-600 dark:text-[#A1A1AA]" : "text-zinc-700 dark:text-[#D4D4D8]"
           }`}
         >
           {stepNames[step - 1]}
