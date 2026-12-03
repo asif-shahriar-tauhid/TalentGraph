@@ -58,14 +58,14 @@ function ProofCard({ card }: { card: (typeof proofCards)[number] }) {
       <div className="flex min-w-0 items-center gap-2">
         <span
           aria-hidden="true"
-          className={`flex size-8 shrink-0 items-center justify-center rounded-full ${card.avatar} text-xs font-bold text-white`}
+          className={`flex size-8 shrink-0 items-center justify-center rounded-full ${card.avatar} text-xs font-bold text-zinc-950 dark:text-white`}
         >
           {card.initials}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="break-words text-xs font-semibold text-slate-900 dark:text-white">{card.name}</span>
-            <BadgeCheck aria-label="Verified" className="size-3.5 shrink-0 text-sky-400" />
+            <BadgeCheck aria-label="Verified" className="size-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
           </div>
           <p className="break-words text-[11px] text-slate-600 dark:text-zinc-400">{card.role}</p>
         </div>
@@ -123,7 +123,7 @@ export function Hero() {
           </p>
           <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
             <Link
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-white shadow-lg shadow-[#F97316]/20 transition-colors hover:bg-[#FB923C]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-zinc-950 dark:text-white shadow-lg shadow-[#F97316]/20 transition-colors hover:bg-[#FB923C]"
               href="/register"
             >
               Get Started

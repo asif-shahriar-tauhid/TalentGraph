@@ -73,7 +73,7 @@ const statusStyles: Record<
       "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
     accentText: "text-emerald-700 dark:text-emerald-400",
     stroke: "text-emerald-500",
-    step: "bg-emerald-500 text-white",
+    step: "bg-emerald-500 text-zinc-950 dark:text-white",
     track: "bg-emerald-500",
     ring: "ring-emerald-500/20",
   },
@@ -81,7 +81,7 @@ const statusStyles: Record<
     badge: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
     accentText: "text-sky-700 dark:text-sky-400",
     stroke: "text-sky-500",
-    step: "bg-sky-500 text-white",
+    step: "bg-sky-500 text-zinc-950 dark:text-white",
     track: "bg-sky-500",
     ring: "ring-sky-500/20",
   },
@@ -121,7 +121,7 @@ function ScoreGauge({
         viewBox="0 0 48 48"
       >
         <circle
-          className="text-slate-200 dark:text-white/10"
+          className="text-slate-800 dark:text-white/10"
           cx="24"
           cy="24"
           fill="none"

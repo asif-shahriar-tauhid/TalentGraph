@@ -603,7 +603,7 @@ export function CandidateAssessmentsView() {
                 </div>
                 <Link
                   className={`${secondaryButtonClassName} w-full min-[420px]:w-auto`}
-                  href="/pricing"
+                  href="/candidate/subscription"
                 >
                   Upgrade
                 </Link>

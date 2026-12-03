@@ -173,7 +173,7 @@ export function DashboardSidebar({
           >
             {candidateRail ? (
               <>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F97316] text-sm font-black text-white">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F97316] text-sm font-black text-zinc-950 dark:text-white">
                   TG
                 </span>
                 <span
@@ -315,7 +315,7 @@ export function DashboardSidebar({
                   "max-w-full break-words rounded border border-orange-500/20 bg-orange-500/10 px-1 py-0.5 text-center font-bold uppercase leading-tight tracking-wide [overflow-wrap:anywhere] lg:leading-normal lg:tracking-wider",
                   candidateRail
                     ? "text-[#B94F0B] dark:text-[#E47735]"
-                    : "text-orange-400",
+                    : "text-orange-700 dark:text-orange-400",
                   isRecruiterPortal
                     ? "text-[13px]"
                     : candidateRail
@@ -428,7 +428,7 @@ export function DashboardSidebar({
                   </span>
                   <span
                     className={cn(
-                      "shrink-0 text-center font-semibold uppercase tracking-wider text-zinc-200",
+                      "shrink-0 text-center font-semibold uppercase tracking-wider text-zinc-800 dark:text-zinc-200",
                       isRecruiterPortal
                         ? "text-[13px]"
                         : "whitespace-nowrap text-[8px]",
@@ -645,8 +645,8 @@ export function DashboardSidebar({
                             : "min-h-11 justify-between px-3",
                         isActive
                           ? candidateRail
-                            ? "bg-[#F97316] text-white shadow-xs font-semibold"
-                            : "bg-[#F97316] text-white shadow-xs font-bold"
+                            ? "bg-[#F97316] text-zinc-950 dark:text-white shadow-xs font-semibold"
+                            : "bg-[#F97316] text-zinc-950 dark:text-white shadow-xs font-bold"
                           : isRecruiterPortal
                             ? "text-[#090D16] hover:bg-[#F8FAFC] dark:text-zinc-300 dark:hover:bg-[#121417]"
                             : candidateRail
@@ -684,7 +684,7 @@ export function DashboardSidebar({
                             "shrink-0 transition-colors",
                             isRecruiterPortal ? "size-5" : "size-4",
                             isActive
-                              ? "text-white"
+                              ? "text-zinc-950 dark:text-white"
                               : candidateRail
                                 ? "text-slate-600 group-hover:text-slate-900 dark:text-slate-300 dark:group-hover:text-white"
                                 : "text-muted-foreground group-hover:text-foreground",
@@ -724,7 +724,7 @@ export function DashboardSidebar({
                             candidateRail && isOpen && "inline-flex",
                             isRecruiterPortal
                               ? isActive
-                                ? "shrink-0 whitespace-nowrap bg-white/15 text-[11px] text-white"
+                                ? "shrink-0 whitespace-nowrap bg-white/15 text-[11px] text-zinc-950 dark:text-white"
                                 : "shrink-0 whitespace-nowrap bg-primary/10 text-[11px] text-primary"
                               : candidateRail
                                 ? "shrink-0 whitespace-nowrap"
@@ -859,7 +859,7 @@ export function DashboardSidebar({
                   "flex size-9 shrink-0 items-center justify-center rounded-full border font-semibold",
                   candidateRail
                     ? "mx-auto w-9 rounded-lg border-slate-200 bg-[#F8FAFC] text-[#090D16] dark:border-[#1F2329] dark:bg-[#121417] dark:text-white lg:mx-0"
-                    : "border-[#3A3A40] bg-[#27272B] text-white",
+                    : "border-[#3A3A40] bg-zinc-100 dark:bg-[#27272B] text-zinc-950 dark:text-white",
                   isRecruiterPortal ? "text-sm" : "text-xs",
                   candidateRail && collapsed && "lg:mx-auto",
                 )}

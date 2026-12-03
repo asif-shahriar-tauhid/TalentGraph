@@ -136,22 +136,22 @@ export default function AdminDashboardPage() {
     { label: "Company Verification", href: "/admin/company-verification", icon: ShieldCheck, badge: "3" },
     { label: "User Directory", href: "/admin/user-directory", icon: Users, badge: "Live" },
     { label: "Jobs Moderation", href: "/admin/jobs-moderation", icon: BriefcaseBusiness, badge: "28" },
-    { label: "Integrity Cases", href: "/admin/integrity-cases", icon: ShieldAlert, badge: "2 flagged", badgeClassName: "text-rose-400" },
-    { label: "Worker Telemetry", href: "/admin/worker-telemetry", icon: Zap, badge: "99.8%", badgeClassName: "text-emerald-400" },
+    { label: "Integrity Cases", href: "/admin/integrity-cases", icon: ShieldAlert, badge: "2 flagged", badgeClassName: "text-rose-700 dark:text-rose-400" },
+    { label: "Worker Telemetry", href: "/admin/worker-telemetry", icon: Zap, badge: "99.8%", badgeClassName: "text-emerald-700 dark:text-emerald-400" },
     { label: "BDT Subscriptions", href: "/admin/bdt-subscriptions", icon: CreditCard, badge: "৳34.5k" },
   ];
 
   return (
-    <div className="flex min-h-screen bg-[#0D0D0F] text-[#A1A1AA]">
-      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col justify-between border-r border-[#222226] bg-[#121215] p-4 max-md:w-16 max-md:px-2">
+    <div className="flex min-h-screen bg-zinc-50 dark:bg-[#0D0D0F] text-zinc-600 dark:text-[#A1A1AA]">
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col justify-between border-r border-zinc-200 dark:border-[#222226] bg-white dark:bg-[#121215] p-4 max-md:w-16 max-md:px-2">
         <div className="space-y-5">
           <div className="flex items-center gap-3 px-1 max-md:justify-center max-md:px-0">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E56218] text-sm font-bold tracking-tight text-white shadow-md">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E56218] text-sm font-bold tracking-tight text-zinc-950 dark:text-white shadow-md">
               TG
             </div>
             <div className="min-w-0 max-md:hidden">
               <div className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold tracking-wide text-white">
+                <span className="text-sm font-semibold tracking-wide text-zinc-950 dark:text-white">
                   TalentGraph
                 </span>
                 <span className="rounded bg-[#2a2a2e] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#b3b3b3]">
@@ -172,8 +172,8 @@ export default function AdminDashboardPage() {
                   aria-current={item.active ? "page" : undefined}
                   className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 transition max-md:justify-center max-md:px-2 ${
                     item.active
-                      ? "bg-[#D4621A] text-white shadow-sm"
-                      : "text-zinc-400 hover:bg-[#1a1a1e] hover:text-white"
+                      ? "bg-[#D4621A] text-zinc-950 dark:text-white shadow-sm"
+                      : "text-zinc-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-[#1a1a1e] hover:text-zinc-950 dark:hover:text-white"
                   }`}
                   href={item.href}
                   key={item.label}
@@ -183,7 +183,7 @@ export default function AdminDashboardPage() {
                     <Icon
                       aria-hidden="true"
                       className={`size-4 shrink-0 ${
-                        item.active ? "text-white" : "text-zinc-400"
+                        item.active ? "text-zinc-950 dark:text-white" : "text-zinc-600 dark:text-zinc-400"
                       }`}
                     />
                     <span className="truncate text-[13px] max-md:hidden">
@@ -193,7 +193,7 @@ export default function AdminDashboardPage() {
                   {item.badge && (
                     <span
                       className={`shrink-0 font-mono text-xs max-md:hidden ${
-                        item.badgeClassName ?? "text-zinc-400"
+                        item.badgeClassName ?? "text-zinc-600 dark:text-zinc-400"
                       }`}
                     >
                       {item.badge}
@@ -205,9 +205,9 @@ export default function AdminDashboardPage() {
           </nav>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[#232328] pt-4">
+        <div className="flex items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#232328] pt-4">
           <div className="flex min-w-0 items-center gap-2.5 overflow-hidden max-md:justify-center">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#3A3A40] bg-[#27272B] text-xs font-semibold text-zinc-300">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#3A3A40] bg-zinc-100 dark:bg-[#27272B] text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               {(user?.name || "System Admin")
                 .split(/\s+/)
                 .slice(0, 2)
@@ -215,7 +215,7 @@ export default function AdminDashboardPage() {
                 .join("")}
             </div>
             <div className="truncate max-md:hidden">
-              <div className="truncate text-[13px] font-semibold leading-tight text-white">
+              <div className="truncate text-[13px] font-semibold leading-tight text-zinc-950 dark:text-white">
                 {user?.name || "System Admin"}
               </div>
               <div className="text-[10px] leading-tight text-[#71717A]">
@@ -225,7 +225,7 @@ export default function AdminDashboardPage() {
           </div>
           <button
             aria-label="Sign out"
-            className="shrink-0 p-1 text-zinc-500 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 p-1 text-zinc-500 transition hover:text-zinc-950 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             disabled={logoutPending}
             onClick={logout}
             type="button"
@@ -236,28 +236,28 @@ export default function AdminDashboardPage() {
       </aside>
 
       <main
-        className="min-h-screen min-w-0 flex-1 overflow-y-auto bg-[#0D0D0F] px-5 py-6 sm:px-8 sm:py-7"
+        className="min-h-screen min-w-0 flex-1 overflow-y-auto bg-zinc-50 dark:bg-[#0D0D0F] px-5 py-6 sm:px-8 sm:py-7"
         id="operational-queue"
       >
       <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 border-b border-[#222226] pb-6 sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 border-b border-zinc-200 dark:border-[#222226] pb-6 sm:flex-row sm:items-center">
         <div>
           <div className="mb-1 flex items-center gap-2 font-mono text-[11px] tracking-wider text-[#71717A]">
             <span>ADMIN</span>
             <span>/</span>
-            <span className="font-semibold text-[#A1A1AA]">OVERVIEW</span>
+            <span className="font-semibold text-zinc-600 dark:text-[#A1A1AA]">OVERVIEW</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
             Operational governance
           </h1>
         </div>
         <div className="flex items-center gap-2">
           {searchOpen && (
-            <label className="flex h-9 items-center gap-2 rounded-lg border border-[#27272C] bg-[#161619] px-3">
+            <label className="flex h-9 items-center gap-2 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3">
               <Search aria-hidden="true" className="size-4 text-[#71717A]" />
               <input
                 autoFocus
-                className="w-40 bg-transparent text-xs text-white outline-none placeholder:text-[#71717A] sm:w-52"
+                className="w-40 bg-transparent text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] sm:w-52"
                 onChange={(event) => setSearchTerm(event.target.value)}
                 placeholder="Search audit events"
                 value={searchTerm}
@@ -266,7 +266,7 @@ export default function AdminDashboardPage() {
           )}
           <button
             aria-label={searchOpen ? "Close audit search" : "Search audit events"}
-            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition hover:bg-[#202024] hover:text-white"
+            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
             onClick={() => {
               setSearchOpen((open) => !open);
               setSearchTerm("");
@@ -277,7 +277,7 @@ export default function AdminDashboardPage() {
           </button>
           <button
             aria-label="Export audit events"
-            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition hover:bg-[#202024] hover:text-white"
+            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
             onClick={exportAuditEvents}
             title="Export audit events"
             type="button"
@@ -286,7 +286,7 @@ export default function AdminDashboardPage() {
           </button>
           <button
             aria-label="Toggle display theme"
-            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-zinc-400 transition hover:bg-[#202024] hover:text-white"
+            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-zinc-400 transition hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
             onClick={toggleTheme}
             title="Toggle display theme"
             type="button"
@@ -307,7 +307,7 @@ export default function AdminDashboardPage() {
             detail: "Pending approvals",
             status: "Dual check",
             icon: FileText,
-            statusClass: "border-[#44301B] bg-[#2C2114] text-[#E5933A]",
+            statusClass: "border-[#44301B] bg-amber-100 dark:bg-[#2C2114] text-[#E5933A]",
           },
           {
             label: "Integrity flags",
@@ -315,7 +315,7 @@ export default function AdminDashboardPage() {
             detail: "Active flagged cases",
             status: "Human review",
             icon: ShieldAlert,
-            statusClass: "border-[#482026] bg-[#2E181D] text-[#F87171]",
+            statusClass: "border-[#482026] bg-rose-100 dark:bg-[#2E181D] text-[#F87171]",
           },
           {
             label: "Background ingestion",
@@ -323,7 +323,7 @@ export default function AdminDashboardPage() {
             detail: "Jobs active / 1 retry",
             status: "BullMQ live",
             icon: Zap,
-            statusClass: "border-[#1A3D2C] bg-[#13281E] text-[#4ADE80]",
+            statusClass: "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-[#4ADE80]",
           },
           {
             label: "Webhook revenue",
@@ -331,28 +331,28 @@ export default function AdminDashboardPage() {
             detail: "Verified BDT this month",
             status: "+18.4%",
             icon: CreditCard,
-            statusClass: "border-[#1A3D2C] bg-[#13281E] text-[#4ADE80]",
+            statusClass: "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-[#4ADE80]",
           },
         ].map((metric) => {
           const Icon = metric.icon;
           return (
             <article
-              className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-[#151518] p-4"
+              className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4"
               key={metric.label}
             >
               <div className="flex items-start justify-between">
-                <span className="text-xs font-medium text-zinc-400">
+                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                   {metric.label}
                 </span>
-                <div className="flex size-7 items-center justify-center rounded-lg border border-[#2B2B32] bg-[#1F1F24] text-zinc-400">
+                <div className="flex size-7 items-center justify-center rounded-lg border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-600 dark:text-zinc-400">
                   <Icon aria-hidden="true" className="size-3.5" />
                 </div>
               </div>
-              <div className="my-2 text-2xl font-bold tracking-tight text-white">
+              <div className="my-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                 {metric.value}
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-[#222227] pt-2">
-                <span className="text-[11px] text-zinc-400">{metric.detail}</span>
+              <div className="flex items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2">
+                <span className="text-[11px] text-zinc-600 dark:text-zinc-400">{metric.detail}</span>
                 <span
                   className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${metric.statusClass}`}
                 >
@@ -365,14 +365,14 @@ export default function AdminDashboardPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <article className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-[#151518] p-5 xl:col-span-8">
+        <article className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-8">
           <div>
             <div className="mb-2 flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-sm font-semibold tracking-tight text-white">
+                <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
                   Review throughput
                 </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                   Approvals and integrity flags processed by day
                 </p>
               </div>
@@ -386,8 +386,8 @@ export default function AdminDashboardPage() {
                     aria-pressed={range === option}
                     className={`rounded px-2.5 py-1 text-[11px] font-medium transition ${
                       range === option
-                        ? "bg-[#D4621A] font-semibold text-white shadow-sm"
-                        : "text-zinc-400 hover:text-white"
+                        ? "bg-[#D4621A] font-semibold text-zinc-950 dark:text-white shadow-sm"
+                        : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
                     }`}
                     key={option}
                     onClick={() => setRange(option)}
@@ -466,42 +466,42 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#222227] pt-4 text-xs">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 dark:border-[#222227] pt-4 text-xs">
             <div className="flex items-center gap-5">
               <div className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-[#E56218]" />
-                <span className="text-zinc-400">Approved</span>
-                <span className="font-semibold text-white">
+                <span className="text-zinc-600 dark:text-zinc-400">Approved</span>
+                <span className="font-semibold text-zinc-950 dark:text-white">
                   {chartData.approvedTotal.toLocaleString()}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-rose-500" />
-                <span className="text-zinc-400">Flagged</span>
-                <span className="font-semibold text-white">
+                <span className="text-zinc-600 dark:text-zinc-400">Flagged</span>
+                <span className="font-semibold text-zinc-950 dark:text-white">
                   {chartData.flaggedTotal.toLocaleString()}
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-1 text-xs font-medium text-emerald-400">
+            <div className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
               <span>12.8% vs previous period</span>
             </div>
           </div>
         </article>
 
-        <article className="flex flex-col rounded-xl border border-[#25252A] bg-[#151518] p-5 xl:col-span-4">
+        <article className="flex flex-col rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-4">
           <div>
-            <h2 className="text-sm font-semibold tracking-tight text-white">
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
               Queue composition
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
               Open work by operational queue
             </p>
           </div>
           <div
             aria-label="Queue distribution"
-            className="mt-6 flex h-2 overflow-hidden rounded-full bg-[#25252A]"
+            className="mt-6 flex h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-[#25252A]"
             role="img"
           >
             {queueComposition.map((queue) => (
@@ -519,8 +519,8 @@ export default function AdminDashboardPage() {
                 className="flex items-center justify-between text-xs"
                 key={queue.label}
               >
-                <span className="text-zinc-300">{queue.label}</span>
-                <span className="font-mono text-[13px] text-zinc-400">
+                <span className="text-zinc-700 dark:text-zinc-300">{queue.label}</span>
+                <span className="font-mono text-[13px] text-zinc-600 dark:text-zinc-400">
                   {queue.percent}%
                 </span>
               </div>
@@ -530,18 +530,18 @@ export default function AdminDashboardPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <article className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-[#151518] p-5 xl:col-span-7">
+        <article className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-7">
           <div>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-sm font-semibold tracking-tight text-white">
+                <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
                   Worker health
                 </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">
+                <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                   Real-time background processing
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1A3D2C] bg-[#13281E] px-2.5 py-1 text-[10px] font-medium text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2.5 py-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
                 <span className="size-1.5 rounded-full bg-emerald-400" />
                 99.8% uptime
               </span>
@@ -555,19 +555,19 @@ export default function AdminDashboardPage() {
                 <div key={metric.label}>
                   <div
                     className={`text-2xl font-bold tracking-tight ${
-                      metric.highlight ? "text-[#E5933A]" : "text-white"
+                      metric.highlight ? "text-[#E5933A]" : "text-zinc-950 dark:text-white"
                     }`}
                   >
                     {metric.value}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-zinc-400">
+                  <div className="mt-0.5 text-[11px] text-zinc-600 dark:text-zinc-400">
                     {metric.label}
                   </div>
                 </div>
               ))}
             </div>
           </div>
-          <div className="border-t border-[#222227] pt-4">
+          <div className="border-t border-zinc-200 dark:border-[#222227] pt-4">
             <div
               aria-label="Recent worker activity"
               className="flex h-14 w-44 items-end gap-2"
@@ -585,14 +585,14 @@ export default function AdminDashboardPage() {
         </article>
 
         <article
-          className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-[#151518] p-5 xl:col-span-5"
+          className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-5"
           id="audit-events"
         >
           <div>
-            <h2 className="text-sm font-semibold tracking-tight text-white">
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
               Recent audit events
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
               Latest governance activity
             </p>
           </div>
@@ -601,13 +601,13 @@ export default function AdminDashboardPage() {
               filteredEvents.map((event) => {
                 const Icon = event.icon;
                 const toneClasses = {
-                  success: "border-[#1A3D2C] bg-[#13281E] text-emerald-400",
-                  danger: "border-[#482026] bg-[#2E181D] text-rose-400",
-                  warning: "border-[#442B1A] bg-[#2B1D14] text-[#E5933A]",
+                  success: "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-emerald-400",
+                  danger: "border-[#482026] bg-rose-100 dark:bg-[#2E181D] text-rose-700 dark:text-rose-400",
+                  warning: "border-[#442B1A] bg-orange-100 dark:bg-[#2B1D14] text-[#E5933A]",
                 }[event.tone];
                 return (
                   <a
-                    className="group flex items-center justify-between rounded-lg p-2 transition hover:bg-[#1a1a1e]"
+                    className="group flex items-center justify-between rounded-lg p-2 transition hover:bg-white dark:hover:bg-[#1a1a1e]"
                     href="#audit-events"
                     key={event.title}
                   >
@@ -618,7 +618,7 @@ export default function AdminDashboardPage() {
                         <Icon aria-hidden="true" className="size-3.5" />
                       </div>
                       <div>
-                        <div className="text-xs font-medium text-white transition group-hover:text-[#E5933A]">
+                        <div className="text-xs font-medium text-zinc-950 dark:text-white transition group-hover:text-[#E5933A]">
                           {event.title}
                         </div>
                         <div className="text-[10px] text-zinc-500">
@@ -628,7 +628,7 @@ export default function AdminDashboardPage() {
                     </div>
                     <ChevronRight
                       aria-hidden="true"
-                      className="size-4 text-zinc-600 transition group-hover:text-zinc-400"
+                      className="size-4 text-zinc-600 transition group-hover:text-zinc-600 dark:group-hover:text-zinc-400"
                     />
                   </a>
                 );

@@ -311,7 +311,7 @@ export function CandidateSkillGraphView() {
             type="button"
             onClick={handleAnalyze}
             disabled={isSyncPending}
-            className="gap-2 bg-[#F97316] text-xs font-semibold text-white hover:bg-[#E85D04] disabled:opacity-60 dark:text-[#18181B]"
+            className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] disabled:opacity-60 dark:text-[#18181B]"
           >
             {isSyncPending ? (
               <LoaderCircle
@@ -554,20 +554,20 @@ export function CandidateSkillGraphView() {
                 onClick={() => setSelectedFilter(filter)}
                 className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                   isSelected
-                    ? "border-orange-500 bg-orange-500 text-white"
+                    ? "border-orange-500 bg-orange-500 text-zinc-950 dark:text-white"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-300 dark:hover:bg-[#1b1e22]"
                 }`}
               >
                 <Icon
                   aria-hidden="true"
                   className={`size-3.5 shrink-0 ${
-                    isSelected ? "text-white" : iconClassName
+                    isSelected ? "text-zinc-950 dark:text-white" : iconClassName
                   }`}
                 />
                 <span>{filter}</span>
                 <span
                   className={`rounded px-1 py-0.5 text-[10px] leading-none ${
-                    isSelected ? "bg-white/15 text-white" : countClassName
+                    isSelected ? "bg-white/15 text-zinc-950 dark:text-white" : countClassName
                   }`}
                 >
                   0
@@ -604,7 +604,7 @@ export function CandidateSkillGraphView() {
                 render={<Link href="/candidate/profile" />}
                 nativeButton={false}
                 size="sm"
-                className="gap-2 bg-[#F97316] text-xs font-semibold text-white hover:bg-[#E85D04] dark:text-[#18181B]"
+                className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] dark:text-[#18181B]"
               >
                 <GitBranch aria-hidden="true" className="size-4" />
                 Connect repositories

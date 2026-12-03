@@ -156,7 +156,7 @@ export default function JobsModerationPage() {
       value: "0",
       detail: "No open postings recorded",
       icon: BriefcaseBusiness,
-      iconClass: "text-[#A1A1AA]",
+      iconClass: "text-zinc-600 dark:text-[#A1A1AA]",
     },
     {
       label: "Reported & Flagged",
@@ -170,21 +170,21 @@ export default function JobsModerationPage() {
       value: "0",
       detail: "No drafts awaiting verification",
       icon: Building2,
-      iconClass: "text-[#A1A1AA]",
+      iconClass: "text-zinc-600 dark:text-[#A1A1AA]",
     },
     {
       label: "Moderation Queue TAT",
       value: "0h / --",
       detail: "No review turnaround available",
       icon: Activity,
-      iconClass: "text-[#A1A1AA]",
+      iconClass: "text-zinc-600 dark:text-[#A1A1AA]",
     },
   ];
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-[#0D0D0F] text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-white">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-zinc-50 dark:bg-[#0D0D0F] text-zinc-700 dark:text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-zinc-950 dark:selection:text-white">
       <aside
-        className={`sticky top-0 z-40 flex h-screen flex-shrink-0 flex-col justify-between border-r border-[#222226] bg-[#121215] p-2 transition-all duration-300 md:p-3 ${
+        className={`sticky top-0 z-40 flex h-screen flex-shrink-0 flex-col justify-between border-r border-zinc-200 bg-white p-2 transition-all duration-300 dark:border-[#222226] dark:bg-[#121215] md:p-3 ${
           isSidebarCollapsed ? "w-16" : "w-16 md:w-64"
         }`}
       >
@@ -201,7 +201,7 @@ export default function JobsModerationPage() {
               className="flex min-w-0 cursor-pointer items-center gap-2.5 transition-opacity hover:opacity-80"
               href="/"
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#D4621A] text-sm font-bold text-white">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#D4621A] text-sm font-bold text-zinc-950 dark:text-white">
                 TG
               </span>
               <span
@@ -209,7 +209,7 @@ export default function JobsModerationPage() {
                   isSidebarCollapsed ? "hidden" : "hidden md:block"
                 }`}
               >
-                <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-white">
+                <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-zinc-950 dark:text-white">
                   TalentGraph
                   <span className="rounded bg-[#2A2A2E] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#B3B3B3]">
                     ADMIN
@@ -249,8 +249,8 @@ export default function JobsModerationPage() {
                       : "justify-center px-0 md:justify-start md:px-3"
                   } ${
                     isActive
-                      ? "bg-[#D4621A] text-white"
-                      : "text-[#A1A1AA] hover:bg-[#1A1A1E] hover:text-white"
+                      ? "bg-[#D4621A] text-zinc-950 dark:text-white"
+                      : "text-zinc-600 dark:text-[#A1A1AA] hover:bg-white dark:hover:bg-[#1A1A1E] hover:text-zinc-950 dark:hover:text-white"
                   }`}
                   href={href}
                   key={label}
@@ -266,7 +266,7 @@ export default function JobsModerationPage() {
           </nav>
         </div>
 
-        <div className="border-t border-[#232328] pt-3">
+        <div className="border-t border-zinc-200 dark:border-[#232328] pt-3">
           <div
             className={`mb-3 flex items-center ${
               isSidebarCollapsed
@@ -279,12 +279,12 @@ export default function JobsModerationPage() {
                 : undefined
             }
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#2B2B32] bg-[#202024] text-xs font-semibold text-white">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-zinc-100 dark:bg-[#202024] text-xs font-semibold text-zinc-950 dark:text-white">
               {getInitials(shellUser.name)}
             </span>
             {!isSidebarCollapsed && (
               <span className="hidden min-w-0 md:block">
-                <span className="block truncate text-xs font-medium text-white">
+                <span className="block truncate text-xs font-medium text-zinc-950 dark:text-white">
                   {shellUser.name}
                 </span>
                 <span className="block truncate font-mono text-[10px] text-[#71717A]">
@@ -316,21 +316,21 @@ export default function JobsModerationPage() {
       </aside>
 
       <div className="flex min-w-0 w-full flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex flex-col gap-4 border-b border-[#222227] bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+        <header className="sticky top-0 z-30 flex flex-col gap-4 border-b border-zinc-200 dark:border-[#222227] bg-zinc-50/95 dark:bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
               <span>Admin</span>
               <span aria-hidden="true">/</span>
               <span className="font-semibold text-[#D4621A]">Jobs Moderation</span>
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+            <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
               Job Postings &amp; Content Moderation
             </h1>
           </div>
           <div className="flex items-center gap-2">
             <button
               aria-label="Focus moderation search"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
               onClick={() => searchInputRef.current?.focus()}
               title="Quick search"
               type="button"
@@ -339,7 +339,7 @@ export default function JobsModerationPage() {
             </button>
             <button
               aria-label="Download moderation queue CSV"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
               onClick={downloadQueue}
               title="Download moderation queue"
               type="button"
@@ -348,7 +348,7 @@ export default function JobsModerationPage() {
             </button>
             <button
               aria-label="Toggle theme"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
               onClick={toggleTheme}
               title="Toggle theme"
               type="button"
@@ -365,21 +365,21 @@ export default function JobsModerationPage() {
           >
             {metrics.map(({ label, value, detail, icon: Icon, iconClass }) => (
               <article
-                className="flex min-h-32 flex-col justify-between rounded-xl border border-[#25252A] bg-[#151518] p-4"
+                className="flex min-h-32 flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4"
                 key={label}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs text-[#A1A1AA]">{label}</p>
-                    <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-white">
+                    <p className="text-xs text-zinc-600 dark:text-[#A1A1AA]">{label}</p>
+                    <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                       {value}
                     </p>
                   </div>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#2B2B32] bg-[#1F1F24]">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24]">
                     <Icon aria-hidden="true" className={`size-4 ${iconClass}`} />
                   </span>
                 </div>
-                <p className="mt-3 border-t border-[#222227] pt-3 text-[11px] text-[#71717A]">
+                <p className="mt-3 border-t border-zinc-200 dark:border-[#222227] pt-3 text-[11px] text-[#71717A]">
                   {detail}
                 </p>
               </article>
@@ -387,7 +387,7 @@ export default function JobsModerationPage() {
           </section>
 
           <section aria-label="Moderation queue" className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-[#25252A] bg-[#151518] p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-3 lg:flex-row lg:items-center lg:justify-between">
               <div
                 aria-label="Filter moderation queue"
                 className="flex max-w-full flex-wrap items-center gap-1"
@@ -398,8 +398,8 @@ export default function JobsModerationPage() {
                     aria-selected={activeTab === id}
                     className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
                       activeTab === id
-                        ? "border border-[#2B2B32] bg-[#1F1F24] text-white"
-                        : "text-[#A1A1AA] hover:bg-[#1A1A1E] hover:text-white"
+                        ? "border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-950 dark:text-white"
+                        : "text-zinc-600 dark:text-[#A1A1AA] hover:bg-white dark:hover:bg-[#1A1A1E] hover:text-zinc-950 dark:hover:text-white"
                     }`}
                     key={id}
                     onClick={() => setActiveTab(id)}
@@ -420,7 +420,7 @@ export default function JobsModerationPage() {
                   />
                   <input
                     aria-label="Search moderation queue"
-                    className="h-9 w-full rounded-lg border border-[#27272C] bg-[#161619] py-2 pl-8 pr-3 text-xs text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                    className="h-9 w-full rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
                     onChange={(event) => setSearchTerm(event.target.value)}
                     placeholder="Search jobs or entities"
                     ref={searchInputRef}
@@ -431,7 +431,7 @@ export default function JobsModerationPage() {
                 <label className="relative sm:w-52">
                   <span className="sr-only">Filter by violation type</span>
                   <select
-                    className="h-9 w-full appearance-none rounded-lg border border-[#27272C] bg-[#161619] px-2.5 pr-8 text-xs text-[#D4D4D8] outline-none focus:border-[#D4621A]"
+                    className="h-9 w-full appearance-none rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]"
                     onChange={(event) =>
                       setViolationType(event.target.value as ViolationType)
                     }
@@ -449,7 +449,7 @@ export default function JobsModerationPage() {
                   />
                 </label>
                 <button
-                  className="h-9 rounded-lg border border-[#27272C] bg-[#161619] px-3 text-xs text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
+                  className="h-9 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
                   onClick={resetFilters}
                   type="button"
                 >
@@ -458,11 +458,11 @@ export default function JobsModerationPage() {
               </div>
             </div>
 
-            <div className="w-full min-w-0 overflow-hidden rounded-xl border border-[#25252A] bg-[#151518]">
+            <div className="w-full min-w-0 overflow-hidden rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518]">
               <div className="w-full overflow-x-auto">
                 <table className="w-full min-w-[900px] border-collapse text-left text-xs">
-                  <thead className="bg-[#121215] text-[10px] uppercase tracking-wider text-[#71717A]">
-                    <tr className="border-b border-[#222227]">
+                  <thead className="bg-white dark:bg-[#121215] text-[10px] uppercase tracking-wider text-[#71717A]">
+                    <tr className="border-b border-zinc-200 dark:border-[#222227]">
                       <th className="px-4 py-3 font-semibold">Job Details &amp; Entity</th>
                       <th className="px-3 py-3 font-semibold">Posted By &amp; Auth</th>
                       <th className="px-3 py-3 font-semibold">Flag Type / Reason</th>
@@ -475,10 +475,10 @@ export default function JobsModerationPage() {
                       <tr>
                         <td className="px-4 py-14 text-center" colSpan={5}>
                           <div className="mx-auto flex max-w-md flex-col items-center">
-                            <span className="mb-3 flex size-11 items-center justify-center rounded-full border border-[#2B2B32] bg-[#1F1F24] text-[#A1A1AA]">
+                            <span className="mb-3 flex size-11 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-600 dark:text-[#A1A1AA]">
                               <FileSearch aria-hidden="true" className="size-5" />
                             </span>
-                            <h2 className="text-sm font-semibold text-white">
+                            <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">
                               {moderationQueue.length === 0
                                 ? "No pending job postings in moderation queue"
                                 : "No postings match these filters"}
@@ -506,7 +506,7 @@ export default function JobsModerationPage() {
                           aria-selected={selectedJob?.id === job.id}
                           className={`cursor-pointer transition-colors hover:bg-[#1A1A1E] ${
                             selectedJob?.id === job.id
-                              ? "border-l-2 border-l-[#D4621A] bg-[#1B1B1F]"
+                              ? "border-l-2 border-l-[#D4621A] bg-white dark:bg-[#1B1B1F]"
                               : ""
                           }`}
                           key={job.id}
@@ -520,29 +520,29 @@ export default function JobsModerationPage() {
                           tabIndex={0}
                         >
                           <td className="px-4 py-3.5">
-                            <span className="block font-medium text-white">{job.title}</span>
-                            <span className="mt-1 flex items-center gap-1.5 text-[10px] text-[#A1A1AA]">
+                            <span className="block font-medium text-zinc-950 dark:text-white">{job.title}</span>
+                            <span className="mt-1 flex items-center gap-1.5 text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
                               <span>{job.company}</span>
                               <Building2 aria-hidden="true" className="size-3.5 text-[#71717A]" />
                             </span>
                           </td>
                           <td className="px-3 py-3.5">
-                            <span className="block text-[#D4D4D8]">{job.postedBy}</span>
+                            <span className="block text-zinc-700 dark:text-[#D4D4D8]">{job.postedBy}</span>
                             <span className="mt-1 block break-all font-mono text-[10px] text-[#71717A]">
                               {job.email}
                             </span>
                           </td>
                           <td className="px-3 py-3.5">
                             <span className="block text-[#E5933A]">{job.violationType}</span>
-                            <span className="mt-1 block text-[10px] text-[#A1A1AA]">
+                            <span className="mt-1 block text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
                               {job.reason}
                             </span>
                           </td>
-                          <td className="px-3 py-3.5 text-[#A1A1AA]">{job.status}</td>
+                          <td className="px-3 py-3.5 text-zinc-600 dark:text-[#A1A1AA]">{job.status}</td>
                           <td className="px-4 py-3.5 text-right">
                             <button
                               aria-label={`Inspect ${job.title}`}
-                              className="inline-flex size-8 items-center justify-center rounded border border-[#2B2B32] bg-[#1F1F24] text-white hover:border-[#D4621A]"
+                              className="inline-flex size-8 items-center justify-center rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-950 dark:text-white hover:border-[#D4621A]"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 setSelectedJob(job);
@@ -558,7 +558,7 @@ export default function JobsModerationPage() {
                   </tbody>
                 </table>
               </div>
-              <div className="flex flex-col gap-2 border-t border-[#222227] px-4 py-3 text-[11px] text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 border-t border-zinc-200 dark:border-[#222227] px-4 py-3 text-[11px] text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
                 <span>
                   Showing {filteredJobs.length} of {moderationQueue.length} postings
                 </span>
@@ -569,9 +569,9 @@ export default function JobsModerationPage() {
 
           <section
             aria-labelledby="job-inspector-heading"
-            className="rounded-xl border border-[#25252A] bg-[#151518] p-4 sm:p-5"
+            className="rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4 sm:p-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222227] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-[#222227] pb-3">
               <div className="flex items-center gap-2">
                 <span className="size-2 rounded-full bg-[#D4621A]" />
                 <h2
@@ -584,7 +584,7 @@ export default function JobsModerationPage() {
               {selectedJob && (
                 <button
                   aria-label="Clear selected posting"
-                  className="rounded p-1 text-[#71717A] hover:bg-[#202024] hover:text-white"
+                  className="rounded p-1 text-[#71717A] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
                   onClick={() => {
                     setSelectedJob(null);
                     setAuditJustification("");
@@ -598,10 +598,10 @@ export default function JobsModerationPage() {
 
             {!selectedJob && (
               <div className="flex min-h-32 flex-col items-center justify-center px-4 text-center">
-                <span className="mb-3 flex size-10 items-center justify-center rounded-full border border-[#2B2B32] bg-[#1F1F24] text-[#71717A]">
+                <span className="mb-3 flex size-10 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#71717A]">
                   <Search aria-hidden="true" className="size-4" />
                 </span>
-                <p className="max-w-2xl text-sm text-[#A1A1AA]">
+                <p className="max-w-2xl text-sm text-zinc-600 dark:text-[#A1A1AA]">
                   Select a job posting from the queue above to review compliance checks and record moderation audit decision
                 </p>
               </div>
@@ -609,16 +609,16 @@ export default function JobsModerationPage() {
 
             <div className="grid grid-cols-1 gap-6 pt-4 xl:grid-cols-3">
               <div className="space-y-4">
-                <section className="rounded-lg border border-[#222227] bg-[#121215] p-3">
+                <section className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-3">
                   <h3 className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
                     <FileText aria-hidden="true" className="size-3.5" />
                     Preview Posting
                   </h3>
                   {selectedJob ? (
                     <>
-                      <p className="text-sm font-semibold text-white">{selectedJob.title}</p>
-                      <p className="mt-1 text-xs text-[#A1A1AA]">{selectedJob.company}</p>
-                      <p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-[#A1A1AA]">
+                      <p className="text-sm font-semibold text-zinc-950 dark:text-white">{selectedJob.title}</p>
+                      <p className="mt-1 text-xs text-zinc-600 dark:text-[#A1A1AA]">{selectedJob.company}</p>
+                      <p className="mt-3 whitespace-pre-wrap text-xs leading-5 text-zinc-600 dark:text-[#A1A1AA]">
                         {selectedJob.description || "No posting description provided."}
                       </p>
                     </>
@@ -628,7 +628,7 @@ export default function JobsModerationPage() {
                     </p>
                   )}
                 </section>
-                <section className="rounded-lg border border-[#222227] bg-[#121215] p-3">
+                <section className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-3">
                   <h3 className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
                     <Activity aria-hidden="true" className="size-3.5" />
                     Audit History
@@ -642,7 +642,7 @@ export default function JobsModerationPage() {
               </div>
 
               <div className="space-y-4 xl:col-span-2">
-                <section className="rounded-lg border border-[#222227] bg-[#121215] p-3">
+                <section className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-3">
                   <h3 className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
                     <FileCheck2 aria-hidden="true" className="size-3.5" />
                     Automated Compliance Checks
@@ -655,11 +655,11 @@ export default function JobsModerationPage() {
                       { label: "External links & contact details", icon: Code2 },
                     ].map(({ label, icon: Icon }) => (
                       <div
-                        className="flex items-center gap-2 rounded-lg border border-[#222227] bg-[#17171B] p-3"
+                        className="flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-100 dark:bg-[#17171B] p-3"
                         key={label}
                       >
                         <Icon aria-hidden="true" className="size-4 shrink-0 text-[#71717A]" />
-                        <span className="text-xs text-[#A1A1AA]">{label}</span>
+                        <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">{label}</span>
                         <span className="ml-auto text-[10px] text-[#71717A]">
                           {selectedJob ? "Review required" : "Awaiting posting"}
                         </span>
@@ -668,7 +668,7 @@ export default function JobsModerationPage() {
                   </div>
                 </section>
 
-                <section className="rounded-lg border border-[#222227] bg-[#121215] p-3">
+                <section className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-3">
                   <label
                     className="mb-2 block text-[10px] font-semibold uppercase tracking-wider text-[#71717A]"
                     htmlFor="audit-justification"
@@ -676,7 +676,7 @@ export default function JobsModerationPage() {
                     Audit Trail Justification
                   </label>
                   <textarea
-                    className="min-h-24 w-full resize-y rounded-lg border border-[#27272C] bg-[#161619] p-3 text-xs text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="min-h-24 w-full resize-y rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] p-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={!selectedJob}
                     id="audit-justification"
                     onChange={(event) => setAuditJustification(event.target.value)}
@@ -685,7 +685,7 @@ export default function JobsModerationPage() {
                   />
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
                     <button
-                      className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#27272C] bg-[#161619] px-3 text-xs font-medium text-[#D4D4D8] transition-colors hover:bg-[#202024] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={!selectedJob || !auditJustification.trim()}
                       type="button"
                     >
@@ -693,7 +693,7 @@ export default function JobsModerationPage() {
                       Request Revision
                     </button>
                     <button
-                      className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#482026] bg-[#2E181D] px-3 text-xs font-medium text-[#F87171] transition-colors hover:bg-[#3A1D23] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-[#482026] bg-rose-100 dark:bg-[#2E181D] px-3 text-xs font-medium text-[#F87171] transition-colors hover:bg-[#3A1D23] disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={!selectedJob || !auditJustification.trim()}
                       type="button"
                     >

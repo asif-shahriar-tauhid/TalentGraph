@@ -180,24 +180,20 @@ export default function CandidateComparisonView({
   };
 
   return (
-    <div className="min-w-0 w-full overflow-x-clip bg-[#F8FAFC] font-[Inter,sans-serif] text-[#090D16] dark:bg-[#0B0C0E] dark:text-white">
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-      />
+    <div className="min-w-0 w-full overflow-x-clip bg-[#F8FAFC] font-sans text-[#090D16] dark:bg-[#0B0C0E] dark:text-white">
       <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-[1280px] min-w-0 flex-col overflow-x-clip rounded-none border-0 bg-white shadow-none dark:bg-[#121417] sm:rounded-xl sm:border sm:border-slate-200 sm:shadow-2xl sm:dark:border-white/[0.08]">
         <header className="flex shrink-0 flex-col gap-3 border-b border-slate-200 bg-white px-2.5 py-3.5 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6 sm:py-4">
           <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-col">
               <div className={`flex min-w-0 flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider ${secondaryTextClass}`}>
                 <span>Recruiter</span>
-                <span className="text-slate-400 dark:text-zinc-600">/</span>
+                <span className="text-slate-600 dark:text-zinc-600">/</span>
                 <span>Jobs</span>
-                <span className="text-slate-400 dark:text-zinc-600">/</span>
+                <span className="text-slate-600 dark:text-zinc-600">/</span>
                 <span className={primaryTextClass}>{`#${jobId}`}</span>
-                <span className="text-slate-400 dark:text-zinc-600">/</span>
+                <span className="text-slate-600 dark:text-zinc-600">/</span>
                 <span>Candidate Evaluation &amp; Evidence Explorer</span>
-                <span className="text-slate-400 dark:text-zinc-600">/</span>
+                <span className="text-slate-600 dark:text-zinc-600">/</span>
                 <span className="font-medium text-[#D4621A]">
                   Candidate Comparison
                 </span>
@@ -237,7 +233,7 @@ export default function CandidateComparisonView({
               <span className={`text-[13px] font-medium ${primaryTextClass}`}>
                 0 of 0 Applicants
               </span>
-              <span className="text-slate-400 dark:text-zinc-600">•</span>
+              <span className="text-slate-600 dark:text-zinc-600">•</span>
               <span className={`font-mono text-[11px] ${secondaryTextClass}`}>
                 Awaiting evidence synthesis
               </span>
@@ -310,7 +306,7 @@ export default function CandidateComparisonView({
                 </div>
                 <div className="flex min-h-24 items-center justify-center px-4 py-6 sm:px-5">
                   <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-                    <Icon className="text-[20px] text-slate-400 dark:text-zinc-500">
+                    <Icon className="text-[20px] text-slate-600 dark:text-zinc-500">
                       account_tree
                     </Icon>
                     <p className={`text-[13px] font-medium ${primaryTextClass}`}>
@@ -375,7 +371,7 @@ export default function CandidateComparisonView({
               Close Comparison
             </button>
             <button
-              className="flex min-h-10 w-full flex-wrap items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-3 py-2 text-[13px] font-semibold text-white opacity-60 shadow-md sm:w-auto sm:px-5 sm:py-0"
+              className="flex min-h-10 w-full flex-wrap items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-3 py-2 text-[13px] font-semibold text-zinc-950 dark:text-white opacity-60 shadow-md sm:w-auto sm:px-5 sm:py-0"
               disabled
               type="button"
             >

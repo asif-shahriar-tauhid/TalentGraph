@@ -95,21 +95,21 @@ const screeningPrinciples = [
 function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
   if (type === "sync") {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 font-mono text-xs shadow-inner sm:p-5">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
-          <span className="flex items-center gap-2 text-zinc-300">
-            <Terminal aria-hidden="true" className="size-4 text-orange-400" />
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 font-mono text-xs shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
+        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <span className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300">
+            <Terminal aria-hidden="true" className="size-4 text-orange-700 dark:text-orange-400" />
             Repository sync
           </span>
-          <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-400">
+          <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-700 dark:text-emerald-400">
             COMPLETE
           </span>
         </div>
-        <div className="space-y-3 text-zinc-400">
-          <p><span className="text-emerald-400">✓</span> talentgraph/mobile-app</p>
-          <p><span className="text-emerald-400">✓</span> talentgraph/api-service</p>
-          <p><span className="text-emerald-400">✓</span> talentgraph/design-system</p>
-          <div className="mt-4 flex items-center justify-between border-t border-zinc-800 pt-3 text-[10px] text-zinc-500">
+        <div className="space-y-3 text-zinc-600 dark:text-zinc-400">
+          <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/mobile-app</p>
+          <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/api-service</p>
+          <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/design-system</p>
+          <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 text-[10px] text-zinc-500 dark:border-zinc-800">
             <span>3 selected repositories</span>
             <span>Read-only access</span>
           </div>
@@ -120,32 +120,32 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
 
   if (type === "analysis") {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 shadow-inner sm:p-5">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
-          <span className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-            <FileCode2 aria-hidden="true" className="size-4 text-violet-400" />
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
+        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <span className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <FileCode2 aria-hidden="true" className="size-4 text-violet-700 dark:text-violet-400" />
             AST signature analysis
           </span>
-          <span className="flex items-center gap-1.5 text-[10px] text-emerald-400">
+          <span className="flex items-center gap-1.5 text-[10px] text-emerald-700 dark:text-emerald-400">
             <span className="size-1.5 rounded-full bg-emerald-400" />
             ANALYSIS READY
           </span>
         </div>
         <div className="space-y-2.5 font-mono text-[10px] sm:text-xs">
-          <div className="flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2">
-            <span className="text-zinc-300">async error handling</span>
-            <span className="text-emerald-400">3 source refs</span>
+          <div className="flex items-center justify-between rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
+            <span className="text-zinc-700 dark:text-zinc-300">async error handling</span>
+            <span className="text-emerald-700 dark:text-emerald-400">3 source refs</span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2">
-            <span className="text-zinc-300">dependency injection</span>
-            <span className="text-emerald-400">2 source refs</span>
+          <div className="flex items-center justify-between rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
+            <span className="text-zinc-700 dark:text-zinc-300">dependency injection</span>
+            <span className="text-emerald-700 dark:text-emerald-400">2 source refs</span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-white/[0.03] px-3 py-2">
-            <span className="text-zinc-300">test coverage patterns</span>
-            <span className="text-emerald-400">5 source refs</span>
+          <div className="flex items-center justify-between rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
+            <span className="text-zinc-700 dark:text-zinc-300">test coverage patterns</span>
+            <span className="text-emerald-700 dark:text-emerald-400">5 source refs</span>
           </div>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-zinc-500">
+        <p className="mt-3 text-[10px] leading-relaxed text-zinc-600 dark:text-zinc-500">
           Signals link to inspectable code context; they are not an automated skill verdict.
         </p>
       </div>
@@ -154,10 +154,10 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
 
   if (type === "assessment") {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 shadow-inner sm:p-5">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
-          <span className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-            <Smartphone aria-hidden="true" className="size-4 text-sky-400" />
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
+        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+          <span className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <Smartphone aria-hidden="true" className="size-4 text-sky-700 dark:text-sky-400" />
             Mobile assessment matrix
           </span>
           <span className="text-[10px] text-zinc-500">ROLE: IOS ENGINEER</span>
@@ -166,17 +166,17 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
           <span className="text-zinc-500">Competency</span>
           <span className="text-zinc-500">Assessment</span>
           <span className="text-zinc-500">Review</span>
-          <span className="text-zinc-300">Swift concurrency</span>
-          <span className="text-zinc-400">Complete</span>
-          <CheckCircle2 aria-label="Ready for review" className="size-4 text-emerald-400" />
-          <span className="text-zinc-300">App architecture</span>
-          <span className="text-zinc-400">Complete</span>
-          <CheckCircle2 aria-label="Ready for review" className="size-4 text-emerald-400" />
-          <span className="text-zinc-300">Testing strategy</span>
-          <span className="text-zinc-400">Complete</span>
-          <CheckCircle2 aria-label="Ready for review" className="size-4 text-emerald-400" />
+          <span className="text-zinc-700 dark:text-zinc-300">Swift concurrency</span>
+          <span className="text-zinc-600 dark:text-zinc-400">Complete</span>
+          <CheckCircle2 aria-label="Ready for review" className="size-4 text-emerald-700 dark:text-emerald-400" />
+          <span className="text-zinc-700 dark:text-zinc-300">App architecture</span>
+          <span className="text-zinc-600 dark:text-zinc-400">Complete</span>
+          <CheckCircle2 aria-label="Ready for review" className="size-4 text-emerald-700 dark:text-emerald-400" />
+          <span className="text-zinc-700 dark:text-zinc-300">Testing strategy</span>
+          <span className="text-zinc-600 dark:text-zinc-400">Complete</span>
+          <CheckCircle2 aria-label="Ready for review" className="size-4 text-emerald-700 dark:text-emerald-400" />
         </div>
-        <p className="mt-4 border-t border-zinc-800 pt-3 text-[10px] text-zinc-500">
+        <p className="mt-4 border-t border-zinc-200 pt-3 text-[10px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
           Assessment results are reviewed by people, with relevant context.
         </p>
       </div>
@@ -191,10 +191,10 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
   ];
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-[#09090B] p-4 shadow-inner sm:p-5">
-      <div className="mb-4 flex items-center justify-between border-b border-zinc-800 pb-3">
-        <span className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-          <Network aria-hidden="true" className="size-4 text-orange-400" />
+    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
+      <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <span className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <Network aria-hidden="true" className="size-4 text-orange-700 dark:text-orange-400" />
           Weighted match breakdown
         </span>
         <span className="text-[10px] text-zinc-500">ILLUSTRATIVE</span>
@@ -203,20 +203,20 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
         {weights.map(({ label, value, width, color }) => (
           <div className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-3" key={label}>
             <div>
-              <div className="mb-1.5 flex justify-between text-[10px] text-zinc-400">
+              <div className="mb-1.5 flex justify-between text-[10px] text-zinc-600 dark:text-zinc-400">
                 <span>{label}</span>
                 <span>{value}</span>
               </div>
-              <div className="h-1.5 rounded-full bg-zinc-800">
+              <div className="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800">
                 <div className={`h-full rounded-full ${width} ${color}`} />
               </div>
             </div>
           </div>
         ))}
       </div>
-      <div className="mt-4 flex items-end justify-between border-t border-zinc-800 pt-4">
+      <div className="mt-4 flex items-end justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <span className="text-[10px] text-zinc-500">DETERMINISTIC ROLE MATCH</span>
-        <span className="text-2xl font-semibold tracking-tight text-white">
+        <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
           92.4<span className="text-sm text-zinc-500">/100</span>
         </span>
       </div>
@@ -226,24 +226,24 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
 
 export function Features() {
   return (
-    <div className="bg-[#0B0C0E] text-white">
+    <div className="bg-zinc-50 text-zinc-900 dark:bg-[#0B0C0E] dark:text-white">
       <section
         aria-labelledby="features-title"
-        className="border-b border-zinc-800 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="border-b border-zinc-200 px-4 py-14 sm:px-6 sm:py-20 dark:border-zinc-800 lg:px-8"
         id="evidence"
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-3xl space-y-3 text-center sm:mb-14">
-            <p className="inline-flex rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-orange-300 sm:text-xs">
+            <p className="inline-flex rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-orange-700 dark:text-orange-300 sm:text-xs">
               EVIDENCE - BASED MATCHING TECHNOLOGY
             </p>
             <h2
-              className="text-2xl font-semibold tracking-tight text-white sm:text-4xl"
+              className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="features-title"
             >
               Four Steps to Absolute Provenance
             </h2>
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Connect candidate claims to inspectable sources, thoughtful review,
               and transparent skill context.
             </p>
@@ -252,23 +252,23 @@ export function Features() {
           <div className="space-y-4 sm:space-y-5">
             {steps.map(({ number, title, description, tags, preview }) => (
               <article
-                className="grid min-w-0 gap-6 rounded-2xl border border-zinc-800 bg-[#121215] p-4 sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
+                className="grid min-w-0 gap-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215] sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
                 key={number}
               >
                 <div className="flex min-w-0 flex-col">
-                  <span className="mb-4 inline-flex w-fit items-center rounded-md border border-orange-500/25 bg-orange-500/10 px-2.5 py-1 font-mono text-xs font-semibold tracking-wider text-orange-300">
+                  <span className="mb-4 inline-flex w-fit items-center rounded-md border border-orange-500/25 bg-orange-500/10 px-2.5 py-1 font-mono text-xs font-semibold tracking-wider text-orange-700 dark:text-orange-300">
                     #{number}
                   </span>
-                  <h3 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+                  <h3 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-2xl">
                     {title}
                   </h3>
-                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400">
+                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                     {description}
                   </p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     {tags.map((tag) => (
                       <span
-                        className="rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[10px] font-medium text-zinc-300 sm:text-xs"
+                        className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 sm:text-xs"
                         key={tag}
                       >
                         {tag}
@@ -285,21 +285,21 @@ export function Features() {
 
       <section
         aria-labelledby="audiences-title"
-        className="border-b border-zinc-800 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="border-b border-zinc-200 px-4 py-14 sm:px-6 sm:py-20 dark:border-zinc-800 lg:px-8"
         id="roles"
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
               One evidence graph. Two perspectives.
             </p>
             <h2
-              className="text-2xl font-semibold tracking-tight text-white sm:text-4xl"
+              className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="audiences-title"
             >
               Built for Two Rigorous Audiences
             </h2>
-            <p className="text-sm leading-relaxed text-zinc-400 sm:text-base">
+            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Give candidates a fair way to prove their skills and recruiters
               clearer, inspectable evidence for every hiring decision.
             </p>
@@ -334,81 +334,81 @@ export function Features() {
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
               Transparent by design
             </p>
             <h2
-              className="text-2xl font-semibold tracking-tight text-white sm:text-4xl"
+              className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="screening-title"
             >
               AI supports screening. People make decisions.
             </h2>
-            <p className="text-sm leading-relaxed text-zinc-400 sm:text-base">
+            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Technology organizes evidence and highlights relevant context. It
               does not secretly reject candidates or replace human judgment.
             </p>
           </header>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <article className="rounded-2xl border border-zinc-800 bg-[#121215] p-5 sm:p-7">
+            <article className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#121215] sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+                <span className="flex size-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                   <ShieldCheck aria-hidden="true" className="size-5" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     Explainable decisions
                   </p>
-                  <h3 className="mt-1 text-lg font-semibold text-white">
+                  <h3 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-white">
                     Zero Black-Box Rejections
                   </h3>
                 </div>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-zinc-400">
+              <p className="mt-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                 No hidden score makes a hiring decision. Every signal can be
                 traced to its source and reviewed by a person.
               </p>
-              <div className="mt-5 rounded-xl border border-zinc-800 bg-[#09090B] p-4 font-mono text-[10px] leading-relaxed sm:text-xs">
-                <p className="text-zinc-500">{"// Evidence stays inspectable"}</p>
-                <p className="mt-2 text-zinc-300">
-                  <span className="text-violet-400">match</span>.explain()
+              <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 font-mono text-[10px] leading-relaxed dark:border-zinc-800 dark:bg-[#09090B] sm:text-xs">
+                <p className="text-zinc-600 dark:text-zinc-500">{"// Evidence stays inspectable"}</p>
+                <p className="mt-2 text-zinc-700 dark:text-zinc-300">
+                  <span className="text-violet-700 dark:text-violet-400">match</span>.explain()
                 </p>
-                <p className="mt-1 text-emerald-400">
+                <p className="mt-1 text-emerald-700 dark:text-emerald-400">
                   &rarr; criteria + weights + source evidence
                 </p>
-                <p className="mt-1 text-zinc-500">
+                <p className="mt-1 text-zinc-600 dark:text-zinc-500">
                   &rarr; recruiter review required
                 </p>
               </div>
             </article>
 
-            <article className="rounded-2xl border border-zinc-800 bg-[#121215] p-5 sm:p-7">
+            <article className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#121215] sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-300">
+                <span className="flex size-10 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300">
                   <Network aria-hidden="true" className="size-5" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-300">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
                     Transparent, repeatable fit
                   </p>
-                  <h3 className="mt-1 text-lg font-semibold text-white">
+                  <h3 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-white">
                     Deterministic Matching
                   </h3>
                 </div>
               </div>
-              <p className="mt-4 text-sm leading-relaxed text-zinc-400">
+              <p className="mt-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                 Explicit role weights show how each evidence category
                 contributes. Change the criteria and the result updates
                 predictably.
               </p>
-              <div className="mt-5 space-y-3 rounded-xl border border-zinc-800 bg-[#09090B] p-4">
+              <div className="mt-5 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-[#09090B]">
                 <MetricBar label="Repository evidence" value="35%" color="bg-orange-400" width="w-[35%]" />
                 <MetricBar label="Technical assessment" value="30%" color="bg-violet-400" width="w-[30%]" />
                 <MetricBar label="Role skills" value="25%" color="bg-sky-400" width="w-[25%]" />
                 <MetricBar label="Experience" value="10%" color="bg-emerald-400" width="w-[10%]" />
-                <div className="flex justify-between border-t border-zinc-800 pt-3 text-[10px] text-zinc-500">
+                <div className="flex justify-between border-t border-zinc-200 pt-3 text-[10px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
                   <span>ROLE CRITERIA TOTAL</span>
-                  <span className="font-semibold text-zinc-200">100%</span>
+                  <span className="font-semibold text-zinc-800 dark:text-zinc-200">100%</span>
                 </div>
               </div>
             </article>
@@ -417,27 +417,27 @@ export function Features() {
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {screeningPrinciples.map(({ title, description, status, color, icon: Icon }) => {
               const palette = {
-                green: "border-green-500/30 bg-green-500/10 text-green-400",
-                emerald: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-                orange: "border-orange-500/30 bg-orange-500/10 text-orange-300",
-                blue: "border-sky-500/30 bg-sky-500/10 text-sky-300",
+                green: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
+                emerald: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                orange: "border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300",
+                blue: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300",
               }[color];
 
               return (
                 <article
-                  className="rounded-xl border border-zinc-800 bg-[#121215] p-4"
+                  className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215]"
                   key={title}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="flex size-9 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-zinc-300">
+                    <span className="flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
                       <Icon aria-hidden="true" className="size-4" />
                     </span>
                     <span className={`rounded-full border px-2 py-1 text-[9px] font-semibold tracking-wide ${palette}`}>
                       {status}
                     </span>
                   </div>
-                  <h3 className="mt-4 text-sm font-semibold text-white">{title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+                  <h3 className="mt-4 text-sm font-semibold text-zinc-900 dark:text-white">{title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                     {description}
                   </p>
                 </article>
@@ -469,28 +469,28 @@ function AudienceCard({
 }) {
   const isCandidate = accent === "emerald";
   const accentText = isCandidate
-    ? "text-emerald-400"
+    ? "text-emerald-700 dark:text-emerald-400"
     : "text-orange-700 dark:text-orange-300";
   const accentBorder = isCandidate ? "border-emerald-500/30" : "border-orange-500/30";
   const accentBg = isCandidate ? "bg-emerald-500/10" : "bg-orange-500/10";
   const buttonClass = isCandidate
     ? "bg-emerald-500 text-[#08130E] hover:bg-emerald-400"
-    : "bg-[#D4621A] text-white hover:bg-[#E47735]";
+    : "bg-[#D4621A] text-zinc-950 hover:bg-[#E47735] dark:text-white";
 
   return (
-    <article className={`flex h-full flex-col rounded-2xl border ${accentBorder} bg-[#121215] p-5 sm:p-7`}>
-      <div className="flex items-start gap-4 border-b border-zinc-800 pb-5">
+    <article className={`flex h-full flex-col rounded-2xl border ${accentBorder} bg-white p-5 dark:bg-[#121215] sm:p-7`}>
+      <div className="flex items-start gap-4 border-b border-zinc-200 pb-5 dark:border-zinc-800">
         <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${accentBorder} ${accentBg} ${accentText}`}>
           <Icon aria-hidden="true" className="size-5" />
         </span>
         <div>
-          <h3 className="text-lg font-semibold text-white">{title}</h3>
-          <p className="mt-1 text-sm text-zinc-400">{subtitle}</p>
+          <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{title}</h3>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{subtitle}</p>
         </div>
       </div>
       <ul className="flex-1 space-y-4 py-5">
         {benefits.map((benefit) => (
-          <li className="flex items-start gap-3 text-sm leading-relaxed text-zinc-300" key={benefit}>
+          <li className="flex items-start gap-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300" key={benefit}>
             <Check aria-hidden="true" className={`mt-0.5 size-4 shrink-0 ${accentText}`} />
             <span>{benefit}</span>
           </li>
@@ -520,11 +520,11 @@ function MetricBar({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex justify-between text-[10px] text-zinc-400">
+      <div className="mb-1.5 flex justify-between text-[10px] text-zinc-600 dark:text-zinc-400">
         <span>{label}</span>
         <span>{value}</span>
       </div>
-      <div className="h-1.5 rounded-full bg-zinc-800">
+      <div className="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800">
         <div className={`h-full rounded-full ${width} ${color}`} />
       </div>
     </div>

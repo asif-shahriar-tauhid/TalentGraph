@@ -542,7 +542,7 @@ export function CandidateDashboardView() {
                 <input
                   id="candidate-mobile-number"
                   autoComplete="tel"
-                  className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#090D16] placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:placeholder:text-zinc-500"
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#090D16] placeholder:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:placeholder:text-zinc-500"
                   onChange={(event) => {
                     setPhoneNumber(event.target.value);
                     setSendLinkMessage("");

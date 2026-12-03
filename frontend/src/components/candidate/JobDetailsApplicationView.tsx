@@ -29,7 +29,7 @@ const cardClassName =
 const secondaryButtonClassName =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-white/15 dark:bg-[#141414] dark:text-slate-100 dark:hover:bg-[#1B1E22]";
 const primaryButtonClassName =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#0B0C0E] dark:focus-visible:ring-offset-[#141414]";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#0B0C0E] dark:focus-visible:ring-offset-[#141414]";
 const quietTextClassName = "text-sm leading-relaxed text-slate-600 dark:text-zinc-400";
 const eyebrowClassName =
   "text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-zinc-400";
@@ -802,7 +802,7 @@ export function JobDetailsApplicationView({
                   label: "CV Snapshot",
                   status: cvFile ? "Attached" : "Pending",
                   className: cvFile
-                    ? "bg-emerald-500 text-white"
+                    ? "bg-emerald-500 text-zinc-950 dark:text-white"
                     : "bg-amber-500/15 text-amber-800 dark:text-amber-300",
                   statusClassName: cvFile
                     ? "text-emerald-700 dark:text-emerald-400"
@@ -820,7 +820,7 @@ export function JobDetailsApplicationView({
                   number: 3,
                   label: "Review & Lock",
                   status: "Uninitialized",
-                  className: "bg-orange-500 text-white dark:text-[#0B0C0E]",
+                  className: "bg-orange-500 text-zinc-950 dark:text-[#0B0C0E]",
                   statusClassName: "text-orange-700 dark:text-orange-400",
                 },
               ].map(({ number, label, status, className, statusClassName }) => (

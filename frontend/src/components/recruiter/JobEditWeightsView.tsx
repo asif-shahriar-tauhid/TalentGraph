@@ -245,7 +245,7 @@ export default function JobEditWeightsView({
             <button
               type="button"
               onClick={saveDraft}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#E85D04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 py-1.5 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#E85D04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
             >
               <Save aria-hidden="true" className="size-3.5" />
               Save draft
@@ -310,7 +310,7 @@ export default function JobEditWeightsView({
             </span>
           </div>
           <div className={`${insetClass} flex min-w-0 items-center gap-2.5`}>
-            <History aria-hidden="true" className="size-4 shrink-0 text-slate-400 dark:text-zinc-500" />
+            <History aria-hidden="true" className="size-4 shrink-0 text-slate-600 dark:text-zinc-500" />
             <p className="min-w-0 text-xs text-slate-600 dark:text-zinc-400">
               Configuration versions will appear here when connected job data
               is available.
@@ -328,24 +328,24 @@ export default function JobEditWeightsView({
             </span>
             Role basics
           </span>
-          <ArrowRight aria-hidden="true" className="my-auto size-3 shrink-0 text-slate-400 dark:text-zinc-600" />
+          <ArrowRight aria-hidden="true" className="my-auto size-3 shrink-0 text-slate-600 dark:text-zinc-600" />
           <span className="flex shrink-0 items-center gap-2 rounded px-2.5 py-1.5 text-xs text-slate-500 dark:text-zinc-500 sm:px-3">
             <span className="flex size-4 items-center justify-center rounded-full border border-slate-300 font-mono text-[9px] dark:border-white/[0.12]">
               2
             </span>
             Taxonomy &amp; requirements
           </span>
-          <ArrowRight aria-hidden="true" className="my-auto size-3 shrink-0 text-slate-400 dark:text-zinc-600" />
+          <ArrowRight aria-hidden="true" className="my-auto size-3 shrink-0 text-slate-600 dark:text-zinc-600" />
           <span
             aria-current="step"
-            className="flex shrink-0 items-center gap-2 rounded bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-white sm:px-3"
+            className="flex shrink-0 items-center gap-2 rounded bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-zinc-950 dark:text-white sm:px-3"
           >
             <span className="flex size-4 items-center justify-center rounded-full bg-white font-mono text-[9px] font-bold text-orange-700">
               3
             </span>
             Weights &amp; thresholds
           </span>
-          <ArrowRight aria-hidden="true" className="my-auto size-3 shrink-0 text-slate-400 dark:text-zinc-600" />
+          <ArrowRight aria-hidden="true" className="my-auto size-3 shrink-0 text-slate-600 dark:text-zinc-600" />
           <span className="flex shrink-0 items-center gap-2 rounded px-2.5 py-1.5 text-xs text-slate-500 dark:text-zinc-500 sm:px-3">
             <span className="flex size-4 items-center justify-center rounded-full border border-slate-300 font-mono text-[9px] dark:border-white/[0.12]">
               4
@@ -449,7 +449,7 @@ export default function JobEditWeightsView({
                             updateSkill(skill.id, { name: event.target.value })
                           }
                           placeholder="Enter a skill or competency"
-                          className="h-8 min-w-[160px] flex-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-[#090D16] outline-none placeholder:text-slate-400 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-white/[0.1] dark:bg-[#111316] dark:text-white dark:placeholder:text-zinc-500"
+                          className="h-8 min-w-[160px] flex-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-[#090D16] outline-none placeholder:text-slate-600 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-white/[0.1] dark:bg-[#111316] dark:text-white dark:placeholder:text-zinc-500"
                         />
                         <label className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-[10px] text-slate-700 dark:border-white/[0.1] dark:bg-[#111316] dark:text-zinc-300">
                           <input
@@ -644,7 +644,7 @@ export default function JobEditWeightsView({
                   <button
                     type="button"
                     onClick={saveDraft}
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#E85D04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#E85D04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
                   >
                     <Save aria-hidden="true" className="size-3.5" />
                     Save draft
@@ -702,7 +702,7 @@ export default function JobEditWeightsView({
               </div>
 
               <div className="flex min-h-24 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center dark:border-white/[0.12] dark:bg-[#171A1F]">
-                <BadgeCheck aria-hidden="true" className="size-5 text-slate-400 dark:text-zinc-500" />
+                <BadgeCheck aria-hidden="true" className="size-5 text-slate-600 dark:text-zinc-500" />
                 <p className="mt-1.5 text-xs font-medium text-slate-700 dark:text-zinc-300">
                   No ranked applicant data
                 </p>

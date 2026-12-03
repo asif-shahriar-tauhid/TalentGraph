@@ -94,12 +94,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-between bg-[#0D0D0F] px-3 py-4 text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
+    <div className="flex min-h-0 flex-1 flex-col justify-between bg-zinc-50 dark:bg-[#0D0D0F] px-3 py-4 text-zinc-950 dark:text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
       <main className="flex flex-1 items-center justify-center py-6 sm:py-10">
         <div className="w-full max-w-lg min-w-0">
           <section
             aria-labelledby="login-title"
-            className="mx-auto w-full max-w-lg min-w-0 rounded-2xl border border-zinc-800 bg-[#121215]/90 p-6 shadow-2xl sm:p-8"
+            className="mx-auto w-full max-w-lg min-w-0 rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#121215]/90 sm:p-8"
             id="auth-card"
           >
             <div className="mb-6 min-w-0">
@@ -107,12 +107,12 @@ export default function LoginPage() {
                 TalentGraph access
               </p>
               <h1
-                className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
+                className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-3xl"
                 id="login-title"
               >
                 Access Ground Truth
               </h1>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                 Evidence-substantiated engineering profiles &amp; hiring
                 intelligence.
               </p>
@@ -120,16 +120,16 @@ export default function LoginPage() {
 
             <section
               aria-labelledby="candidate-access-title"
-              className="rounded-xl border border-zinc-800 bg-[#0D0D0F] p-4 sm:p-5"
+              className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0D0D0F] p-4 sm:p-5"
             >
               <h2
-                className="mb-4 text-xs font-semibold uppercase tracking-wide text-zinc-200 sm:text-sm"
+                className="mb-4 text-xs font-semibold uppercase tracking-wide text-zinc-800 dark:text-zinc-200 sm:text-sm"
                 id="candidate-access-title"
               >
                 CANDIDATE ACCESS (Developer / Engineer)
               </h2>
               <button
-                className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-[#19191C] px-3 py-3 text-sm font-semibold text-zinc-100 transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60 sm:gap-3 sm:px-4"
+                className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-[#19191C] px-3 py-3 text-sm font-semibold text-zinc-950 dark:text-zinc-100 transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60 sm:gap-3 sm:px-4"
                 disabled={isPending}
                 onClick={handleGithubLogin}
                 type="button"
@@ -162,9 +162,9 @@ export default function LoginPage() {
             <div className="relative my-6 flex items-center justify-center">
               <div
                 aria-hidden="true"
-                className="absolute inset-x-0 border-t border-zinc-800"
+                className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-800"
               />
-              <span className="relative max-w-[90%] bg-[#121215] px-3 text-center text-[10px] font-medium uppercase tracking-wider text-zinc-400 sm:text-[11px]">
+              <span className="relative max-w-[90%] bg-white dark:bg-[#121215] px-3 text-center text-[10px] font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-[11px]">
                 OR RECRUITER WORKSPACE LOGIN
               </span>
             </div>
@@ -172,7 +172,7 @@ export default function LoginPage() {
             <form className="space-y-4" onSubmit={handleRecruiterSubmit}>
               <div className="min-w-0">
                 <label
-                  className="mb-1.5 block text-sm font-medium text-zinc-200"
+                  className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
                   htmlFor="workspaceEmail"
                 >
                   Workspace Email
@@ -188,7 +188,7 @@ export default function LoginPage() {
                     }
                     aria-invalid={Boolean(emailError)}
                     autoComplete="username"
-                    className="h-11 w-full min-w-0 rounded-lg border border-zinc-700 bg-[#0D0D0F] pl-10 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
+                    className="h-11 w-full min-w-0 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#0D0D0F] pl-10 pr-3 text-sm text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
                     id="workspaceEmail"
                     name="email"
                     onChange={(event) => {
@@ -203,7 +203,7 @@ export default function LoginPage() {
                 </div>
                 {emailError ? (
                   <p
-                    className="mt-1.5 text-xs text-red-400"
+                    className="mt-1.5 text-xs text-red-700 dark:text-red-400"
                     id="workspaceEmailError"
                   >
                     {emailError}
@@ -222,13 +222,13 @@ export default function LoginPage() {
               <div className="min-w-0">
                 <div className="mb-1.5 flex items-center justify-between gap-3">
                   <label
-                    className="block text-sm font-medium text-zinc-200"
+                    className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
                     htmlFor="workspacePassword"
                   >
                     Password
                   </label>
                   <Link
-                    className="shrink-0 text-xs font-medium text-orange-400 transition-colors hover:text-orange-300 hover:underline"
+                    className="shrink-0 text-xs font-medium text-orange-700 dark:text-orange-400 transition-colors hover:text-orange-700 dark:hover:text-orange-300 hover:underline"
                     href="/forgot-password"
                   >
                     Forgot password?
@@ -245,7 +245,7 @@ export default function LoginPage() {
                     }
                     aria-invalid={Boolean(passwordError)}
                     autoComplete="current-password"
-                    className="h-11 w-full min-w-0 rounded-lg border border-zinc-700 bg-[#0D0D0F] pl-10 pr-11 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
+                    className="h-11 w-full min-w-0 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#0D0D0F] pl-10 pr-11 text-sm text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
                     id="workspacePassword"
                     name="password"
                     onChange={(event) => {
@@ -259,7 +259,7 @@ export default function LoginPage() {
                   />
                   <button
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 flex items-center px-3.5 text-zinc-500 transition-colors hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-orange-400"
+                    className="absolute inset-y-0 right-0 flex items-center px-3.5 text-zinc-500 transition-colors hover:text-zinc-950 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-orange-400"
                     onClick={() => setShowPassword((visible) => !visible)}
                     type="button"
                   >
@@ -272,7 +272,7 @@ export default function LoginPage() {
                 </div>
                 {passwordError && (
                   <p
-                    className="mt-1.5 text-xs text-red-400"
+                    className="mt-1.5 text-xs text-red-700 dark:text-red-400"
                     id="workspacePasswordError"
                   >
                     {passwordError}
@@ -281,7 +281,7 @@ export default function LoginPage() {
               </div>
 
               <button
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isPending}
                 type="submit"
               >
@@ -298,11 +298,11 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <div className="mt-6 border-t border-zinc-800 pt-5 text-center">
-              <p className="text-xs leading-relaxed text-zinc-400 sm:text-sm">
+            <div className="mt-6 border-t border-zinc-200 dark:border-zinc-800 pt-5 text-center">
+              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-sm">
                 Don&apos;t have an account?{" "}
                 <Link
-                  className="inline-flex items-center gap-1 font-semibold text-orange-400 transition-colors hover:text-orange-300 hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-orange-700 dark:text-orange-400 transition-colors hover:text-orange-700 dark:hover:text-orange-300 hover:underline"
                   href="/register"
                 >
                   Create an account / Register
@@ -314,7 +314,7 @@ export default function LoginPage() {
         </div>
       </main>
 
-      <footer className="w-full border-t border-zinc-800 pt-4 text-center text-xs text-zinc-500">
+      <footer className="w-full border-t border-zinc-200 dark:border-zinc-800 pt-4 text-center text-xs text-zinc-500">
         Evidence-based technical recruitment · TalentGraph
       </footer>
     </div>
