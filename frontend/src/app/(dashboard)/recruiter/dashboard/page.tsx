@@ -234,7 +234,7 @@ export default function RecruiterDashboardPage() {
       <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
               <span>Overview</span>
@@ -374,7 +374,7 @@ export default function RecruiterDashboardPage() {
                 isEmpty={!hasThroughputData}
               />
               {!hasThroughputData && (
-                <p className="pointer-events-none absolute inset-x-10 top-1/2 -translate-y-1/2 text-center text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+                <p className="pointer-events-none absolute inset-x-10 top-1/2 -translate-y-1/2 text-center text-xs leading-relaxed text-muted-foreground sm:text-xs">
                   No evaluation telemetry yet — metrics will populate automatically
                   once jobs &amp; candidates are connected.
                 </p>
@@ -395,7 +395,7 @@ export default function RecruiterDashboardPage() {
                   line
                 />
               </div>
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-xs text-muted-foreground">
                 No trend data
               </span>
             </div>
@@ -412,7 +412,7 @@ export default function RecruiterDashboardPage() {
                     Candidates by hiring funnel stage
                   </p>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">
                   {pipelineTotal} total
                 </span>
               </div>
@@ -439,7 +439,7 @@ export default function RecruiterDashboardPage() {
                           />
                           {stage.label}
                         </span>
-                        <span className="shrink-0 font-mono text-[11px]">
+                        <span className="shrink-0 font-mono text-xs">
                           <span className="font-semibold text-foreground">
                             {percentage}%
                           </span>
@@ -474,7 +474,7 @@ export default function RecruiterDashboardPage() {
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0 text-muted-foreground"
               />
-              <p className="text-[11px] leading-tight text-muted-foreground">
+              <p className="text-xs leading-tight text-muted-foreground">
                 Deterministic weights re-rank candidate pools when assessment
                 evidence is updated.
               </p>
@@ -530,7 +530,7 @@ export default function RecruiterDashboardPage() {
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-border font-mono text-[11px] uppercase tracking-wider text-muted-foreground dark:border-[#222227]">
+                      <tr className="border-b border-border font-mono text-xs uppercase tracking-wider text-muted-foreground dark:border-[#222227]">
                         <th className="py-2.5 pr-2 font-medium">Role &amp; Weights</th>
                         <th className="px-3 py-2.5 text-center font-medium">
                           Applicants
@@ -557,7 +557,7 @@ export default function RecruiterDashboardPage() {
                                 className="size-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-[#4ADE80]"
                               />
                             </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-xs text-muted-foreground">
                               {job.skills.map((skill) => (
                                 <span
                                   className="rounded border border-border bg-secondary/60 px-1.5 py-0.5 dark:border-[#27272C] dark:bg-[#17171B]"
@@ -572,11 +572,11 @@ export default function RecruiterDashboardPage() {
                             <span className="font-mono text-[13px] font-semibold text-foreground">
                               {job.applicants}
                             </span>
-                            <span className="block text-[10px] text-muted-foreground">
+                            <span className="block text-xs text-muted-foreground">
                               in queue
                             </span>
                           </td>
-                          <td className="px-3 py-3 text-right align-middle font-mono text-[11px] text-muted-foreground">
+                          <td className="px-3 py-3 text-right align-middle font-mono text-xs text-muted-foreground">
                             {job.daysRemaining}d left
                           </td>
                           <td className="py-3 pl-3 text-right align-middle">
@@ -641,7 +641,7 @@ export default function RecruiterDashboardPage() {
                 </div>
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground dark:border-[#222227]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground dark:border-[#222227]">
               <span className="font-mono">Config: deterministic_evaluator_v1.3</span>
               <span className="text-foreground">
                 Weight totals validate when requirements are added.
@@ -681,11 +681,11 @@ export default function RecruiterDashboardPage() {
               )}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 dark:border-[#222227]">
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-xs text-muted-foreground">
                 Audit trail
               </span>
               <button
-                className="inline-flex min-h-8 items-center gap-1 text-[11px] font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={exportEvents}
                 type="button"
               >
@@ -696,7 +696,7 @@ export default function RecruiterDashboardPage() {
           </div>
         </section>
 
-        <footer className="flex flex-col items-start justify-between gap-2 border-t border-border py-4 text-[11px] text-muted-foreground dark:border-[#1C1C20] sm:flex-row sm:items-center">
+        <footer className="flex flex-col items-start justify-between gap-2 border-t border-border py-4 text-xs text-muted-foreground dark:border-[#1C1C20] sm:flex-row sm:items-center">
           <span className="flex items-center gap-2">
             <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-[#4ADE80]" />
             TalentGraph recruiter shell · Hiring decisions remain human-owned
@@ -751,10 +751,10 @@ function MetricCard({
           <Icon aria-hidden="true" className={`size-[18px] ${iconToneClass}`} />
         </span>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[11px] dark:border-[#222227]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs dark:border-[#222227]">
         <span className="text-muted-foreground">{metric.description}</span>
         <span
-          className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${badgeToneClass}`}
+          className={`rounded border px-1.5 py-0.5 font-mono text-xs ${badgeToneClass}`}
         >
           {metric.badge}
         </span>
@@ -907,7 +907,7 @@ function EventRow({ event }: { event: HiringEvent }) {
         <p className="text-xs font-medium leading-snug text-foreground">
           {event.title}
         </p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
           <span>{event.detail}</span>
           <span aria-hidden="true">·</span>
           <time className="font-mono">{event.time}</time>

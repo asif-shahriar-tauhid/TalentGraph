@@ -1,31 +1,22 @@
 'use client';
 
-import Link from "next/link";
 import {
-  Activity,
   AlertTriangle,
   ArrowDownToLine,
   BadgeCheck,
-  BriefcaseBusiness,
   CheckCircle2,
   CircleDollarSign,
   Database,
   FileSearch,
-  LayoutDashboard,
-  LogOut,
   Moon,
   RefreshCw,
   Search,
-  ShieldAlert,
   ShieldCheck,
   Sun,
-  Users,
-  Wallet,
   Webhook,
   X,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useAuth } from "@/providers/authProvider";
 import { useTheme } from "@/providers/themeProvider";
 
 type Gateway = "all" | "bKash" | "Nagad" | "SSLCommerz";
@@ -50,16 +41,6 @@ interface PaymentTransaction {
 
 const transactions: PaymentTransaction[] = [];
 
-const navigationItems = [
-  { label: "Operational Queue", href: "/admin", icon: LayoutDashboard },
-  { label: "Company Verification", href: "/admin/company-verification", icon: ShieldCheck },
-  { label: "User Directory", href: "/admin/user-directory", icon: Users },
-  { label: "Jobs Moderation", href: "/admin/jobs-moderation", icon: BriefcaseBusiness },
-  { label: "Integrity Cases", href: "/admin/integrity-cases", icon: ShieldAlert },
-  { label: "Worker Telemetry", href: "/admin/worker-telemetry", icon: Activity },
-  { label: "BDT Subscriptions", href: "/admin/bdt-subscriptions", icon: Wallet },
-];
-
 const tableHeaders = [
   "Transaction ID & Attempt",
   "Subscriber & Entity",
@@ -69,16 +50,6 @@ const tableHeaders = [
   "Entitlement State",
   "Actions",
 ];
-
-function initials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0] ?? "")
-    .join("")
-    .toUpperCase();
-}
 
 function signatureLabel(signature: PaymentTransaction["signature"]) {
   switch (signature) {
@@ -111,10 +82,7 @@ export default function BdtSubscriptionsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [justification, setJustification] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const { user, logout, logoutPending } = useAuth();
   const { toggleTheme, resolvedTheme } = useTheme();
-  const shellUser = user ?? { name: "Administrator" };
-  const isPreviewSession = !user;
 
   const filteredTransactions = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -169,118 +137,11 @@ export default function BdtSubscriptionsPage() {
   const hasJustification = justification.trim().length > 0;
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-zinc-50 dark:bg-[#0D0D0F] text-zinc-700 dark:text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-zinc-950 dark:selection:text-white">
-      <aside className="sticky top-0 z-40 flex h-screen flex-shrink-0 transition-all duration-300 w-16 md:w-64 flex-col justify-between border-r border-zinc-200 dark:border-[#222226] bg-white dark:bg-[#121215] p-2 md:p-3">
-        <div className="flex min-h-0 flex-col gap-5">
-          <div className="flex h-12 items-center justify-center md:justify-start md:px-1">
-            <Link
-              aria-label="TalentGraph home"
-              className="flex min-w-0 items-center justify-center gap-2.5 transition-opacity hover:opacity-80 md:justify-start"
-              href="/"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#D4621A] text-sm font-bold text-zinc-950 dark:text-white">
-                TG
-              </span>
-              <span className="hidden min-w-0 md:block">
-                <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-zinc-950 dark:text-white">
-                  TalentGraph
-                  <span className="rounded bg-[#2A2A2E] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#B3B3B3]">
-                    ADMIN
-                  </span>
-                </span>
-                <span className="block text-[10px] text-[#71717A]">
-                  Operational control
-                </span>
-              </span>
-            </Link>
-          </div>
-
-          <div className="rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-2.5">
-            <div className="flex items-center justify-center gap-2 md:justify-between">
-              <span className="flex items-center gap-2 text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#4ADE80] opacity-50" />
-                  <span className="relative inline-flex size-2 rounded-full bg-[#4ADE80]" />
-                </span>
-                <span className="hidden md:inline">Governance policy</span>
-              </span>
-              <span className="hidden rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-[9px] text-emerald-700 dark:text-[#4ADE80] md:inline">
-                Enforced
-              </span>
-            </div>
-          </div>
-
-          <nav
-            aria-label="Admin navigation"
-            className="min-h-0 space-y-1 overflow-y-auto"
-          >
-            {navigationItems.map(({ label, href, icon: Icon }) => {
-              const active = label === "BDT Subscriptions";
-              return (
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  className={`group flex items-center justify-center gap-3 rounded-lg px-0 py-2.5 text-[13px] font-medium transition-colors md:justify-start md:px-3 ${
-                    active
-                      ? "bg-[#D4621A] text-zinc-950 dark:text-white shadow-sm"
-                      : "text-zinc-600 dark:text-[#A1A1AA] hover:bg-white dark:hover:bg-[#1A1A1E] hover:text-zinc-950 dark:hover:text-white"
-                  }`}
-                  href={href}
-                  key={label}
-                  title={label}
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="hidden min-w-0 flex-1 truncate md:inline">
-                    {label}
-                  </span>
-                  {active && (
-                    <>
-                      <span className="hidden shrink-0 rounded border border-[#E47735] bg-[#BF5313] px-1.5 py-0.5 font-mono text-[9px] text-zinc-950 dark:text-white md:inline">
-                        ৳34.5k
-                      </span>
-                      <span className="sr-only">৳34.5k</span>
-                    </>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="border-t border-zinc-200 dark:border-[#232328] pt-3">
-          <div
-            className="mb-3 flex items-center justify-center gap-2.5 md:justify-start md:px-1"
-            title={`${shellUser.name}${isPreviewSession ? " (preview session)" : ""}`}
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-zinc-100 dark:bg-[#202024] text-xs font-semibold text-zinc-950 dark:text-white">
-              {initials(shellUser.name)}
-            </span>
-            <span className="hidden min-w-0 md:block">
-              <span className="block truncate text-xs font-medium text-zinc-950 dark:text-white">
-                {shellUser.name}
-              </span>
-              <span className="block truncate font-mono text-[10px] text-[#71717A]">
-                {isPreviewSession ? "ADMIN · UI preview" : user.role}
-              </span>
-            </span>
-          </div>
-          <button
-            aria-label={isPreviewSession ? "Sign out unavailable in preview" : "Sign out"}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#27272C] py-2 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:border-[#482026] hover:bg-rose-100 dark:hover:bg-[#2E181D] hover:text-[#F87171] disabled:cursor-not-allowed disabled:opacity-50 md:px-3"
-            disabled={logoutPending || isPreviewSession}
-            onClick={() => logout()}
-            title="Sign out"
-            type="button"
-          >
-            <LogOut aria-hidden="true" className="size-3.5" />
-            <span className="hidden md:inline">Sign Out</span>
-          </button>
-        </div>
-      </aside>
-
+    <div className="flex min-h-screen w-full overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-[#0D0D0F] dark:text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-zinc-950 dark:selection:text-white">
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex flex-col gap-3 border-b border-zinc-200 dark:border-[#222226] bg-zinc-50/95 dark:bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+            <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#71717A]">
               <span>Admin</span>
               <span aria-hidden="true">/</span>
               <span className="font-semibold text-[#D4621A]">
@@ -377,7 +238,7 @@ export default function BdtSubscriptionsPage() {
               <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                 ৳0
               </p>
-              <p className="flex items-center justify-between border-t border-zinc-200 dark:border-[#222227] pt-3 text-[11px] text-[#71717A]">
+              <p className="flex items-center justify-between border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs text-[#71717A]">
                 <span>No verified revenue recorded</span>
                 <span className="font-mono">--</span>
               </p>
@@ -394,7 +255,7 @@ export default function BdtSubscriptionsPage() {
               <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                 0
               </p>
-              <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-[11px] text-[#71717A]">
+              <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs text-[#71717A]">
                 No paid entitlements recorded
               </p>
             </article>
@@ -410,7 +271,7 @@ export default function BdtSubscriptionsPage() {
               <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                 0
               </p>
-              <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-[11px] text-[#71717A]">
+              <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs text-[#71717A]">
                 No webhook events reconciled
               </p>
             </article>
@@ -426,7 +287,7 @@ export default function BdtSubscriptionsPage() {
               <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                 0
               </p>
-              <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-[11px] text-[#71717A]">
+              <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs text-[#71717A]">
                 No webhook exceptions recorded
               </p>
             </article>
@@ -446,7 +307,7 @@ export default function BdtSubscriptionsPage() {
                 </h2>
               </div>
               {selectedTransaction && (
-                <span className="w-fit rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2 py-1 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                <span className="w-fit rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                   Ref: #{selectedTransaction.id}
                 </span>
               )}
@@ -457,7 +318,7 @@ export default function BdtSubscriptionsPage() {
                 <article className="flex min-w-0 flex-col justify-between rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-4">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+                      <h3 className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
                         Target Subscriber
                       </h3>
                       <span className="text-xs font-mono text-[#D4621A]">
@@ -506,7 +367,7 @@ export default function BdtSubscriptionsPage() {
                         </span>
                       </p>
                     </div>
-                    <p className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#151518] p-2.5 text-[11px] leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                    <p className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#151518] p-2.5 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                       <span className="font-semibold text-[#D4621A]">
                         Payment authenticity mandate:
                       </span>{" "}
@@ -514,7 +375,7 @@ export default function BdtSubscriptionsPage() {
                       idempotent payment webhooks.
                     </p>
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-zinc-200 dark:border-[#222226] pt-2 text-[11px] text-[#71717A]">
+                  <div className="mt-3 flex items-center justify-between border-t border-zinc-200 dark:border-[#222226] pt-2 text-xs text-[#71717A]">
                     <span>Audit state: Ground Truth</span>
                     <ShieldCheck aria-label="Audited" className="size-4 text-emerald-700 dark:text-[#4ADE80]" />
                   </div>
@@ -523,10 +384,10 @@ export default function BdtSubscriptionsPage() {
                 <article className="flex min-w-0 flex-col justify-between rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-4">
                   <div>
                     <div className="flex items-center justify-between gap-2 border-b border-zinc-200 dark:border-[#222226] pb-2">
-                      <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+                      <h3 className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
                         Entitlement Allocation Matrix
                       </h3>
-                      <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 dark:text-[#4ADE80]">
+                      <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
                         {entitlementLabel(selectedTransaction.entitlement)}
                       </span>
                     </div>
@@ -545,10 +406,10 @@ export default function BdtSubscriptionsPage() {
                       </div>
                     </dl>
                     <div className="mt-3">
-                      <p className="font-mono text-[10px] uppercase text-[#71717A]">
+                      <p className="font-mono text-xs uppercase text-[#71717A]">
                         BullMQ Webhook Event Log
                       </p>
-                      <div className="mt-1 rounded border border-zinc-200 dark:border-[#222226] bg-white dark:bg-[#121215] p-2 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                      <div className="mt-1 rounded border border-zinc-200 dark:border-[#222226] bg-white dark:bg-[#121215] p-2 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                         <p className="text-emerald-700 dark:text-[#4ADE80]">
                           [PAYMENT:{selectedTransaction.gateway}:received]
                         </p>
@@ -557,7 +418,7 @@ export default function BdtSubscriptionsPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="mt-3 border-t border-zinc-200 dark:border-[#222226] pt-2 text-[11px] text-[#71717A]">
+                  <div className="mt-3 border-t border-zinc-200 dark:border-[#222226] pt-2 text-xs text-[#71717A]">
                     Entitlement details are pending verified plan metadata.
                   </div>
                 </article>
@@ -565,7 +426,7 @@ export default function BdtSubscriptionsPage() {
                 <article className="flex min-w-0 flex-col justify-between rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-4">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+                      <h3 className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
                         Forensic Operations
                       </h3>
                       <span className="rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] px-1.5 py-0.5 font-mono text-[9px] text-[#E5933A]">
@@ -574,7 +435,7 @@ export default function BdtSubscriptionsPage() {
                     </div>
                     <div className="space-y-1">
                       <label
-                        className="text-[11px] text-zinc-600 dark:text-[#A1A1AA]"
+                        className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
                         htmlFor="audit-justification"
                       >
                         Mandatory Audit Justification Log
@@ -587,7 +448,7 @@ export default function BdtSubscriptionsPage() {
                         rows={3}
                         value={justification}
                       />
-                      <p className="text-[10px] text-[#71717A]">
+                      <p className="text-xs text-[#71717A]">
                         Required for manual override, refund, or IPN redelivery.
                       </p>
                     </div>
@@ -665,7 +526,7 @@ export default function BdtSubscriptionsPage() {
                     type="button"
                   >
                     {label}
-                    <span className="ml-1.5 font-mono text-[10px] opacity-75">
+                    <span className="ml-1.5 font-mono text-xs opacity-75">
                       {transactions.filter(
                         (transaction) =>
                           id === "all" || transaction.plan === id,
@@ -703,7 +564,7 @@ export default function BdtSubscriptionsPage() {
 
             <div className="overflow-x-auto w-full">
               <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
-                <thead className="bg-white/80 dark:bg-[#121215]/80 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                <thead className="bg-white/80 dark:bg-[#121215]/80 font-mono text-xs uppercase tracking-wider text-[#71717A]">
                   <tr className="border-b border-[#25252A]">
                     {tableHeaders.map((header, index) => (
                       <th
@@ -752,7 +613,7 @@ export default function BdtSubscriptionsPage() {
                           <span className="block font-semibold text-zinc-950 dark:text-white">
                             {transaction.id}
                           </span>
-                          <span className="text-[10px] text-[#71717A]">
+                          <span className="text-xs text-[#71717A]">
                             Attempt {transaction.attempt} · {transaction.gateway}
                           </span>
                         </td>
@@ -760,7 +621,7 @@ export default function BdtSubscriptionsPage() {
                           <span className="block font-medium text-zinc-950 dark:text-white">
                             {transaction.subscriber}
                           </span>
-                          <span className="text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+                          <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">
                             {transaction.entity}
                           </span>
                         </td>
@@ -768,7 +629,7 @@ export default function BdtSubscriptionsPage() {
                           <span className="block font-medium text-zinc-700 dark:text-[#D4D4D8]">
                             {transaction.plan}
                           </span>
-                          <span className="text-[11px] text-[#71717A]">
+                          <span className="text-xs text-[#71717A]">
                             {transaction.cadence}
                           </span>
                         </td>
@@ -777,7 +638,7 @@ export default function BdtSubscriptionsPage() {
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5">
                           <span
-                            className={`flex items-center gap-1.5 font-mono text-[11px] ${
+                            className={`flex items-center gap-1.5 font-mono text-xs ${
                               transaction.signature === "valid"
                                 ? "text-emerald-700 dark:text-[#4ADE80]"
                                 : "text-[#E5933A]"
@@ -790,19 +651,19 @@ export default function BdtSubscriptionsPage() {
                             )}
                             {signatureLabel(transaction.signature)}
                           </span>
-                          <span className="font-mono text-[10px] text-[#71717A]">
+                          <span className="font-mono text-xs text-[#71717A]">
                             {transaction.timestamp}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5 text-center">
-                          <span className="inline-flex items-center gap-1 rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2.5 py-1 font-mono text-[10px] text-emerald-700 dark:text-[#4ADE80]">
+                          <span className="inline-flex items-center gap-1 rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2.5 py-1 font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
                             {entitlementLabel(transaction.entitlement)}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5 text-right">
                           <div className="flex justify-end gap-1">
                             <button
-                              className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 py-1 text-[11px] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
+                              className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 py-1 text-xs text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 setSelectedTransaction(transaction);
@@ -812,14 +673,14 @@ export default function BdtSubscriptionsPage() {
                               Inspect
                             </button>
                             <button
-                              className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 py-1 text-[11px] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
+                              className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 py-1 text-xs text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                               onClick={(event) => event.stopPropagation()}
                               type="button"
                             >
                               Receipt
                             </button>
                             <button
-                              className="inline-flex items-center gap-1 rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] px-2 py-1 text-[11px] text-[#E5933A] hover:bg-[#382B1C]"
+                              className="inline-flex items-center gap-1 rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] px-2 py-1 text-xs text-[#E5933A] hover:bg-[#382B1C]"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 setSelectedTransaction(transaction);
@@ -837,7 +698,7 @@ export default function BdtSubscriptionsPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col gap-2 border-t border-[#25252A] bg-white dark:bg-[#121215] px-4 py-3 font-mono text-[10px] text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 border-t border-[#25252A] bg-white dark:bg-[#121215] px-4 py-3 font-mono text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
               <span>
                 Showing {filteredTransactions.length} of {transactions.length} recorded transactions
               </span>
@@ -849,7 +710,7 @@ export default function BdtSubscriptionsPage() {
           </section>
         </main>
 
-        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0D0D0F] px-4 py-4 text-[11px] text-[#71717A] sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0D0D0F] px-4 py-4 text-xs text-[#71717A] sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <span className="size-1.5 rounded-full bg-[#D4621A]" />
             <span>TalentGraph governance shell</span>

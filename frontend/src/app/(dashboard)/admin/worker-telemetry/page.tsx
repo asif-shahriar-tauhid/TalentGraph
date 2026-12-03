@@ -1,34 +1,25 @@
 'use client';
 
-import Link from "next/link";
 import {
   Activity,
   AlertTriangle,
   ArrowDownToLine,
-  BriefcaseBusiness,
-  Building2,
   Check,
   Clock3,
   Code2,
   Database,
   FileSearch,
-  LayoutDashboard,
-  LogOut,
   Moon,
   PauseCircle,
   Play,
   RefreshCw,
   Search,
-  ShieldAlert,
   ShieldCheck,
   Sun,
-  Users,
-  Wallet,
   Workflow,
   XCircle,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useAuth } from "@/providers/authProvider";
 import { useTheme } from "@/providers/themeProvider";
 
 type QueueGroup = "ast" | "cv" | "github" | "assessment" | "dlq";
@@ -52,16 +43,6 @@ interface WorkerQueue {
 
 const workerQueues: WorkerQueue[] = [];
 
-const navigationItems = [
-  { label: "Operational Queue", href: "/admin", icon: LayoutDashboard },
-  { label: "Company Verification", href: "/admin/company-verification", icon: Building2 },
-  { label: "User Directory", href: "/admin/user-directory", icon: Users },
-  { label: "Jobs Moderation", href: "/admin/jobs-moderation", icon: BriefcaseBusiness },
-  { label: "Integrity Cases", href: "/admin/integrity-cases", icon: ShieldAlert },
-  { label: "Worker Telemetry", href: "/admin/worker-telemetry", icon: Activity },
-  { label: "BDT Subscriptions", href: "/admin#subscriptions", icon: Wallet },
-];
-
 const queueTabs: { id: QueueFilter; label: string }[] = [
   { id: "all", label: "All Queues" },
   { id: "ast", label: "AST Code Analysis" },
@@ -78,20 +59,13 @@ const metrics = [
   { label: "Dead-Letter / Retriable Queue", value: "0", detail: "No retry or dead-letter records", icon: AlertTriangle },
 ];
 
-function initials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
-}
-
 export default function WorkerTelemetryPage() {
   const [queueFilter, setQueueFilter] = useState<QueueFilter>("all");
   const [search, setSearch] = useState("");
   const [selectedQueue, setSelectedQueue] = useState<WorkerQueue | null>(null);
   const [justification, setJustification] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const { user, logout, logoutPending, isLoading } = useAuth();
   const { toggleTheme, resolvedTheme } = useTheme();
-  const shellUser = user ?? { name: "Administrator", role: "ADMIN" as const };
-  const isPreviewSession = !user;
 
   const filteredQueues = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -124,106 +98,11 @@ export default function WorkerTelemetryPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-zinc-50 dark:bg-[#0D0D0F] text-zinc-700 dark:text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-zinc-950 dark:selection:text-white">
-      <aside
-        className="sticky top-0 z-40 flex h-screen flex-shrink-0 flex-col justify-between border-r border-zinc-200 dark:border-[#222226] bg-white dark:bg-[#121215] p-2 transition-all duration-300 w-16 md:w-64 md:p-3"
-      >
-        <div className="flex min-h-0 flex-col gap-5">
-          <div className="flex h-12 items-center justify-center md:justify-start md:px-1">
-            <Link
-              aria-label="TalentGraph home"
-              className="flex min-w-0 cursor-pointer items-center justify-center gap-2.5 transition-opacity hover:opacity-80 md:justify-start"
-              href="/"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#D4621A] text-sm font-bold text-zinc-950 dark:text-white">
-                TG
-              </span>
-              <span className="hidden min-w-0 md:block">
-                <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-zinc-950 dark:text-white">
-                  TalentGraph
-                  <span className="rounded bg-[#2A2A2E] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#B3B3B3]">
-                    ADMIN
-                  </span>
-                </span>
-                <span className="block text-[10px] text-[#71717A]">
-                  Operational control
-                </span>
-              </span>
-            </Link>
-          </div>
-
-          <nav aria-label="Admin navigation" className="min-h-0 space-y-1 overflow-y-auto">
-            {navigationItems.map(({ label, href, icon: Icon }) => {
-              const active = label === "Worker Telemetry";
-              return (
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  className={`group flex items-center justify-center gap-3 rounded-lg px-0 py-2.5 text-[13px] font-medium transition-colors md:justify-start md:px-3 ${
-                    active
-                      ? "bg-[#D4621A] text-zinc-950 dark:text-white"
-                      : "text-zinc-600 dark:text-[#A1A1AA] hover:bg-white dark:hover:bg-[#1A1A1E] hover:text-zinc-950 dark:hover:text-white"
-                  }`}
-                  href={href}
-                  key={label}
-                  title={label}
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="hidden min-w-0 flex-1 truncate md:inline">
-                    {label}
-                  </span>
-                  {active && (
-                    <span className="hidden rounded bg-black/20 px-1.5 py-0.5 font-mono text-[9px] text-[#F8FAFC]/90 dark:text-white/90 md:inline">
-                      99.8%
-                    </span>
-                  )}
-                  {active && (
-                    <span className="sr-only">99.8% health</span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="border-t border-zinc-200 dark:border-[#232328] pt-3">
-          <div
-            className="mb-3 flex items-center justify-center gap-2.5 md:justify-start md:px-1"
-            title={`${shellUser.name}${isPreviewSession ? " (preview session)" : ""}`}
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-zinc-100 dark:bg-[#202024] text-xs font-semibold text-zinc-950 dark:text-white">
-              {initials(shellUser.name)}
-            </span>
-            <span className="hidden min-w-0 md:block">
-              <span className="block truncate text-xs font-medium text-zinc-950 dark:text-white">
-                {shellUser.name}
-              </span>
-              <span className="block truncate font-mono text-[10px] text-[#71717A]">
-                {isPreviewSession
-                  ? isLoading
-                    ? "Loading admin session..."
-                    : "ADMIN · UI preview"
-                  : shellUser.role}
-              </span>
-            </span>
-          </div>
-          <button
-            aria-label={isPreviewSession ? "Sign out unavailable in preview" : "Sign out"}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#27272C] py-2 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:border-[#482026] hover:bg-rose-100 dark:hover:bg-[#2E181D] hover:text-[#F87171] disabled:opacity-50 md:px-3"
-            disabled={logoutPending || isPreviewSession}
-            onClick={() => logout()}
-            title="Sign out"
-            type="button"
-          >
-            <LogOut aria-hidden="true" className="size-3.5" />
-            <span className="hidden md:inline">Sign Out</span>
-          </button>
-        </div>
-      </aside>
-
+    <div className="flex min-h-screen w-full overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-[#0D0D0F] dark:text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-zinc-950 dark:selection:text-white">
       <div className="flex min-w-0 w-full flex-1 flex-col">
         <header className="sticky top-0 z-30 flex flex-col gap-4 border-b border-zinc-200 dark:border-[#222227] bg-zinc-50/95 dark:bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+            <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#71717A]">
               <span>Admin</span>
               <span aria-hidden="true">/</span>
               <span className="font-semibold text-[#D4621A]">Worker Telemetry</span>
@@ -286,7 +165,7 @@ export default function WorkerTelemetryPage() {
                 <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                   {value}
                 </p>
-                <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-[11px] text-[#71717A]">
+                <p className="border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs text-[#71717A]">
                   {detail}
                 </p>
               </article>
@@ -306,7 +185,7 @@ export default function WorkerTelemetryPage() {
                 {queueTabs.map(({ id, label }) => (
                   <button
                     aria-selected={queueFilter === id}
-                    className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-[11px] font-medium transition-colors sm:text-xs ${
+                    className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:text-xs ${
                       queueFilter === id
                         ? "bg-[#D4621A] text-zinc-950 dark:text-white shadow-sm"
                         : "border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
@@ -317,7 +196,7 @@ export default function WorkerTelemetryPage() {
                     type="button"
                   >
                     {label}
-                    <span className="ml-1 font-mono text-[10px] opacity-75">
+                    <span className="ml-1 font-mono text-xs opacity-75">
                       {workerQueues.filter(
                         (queue) => id === "all" || queue.group === id,
                       ).length}
@@ -341,7 +220,7 @@ export default function WorkerTelemetryPage() {
                     value={search}
                   />
                 </label>
-                <span className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[10px] text-[#71717A]">
+                <span className="flex items-center gap-1.5 whitespace-nowrap font-mono text-xs text-[#71717A]">
                   <span className="size-1.5 rounded-full bg-[#71717A]" />
                   Live socket: awaiting connection
                 </span>
@@ -366,7 +245,7 @@ export default function WorkerTelemetryPage() {
 
             <div className="w-full min-w-0 overflow-x-auto">
               <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
-                <thead className="bg-white/70 dark:bg-[#121215]/70 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                <thead className="bg-white/70 dark:bg-[#121215]/70 font-mono text-xs uppercase tracking-wider text-[#71717A]">
                   <tr className="border-b border-zinc-200 dark:border-[#222227]">
                     <th className="px-4 py-3 font-medium">Queue Name &amp; Cluster</th>
                     <th className="px-4 py-3 font-medium">Job Type &amp; Pipeline</th>
@@ -421,25 +300,25 @@ export default function WorkerTelemetryPage() {
                           <span className="block font-mono font-semibold text-zinc-950 dark:text-white">
                             {queue.name}
                           </span>
-                          <span className="text-[10px] text-[#71717A]">
+                          <span className="text-xs text-[#71717A]">
                             Cluster: {queue.cluster}
                           </span>
                         </td>
                         <td className="px-4 py-3.5">
                           <span className="block font-medium text-zinc-950 dark:text-white">{queue.pipeline}</span>
-                          <span className="text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                          <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">
                             {queue.description}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 font-mono text-zinc-700 dark:text-[#D4D4D8]">
                           <span className="font-semibold text-zinc-950 dark:text-white">{queue.active} Active</span>
-                          <span className="text-[10px] text-[#71717A]">
+                          <span className="text-xs text-[#71717A]">
                             {" "}/ {queue.concurrency} Concurrency
                           </span>
                         </td>
                         <td className="px-4 py-3.5 font-mono text-zinc-950 dark:text-white">
                           {queue.latency}ms
-                          <span className="text-[10px] text-[#71717A]">
+                          <span className="text-xs text-[#71717A]">
                             {" "}(P95: {queue.p95}ms)
                           </span>
                         </td>
@@ -466,7 +345,7 @@ export default function WorkerTelemetryPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col gap-2 border-t border-zinc-200 dark:border-[#222227] bg-white/30 dark:bg-[#121215]/30 px-4 py-3 font-mono text-[10px] text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2 border-t border-zinc-200 dark:border-[#222227] bg-white/30 dark:bg-[#121215]/30 px-4 py-3 font-mono text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
               <span>
                 Showing {filteredQueues.length} of {workerQueues.length} connected queues
               </span>
@@ -500,19 +379,19 @@ export default function WorkerTelemetryPage() {
                 <dl className="space-y-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <dt className="text-[#71717A]">Queue Ref</dt>
-                    <dd className="break-all text-right font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                    <dd className="break-all text-right font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                       {selectedQueue?.id ?? "Awaiting queue selection"}
                     </dd>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <dt className="text-[#71717A]">Execution Stack</dt>
-                    <dd className="text-right font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                    <dd className="text-right font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                       {selectedQueue ? "BullMQ · Redis" : "Awaiting worker telemetry"}
                     </dd>
                   </div>
                 </dl>
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+                  <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
                     <span className="text-[#71717A]">Memory Footprint</span>
                     <span className="font-mono text-zinc-600 dark:text-[#A1A1AA]">
                       {selectedQueue ? "Awaiting worker telemetry" : "0 MB · no worker connected"}
@@ -520,18 +399,18 @@ export default function WorkerTelemetryPage() {
                   </div>
                   <div
                     aria-label="Memory footprint unavailable until a worker connects"
-                    className="h-2 overflow-hidden rounded-full border border-[#2C2C32] bg-[#1C1C20]"
+                    className="h-2 overflow-hidden rounded-full border border-zinc-300 bg-zinc-100 dark:border-[#2C2C32] dark:bg-[#1C1C20]"
                     role="img"
                   >
                     <div className="h-full w-0 bg-[#D4621A]" />
                   </div>
                 </div>
                 <div className="rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3">
-                  <h3 className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold text-[#D4621A]">
+                  <h3 className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#D4621A]">
                     <ShieldCheck aria-hidden="true" className="size-3.5" />
                     Ingestion Rule Guarantee (Section 11 &amp; 14)
                   </h3>
-                  <p className="text-[10px] leading-4 text-zinc-600 dark:text-[#A1A1AA]">
+                  <p className="text-xs leading-4 text-zinc-600 dark:text-[#A1A1AA]">
                     Least-privilege processing; raw repository code must not execute in worker memory. Enforce isolated analysis, SHA-256 fingerprinting, and safe retry semantics.
                   </p>
                 </div>
@@ -603,7 +482,7 @@ export default function WorkerTelemetryPage() {
               </div>
               <div
                 aria-label="Worker event stream"
-                className="min-h-20 overflow-x-auto rounded-lg border border-[#25252A] bg-white dark:bg-[#121215] p-2 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]"
+                className="min-h-20 overflow-x-auto rounded-lg border border-[#25252A] bg-white dark:bg-[#121215] p-2 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]"
               >
                 <p className="mb-1 text-[#71717A]">{"//"} Event stream · awaiting connection</p>
                 <p className="whitespace-nowrap text-emerald-700 dark:text-[#4ADE80]">
@@ -628,7 +507,7 @@ export default function WorkerTelemetryPage() {
                 </div>
                 <div>
                   <label
-                    className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-medium text-zinc-600 dark:text-[#A1A1AA]"
+                    className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]"
                     htmlFor="telemetry-justification"
                   >
                     <span>Audit Justification Note</span>
@@ -646,7 +525,7 @@ export default function WorkerTelemetryPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 text-[10px] font-medium text-zinc-600 dark:text-[#A1A1AA] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-zinc-50 px-2 text-xs font-medium text-zinc-900 disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#34343B] dark:bg-[#161619] dark:text-[#A1A1AA]"
                     disabled={!selectedQueue || !justification.trim()}
                     type="button"
                   >
@@ -654,7 +533,7 @@ export default function WorkerTelemetryPage() {
                     Pause Queue
                   </button>
                   <button
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 text-[10px] font-medium text-zinc-600 dark:text-[#A1A1AA] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-zinc-50 px-2 text-xs font-medium text-zinc-900 disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#34343B] dark:bg-[#161619] dark:text-[#A1A1AA]"
                     disabled={!selectedQueue || !justification.trim()}
                     type="button"
                   >
@@ -664,7 +543,7 @@ export default function WorkerTelemetryPage() {
                 </div>
               </div>
               <button
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-3 text-center text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#BF5313] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-[#D4621A] px-3 text-center text-xs font-semibold text-zinc-950 transition-colors hover:bg-[#BF5313] disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#9A4517] dark:text-white"
                 disabled={!selectedQueue || !justification.trim()}
                 type="button"
               >
@@ -675,7 +554,7 @@ export default function WorkerTelemetryPage() {
           </section>
         </main>
 
-        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] px-4 py-4 text-[10px] text-[#71717A] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] px-4 py-4 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <span className="flex items-center gap-2">
             <span className="size-1.5 rounded-full bg-[#71717A]" />
             TalentGraph governance shell · Worker telemetry actions are audited

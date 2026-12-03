@@ -164,7 +164,7 @@ export default function LoginPage() {
                 aria-hidden="true"
                 className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-800"
               />
-              <span className="relative max-w-[90%] bg-white dark:bg-[#121215] px-3 text-center text-[10px] font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-[11px]">
+              <span className="relative max-w-[90%] bg-white dark:bg-[#121215] px-3 text-center text-xs font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-xs">
                 OR RECRUITER WORKSPACE LOGIN
               </span>
             </div>

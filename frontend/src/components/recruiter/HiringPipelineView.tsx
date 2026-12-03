@@ -321,7 +321,7 @@ export default function HiringPipelineView({
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-600 dark:text-[#A1A1AA]"
+              className="flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]"
             >
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
@@ -530,7 +530,7 @@ export default function HiringPipelineView({
                   <h3 className="text-xs font-medium text-zinc-950 dark:text-white">
                     Assigned Technical Interview Panelists
                   </h3>
-                  <span className="text-[11px] text-[#71717A]">
+                  <span className="text-xs text-[#71717A]">
                     {selectedPanelistCount} Panelists Selected
                   </span>
                 </div>
@@ -552,19 +552,19 @@ export default function HiringPipelineView({
                             onChange={() => togglePanelist(panelist.id)}
                             type="checkbox"
                           />
-                          <span className="flex size-6 shrink-0 items-center justify-center rounded bg-zinc-100 dark:bg-[#2A2A30] font-mono text-[10px] text-zinc-950 dark:text-white">
+                          <span className="flex size-6 shrink-0 items-center justify-center rounded bg-zinc-100 dark:bg-[#2A2A30] font-mono text-xs text-zinc-950 dark:text-white">
                             {candidateInitials(panelist.name)}
                           </span>
                           <span className="min-w-0">
                             <span className="block break-words font-medium text-zinc-950 dark:text-white">
                               {panelist.name}
                             </span>
-                            <span className="block break-words text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                            <span className="block break-words text-xs text-zinc-600 dark:text-[#A1A1AA]">
                               {panelist.title} · {panelist.organization}
                             </span>
                           </span>
                         </span>
-                        <span className="rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-950 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]">
+                        <span className="rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-950 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]">
                           {panelist.assignment}
                         </span>
                       </label>
@@ -605,7 +605,7 @@ export default function HiringPipelineView({
             </div>
 
             <div className="grid min-w-0 grid-cols-1 gap-3 pt-2 md:grid-cols-3">
-              <label className="min-w-0 text-[11px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+              <label className="min-w-0 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Target Assessment Window
                 <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-zinc-950 dark:text-white">
                   <CalendarDays
@@ -624,7 +624,7 @@ export default function HiringPipelineView({
                   />
                 </span>
               </label>
-              <label className="min-w-0 text-[11px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+              <label className="min-w-0 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Slot Duration
                 <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-zinc-950 dark:text-white">
                   <Clock3
@@ -647,7 +647,7 @@ export default function HiringPipelineView({
                   </select>
                 </span>
               </label>
-              <label className="min-w-0 text-[11px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+              <label className="min-w-0 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Execution Pipeline
                 <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-[#F97316]">
                   <Workflow
@@ -680,7 +680,7 @@ export default function HiringPipelineView({
                   Candidate Dispatch Preview: &quot;Technical Stage Invitation —
                   Proofline Architecture Review&quot;
                 </span>
-                <span className="rounded bg-zinc-100 dark:bg-[#202026] px-2 py-0.5 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                <span className="rounded bg-zinc-100 dark:bg-[#202026] px-2 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                   Automated Dispatch
                 </span>
               </div>
@@ -693,7 +693,7 @@ export default function HiringPipelineView({
                 <span className="font-semibold text-zinc-950 dark:text-white">[Target Role]</span>.
                 Please select your {slotDuration}-minute live review slot...&quot;
               </p>
-              <div className="flex flex-wrap items-start gap-2 rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] p-2 text-[11px] text-[#E5933A]">
+              <div className="flex flex-wrap items-start gap-2 rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] p-2 text-xs text-[#E5933A]">
                 <Info
                   aria-hidden="true"
                   className="mt-0.5 size-[15px] shrink-0"
@@ -726,7 +726,7 @@ export default function HiringPipelineView({
                   Stage Transition Verification
                 </h2>
               </div>
-              <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-[#4ADE80]">
+              <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-bold uppercase text-emerald-700 dark:text-[#4ADE80]">
                 {satisfiedGateCount} / 4 SATISFIED
               </span>
             </div>
@@ -750,7 +750,7 @@ export default function HiringPipelineView({
                     <p className="break-words font-medium text-zinc-950 dark:text-white">
                       {gate.label}
                     </p>
-                    <p className="mt-0.5 break-words text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+                    <p className="mt-0.5 break-words text-xs text-zinc-600 dark:text-[#A1A1AA]">
                       {gate.detail}
                     </p>
                   </div>
@@ -776,7 +776,7 @@ export default function HiringPipelineView({
                   RAG Ground-Truth Interview Prompts
                 </h2>
               </div>
-              <span className="rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+              <span className="rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-1.5 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 Code-Sourced
               </span>
             </div>
@@ -793,7 +793,7 @@ export default function HiringPipelineView({
                 <p className="rounded border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#0B0C0E] px-3 py-2 font-mono text-xs text-zinc-950 dark:text-white">
                   Awaiting verified AST provenance
                 </p>
-                <p className="max-w-sm break-words text-[11px] leading-relaxed text-[#71717A]">
+                <p className="max-w-sm break-words text-xs leading-relaxed text-[#71717A]">
                   Deterministic AST prompts will auto-generate once candidates
                   reach Technical Stage.
                 </p>
@@ -806,17 +806,17 @@ export default function HiringPipelineView({
                     key={prompt.id}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] font-semibold text-[#F97316]">
+                      <span className="font-mono text-xs font-semibold text-[#F97316]">
                         QUESTION {index + 1} · {prompt.candidateHandle}
                       </span>
-                      <span className="break-all font-mono text-[10px] text-[#71717A]">
+                      <span className="break-all font-mono text-xs text-[#71717A]">
                         {prompt.source}
                       </span>
                     </div>
                     <p className="break-words rounded border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#0B0C0E] p-2 font-mono text-xs leading-relaxed text-zinc-950 dark:text-white">
                       {prompt.question}
                     </p>
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#71717A]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#71717A]">
                       <span className="break-words">
                         Target: {prompt.target}
                       </span>
@@ -881,7 +881,7 @@ export default function HiringPipelineView({
               </button>
             </div>
             <div className="border-t border-[#1F242D] pt-3">
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#71717A]">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#71717A]">
                 <span>Cryptographic Ledger Commit:</span>
                 <span className="flex items-center gap-1 text-emerald-700 dark:text-[#4ADE80]">
                   <span className="size-1.5 rounded-full bg-[#4ADE80]" />
@@ -890,7 +890,7 @@ export default function HiringPipelineView({
                     : "Awaiting Candidates"}
                 </span>
               </div>
-              <div className="break-all rounded border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#0B0C0E] p-2 font-mono text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+              <div className="break-all rounded border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#0B0C0E] p-2 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 SHA-256:{" "}
                 <span className="text-zinc-950 dark:text-white">
                   {data.advancementCandidates.length > 0
@@ -898,7 +898,7 @@ export default function HiringPipelineView({
                     : "Awaiting ledger signature"}
                 </span>
               </div>
-              <p className="mt-1.5 break-words text-[10px] leading-normal text-[#71717A]">
+              <p className="mt-1.5 break-words text-xs leading-normal text-[#71717A]">
                 Advancement actions are immutably signed to ensure deterministic
                 accountability and recruiter audit trail integrity.
               </p>
@@ -917,7 +917,7 @@ export default function HiringPipelineView({
             <span>•</span>
             <span>Cryptographic Transition Record SHA-256</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] sm:gap-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:gap-4">
             <span>Proofline Spec v1.3</span>
             <span>•</span>
             <span>Recruiter SLA Support</span>
@@ -990,7 +990,7 @@ function StageCard({
           </span>
         </div>
         <p
-          className={`mt-0.5 break-words text-[11px] ${
+          className={`mt-0.5 break-words text-xs ${
             tone === "active" ? "font-medium text-[#F97316]" : "text-zinc-600 dark:text-[#A1A1AA]"
           }`}
         >
@@ -1028,7 +1028,7 @@ function CandidateDossierCard({
               <span className="break-all rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 {candidate.handle}
               </span>
-              <span className="rounded border border-[#F97316]/40 bg-orange-100 dark:bg-[#251811] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#F97316]">
+              <span className="rounded border border-[#F97316]/40 bg-orange-100 dark:bg-[#251811] px-2 py-0.5 font-mono text-xs font-semibold text-[#F97316]">
                 Rank #{candidate.rank}
               </span>
             </div>
@@ -1042,9 +1042,9 @@ function CandidateDossierCard({
             <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-[#4ADE80]">
               {candidate.score.toFixed(2)} / 100
             </span>
-            <span className="text-[10px] text-zinc-600 dark:text-[#A1A1AA]">Match</span>
+            <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">Match</span>
           </span>
-          <span className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-[#4ADE80]">
+          <span className="flex flex-wrap items-center gap-1 text-xs font-medium text-emerald-700 dark:text-[#4ADE80]">
             <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" />
             Ready for Technical Interview
           </span>
@@ -1053,18 +1053,18 @@ function CandidateDossierCard({
 
       <div className="mt-4 min-w-0 rounded-lg border border-[#27272C] bg-zinc-100/70 dark:bg-[#17171B]/70 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-600 dark:text-[#A1A1AA]">
+          <span className="flex min-w-0 items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-600 dark:text-[#A1A1AA]">
             <Terminal
               aria-hidden="true"
               className="size-[15px] shrink-0 text-[#F97316]"
             />
             Primary Ground Truth Verification Artifacts
           </span>
-          <span className="font-mono text-[11px] text-[#71717A]">
+          <span className="font-mono text-xs text-[#71717A]">
             {candidate.commitCount} Commits Indexed
           </span>
         </div>
-        <div className="flex min-w-0 flex-wrap gap-2 text-[11px]">
+        <div className="flex min-w-0 flex-wrap gap-2 text-xs">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#0B0C0E] px-2.5 py-1 font-mono text-zinc-700 dark:text-[#D4D4D8]">
             <span className="text-[#71717A]">Repo:</span>
             <span className="break-all font-medium text-zinc-950 dark:text-white">

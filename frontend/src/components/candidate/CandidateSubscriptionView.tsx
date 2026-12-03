@@ -157,7 +157,7 @@ function QuotaCard({
     <article className={`${cardClassName} flex flex-col justify-between gap-5`}>
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             {label}
           </p>
           <p className="mt-1 break-words text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -182,7 +182,7 @@ function QuotaCard({
             style={{ width: `${percent}%` }}
           />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] text-slate-600 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
           <span className={detailClassName}>{detail}</span>
           <span>{footnote}</span>
         </div>
@@ -319,7 +319,7 @@ export function CandidateSubscriptionView() {
                 >
                   Merit-First Integrity Guarantee
                 </h2>
-                <span className="rounded bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                <span className="rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
                   Strict Section 14 Mandate
                 </span>
               </div>
@@ -345,14 +345,14 @@ export function CandidateSubscriptionView() {
             <div className="flex min-w-0 flex-col gap-5">
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     Free Engineering Tier
                   </p>
                   <h2 className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100">
                     Candidate Free
                   </h2>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
                   <span className="size-1.5 rounded-full bg-emerald-500" />
                   Current Active Tier
                 </span>
@@ -372,7 +372,7 @@ export function CandidateSubscriptionView() {
               </p>
               <div className="h-px bg-slate-200 dark:bg-white/10" />
               <div>
-                <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   Included Entitlements
                 </p>
                 <ul className="space-y-3">
@@ -395,7 +395,7 @@ export function CandidateSubscriptionView() {
                 <BadgeCheck aria-hidden="true" className="size-4" />
                 Current Active Plan
               </button>
-              <span className="text-center text-[10px] text-slate-600 dark:text-slate-400">
+              <span className="text-center text-xs text-slate-600 dark:text-slate-400">
                 Zero renewal charge • Permanent entitlement
               </span>
             </div>
@@ -411,14 +411,14 @@ export function CandidateSubscriptionView() {
             <div className="relative flex min-w-0 flex-col gap-5">
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
                     Diagnostic Powerhouse
                   </p>
                   <h2 className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100">
                     Candidate Premium
                   </h2>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-bold text-orange-900 dark:bg-orange-500/20 dark:text-orange-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-900 dark:bg-orange-500/20 dark:text-orange-200">
                   <Zap aria-hidden="true" className="size-3.5" />
                   Advanced Diagnostics
                 </span>
@@ -437,7 +437,7 @@ export function CandidateSubscriptionView() {
               </p>
               <div className="h-px bg-slate-200 dark:bg-white/10" />
               <div>
-                <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
                   All Free Tier Features, plus:
                 </p>
                 <ul className="space-y-3">
@@ -461,7 +461,7 @@ export function CandidateSubscriptionView() {
                 <Zap aria-hidden="true" className="size-4" />
                 <span>Upgrade to Candidate Premium — ৳299/mo</span>
               </button>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-[10px] text-slate-600 dark:text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-xs text-slate-600 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
                   <LockKeyhole
                     aria-hidden="true"
@@ -567,7 +567,7 @@ export function CandidateSubscriptionView() {
           </div>
           <div className="min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#141414]">
             <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-              <thead className="bg-slate-100 text-[10px] uppercase tracking-wider text-slate-600 dark:bg-white/5 dark:text-slate-400">
+              <thead className="bg-slate-100 text-xs uppercase tracking-wider text-slate-600 dark:bg-white/5 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Invoice ID</th>
                   <th className="px-4 py-3 font-semibold">Date</th>
@@ -589,7 +589,7 @@ export function CandidateSubscriptionView() {
                     <p className="font-semibold text-slate-900 dark:text-slate-100">
                       {invoice.description}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-slate-600 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                       {invoice.detail}
                     </p>
                   </td>
@@ -600,7 +600,7 @@ export function CandidateSubscriptionView() {
                     {invoice.method}
                   </td>
                   <td className="whitespace-nowrap px-4 py-4">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
                       <span className="size-1.5 rounded-full bg-emerald-500" />
                       {invoice.status}
                     </span>

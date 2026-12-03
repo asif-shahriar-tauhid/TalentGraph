@@ -218,7 +218,7 @@ export default function AssessmentReviewView({
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#71717A]"
+              className="flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-[#71717A]"
             >
               <span>Recruiter</span>
               <span aria-hidden="true">/</span>
@@ -288,7 +288,7 @@ export default function AssessmentReviewView({
               {data.score}{" "}
               <span className="text-sm font-normal text-[#71717A]">/ 100</span>
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-xs">
               <span className="text-[#71717A]">
                 {data.questionsPassed} of {data.questionCount} questions
               </span>
@@ -310,7 +310,7 @@ export default function AssessmentReviewView({
             <p className="mb-2 font-mono text-2xl font-bold text-zinc-950 dark:text-white">
               {formatDuration(data.sandboxDurationSeconds)}
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-xs">
               <span className="text-[#71717A]">
                 Limit: 5m 00s (Asia/Dhaka)
               </span>
@@ -335,7 +335,7 @@ export default function AssessmentReviewView({
                 / 5 Captured
               </span>
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-xs">
               <span className="text-[#71717A]">
                 {capturedFrames === 0
                   ? "Awaiting camera frames"
@@ -359,7 +359,7 @@ export default function AssessmentReviewView({
             <p className="mb-2 break-words text-lg font-bold text-zinc-950 dark:text-white">
               {data.integrityVerdict}
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2 text-xs">
               <span className="text-[#71717A]">No automatic AI ban</span>
               <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 {isAssessmentActive ? "Action Required" : "Standby"}
@@ -396,7 +396,7 @@ export default function AssessmentReviewView({
                       <span className="font-mono text-xs text-[#71717A]">
                         {data.candidateHandle}
                       </span>
-                      <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-[#4ADE80]">
+                      <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-[#4ADE80]">
                         Candidate
                       </span>
                     </div>
@@ -405,7 +405,7 @@ export default function AssessmentReviewView({
                     </p>
                   </div>
                 </div>
-                <span className="rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2 py-1 font-mono text-[11px] text-[#71717A]">
+                <span className="rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2 py-1 font-mono text-xs text-[#71717A]">
                   {data.sandboxVersion}
                 </span>
               </div>
@@ -417,7 +417,7 @@ export default function AssessmentReviewView({
                   ["Config Snapshot", data.configSnapshot],
                 ].map(([label, value]) => (
                   <div className="min-w-0" key={label}>
-                    <p className="text-[11px] text-[#71717A]">{label}</p>
+                    <p className="text-xs text-[#71717A]">{label}</p>
                     <p
                       className={`mt-0.5 break-words font-mono ${
                         label === "Config Snapshot"
@@ -444,11 +444,11 @@ export default function AssessmentReviewView({
                   >
                     Biometric Presence Validation
                   </h2>
-                  <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 font-mono text-[10px] text-[#B3B3B3]">
+                  <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 font-mono text-xs text-[#B3B3B3]">
                     {capturedFrames} Captures
                   </span>
                 </div>
-                <span className="flex flex-wrap items-center gap-1 rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                <span className="flex flex-wrap items-center gap-1 rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                   {allFramesMatched ? (
                     <CheckCircle2
                       aria-hidden="true"
@@ -478,7 +478,7 @@ export default function AssessmentReviewView({
                         FRAME #{String(frame.frameNumber).padStart(3, "0")}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-xs">
                       <span className="font-medium text-zinc-950 dark:text-white">
                         {frame.timestamp ?? "--"}
                       </span>
@@ -488,7 +488,7 @@ export default function AssessmentReviewView({
                           : `${frame.matchPercentage.toFixed(1)}%`}
                       </span>
                     </div>
-                    <p className="mt-1 break-words text-[10px] text-[#71717A]">
+                    <p className="mt-1 break-words text-xs text-[#71717A]">
                       {frame.poseLabel ?? "Awaiting pose"}
                     </p>
                     <span
@@ -570,19 +570,19 @@ export default function AssessmentReviewView({
                           <span className="font-semibold text-emerald-700 dark:text-[#4ADE80]">
                             {question.points} / {question.maxPoints} pts
                           </span>
-                          <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                          <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
                             {questionStatusLabel(question.status)}
                           </span>
                         </div>
                       </div>
                       <div className="ml-1 flex min-w-0 flex-col gap-1 border-l border-zinc-200 dark:border-[#3F3F46] pl-2 text-xs">
-                        <p className="font-mono text-[11px] text-[#71717A]">
+                        <p className="font-mono text-xs text-[#71717A]">
                           Submitted Answer:
                         </p>
                         <pre className="whitespace-pre-wrap break-words rounded border border-zinc-200 dark:border-[#222226] bg-zinc-50 dark:bg-[#0B0C0E] p-2 font-mono text-xs text-zinc-950 dark:text-white">
                           {question.submittedAnswer || "--"}
                         </pre>
-                        <p className="mt-1 flex flex-wrap items-start gap-2 text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+                        <p className="mt-1 flex flex-wrap items-start gap-2 text-xs text-zinc-600 dark:text-[#A1A1AA]">
                           {question.status === "partial" ? (
                             <AlertTriangle
                               aria-hidden="true"
@@ -679,7 +679,7 @@ export default function AssessmentReviewView({
                       >
                         {option.title}
                       </span>
-                      <span className="mt-0.5 break-words text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+                      <span className="mt-0.5 break-words text-xs text-zinc-600 dark:text-[#A1A1AA]">
                         {option.detail}
                       </span>
                     </span>
@@ -692,7 +692,7 @@ export default function AssessmentReviewView({
                   htmlFor="reviewer-notes"
                 >
                   <span>Reviewer Notes &amp; Justification</span>
-                  <span className="font-mono text-[11px] text-[#71717A]">
+                  <span className="font-mono text-xs text-[#71717A]">
                     Required for log
                   </span>
                 </label>
@@ -753,7 +753,7 @@ export default function AssessmentReviewView({
                     Audit Timeline (BST)
                   </h2>
                 </div>
-                <span className="font-mono text-[10px] text-[#71717A]">
+                <span className="font-mono text-xs text-[#71717A]">
                   {data.timeline.length} Events Logged
                 </span>
               </div>
@@ -784,14 +784,14 @@ export default function AssessmentReviewView({
                         }`}
                       />
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <time className="font-mono text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+                        <time className="font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                           {event.time}
                         </time>
                         <span className="break-words text-xs font-medium text-zinc-950 dark:text-white">
                           {event.title}
                         </span>
                       </div>
-                      <p className="break-words text-[11px] text-[#71717A]">
+                      <p className="break-words text-xs text-[#71717A]">
                         {event.detail}
                       </p>
                     </li>
@@ -803,7 +803,7 @@ export default function AssessmentReviewView({
         </section>
       </div>
 
-      <footer className="border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0B0C0E] px-4 py-4 text-[11px] text-[#71717A] sm:px-8">
+      <footer className="border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0B0C0E] px-4 py-4 text-xs text-[#71717A] sm:px-8">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="size-1.5 rounded-full bg-[#4ADE80]" />

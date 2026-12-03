@@ -338,7 +338,7 @@ export function JobDetailsApplicationView({
                       {value}
                     </span>
                     {label === "Application sync" && (
-                      <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-600 dark:text-zinc-400">
+                      <span className="mt-0.5 block text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
                         Cached AST reuse
                       </span>
                     )}
@@ -406,7 +406,7 @@ export function JobDetailsApplicationView({
                       <h3 className="break-words text-sm font-bold text-slate-900 dark:text-slate-100">
                         {row.skill}
                       </h3>
-                      <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-white/10 dark:bg-[#141414] dark:text-slate-300">
+                      <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-white/10 dark:bg-[#141414] dark:text-slate-300">
                         Weight: {row.weight}
                       </span>
                     </div>
@@ -414,7 +414,7 @@ export function JobDetailsApplicationView({
                       <span className="font-mono text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300">
                         Candidate: -- / 100
                       </span>
-                      <span className="rounded-full border border-amber-500/30 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                      <span className="rounded-full border border-amber-500/30 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                         Awaiting Evidence
                       </span>
                     </div>
@@ -441,7 +441,7 @@ export function JobDetailsApplicationView({
                   >
                     <div className="h-full w-0 rounded-full bg-emerald-500" />
                   </div>
-                  <p className="mt-1 text-right font-mono text-[10px] text-slate-600 dark:text-zinc-400">
+                  <p className="mt-1 text-right font-mono text-xs text-slate-600 dark:text-zinc-400">
                     0%
                   </p>
                 </article>
@@ -579,7 +579,7 @@ export function JobDetailsApplicationView({
                   @unassigned • Unverified Candidate
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+              <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                 Unverified
               </span>
             </div>
@@ -661,7 +661,7 @@ export function JobDetailsApplicationView({
                       />
                       <span className="break-words">{label}</span>
                     </span>
-                    <span className="shrink-0 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-white/15 dark:bg-[#141414] dark:text-slate-300">
+                    <span className="shrink-0 rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700 dark:border-white/15 dark:bg-[#141414] dark:text-slate-300">
                       Unlinked
                     </span>
                   </div>
@@ -769,7 +769,7 @@ export function JobDetailsApplicationView({
                     >
                       Application Dossier Dispatch
                     </h2>
-                    <span className="max-w-full break-all rounded-md bg-orange-100 px-2 py-1 font-mono text-[10px] font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+                    <span className="max-w-full break-all rounded-md bg-orange-100 px-2 py-1 font-mono text-xs font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
                       {requisitionId}
                     </span>
                   </div>
@@ -838,11 +838,11 @@ export function JobDetailsApplicationView({
                     )}
                   </span>
                   <span className="min-w-0">
-                    <span className="block break-words text-[11px] font-bold leading-tight text-slate-900 dark:text-slate-100 sm:text-xs">
+                    <span className="block break-words text-xs font-bold leading-tight text-slate-900 dark:text-slate-100 sm:text-xs">
                       {number}. {label}
                     </span>
                     <span
-                      className={`mt-1 block break-words text-[10px] font-semibold leading-tight ${statusClassName}`}
+                      className={`mt-1 block break-words text-xs font-semibold leading-tight ${statusClassName}`}
                     >
                       {status}
                     </span>
@@ -943,7 +943,7 @@ export function JobDetailsApplicationView({
                     />
                     Step 2: Linked Repository Evidence
                   </h3>
-                  <span className="rounded-md border border-emerald-500/30 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="rounded-md border border-emerald-500/30 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                     0 Quota Consumed
                   </span>
                 </div>
@@ -997,7 +997,7 @@ export function JobDetailsApplicationView({
                     />
                     Step 3: Verification &amp; Submission Review
                   </h3>
-                  <span className="rounded-md border border-sky-500/30 bg-sky-50 px-2 py-1 text-[10px] font-semibold text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
+                  <span className="rounded-md border border-sky-500/30 bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
                     Cryptographic integrity
                   </span>
                 </div>

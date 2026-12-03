@@ -158,7 +158,7 @@ export default function RecruiterBillingPage() {
       <header className="sticky top-0 z-20 -mx-4 -mt-4 border-b border-[#1F242D] bg-zinc-50/95 dark:bg-[#0B0C0E]/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
         <div className="mx-auto flex min-w-0 max-w-[1440px] flex-col justify-between gap-4 xl:flex-row xl:items-center">
           <div className="min-w-0">
-            <div className={`${monoClass} mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] uppercase tracking-wider text-[#71717A] sm:text-[11px]`}>
+            <div className={`${monoClass} mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs uppercase tracking-wider text-[#71717A] sm:text-xs`}>
               <span>RECRUITER</span>
               <span className="text-[#3F3F46]">/</span>
               <span>BILLING &amp; PLANS</span>
@@ -238,7 +238,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Active Subscription Tier
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 Unassigned
               </span>
             </div>
@@ -246,11 +246,11 @@ export default function RecruiterBillingPage() {
               <p className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                 No Active Plan
               </p>
-              <p className="mt-1 text-[11px] text-[#71717A]">
+              <p className="mt-1 text-xs text-[#71717A]">
                 Select a plan below to activate
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Monthly BDT subscription</span>
               <span className={`${monoClass} text-zinc-950 dark:text-white`}>৳0 / mo</span>
             </div>
@@ -261,17 +261,17 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 BDT Invoiced This Month
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 No Charges
               </span>
             </div>
             <div>
               <p className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">৳0</p>
-              <p className="mt-1 text-[11px] text-[#71717A]">
+              <p className="mt-1 text-xs text-[#71717A]">
                 No active billing cycle
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Next invoice charge</span>
               <span className={`${monoClass} text-zinc-950 dark:text-white`}>—</span>
             </div>
@@ -282,7 +282,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Active Job Slots
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 0% Allocated
               </span>
             </div>
@@ -290,11 +290,11 @@ export default function RecruiterBillingPage() {
               <p className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                 0 / 0 In Use
               </p>
-              <p className="mt-1 text-[11px] text-[#71717A]">
+              <p className="mt-1 text-xs text-[#71717A]">
                 No active requisitions
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Available openings</span>
               <span className={`${monoClass} text-emerald-700 dark:text-[#4ADE80]`}>0 Slots Ready</span>
             </div>
@@ -305,7 +305,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Assessment Quota
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 0% Utilized
               </span>
             </div>
@@ -313,11 +313,11 @@ export default function RecruiterBillingPage() {
               <p className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                 0 / 0 Attempts
               </p>
-              <p className="mt-1 break-words text-[11px] text-[#71717A]">
+              <p className="mt-1 break-words text-xs text-[#71717A]">
                 0 Remaining in Current Billing Cycle
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Cycle reset date</span>
               <span className={`${monoClass} text-zinc-950 dark:text-white`}>—</span>
             </div>
@@ -402,7 +402,7 @@ export default function RecruiterBillingPage() {
                             {plan.cadence}
                           </span>
                         </p>
-                        <p className="mt-1 break-words text-[11px] leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                        <p className="mt-1 break-words text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                           {plan.description}
                         </p>
                         <ul className="mt-4 space-y-2 text-xs text-zinc-700 dark:text-[#D4D4D8]">
@@ -521,12 +521,12 @@ export default function RecruiterBillingPage() {
                 <h2 className="break-words text-sm font-bold tracking-tight text-zinc-950 dark:text-white">
                   Corporate Billing Profile
                 </h2>
-                <span className={`${monoClass} rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 text-[10px] text-emerald-700 dark:text-[#4ADE80]`}>
+                <span className={`${monoClass} rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
                   SECURE
                 </span>
               </div>
               <div className="rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
-                <span className={`${monoClass} block break-words text-[10px] uppercase tracking-wider text-[#71717A]`}>
+                <span className={`${monoClass} block break-words text-xs uppercase tracking-wider text-[#71717A]`}>
                   Verified Payer Entity
                 </span>
                 <p className="mt-1 break-words text-sm font-semibold text-zinc-950 dark:text-white">
@@ -542,13 +542,13 @@ export default function RecruiterBillingPage() {
                   </p>
                 )}
                 {billingProfile && (
-                  <p className="mt-2 text-[10px] font-medium text-[#E5933A]">
+                  <p className="mt-2 text-xs font-medium text-[#E5933A]">
                     Configured · Verification pending
                   </p>
                 )}
               </div>
               <div className="min-w-0 space-y-2">
-                <span className={`${monoClass} block break-words text-[10px] uppercase tracking-wider text-[#71717A]`}>
+                <span className={`${monoClass} block break-words text-xs uppercase tracking-wider text-[#71717A]`}>
                   Primary Payment Instrument
                 </span>
                 <div className="flex min-w-0 items-center gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
@@ -561,14 +561,14 @@ export default function RecruiterBillingPage() {
                 </div>
                 {billingProfile?.paymentPreference &&
                   billingProfile.paymentPreference !== "none" && (
-                    <p className="break-words text-[11px] leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                    <p className="break-words text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                       Invoicing preference:{" "}
                       {billingProfile.paymentPreference}
                     </p>
                   )}
               </div>
               <div className="min-w-0 space-y-2">
-                <span className={`${monoClass} block break-words text-[10px] uppercase tracking-wider text-[#71717A]`}>
+                <span className={`${monoClass} block break-words text-xs uppercase tracking-wider text-[#71717A]`}>
                   Backup Invoicing Protocol
                 </span>
                 <div className="flex min-w-0 items-start gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
@@ -580,7 +580,7 @@ export default function RecruiterBillingPage() {
                     <span className="block break-words font-medium text-zinc-950 dark:text-white">
                       Bangladesh Bank BEFTN / RTGS
                     </span>
-                    <span className="mt-0.5 block break-words text-[11px] text-[#71717A]">
+                    <span className="mt-0.5 block break-words text-xs text-[#71717A]">
                       Direct automated corporate clearing
                     </span>
                   </div>
@@ -613,7 +613,7 @@ export default function RecruiterBillingPage() {
                   <h2 className="break-words text-sm font-bold tracking-tight text-zinc-950 dark:text-white">
                     Usage &amp; Entitlement Governance
                   </h2>
-                  <p className="mt-1 break-words text-[11px] text-[#71717A]">
+                  <p className="mt-1 break-words text-xs text-[#71717A]">
                     Strict capacity limits enforcement
                   </p>
                 </div>
@@ -642,13 +642,13 @@ export default function RecruiterBillingPage() {
                     >
                       <div className="h-full w-0 rounded-full bg-[#F97316]" />
                     </div>
-                    <div className="flex min-w-0 flex-wrap justify-between gap-x-2 gap-y-1 text-[10px] text-[#71717A]">
+                    <div className="flex min-w-0 flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-[#71717A]">
                       <span className="break-words">{metric.detail}</span>
                       <span className={`${monoClass} break-words`}>
                         Hard limit: 0
                       </span>
                     </div>
-                    <p className={`${monoClass} break-words text-[10px] text-[#71717A]`}>
+                    <p className={`${monoClass} break-words text-xs text-[#71717A]`}>
                       Reset: —
                     </p>
                   </div>
@@ -675,7 +675,7 @@ export default function RecruiterBillingPage() {
         </div>
       </div>
 
-      <footer className="border-t border-[#1F242D] px-1 py-4 text-center text-[10px] leading-relaxed text-[#71717A] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:text-left">
+      <footer className="border-t border-[#1F242D] px-1 py-4 text-center text-xs leading-relaxed text-[#71717A] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:text-left">
         <span className="break-words">
           TalentGraph Ground Truth Protocol · Billing ledger is empty ·
           Subscriptions are governed by web-only checkout
@@ -777,7 +777,7 @@ export default function RecruiterBillingPage() {
                     </option>
                   </select>
                 </label>
-                <p className="break-words text-[11px] leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="break-words text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                   Saving these details does not verify the payer, link a payment
                   instrument, activate a plan, or create a charge.
                 </p>

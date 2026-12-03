@@ -499,7 +499,7 @@ export default function RecruiterCompanyPage() {
           {field.label}
         </label>
         {field.key === "website" && (
-          <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-mono text-amber-700 dark:text-amber-400">
+          <div className="mb-1.5 flex items-center gap-1.5 text-xs font-mono text-amber-700 dark:text-amber-400">
             <span className="size-1.5 rounded-full bg-amber-500" />
             DNS verification pending
           </div>
@@ -532,7 +532,7 @@ export default function RecruiterCompanyPage() {
       <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
               <span>Company Profile</span>
@@ -647,7 +647,7 @@ export default function RecruiterCompanyPage() {
                     query,
                     "Business Description / Engineering Focus",
                   ) && (
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       This context helps authorized recruiters understand the
                       company’s engineering focus. It does not determine candidate
                       suitability.
@@ -705,7 +705,7 @@ export default function RecruiterCompanyPage() {
                         Authorized Team &amp; Recruiter Affiliations
                       </h2>
                     </div>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       Recruiter-company affiliation is reviewed separately from
                       company legitimacy.
                     </p>
@@ -723,7 +723,7 @@ export default function RecruiterCompanyPage() {
                   </button>
                 </div>
 
-                <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-[11px] leading-relaxed text-muted-foreground">
+                <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs leading-relaxed text-muted-foreground">
                   <Info
                     aria-hidden="true"
                     className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
@@ -785,7 +785,7 @@ export default function RecruiterCompanyPage() {
                 />
 
                 <div className="space-y-3.5 rounded-lg border border-border bg-secondary/40 p-4">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
                     Dual-Check Verification Architecture
                   </p>
                   <VerificationCheck
@@ -802,7 +802,7 @@ export default function RecruiterCompanyPage() {
                 </div>
 
                 <div className="space-y-2.5">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
                     Official Verified Attachments
                   </p>
                   <div className="space-y-2">
@@ -823,7 +823,7 @@ export default function RecruiterCompanyPage() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2 rounded-lg border border-amber-300/50 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
+                <div className="flex items-start gap-2 rounded-lg border border-amber-300/50 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
                   <AlertTriangle
                     aria-hidden="true"
                     className="mt-0.5 size-4 shrink-0"
@@ -867,11 +867,11 @@ export default function RecruiterCompanyPage() {
                   </div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/40 p-3">
-                  <span className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+                  <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                     <span className="size-2 shrink-0 rounded-full bg-amber-500" />
                     Audit trail synchronized with ground truth when connected
                   </span>
-                  <span className="shrink-0 rounded border border-amber-300/60 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:border-amber-700 dark:text-amber-300">
+                  <span className="shrink-0 rounded border border-amber-300/60 px-1.5 py-0.5 font-mono text-xs text-amber-700 dark:border-amber-700 dark:text-amber-300">
                     Awaiting connection
                   </span>
                 </div>
@@ -886,7 +886,7 @@ export default function RecruiterCompanyPage() {
           </div>
         </section>
 
-        <footer className="flex flex-col items-start justify-between gap-2 border-t border-border py-4 text-[11px] text-muted-foreground sm:flex-row sm:items-center">
+        <footer className="flex flex-col items-start justify-between gap-2 border-t border-border py-4 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span>
             Company accreditation and recruiter affiliation are separate review
             checks.
@@ -1050,9 +1050,9 @@ function MetricCard({
         {value}
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 dark:border-[#222226]">
-        <span className="text-[11px] text-muted-foreground">{detail}</span>
+        <span className="text-xs text-muted-foreground">{detail}</span>
         <span
-          className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${badgeClasses}`}
+          className={`rounded border px-1.5 py-0.5 text-xs font-medium ${badgeClasses}`}
         >
           {badge}
         </span>
@@ -1081,12 +1081,12 @@ function PanelHeading({
         </h2>
       </div>
       {meta && (
-        <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
+        <span className="font-mono text-xs tracking-wide text-muted-foreground">
           {meta}
         </span>
       )}
       {badge && (
-        <span className="inline-flex w-fit items-center gap-1.5 rounded border border-amber-300/60 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-medium text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded border border-amber-300/60 bg-amber-50 px-2 py-0.5 font-mono text-xs font-medium text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
           <span className="size-1.5 rounded-full bg-amber-500" />
           {badge}
         </span>
@@ -1114,7 +1114,7 @@ function VerificationCheck({
         </h3>
         <PendingBadge />
       </div>
-      <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+      <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
         {description}
       </p>
     </div>
@@ -1123,7 +1123,7 @@ function VerificationCheck({
 
 function PendingBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-amber-300/60 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
+    <span className="inline-flex items-center gap-1 rounded border border-amber-300/60 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
       <Clock3 aria-hidden="true" className="size-3" />
       Pending Verification
     </span>
@@ -1149,7 +1149,7 @@ function AttachmentRow({
           <p className="break-words text-xs font-medium text-foreground">
             {attachment.label}
           </p>
-          <p className="mt-0.5 break-all font-mono text-[10px] text-muted-foreground">
+          <p className="mt-0.5 break-all font-mono text-xs text-muted-foreground">
             {attachment.fileName ?? "No document attached"}
           </p>
           <div className="mt-1">
@@ -1165,7 +1165,7 @@ function AttachmentRow({
         type="file"
       />
       <label
-        className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 self-start rounded-lg border border-border px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary focus-within:outline-none focus-within:ring-2 focus-within:ring-ring sm:self-auto"
+        className="inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 self-start rounded-lg border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-within:outline-none focus-within:ring-2 focus-within:ring-ring sm:self-auto"
         htmlFor={inputId}
       >
         {attachment.fileName ? (
@@ -1203,18 +1203,18 @@ function MemberRow({
             <p className="text-[13px] font-semibold text-foreground">
               {member.name}
             </p>
-            <span className="rounded border border-border bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <span className="rounded border border-border bg-secondary px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
               {member.role}
             </span>
           </div>
-          <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
+          <p className="mt-0.5 break-all font-mono text-xs text-muted-foreground">
             {member.email} · {member.title}
           </p>
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <span
-          className={`inline-flex w-fit shrink-0 items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] ${statusClass}`}
+          className={`inline-flex w-fit shrink-0 items-center gap-1 rounded border px-2 py-0.5 font-mono text-xs ${statusClass}`}
         >
           {member.status === "Active" ? (
             <BadgeCheck aria-hidden="true" className="size-3" />
@@ -1229,7 +1229,7 @@ function MemberRow({
             disabled={isRemoving}
             onClick={onRemove}
             aria-label={`Remove ${member.name}`}
-            className="rounded border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground hover:border-destructive/40 hover:text-destructive disabled:opacity-50"
+            className="rounded border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:border-destructive/40 hover:text-destructive disabled:opacity-50"
           >
             Remove
           </button>
@@ -1259,10 +1259,10 @@ function AuditEvent({ event }: { event: CompanyAuditEvent }) {
           {event.title}
         </p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {event.detail}
           </span>
-          <time className="font-mono text-[10px] text-muted-foreground">
+          <time className="font-mono text-xs text-muted-foreground">
             {event.time}
           </time>
         </div>

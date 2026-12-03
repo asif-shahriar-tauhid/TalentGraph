@@ -73,7 +73,7 @@ function ChannelRow({ label, detail }: { label: string; detail: string }) {
         />
         <span className="truncate">{label}</span>
       </span>
-      <span className="pl-3.5 text-left text-[10px] text-slate-600 sm:pl-0 sm:text-right dark:text-slate-400">
+      <span className="pl-3.5 text-left text-xs text-slate-600 sm:pl-0 sm:text-right dark:text-slate-400">
         {detail}
       </span>
     </div>
@@ -91,7 +91,7 @@ function CategoryPreview({
 }) {
   return (
     <span
-      className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold ${className}`}
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${className}`}
     >
       <Icon aria-hidden="true" className="size-3.5 shrink-0" />
       {label}
@@ -127,7 +127,7 @@ export function CandidateNotificationsView() {
                   >
                     Notifications
                   </h1>
-                  <span className="rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+                  <span className="rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
                     0 Actionable
                   </span>
                 </div>
@@ -138,7 +138,7 @@ export function CandidateNotificationsView() {
             </div>
 
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-lg bg-[#F8FAFC] px-3 py-2 text-[10px] font-medium text-slate-700 dark:bg-[#0B0C0E] dark:text-slate-300">
+              <span className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-lg bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-slate-700 dark:bg-[#0B0C0E] dark:text-slate-300">
                 <span
                   aria-hidden="true"
                   className="size-2 shrink-0 rounded-full bg-emerald-500"
@@ -281,7 +281,7 @@ export function CandidateNotificationsView() {
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="flex items-center gap-2">
                     <h2
-                      className="text-[10px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-400"
+                      className="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-400"
                       id="today-heading"
                     >
                       Today
@@ -290,11 +290,11 @@ export function CandidateNotificationsView() {
                       aria-hidden="true"
                       className="size-1 rounded-full bg-slate-400"
                     />
-                    <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                    <span className="text-xs text-slate-600 dark:text-slate-400">
                       Asia/Dhaka
                     </span>
                   </div>
-                  <span className="text-[10px] font-medium text-slate-600 dark:text-slate-400">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                     0 events
                   </span>
                 </div>
@@ -363,7 +363,7 @@ export function CandidateNotificationsView() {
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="flex items-center gap-2">
                     <h2
-                      className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                      className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
                       id="earlier-heading"
                     >
                       Earlier this week
@@ -372,11 +372,11 @@ export function CandidateNotificationsView() {
                       aria-hidden="true"
                       className="size-1 rounded-full bg-slate-400"
                     />
-                    <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                    <span className="text-xs text-slate-600 dark:text-slate-400">
                       0 archived notifications
                     </span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-600 dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                     <Shield
                       aria-hidden="true"
                       className="size-3.5 text-sky-600 dark:text-sky-400"
@@ -420,7 +420,7 @@ export function CandidateNotificationsView() {
                     Delivery Channels
                   </h2>
                 </div>
-                <span className="shrink-0 rounded-md bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <span className="shrink-0 rounded-md bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                   4 Active
                 </span>
               </div>
@@ -503,7 +503,7 @@ export function CandidateNotificationsView() {
                     Sync &amp; Pipeline Status
                   </h2>
                 </div>
-                <span className="shrink-0 rounded bg-orange-100 px-2 py-1 text-[10px] font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+                <span className="shrink-0 rounded bg-orange-100 px-2 py-1 text-xs font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
                   Free Plan
                 </span>
               </div>
@@ -514,7 +514,7 @@ export function CandidateNotificationsView() {
                     <span className="text-slate-600 dark:text-slate-400">
                       GitHub Monthly Sync
                     </span>
-                    <span className="font-mono text-[10px] font-semibold text-slate-900 dark:text-slate-100">
+                    <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
                       0 / 3 Repos (0%)
                     </span>
                   </div>
@@ -528,7 +528,7 @@ export function CandidateNotificationsView() {
                   >
                     <div className="h-full w-0 rounded-full bg-orange-500" />
                   </div>
-                  <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                  <span className="text-xs text-slate-600 dark:text-slate-400">
                     Resets monthly
                   </span>
                 </div>
@@ -537,7 +537,7 @@ export function CandidateNotificationsView() {
                   <span className="text-slate-600 dark:text-slate-400">
                     Active Applications
                   </span>
-                  <span className="font-mono text-[10px] font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
                     0 In Pipeline
                   </span>
                 </div>
@@ -550,7 +550,7 @@ export function CandidateNotificationsView() {
                     />
                     Formal Offer
                   </span>
-                  <span className="rounded bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                  <span className="rounded bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
                     0 Awaiting Action
                   </span>
                 </div>

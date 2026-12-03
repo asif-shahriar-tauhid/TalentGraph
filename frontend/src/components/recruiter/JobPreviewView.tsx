@@ -63,7 +63,7 @@ function PreviewStepper() {
             <span className="block font-mono text-[9px] uppercase text-[#858A94]">
               Step {String(index + 1).padStart(2, "0")}
             </span>
-            <span className="block break-words text-[11px] font-medium text-zinc-700 dark:text-[#D4D4D8]">
+            <span className="block break-words text-xs font-medium text-zinc-700 dark:text-[#D4D4D8]">
               {step}
             </span>
           </span>
@@ -73,7 +73,7 @@ function PreviewStepper() {
         aria-current="step"
         className="flex min-w-0 items-center gap-2.5 rounded-lg border border-[#F97316] bg-orange-100 dark:bg-[#241911] p-2 text-left"
       >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#F97316] font-mono text-[10px] font-bold text-zinc-950 dark:text-white">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#F97316] font-mono text-xs font-bold text-zinc-950 dark:text-white">
           05
         </span>
         <span className="min-w-0">
@@ -85,7 +85,7 @@ function PreviewStepper() {
               Publish Gate
             </span>
           </span>
-          <span className="mt-0.5 block break-words text-[11px] font-semibold text-zinc-950 dark:text-white">
+          <span className="mt-0.5 block break-words text-xs font-semibold text-zinc-950 dark:text-white">
             Preview &amp; Publish
           </span>
         </span>
@@ -109,7 +109,7 @@ function StatusBadge({
         : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]";
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-1.5 rounded border px-2 py-1 font-mono text-[10px] font-medium ${classes}`}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded border px-2 py-1 font-mono text-xs font-medium ${classes}`}
     >
       {children}
     </span>
@@ -280,7 +280,7 @@ export default function JobPreviewView() {
     <div className="-m-4 min-w-0 bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-700 dark:text-[#E4E4E7] sm:-m-6 lg:-m-8">
       <header className="sticky top-0 z-30 border-b border-[#1F242D] bg-zinc-50/95 dark:bg-[#121417]/95 px-4 py-3 backdrop-blur sm:px-6">
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] text-[#858A94]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-[#858A94]">
             <span>RECRUITER</span>
             <span>/</span>
             <span>JOBS</span>
@@ -290,7 +290,7 @@ export default function JobPreviewView() {
             </span>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-1 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-1 font-mono text-xs text-emerald-700 dark:text-emerald-400">
               <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
               {saved ? "Saved this session" : "Not saved yet"}
             </span>
@@ -351,7 +351,7 @@ export default function JobPreviewView() {
               skill weight equations, and execute final network publication.
             </p>
           </div>
-          <span className="max-w-full break-all rounded border border-[#30343C] bg-white dark:bg-[#191C21] px-2.5 py-1 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+          <span className="max-w-full break-all rounded border border-[#30343C] bg-white dark:bg-[#191C21] px-2.5 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
             SPEC ID: #TG-SPEC-UNASSIGNED
           </span>
         </div>
@@ -374,7 +374,7 @@ export default function JobPreviewView() {
             <span className="text-xs font-medium text-zinc-700 dark:text-[#D4D4D8]">
               Live Rendering Projection:
             </span>
-            <span className="break-all font-mono text-[10px] text-[#858A94]">
+            <span className="break-all font-mono text-xs text-[#858A94]">
               /candidate/jobs/unassigned
             </span>
           </div>
@@ -420,7 +420,7 @@ export default function JobPreviewView() {
               </h2>
               <StatusBadge tone="neutral">JSON • Unpublished</StatusBadge>
             </div>
-            <pre className="max-w-full whitespace-pre-wrap break-all rounded-lg border border-[#272C34] bg-zinc-50 dark:bg-[#0F1114] p-4 font-mono text-[11px] leading-relaxed text-orange-700 dark:text-[#FDBA74]">
+            <pre className="max-w-full whitespace-pre-wrap break-all rounded-lg border border-[#272C34] bg-zinc-50 dark:bg-[#0F1114] p-4 font-mono text-xs leading-relaxed text-orange-700 dark:text-[#FDBA74]">
               {JSON.stringify(rawSpec, null, 2)}
             </pre>
           </section>
@@ -441,7 +441,7 @@ export default function JobPreviewView() {
                           </span>
                           <StatusBadge>Verification Pending</StatusBadge>
                         </div>
-                        <p className="mt-1 break-words font-mono text-[10px] text-[#858A94]">
+                        <p className="mt-1 break-words font-mono text-xs text-[#858A94]">
                           Division Unassigned • Location: Not set
                         </p>
                       </div>
@@ -450,7 +450,7 @@ export default function JobPreviewView() {
                       <p className="font-mono text-[9px] uppercase text-[#858A94]">
                         APPLICATION WINDOW
                       </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[10px] font-semibold text-orange-700 dark:text-[#FDBA74] sm:justify-end">
+                      <p className="mt-1 flex flex-wrap items-center gap-1 font-mono text-xs font-semibold text-orange-700 dark:text-[#FDBA74] sm:justify-end">
                         <Clock3 className="size-3.5 shrink-0" />
                         <span>Deadline Not Set (0 Days Remaining)</span>
                       </p>
@@ -458,7 +458,7 @@ export default function JobPreviewView() {
                   </div>
 
                   <div className="mt-4 min-w-0">
-                    <p className="mb-1 flex min-w-0 flex-wrap items-center gap-2 font-mono text-[10px] text-[#858A94]">
+                    <p className="mb-1 flex min-w-0 flex-wrap items-center gap-2 font-mono text-xs text-[#858A94]">
                       <span>#JOB-UNASSIGNED</span>
                       <span>•</span>
                       <span>Unassigned Department</span>
@@ -466,7 +466,7 @@ export default function JobPreviewView() {
                     <h2 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                       Untitled Role Opening
                     </h2>
-                    <div className="mt-3 flex min-w-0 flex-wrap gap-2 text-[10px]">
+                    <div className="mt-3 flex min-w-0 flex-wrap gap-2 text-xs">
                       {[
                         "Employment: Not set",
                         "Experience: Not set",
@@ -488,7 +488,7 @@ export default function JobPreviewView() {
 
                 <div className="min-w-0 space-y-5 p-4 sm:p-6">
                   <section>
-                    <h3 className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#858A94]">
+                    <h3 className="mb-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#858A94]">
                       ROLE CONTEXT &amp; SCOPE
                     </h3>
                     <p className="text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8]">
@@ -515,10 +515,10 @@ export default function JobPreviewView() {
                   <section className="border-t border-[#252930] pt-5">
                     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
-                        <h3 className="break-words font-mono text-[10px] font-semibold uppercase tracking-wider text-[#858A94]">
+                        <h3 className="break-words font-mono text-xs font-semibold uppercase tracking-wider text-[#858A94]">
                           DETERMINISTIC SKILL WEIGHTS &amp; PROOFLINE STANDARDS
                         </h3>
-                        <p className="mt-1 text-[11px] leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                           Candidate qualification is strictly evaluated via
                           cryptographically verified artifacts and objective
                           test benchmarks.
@@ -545,7 +545,7 @@ export default function JobPreviewView() {
                               <span className="break-words text-xs font-semibold text-zinc-950 dark:text-white">
                                 {skill.name || `Unconfigured Skill ${index + 1}`}
                               </span>
-                              <span className="rounded border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-1.5 py-0.5 font-mono text-[10px] text-orange-700 dark:text-[#FDBA74]">
+                              <span className="rounded border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-1.5 py-0.5 font-mono text-xs text-orange-700 dark:text-[#FDBA74]">
                                 Weight: {skill.weight.toFixed(1)}%
                               </span>
                             </div>
@@ -557,7 +557,7 @@ export default function JobPreviewView() {
                                 }}
                               />
                             </div>
-                            <div className="flex min-w-0 flex-wrap items-start gap-2 border-l-2 border-[#3B4049] pl-2 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                            <div className="flex min-w-0 flex-wrap items-start gap-2 border-l-2 border-[#3B4049] pl-2 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                               <Code2 className="mt-0.5 size-3.5 shrink-0" />
                               <span>
                                 Proofline Verification: Minimum qualifying score{" "}
@@ -588,7 +588,7 @@ export default function JobPreviewView() {
                         snapshot checks. Results are cryptographically signed
                         and immediately computed against role weights.
                       </p>
-                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] text-[#858A94]">
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-[#858A94]">
                         <span>{totalSeconds}s Countdown</span>
                         <span>•</span>
                         <span>{totalPoints} Maximum Points</span>
@@ -603,7 +603,7 @@ export default function JobPreviewView() {
                       <span className="block text-xs font-medium text-zinc-950 dark:text-white">
                         Ready to simulate candidate pipeline?
                       </span>
-                      <span className="mt-1 block text-[11px] text-[#858A94]">
+                      <span className="mt-1 block text-xs text-[#858A94]">
                         This button is displayed on candidate mobile &amp; web
                         portals.
                       </span>
@@ -628,7 +628,7 @@ export default function JobPreviewView() {
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#252930] pb-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-                    <h2 className="break-words font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-950 dark:text-white">
+                    <h2 className="break-words font-mono text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white">
                       PRE-FLIGHT GATE VALIDATION
                     </h2>
                   </div>
@@ -670,7 +670,7 @@ export default function JobPreviewView() {
 
               <section className={`${panelClass} space-y-5`}>
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#252930] pb-3">
-                  <h2 className="flex min-w-0 items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-950 dark:text-white">
+                  <h2 className="flex min-w-0 items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white">
                     <BriefcaseBusiness className="size-4 shrink-0 text-orange-700 dark:text-[#FDBA74]" />
                     <span>QUOTA IMPACT</span>
                   </h2>
@@ -683,7 +683,7 @@ export default function JobPreviewView() {
                   </span>
                 </div>
                 <div className="pt-1">
-                  <div className="mb-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                  <div className="mb-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 font-mono text-xs">
                     <span className="text-[#858A94]">Slot Consumption:</span>
                     <span className="text-orange-700 dark:text-[#FDBA74]">0/5 → 0/5 slots</span>
                   </div>
@@ -701,7 +701,7 @@ export default function JobPreviewView() {
                     <span>5 Remaining</span>
                   </div>
                 </div>
-                <div className={`${insetClass} flex min-w-0 items-start gap-2 text-[11px] leading-relaxed text-zinc-600 dark:text-[#A1A1AA]`}>
+                <div className={`${insetClass} flex min-w-0 items-start gap-2 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]`}>
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                   <span>
                     Immediate broadcast to verified candidates with zero
@@ -712,7 +712,7 @@ export default function JobPreviewView() {
 
               <section className={`${panelClass} space-y-5`}>
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#252930] pb-3">
-                  <h2 className="flex min-w-0 items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-950 dark:text-white">
+                  <h2 className="flex min-w-0 items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white">
                     <LockKeyhole className="size-4 shrink-0 text-zinc-600 dark:text-[#A1A1AA]" />
                     <span>IMMUTABLE VERSIONING</span>
                   </h2>
@@ -724,7 +724,7 @@ export default function JobPreviewView() {
                   parameters are locked to prevent mid-pipeline evaluation
                   drifts.
                 </p>
-                <div className="break-words rounded border border-[#30343C] bg-zinc-50 dark:bg-[#0F1114] p-2.5 font-mono text-[10px] leading-relaxed text-[#858A94]">
+                <div className="break-words rounded border border-[#30343C] bg-zinc-50 dark:bg-[#0F1114] p-2.5 font-mono text-xs leading-relaxed text-[#858A94]">
                   <span className="font-semibold text-[#F97316]">SHA-256:</span>{" "}
                   Pending publication snapshot hash
                 </div>
@@ -768,12 +768,12 @@ export default function JobPreviewView() {
             </div>
             <div className="min-w-0">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="break-words font-mono text-[10px] font-bold uppercase text-zinc-950 dark:text-white">
+                <span className="break-words font-mono text-xs font-bold uppercase text-zinc-950 dark:text-white">
                   Step 5 of 5 • Final Publish Gate
                 </span>
                 <StatusBadge>{passedCount} / 6 Passed</StatusBadge>
               </div>
-              <p className="mt-1 break-words text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+              <p className="mt-1 break-words text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 Validate all 6 pre-flight criteria against RJSC and TalentGraph
                 Core Ledger before publication.
               </p>
@@ -830,7 +830,7 @@ export default function JobPreviewView() {
               <strong className="text-zinc-950 dark:text-white">Untitled Role Opening</strong>{" "}
               (#JOB-UNASSIGNED) for Unconfigured Organization.
             </p>
-            <div className="my-4 space-y-2 rounded-lg border border-[#30343C] bg-zinc-50 dark:bg-[#0F1114] p-3 font-mono text-[10px]">
+            <div className="my-4 space-y-2 rounded-lg border border-[#30343C] bg-zinc-50 dark:bg-[#0F1114] p-3 font-mono text-xs">
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-zinc-600 dark:text-[#A1A1AA]">
                 <span>Plan Quota Deduction:</span>
                 <span className="text-zinc-950 dark:text-white">1 Active Job Slot</span>

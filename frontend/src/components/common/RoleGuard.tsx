@@ -148,7 +148,7 @@ export function RoleGuard({
             </Button>
           </div>
 
-          <p className="mt-4 text-[11px] text-muted-foreground animate-pulse">
+          <p className="mt-4 text-xs text-muted-foreground animate-pulse">
             Automatically redirecting to your portal...
           </p>
         </div>

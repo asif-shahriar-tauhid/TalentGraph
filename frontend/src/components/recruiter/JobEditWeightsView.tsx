@@ -207,7 +207,7 @@ export default function JobEditWeightsView({
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-500"
+              className="flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-500"
             >
               <span>Recruiter</span>
               <span aria-hidden="true">/</span>
@@ -231,7 +231,7 @@ export default function JobEditWeightsView({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span
               aria-live="polite"
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 font-mono text-[10px] text-slate-600 dark:border-white/[0.08] dark:bg-[#121417] dark:text-zinc-400"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 font-mono text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#121417] dark:text-zinc-400"
             >
               <span
                 className={`size-1.5 rounded-full ${saved ? "bg-emerald-500" : "bg-amber-500"}`}
@@ -284,7 +284,7 @@ export default function JobEditWeightsView({
               draft; no candidate scores or published settings are changed here.
             </p>
           </div>
-          <span className="hidden shrink-0 font-mono text-[10px] text-slate-500 dark:text-zinc-500 sm:block">
+          <span className="hidden shrink-0 font-mono text-xs text-slate-500 dark:text-zinc-500 sm:block">
             #JOB-TG-906
           </span>
         </section>
@@ -304,7 +304,7 @@ export default function JobEditWeightsView({
                 Requisition configuration history
               </h2>
             </div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-slate-500 dark:text-zinc-500">
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-500 dark:text-zinc-500">
               <span className="size-1.5 rounded-full bg-slate-400 dark:bg-zinc-600" />
               No saved versions
             </span>
@@ -371,7 +371,7 @@ export default function JobEditWeightsView({
                   </p>
                 </div>
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-medium ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${
                     validWeights
                       ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]"
                       : "border-amber-300 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-[#E5933A]"
@@ -404,7 +404,7 @@ export default function JobEditWeightsView({
                   ))}
                 </div>
                 {skills.length > 0 ? (
-                  <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 font-mono text-[10px] text-slate-600 dark:text-zinc-400">
+                  <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 font-mono text-xs text-slate-600 dark:text-zinc-400">
                     {skills.map((skill, index) => (
                       <span key={skill.id} className="inline-flex min-w-0 items-center gap-1.5">
                         <span
@@ -438,7 +438,7 @@ export default function JobEditWeightsView({
                       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="flex size-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white font-mono text-[10px] font-bold text-orange-700 dark:border-white/[0.08] dark:bg-[#20242B] dark:text-[#F97316]"
+                          className="flex size-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white font-mono text-xs font-bold text-orange-700 dark:border-white/[0.08] dark:bg-[#20242B] dark:text-[#F97316]"
                         >
                           {String(index + 1).padStart(2, "0")}
                         </span>
@@ -451,7 +451,7 @@ export default function JobEditWeightsView({
                           placeholder="Enter a skill or competency"
                           className="h-8 min-w-[160px] flex-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-[#090D16] outline-none placeholder:text-slate-600 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-white/[0.1] dark:bg-[#111316] dark:text-white dark:placeholder:text-zinc-500"
                         />
-                        <label className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-[10px] text-slate-700 dark:border-white/[0.1] dark:bg-[#111316] dark:text-zinc-300">
+                        <label className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 dark:border-white/[0.1] dark:bg-[#111316] dark:text-zinc-300">
                           <input
                             type="checkbox"
                             checked={skill.required}
@@ -469,7 +469,7 @@ export default function JobEditWeightsView({
                       <div className="flex min-w-0 items-center gap-2 self-end sm:self-auto">
                         <label
                           htmlFor={`weight-value-${skill.id}`}
-                          className="text-[10px] text-slate-500 dark:text-zinc-500"
+                          className="text-xs text-slate-500 dark:text-zinc-500"
                         >
                           Weight
                         </label>
@@ -520,7 +520,7 @@ export default function JobEditWeightsView({
 
                     <div className="grid min-w-0 grid-cols-1 gap-2.5 border-t border-slate-200 pt-2.5 dark:border-white/[0.06] sm:grid-cols-12 sm:items-center">
                       <div className="flex min-w-0 items-center gap-2 sm:col-span-7">
-                        <span className="w-7 shrink-0 font-mono text-[10px] text-slate-500 dark:text-zinc-500">
+                        <span className="w-7 shrink-0 font-mono text-xs text-slate-500 dark:text-zinc-500">
                           0%
                         </span>
                         <input
@@ -537,11 +537,11 @@ export default function JobEditWeightsView({
                           aria-label={`Weight slider for skill ${index + 1}`}
                           className="h-1.5 min-w-0 flex-1 cursor-pointer accent-orange-600"
                         />
-                        <span className="w-10 shrink-0 text-right font-mono text-[10px] text-slate-500 dark:text-zinc-500">
+                        <span className="w-10 shrink-0 text-right font-mono text-xs text-slate-500 dark:text-zinc-500">
                           100%
                         </span>
                       </div>
-                      <label className="flex min-w-0 items-center gap-2 text-[10px] text-slate-600 dark:text-zinc-400 sm:col-span-5 sm:justify-end">
+                      <label className="flex min-w-0 items-center gap-2 text-xs text-slate-600 dark:text-zinc-400 sm:col-span-5 sm:justify-end">
                         <span className="shrink-0">Minimum score</span>
                         <input
                           type="range"
@@ -619,7 +619,7 @@ export default function JobEditWeightsView({
                 </span>
               </label>
               <div className="flex min-w-0 flex-col gap-3 border-t border-slate-200 pt-3 dark:border-white/[0.06] sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 text-[11px] text-slate-500 dark:text-zinc-500">
+                <div className="min-w-0 text-xs text-slate-500 dark:text-zinc-500">
                   <p>
                     <span className="font-mono text-slate-700 dark:text-zinc-300">
                       Job:
@@ -652,7 +652,7 @@ export default function JobEditWeightsView({
                 </div>
               </div>
               {!validWeights && skills.length > 0 && (
-                <p className="text-[11px] text-amber-800 dark:text-[#E5933A]">
+                <p className="text-xs text-amber-800 dark:text-[#E5933A]">
                   Add a name to each skill and allocate exactly 100.0% to
                   validate the weight total.
                 </p>
@@ -706,7 +706,7 @@ export default function JobEditWeightsView({
                 <p className="mt-1.5 text-xs font-medium text-slate-700 dark:text-zinc-300">
                   No ranked applicant data
                 </p>
-                <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500 dark:text-zinc-500">
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-zinc-500">
                   Impact results will appear when applicant records are
                   connected.
                 </p>
@@ -728,12 +728,12 @@ export default function JobEditWeightsView({
                 can be reviewed by people. Scores are not a substitute for
                 recruiter judgment.
               </p>
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-[11px] leading-relaxed text-emerald-900 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-300">
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs leading-relaxed text-emerald-900 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-300">
                 No evaluation history is available for this unassigned role.
               </div>
             </section>
 
-            <section className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-mono text-[10px] text-slate-600 dark:border-white/[0.08] dark:bg-[#121417] dark:text-zinc-400">
+            <section className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-mono text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#121417] dark:text-zinc-400">
               <span>
                 <span className="text-slate-800 dark:text-zinc-200">
                   Active schema:

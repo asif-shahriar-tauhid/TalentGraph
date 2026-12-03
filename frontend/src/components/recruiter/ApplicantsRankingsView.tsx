@@ -237,7 +237,7 @@ export default function ApplicantsRankingsView({
           <div className="flex min-w-0 flex-col gap-1">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#71717A]"
+              className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#71717A]"
             >
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
@@ -311,7 +311,7 @@ export default function ApplicantsRankingsView({
             <p className="my-2 text-[24px] font-bold tracking-tight text-zinc-950 dark:text-white">
               {data.metrics.totalApplicants}
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-xs">
               <span className="text-[#71717A]">
                 {data.metrics.applicantsWindow}
               </span>
@@ -334,7 +334,7 @@ export default function ApplicantsRankingsView({
               </span>
               <span className="text-[14px] text-[#71717A]">/ 100</span>
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-xs">
               <span className="text-[#71717A]">
                 {data.metrics.highestFitPercentile}
               </span>
@@ -354,7 +354,7 @@ export default function ApplicantsRankingsView({
             <p className="my-2 text-[24px] font-bold tracking-tight text-zinc-950 dark:text-white">
               {data.metrics.sandboxesCompleted} / {data.metrics.sandboxTotal}
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-xs">
               <span className="text-[#71717A]">
                 5m timed sandbox complete
               </span>
@@ -381,7 +381,7 @@ export default function ApplicantsRankingsView({
             <p className="my-2 text-[24px] font-bold tracking-tight text-zinc-950 dark:text-white">
               {data.metrics.investigationCases} Cases
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2.5 text-xs">
               <span className="text-[#71717A]">
                 {data.metrics.investigationSubtitle}
               </span>
@@ -402,20 +402,20 @@ export default function ApplicantsRankingsView({
                 <h2 className="text-[14px] font-semibold text-zinc-950 dark:text-white">
                   {data.role.title}
                 </h2>
-                <span className="font-mono text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+                <span className="font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                   {data.role.jobId}
                 </span>
-                <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                   {data.role.status}
                 </span>
               </div>
-              <p className="text-[12px] text-[#71717A]">
+              <p className="text-xs text-[#71717A]">
                 {data.role.subtitle}
               </p>
             </div>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px]">
-            <span className="font-mono text-[10px] uppercase text-[#71717A]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+            <span className="font-mono text-xs uppercase text-[#71717A]">
               Deterministic Weights:
             </span>
             {data.role.weights.length > 0 ? (
@@ -440,7 +440,7 @@ export default function ApplicantsRankingsView({
               Σ = 1.00 Ready
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 border-t border-[#27272C] pt-2 font-mono text-[12px] sm:gap-4 sm:border-t-0 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-3 border-t border-[#27272C] pt-2 font-mono text-xs sm:gap-4 sm:border-t-0 sm:pt-0">
             <span className="text-zinc-600 dark:text-[#A1A1AA]">
               <strong className="font-sans text-zinc-950 dark:text-white">
                 {data.metrics.totalApplicants}
@@ -459,7 +459,7 @@ export default function ApplicantsRankingsView({
 
         <section className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-2.5 sm:gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-[12px]">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <span className="text-[#71717A]">Stage:</span>
               <select
                 aria-label="Filter by stage"
@@ -481,7 +481,7 @@ export default function ApplicantsRankingsView({
                 className="size-4 text-[#71717A]"
               />
             </label>
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-[12px]">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <span className="text-[#71717A]">Threshold:</span>
               <select
                 aria-label="Filter by score threshold"
@@ -498,7 +498,7 @@ export default function ApplicantsRankingsView({
                 className="size-4 text-[#71717A]"
               />
             </label>
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-[12px]">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <span className="text-[#71717A]">Sandbox:</span>
               <select
                 aria-label="Filter by sandbox status"
@@ -516,7 +516,7 @@ export default function ApplicantsRankingsView({
                 className="size-4 text-[#71717A]"
               />
             </label>
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-[12px]">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <ArrowUpDown
                 aria-hidden="true"
                 className="size-4 text-[#71717A]"
@@ -542,7 +542,7 @@ export default function ApplicantsRankingsView({
             </label>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-[#27272C] pt-2 sm:gap-3 sm:border-t-0 sm:pt-0">
-            <span className="px-2 text-[12px] text-[#71717A]">
+            <span className="px-2 text-xs text-[#71717A]">
               {selectedIds.size} Selected
             </span>
             <button
@@ -554,7 +554,7 @@ export default function ApplicantsRankingsView({
               Compare Selected ({selectedIds.size}/3)
             </button>
             <button
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] bg-[#F97316] px-3.5 text-[12px] font-semibold text-zinc-950 dark:text-white shadow-sm transition-colors hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] bg-[#F97316] px-3.5 text-xs font-semibold text-zinc-950 dark:text-white shadow-sm transition-colors hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
               disabled={selectedIds.size === 0}
               type="button"
             >
@@ -582,7 +582,7 @@ export default function ApplicantsRankingsView({
                   >
                     Audited Candidate Matrix
                   </h2>
-                  <p className="text-[12px] text-[#71717A]">
+                  <p className="text-xs text-[#71717A]">
                     Multi-artifact verification scores with continuous commit
                     provenance
                   </p>
@@ -590,7 +590,7 @@ export default function ApplicantsRankingsView({
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-[#4ADE80]" />
-                <span className="font-mono text-[11px] text-[#71717A]">
+                <span className="font-mono text-xs text-[#71717A]">
                   SHA256: {data.ledgerProofHash ?? "Awaiting Ledger"}
                 </span>
               </div>
@@ -598,7 +598,7 @@ export default function ApplicantsRankingsView({
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#25252A] bg-zinc-50 dark:bg-[#121417] font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                  <tr className="border-b border-[#25252A] bg-zinc-50 dark:bg-[#121417] font-mono text-xs uppercase tracking-wider text-[#71717A]">
                     <th className="w-10 px-4 py-3 text-center">
                       <input
                         aria-label="Select all visible applicants"
@@ -646,7 +646,7 @@ export default function ApplicantsRankingsView({
                           <p className="font-medium text-zinc-950 dark:text-white">
                             No evaluated applicants in queue yet
                           </p>
-                          <p className="text-[12px] leading-relaxed text-[#71717A]">
+                          <p className="text-xs leading-relaxed text-[#71717A]">
                             Applicants will appear here once candidates submit
                             repositories and complete proctored mobile
                             sandboxes.
@@ -672,7 +672,7 @@ export default function ApplicantsRankingsView({
                           />
                         </td>
                         <td className="px-3 py-3.5">
-                          <span className="flex size-6 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] font-mono text-[11px] font-bold text-zinc-950 dark:text-white">
+                          <span className="flex size-6 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] font-mono text-xs font-bold text-zinc-950 dark:text-white">
                             #{applicant.rank}
                           </span>
                         </td>
@@ -684,14 +684,14 @@ export default function ApplicantsRankingsView({
                             }
                             type="button"
                           >
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#3F3F46] bg-zinc-100 dark:bg-[#27272B] text-[12px] font-semibold text-zinc-950 dark:text-white">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#3F3F46] bg-zinc-100 dark:bg-[#27272B] text-xs font-semibold text-zinc-950 dark:text-white">
                               {initials(applicant.name)}
                             </span>
                             <span className="flex min-w-0 flex-col">
                               <span className="font-medium text-zinc-950 dark:text-white">
                                 {applicant.name}
                               </span>
-                              <span className="flex items-center gap-1.5 text-[11px] text-[#71717A]">
+                              <span className="flex items-center gap-1.5 text-xs text-[#71717A]">
                                 <span className="font-mono text-zinc-600 dark:text-[#A1A1AA]">
                                   {applicant.handle}
                                 </span>
@@ -706,7 +706,7 @@ export default function ApplicantsRankingsView({
                             <span className="font-mono text-[15px] font-bold text-emerald-700 dark:text-[#4ADE80]">
                               {applicant.score.toFixed(1)}
                             </span>
-                            <span className="text-[10px] text-[#71717A]">
+                            <span className="text-xs text-[#71717A]">
                               {applicant.percentile}
                             </span>
                           </div>
@@ -725,7 +725,7 @@ export default function ApplicantsRankingsView({
                                 />
                               ))}
                             </div>
-                            <div className="flex justify-between gap-1 font-mono text-[10px] text-[#71717A]">
+                            <div className="flex justify-between gap-1 font-mono text-xs text-[#71717A]">
                               {applicant.skillContributions.map((skill) => (
                                 <span key={skill.skill}>
                                   {skill.skill} {skill.contribution}
@@ -736,10 +736,10 @@ export default function ApplicantsRankingsView({
                         </td>
                         <td className="px-3 py-3.5">
                           <div className="flex items-center gap-2">
-                            <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:text-[#4ADE80]">
+                            <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-[#4ADE80]">
                               {applicant.sandboxScore}/100
                             </span>
-                            <span className="flex items-center gap-0.5 text-[11px] text-[#71717A]">
+                            <span className="flex items-center gap-0.5 text-xs text-[#71717A]">
                               <Video
                                 aria-hidden="true"
                                 className="size-3.5 text-emerald-700 dark:text-[#4ADE80]"
@@ -755,7 +755,7 @@ export default function ApplicantsRankingsView({
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#25252A] bg-zinc-50 dark:bg-[#121417] px-5 py-3 text-[12px] text-[#71717A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#25252A] bg-zinc-50 dark:bg-[#121417] px-5 py-3 text-xs text-[#71717A]">
               <span>
                 Showing{" "}
                 {filteredApplicants.length === 0
@@ -803,11 +803,11 @@ export default function ApplicantsRankingsView({
                     Deterministic Ranking Formula
                   </h2>
                 </div>
-                <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-2 py-0.5 font-mono text-[10px] text-emerald-700 dark:text-[#4ADE80]">
+                <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
                   STRICT MODE
                 </span>
               </div>
-              <div className="rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3 font-mono text-[11px] leading-relaxed text-zinc-700 dark:text-[#D4D4D8]">
+              <div className="rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3 font-mono text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8]">
                 <p className="mb-1 text-[#71717A]">
                   {"// Mathematical definition:"}
                 </p>
@@ -818,12 +818,12 @@ export default function ApplicantsRankingsView({
                   TotalScore(c) = Σ Contribution(c, s)
                 </p>
               </div>
-              <p className="text-[12px] leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+              <p className="text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                 Every applicant score is strictly calculated via closed-form
                 summation over authenticated GitHub ASTs and proctored test
                 items. Zero LLM hallucinated ranking or hidden neural weights.
               </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2 font-mono text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2 font-mono text-xs">
                 <span className="text-[#71717A]">Ledger Proof Hash:</span>
                 <span className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 py-0.5 text-zinc-950 dark:text-white">
                   {data.ledgerProofHash ?? "Awaiting Ledger"}
@@ -847,7 +847,7 @@ export default function ApplicantsRankingsView({
                     >
                       {selectedApplicant?.name ?? "No Candidate Selected"}
                     </h2>
-                    <p className="break-words text-[12px] text-[#71717A]">
+                    <p className="break-words text-xs text-[#71717A]">
                       {selectedApplicant
                         ? `${selectedApplicant.stage} • ${selectedApplicant.handle}`
                         : "Select an applicant to inspect their verified evidence"}
@@ -855,14 +855,14 @@ export default function ApplicantsRankingsView({
                   </div>
                 </div>
                 {selectedApplicant && (
-                  <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:text-[#4ADE80]">
+                  <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-[#4ADE80]">
                     RANK #{selectedApplicant.rank}
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3">
                 <div>
-                  <p className="font-mono text-[11px] uppercase text-[#71717A]">
+                  <p className="font-mono text-xs uppercase text-[#71717A]">
                     Composite Verified Score
                   </p>
                   <p className="font-mono text-[20px] font-bold text-zinc-950 dark:text-white">
@@ -876,17 +876,17 @@ export default function ApplicantsRankingsView({
                 </div>
                 {selectedApplicant && (
                   <div className="text-right">
-                    <p className="text-[11px] font-medium text-emerald-700 dark:text-[#4ADE80]">
+                    <p className="text-xs font-medium text-emerald-700 dark:text-[#4ADE80]">
                       100% Deterministic
                     </p>
-                    <p className="text-[11px] text-[#71717A]">
+                    <p className="text-xs text-[#71717A]">
                       {selectedApplicant.percentile}
                     </p>
                   </div>
                 )}
               </div>
               <div className="flex flex-col gap-3">
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                <h3 className="font-mono text-xs uppercase tracking-wider text-[#71717A]">
                   Proofline Evidence Trail
                 </h3>
                 {selectedApplicant && selectedApplicant.evidence.length > 0 ? (
@@ -907,17 +907,17 @@ export default function ApplicantsRankingsView({
                         )}
                       </div>
                       <div className="min-w-0 flex-1 pb-3">
-                        <div className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                           <span className="font-medium text-zinc-950 dark:text-white">
                             {evidence.title}
                           </span>
                           {evidence.score !== undefined && (
-                            <span className="font-mono text-[11px] text-emerald-700 dark:text-[#4ADE80]">
+                            <span className="font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
                               Score {evidence.score.toFixed(1)}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 break-words text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                        <p className="mt-1 break-words text-xs text-zinc-600 dark:text-[#A1A1AA]">
                           {evidence.detail}
                         </p>
                       </div>
@@ -929,12 +929,12 @@ export default function ApplicantsRankingsView({
                       aria-hidden="true"
                       className="size-5 text-[#71717A]"
                     />
-                    <p className="text-[12px] font-medium text-zinc-600 dark:text-[#A1A1AA]">
+                    <p className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                       {selectedApplicant
                         ? "No proofline evidence available"
                         : "No evidence to display"}
                     </p>
-                    <p className="text-[11px] text-[#71717A]">
+                    <p className="text-xs text-[#71717A]">
                       Evidence appears after repository and sandbox verification.
                     </p>
                   </div>
@@ -952,7 +952,7 @@ export default function ApplicantsRankingsView({
           </div>
         </section>
       </div>
-      <footer className="border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0B0C0E] px-4 py-4 text-[11px] text-[#71717A] sm:px-8">
+      <footer className="border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0B0C0E] px-4 py-4 text-xs text-[#71717A] sm:px-8">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-zinc-950 dark:text-white">

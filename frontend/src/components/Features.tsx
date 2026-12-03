@@ -101,7 +101,7 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
             <Terminal aria-hidden="true" className="size-4 text-orange-700 dark:text-orange-400" />
             Repository sync
           </span>
-          <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-700 dark:text-emerald-400">
+          <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-400">
             COMPLETE
           </span>
         </div>
@@ -109,7 +109,7 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
           <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/mobile-app</p>
           <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/api-service</p>
           <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/design-system</p>
-          <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 text-[10px] text-zinc-500 dark:border-zinc-800">
+          <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-500 dark:border-zinc-800">
             <span>3 selected repositories</span>
             <span>Read-only access</span>
           </div>
@@ -126,12 +126,12 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
             <FileCode2 aria-hidden="true" className="size-4 text-violet-700 dark:text-violet-400" />
             AST signature analysis
           </span>
-          <span className="flex items-center gap-1.5 text-[10px] text-emerald-700 dark:text-emerald-400">
+          <span className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
             <span className="size-1.5 rounded-full bg-emerald-400" />
             ANALYSIS READY
           </span>
         </div>
-        <div className="space-y-2.5 font-mono text-[10px] sm:text-xs">
+        <div className="space-y-2.5 font-mono text-xs sm:text-xs">
           <div className="flex items-center justify-between rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
             <span className="text-zinc-700 dark:text-zinc-300">async error handling</span>
             <span className="text-emerald-700 dark:text-emerald-400">3 source refs</span>
@@ -145,7 +145,7 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
             <span className="text-emerald-700 dark:text-emerald-400">5 source refs</span>
           </div>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-zinc-600 dark:text-zinc-500">
+        <p className="mt-3 text-xs leading-relaxed text-zinc-600 dark:text-zinc-500">
           Signals link to inspectable code context; they are not an automated skill verdict.
         </p>
       </div>
@@ -160,9 +160,9 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
             <Smartphone aria-hidden="true" className="size-4 text-sky-700 dark:text-sky-400" />
             Mobile assessment matrix
           </span>
-          <span className="text-[10px] text-zinc-500">ROLE: IOS ENGINEER</span>
+          <span className="text-xs text-zinc-500">ROLE: IOS ENGINEER</span>
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-2 gap-y-3 text-[10px] sm:gap-x-4 sm:text-xs">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-2 gap-y-3 text-xs sm:gap-x-4 sm:text-xs">
           <span className="text-zinc-500">Competency</span>
           <span className="text-zinc-500">Assessment</span>
           <span className="text-zinc-500">Review</span>
@@ -176,7 +176,7 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
           <span className="text-zinc-600 dark:text-zinc-400">Complete</span>
           <CheckCircle2 aria-label="Ready for review" className="size-4 text-emerald-700 dark:text-emerald-400" />
         </div>
-        <p className="mt-4 border-t border-zinc-200 pt-3 text-[10px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
+        <p className="mt-4 border-t border-zinc-200 pt-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
           Assessment results are reviewed by people, with relevant context.
         </p>
       </div>
@@ -197,13 +197,13 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
           <Network aria-hidden="true" className="size-4 text-orange-700 dark:text-orange-400" />
           Weighted match breakdown
         </span>
-        <span className="text-[10px] text-zinc-500">ILLUSTRATIVE</span>
+        <span className="text-xs text-zinc-500">ILLUSTRATIVE</span>
       </div>
       <div className="space-y-3">
         {weights.map(({ label, value, width, color }) => (
           <div className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-3" key={label}>
             <div>
-              <div className="mb-1.5 flex justify-between text-[10px] text-zinc-600 dark:text-zinc-400">
+              <div className="mb-1.5 flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
                 <span>{label}</span>
                 <span>{value}</span>
               </div>
@@ -215,7 +215,7 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
         ))}
       </div>
       <div className="mt-4 flex items-end justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <span className="text-[10px] text-zinc-500">DETERMINISTIC ROLE MATCH</span>
+        <span className="text-xs text-zinc-500">DETERMINISTIC ROLE MATCH</span>
         <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
           92.4<span className="text-sm text-zinc-500">/100</span>
         </span>
@@ -234,7 +234,7 @@ export function Features() {
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-3xl space-y-3 text-center sm:mb-14">
-            <p className="inline-flex rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-orange-700 dark:text-orange-300 sm:text-xs">
+            <p className="inline-flex rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-semibold tracking-[0.16em] text-orange-700 dark:text-orange-300 sm:text-xs">
               EVIDENCE - BASED MATCHING TECHNOLOGY
             </p>
             <h2
@@ -268,7 +268,7 @@ export function Features() {
                   <div className="mt-5 flex flex-wrap gap-2">
                     {tags.map((tag) => (
                       <span
-                        className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-[10px] font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 sm:text-xs"
+                        className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 sm:text-xs"
                         key={tag}
                       >
                         {tag}
@@ -356,7 +356,7 @@ export function Features() {
                   <ShieldCheck aria-hidden="true" className="size-5" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     Explainable decisions
                   </p>
                   <h3 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-white">
@@ -368,7 +368,7 @@ export function Features() {
                 No hidden score makes a hiring decision. Every signal can be
                 traced to its source and reviewed by a person.
               </p>
-              <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 font-mono text-[10px] leading-relaxed dark:border-zinc-800 dark:bg-[#09090B] sm:text-xs">
+              <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 font-mono text-xs leading-relaxed dark:border-zinc-800 dark:bg-[#09090B] sm:text-xs">
                 <p className="text-zinc-600 dark:text-zinc-500">{"// Evidence stays inspectable"}</p>
                 <p className="mt-2 text-zinc-700 dark:text-zinc-300">
                   <span className="text-violet-700 dark:text-violet-400">match</span>.explain()
@@ -388,7 +388,7 @@ export function Features() {
                   <Network aria-hidden="true" className="size-5" />
                 </span>
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
                     Transparent, repeatable fit
                   </p>
                   <h3 className="mt-1 text-lg font-semibold text-zinc-900 dark:text-white">
@@ -406,7 +406,7 @@ export function Features() {
                 <MetricBar label="Technical assessment" value="30%" color="bg-violet-400" width="w-[30%]" />
                 <MetricBar label="Role skills" value="25%" color="bg-sky-400" width="w-[25%]" />
                 <MetricBar label="Experience" value="10%" color="bg-emerald-400" width="w-[10%]" />
-                <div className="flex justify-between border-t border-zinc-200 pt-3 text-[10px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
+                <div className="flex justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
                   <span>ROLE CRITERIA TOTAL</span>
                   <span className="font-semibold text-zinc-800 dark:text-zinc-200">100%</span>
                 </div>
@@ -520,7 +520,7 @@ function MetricBar({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex justify-between text-[10px] text-zinc-600 dark:text-zinc-400">
+      <div className="mb-1.5 flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
         <span>{label}</span>
         <span>{value}</span>
       </div>

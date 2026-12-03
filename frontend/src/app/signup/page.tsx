@@ -185,11 +185,11 @@ export default function SignupPage() {
         className="mx-auto mt-4 flex w-full max-w-[1440px] flex-col gap-3 px-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8"
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 text-[10px] font-semibold tracking-wide text-zinc-700 dark:text-zinc-300 sm:text-xs">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-700 dark:text-zinc-300 sm:text-xs">
             <CircleDot aria-hidden="true" className="size-4 text-emerald-700 dark:text-emerald-400" />
             SIMULATION STATE CONTROL (PLAYBOOK B3)
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-900 sm:text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 sm:text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
             ENV: STAGING
           </span>
@@ -203,7 +203,7 @@ export default function SignupPage() {
             return (
               <button
                 aria-pressed={isSelected}
-                className={`min-h-8 rounded-full border px-2.5 py-1 text-[10px] font-medium leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] sm:px-3 sm:text-xs ${
+                className={`min-h-8 rounded-full border px-2.5 py-1 text-xs font-medium leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] sm:px-3 sm:text-xs ${
                   isSelected
                     ? "border-[#D4621A] bg-[#D4621A] text-zinc-950 dark:text-white"
                     : "border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-[#19191C] text-zinc-700 dark:text-zinc-300 hover:border-zinc-500 hover:text-zinc-950 dark:hover:text-white"
@@ -741,7 +741,7 @@ export default function SignupPage() {
             <div className="mb-5 border-b border-[#E4E4E7] pb-4 dark:border-[#3F3F46]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">The Proofline Engine</h2>
-                <span className="rounded border border-[#D4621A]/30 bg-[#D4621A]/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#9A4514] dark:text-[#F0A374]">
+                <span className="rounded border border-[#D4621A]/30 bg-[#D4621A]/10 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-[#9A4514] dark:text-[#F0A374]">
                   Deterministic Lineage
                 </span>
               </div>
@@ -749,7 +749,7 @@ export default function SignupPage() {
                 Every candidate capability is anchored by traceable provenance
                 markers from connected sources to human review.
               </p>
-              <p className="mt-2 text-[10px] leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
+              <p className="mt-2 text-xs leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
                 Example markers only. Values below are illustrative and are not
                 live candidate analysis results.
               </p>
@@ -769,7 +769,7 @@ export default function SignupPage() {
                     Connect a candidate-provided CV and explicitly selected
                     repositories.
                   </p>
-                  <span className="mt-2 inline-flex max-w-full break-all rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#0D0D0F] px-2 py-1 font-mono text-[10px] text-zinc-700 dark:text-zinc-300">
+                  <span className="mt-2 inline-flex max-w-full break-all rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#0D0D0F] px-2 py-1 font-mono text-xs text-zinc-700 dark:text-zinc-300">
                     &lt;&gt; github.com/profile @ commit-hash
                   </span>
                 </div>
@@ -787,7 +787,7 @@ export default function SignupPage() {
                     Static analysis connects skill signals to inspectable source
                     context.
                   </p>
-                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10px] font-medium text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-950/30 dark:text-emerald-300">
                     ✓ AST verified: 84.2% Author Dominance
                   </span>
                 </div>
@@ -805,7 +805,7 @@ export default function SignupPage() {
                     A separate timed assessment contributes another reviewable
                     evidence source.
                   </p>
-                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-300">
+                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-300">
                     📊 Benchmark: 94th Pctl Distributed Systems
                   </span>
                 </div>
@@ -823,7 +823,7 @@ export default function SignupPage() {
                     Hiring teams review supporting evidence and make the final
                     decision.
                   </p>
-                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-orange-300 bg-orange-50 px-2 py-1 text-[10px] font-medium text-orange-900 dark:border-[#D4621A]/40 dark:bg-[#D4621A]/10 dark:text-[#F0A374]">
+                  <span className="mt-2 inline-flex max-w-full break-words rounded-md border border-orange-300 bg-orange-50 px-2 py-1 text-xs font-medium text-orange-900 dark:border-[#D4621A]/40 dark:bg-[#D4621A]/10 dark:text-[#F0A374]">
                     Proofline Complete: Zero Unsubstantiated Claims
                   </span>
                 </div>

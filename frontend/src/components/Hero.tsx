@@ -67,7 +67,7 @@ function ProofCard({ card }: { card: (typeof proofCards)[number] }) {
             <span className="break-words text-xs font-semibold text-slate-900 dark:text-white">{card.name}</span>
             <BadgeCheck aria-label="Verified" className="size-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
           </div>
-          <p className="break-words text-[11px] text-slate-600 dark:text-zinc-400">{card.role}</p>
+          <p className="break-words text-xs text-slate-600 dark:text-zinc-400">{card.role}</p>
         </div>
       </div>
       <p className="mt-2 break-words text-[13px] leading-snug text-slate-600 dark:text-zinc-300">

@@ -173,9 +173,7 @@ export function DashboardSidebar({
           >
             {candidateRail ? (
               <>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F97316] text-sm font-black text-zinc-950 dark:text-white">
-                  TG
-                </span>
+                <Logo size={40} showText={false} />
                 <span
                   className={cn(
                     "min-w-0",
@@ -302,7 +300,7 @@ export function DashboardSidebar({
                 </span>
                 <span
                   className={cn(
-                    "block text-[10px] font-semibold tracking-wider",
+                    "block text-xs font-semibold tracking-wider",
                     companyStatusVerified
                       ? "text-emerald-700 dark:text-emerald-400"
                       : "text-amber-700 dark:text-amber-400",
@@ -330,7 +328,7 @@ export function DashboardSidebar({
                   isRecruiterPortal
                     ? "text-[13px]"
                     : candidateRail
-                      ? "mx-auto flex h-7 w-9 items-center justify-center overflow-hidden whitespace-nowrap p-0 text-[10px] font-semibold lg:h-auto lg:w-auto lg:px-1 lg:py-0.5 lg:text-[9px]"
+                      ? "mx-auto flex h-7 w-9 items-center justify-center overflow-hidden whitespace-nowrap p-0 text-xs font-semibold lg:h-auto lg:w-auto lg:px-1 lg:py-0.5 lg:text-[9px]"
                       : "text-[8px] lg:whitespace-nowrap lg:text-[9px]",
                 )}
                 aria-label={roleBadge}
@@ -497,7 +495,7 @@ export function DashboardSidebar({
               <span
                 className={cn(
                   "min-w-0 font-medium text-foreground",
-                  isRecruiterPortal ? "text-[13px]" : "text-[11px]",
+                  isRecruiterPortal ? "text-[13px]" : "text-xs",
                   alwaysVisible &&
                     cn(
                       "block min-w-0 text-left lg:text-left",
@@ -516,7 +514,7 @@ export function DashboardSidebar({
               <span
                 className={cn(
                   "ml-auto font-medium",
-                  isRecruiterPortal ? "text-[13px]" : "text-[10px]",
+                  isRecruiterPortal ? "text-[13px]" : "text-xs",
                   companyStatusVerified
                     ? "text-emerald-700 dark:text-emerald-400"
                     : "text-amber-700 dark:text-amber-400",
@@ -540,7 +538,7 @@ export function DashboardSidebar({
             <span
               className={cn(
                 "font-bold uppercase tracking-wider text-muted-foreground",
-                isRecruiterPortal ? "text-[13px]" : "text-[11px]",
+                isRecruiterPortal ? "text-[13px]" : "text-xs",
               )}
             >
               {roleTitle}
@@ -549,7 +547,7 @@ export function DashboardSidebar({
               variant="outline"
               className={cn(
                 "font-bold uppercase tracking-wider",
-                isRecruiterPortal ? "text-[13px]" : "text-[10px]",
+                isRecruiterPortal ? "text-[13px]" : "text-xs",
                 roleBadgeClassName ||
                   "border-primary/30 bg-primary/10 text-primary",
                 alwaysVisible && "hidden lg:inline-flex",
@@ -595,7 +593,7 @@ export function DashboardSidebar({
                 <div
                   className={cn(
                     "px-2.5 font-bold uppercase tracking-widest text-muted-foreground/80",
-                    isRecruiterPortal ? "text-[13px]" : "text-[10px]",
+                    isRecruiterPortal ? "text-[13px]" : "text-xs",
                     isRecruiterPortal && "hidden",
                     candidateRail && "hidden",
                     collapsed && "lg:hidden",
@@ -759,11 +757,11 @@ export function DashboardSidebar({
                             candidateRail && isOpen && "inline-flex",
                             isRecruiterPortal
                               ? isActive
-                                ? "shrink-0 whitespace-nowrap bg-white/15 text-[11px] text-zinc-950 dark:text-white"
-                                : "shrink-0 whitespace-nowrap bg-primary/10 text-[11px] text-primary"
+                                ? "shrink-0 whitespace-nowrap bg-white/15 text-xs text-zinc-950 dark:text-white"
+                                : "shrink-0 whitespace-nowrap bg-primary/10 text-xs text-primary"
                               : candidateRail
                                 ? "shrink-0 whitespace-nowrap"
-                                : "bg-primary/10 text-[10px] text-primary",
+                                : "bg-primary/10 text-xs text-primary",
                           )}
                         >
                           {badge}
@@ -814,7 +812,7 @@ export function DashboardSidebar({
               <div
                 className={cn(
                   "px-1 leading-relaxed text-muted-foreground",
-                  "text-[10px]",
+                  "text-xs",
                   collapsed && "lg:hidden",
                 )}
               >
@@ -934,7 +932,7 @@ export function DashboardSidebar({
                       ? "text-[15px]"
                       : candidateRail
                         ? "text-[13px]"
-                        : "text-[11px]",
+                        : "text-xs",
                     alwaysVisible
                       ? cn(
                           "break-words text-left [overflow-wrap:anywhere] lg:text-left",
@@ -954,7 +952,7 @@ export function DashboardSidebar({
                       ? "text-[13px]"
                       : candidateRail
                         ? "text-xs"
-                        : "text-[10px]",
+                        : "text-xs",
                     alwaysVisible
                       ? cn(
                           "break-words text-left [overflow-wrap:anywhere] lg:text-left",
