@@ -42,7 +42,7 @@ function KpiCard({ label, value, detail, icon: Icon }: KpiCardProps) {
   return (
     <article className="flex min-h-32 min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:p-5 dark:border-white/[0.08] dark:bg-[#121417]">
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 break-words text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
+        <h2 className="min-w-0 break-words text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
           {label}
         </h2>
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#D4621A] dark:border-white/[0.08] dark:bg-[#0B0C0E]">
@@ -101,7 +101,7 @@ export function CandidateDashboardView() {
     <div className="min-w-0 space-y-3 overflow-x-clip sm:space-y-5">
       <header className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
             Candidate / Overview
           </p>
           <h1 className="mt-1 text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
@@ -182,7 +182,7 @@ export function CandidateDashboardView() {
               >
                 No pending proctored mobile assessment
               </h2>
-              <span className="rounded border border-amber-200 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-amber-800 dark:border-amber-900/50 dark:bg-[#121417] dark:text-amber-300">
+              <span className="rounded border border-amber-200 bg-white px-2 py-0.5 font-mono text-xs font-medium text-amber-800 dark:border-amber-900/50 dark:bg-[#121417] dark:text-amber-300">
                 #EXAM-PENDING
               </span>
             </div>
@@ -191,7 +191,7 @@ export function CandidateDashboardView() {
               assessments are completed in the TalentGraph Mobile App after an
               invitation is assigned.
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600 dark:text-zinc-400">
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
               <span className="inline-flex items-center gap-1">
                 <ShieldCheck
                   aria-hidden="true"
@@ -509,7 +509,7 @@ export function CandidateDashboardView() {
           <div className="flex min-w-0 flex-col items-center rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-center dark:border-white/[0.08] dark:bg-[#0B0C0E] sm:p-5">
             <div className="flex size-36 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-slate-500 dark:border-white/[0.08] dark:bg-[#121417] dark:text-zinc-400 sm:size-44">
               <QrCode aria-hidden="true" className="size-12 text-[#D4621A]" />
-              <span className="mt-2 text-[10px] font-medium">
+              <span className="mt-2 text-xs font-medium">
                 QR appears when assigned
               </span>
             </div>
@@ -534,7 +534,7 @@ export function CandidateDashboardView() {
             <form className="min-w-0 space-y-2" onSubmit={handleSendLink}>
               <label
                 htmlFor="candidate-mobile-number"
-                className="block text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400"
+                className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400"
               >
                 SMS Mobile App Magic Link
               </label>
@@ -542,7 +542,7 @@ export function CandidateDashboardView() {
                 <input
                   id="candidate-mobile-number"
                   autoComplete="tel"
-                  className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#090D16] placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:placeholder:text-zinc-500"
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#090D16] placeholder:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:placeholder:text-zinc-500"
                   onChange={(event) => {
                     setPhoneNumber(event.target.value);
                     setSendLinkMessage("");

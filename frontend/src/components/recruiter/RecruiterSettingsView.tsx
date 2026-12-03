@@ -123,11 +123,11 @@ const themeOptions: {
 ];
 
 const cardClass =
-  "min-w-0 rounded-xl border border-[#1F242D] bg-[#121417] p-4 shadow-sm sm:p-5";
+  "min-w-0 rounded-xl border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] p-4 shadow-sm sm:p-5";
 const insetClass =
-  "min-w-0 rounded-lg border border-[#1F242D] bg-[#171A1F] p-3 sm:p-4";
+  "min-w-0 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3 sm:p-4";
 const fieldClass =
-  "h-10 w-full min-w-0 rounded-lg border border-[#1F242D] bg-[#16191D] px-3 text-sm text-[#F4F4F5] placeholder:text-[#71717A] outline-none transition focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]";
+  "h-10 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 outline-none transition focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] dark:border-[#1F242D] dark:bg-[#16191D] dark:text-[#F4F4F5] dark:placeholder:text-[#71717A]";
 const mutedClass = "text-xs leading-relaxed text-[#858A94]";
 
 function StatusPill({
@@ -139,14 +139,14 @@ function StatusPill({
 }) {
   const toneClass =
     tone === "green"
-      ? "border-[#214833] bg-[#12251B] text-[#4ADE80]"
+      ? "border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-[#4ADE80]"
       : tone === "orange"
-        ? "border-[#633314] bg-[#2A1B11] text-[#FB923C]"
-        : "border-[#30343C] bg-[#191C21] text-[#A1A1AA]";
+        ? "border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-[#FB923C]"
+        : "border-[#30343C] bg-white dark:bg-[#191C21] text-zinc-600 dark:text-[#A1A1AA]";
 
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-1.5 break-words rounded border px-2 py-1 text-[11px] font-medium ${toneClass}`}
+      className={`inline-flex max-w-full items-center gap-1.5 break-words rounded border px-2 py-1 text-xs font-medium ${toneClass}`}
     >
       {children}
     </span>
@@ -169,7 +169,7 @@ function CardHeading({
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
           <Icon className="size-5 shrink-0 text-[#F97316]" />
-          <h2 className="break-words text-base font-semibold text-white">
+          <h2 className="break-words text-base font-semibold text-zinc-950 dark:text-white">
             {title}
           </h2>
         </div>
@@ -194,7 +194,7 @@ function Field({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <span className="text-xs font-medium text-[#D4D4D8]">{label}</span>
+        <span className="text-xs font-medium text-zinc-700 dark:text-[#D4D4D8]">{label}</span>
         {marker}
       </div>
       {children}
@@ -227,14 +227,14 @@ function SectionTab({
       aria-current={active ? "location" : undefined}
       className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-md border-b-2 px-2 py-3 text-left text-xs font-semibold transition-colors lg:w-auto lg:justify-start lg:px-3 ${
         active
-          ? "border-[#F97316] bg-[#191A1E] text-white"
-          : "border-transparent text-[#A1A1AA] hover:border-[#3B4049] hover:text-white"
+          ? "border-[#F97316] bg-white dark:bg-[#191A1E] text-zinc-950 dark:text-white"
+          : "border-transparent text-zinc-600 dark:text-[#A1A1AA] hover:border-[#3B4049] hover:text-zinc-950 dark:hover:text-white"
       }`}
     >
       <Icon className="size-4 shrink-0 text-[#F97316]" />
       <span className="whitespace-nowrap">{label}</span>
       {badge && (
-        <span className="shrink-0 whitespace-nowrap rounded bg-[#20242B] px-1.5 py-0.5 font-mono text-[10px] text-[#B3B7BF]">
+        <span className="shrink-0 whitespace-nowrap rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
           {badge}
         </span>
       )}
@@ -398,11 +398,11 @@ export default function RecruiterSettingsView() {
       .join("") || "--";
 
   return (
-    <div className="-m-4 min-w-0 bg-[#0B0C0E] text-[#E4E4E7] sm:-m-6 lg:-m-8">
-      <header className="border-b border-[#1F242D] bg-[#121417]/95 px-4 py-4 sm:px-6 lg:px-8">
+    <div className="-m-4 min-w-0 bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-700 dark:text-[#E4E4E7] sm:-m-6 lg:-m-8">
+      <header className="border-b border-[#1F242D] bg-zinc-50/95 dark:bg-[#121417]/95 px-4 py-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] tracking-wide text-[#858A94]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tracking-wide text-[#858A94]">
               <span>RECRUITER</span>
               <span>/</span>
               <span>SETTINGS</span>
@@ -411,7 +411,7 @@ export default function RecruiterSettingsView() {
                 ACCOUNT &amp; PREFERENCES
               </span>
             </div>
-            <h1 className="mt-1 break-words text-xl font-semibold tracking-tight text-white">
+            <h1 className="mt-1 break-words text-xl font-semibold tracking-tight text-zinc-950 dark:text-white">
               Recruiter settings
             </h1>
           </div>
@@ -427,13 +427,13 @@ export default function RecruiterSettingsView() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search configuration, tokens, logs..."
                 aria-label="Search configuration, tokens, and logs"
-                className="h-9 w-full rounded-lg border border-[#1F242D] bg-[#0B0C0E] pl-9 pr-3 text-xs text-white outline-none placeholder:text-[#71717A] focus:border-[#F97316]"
+                className="h-9 w-full rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#0B0C0E] pl-9 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#F97316]"
               />
             </form>
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1F242D] bg-[#191C21] px-3 text-xs font-medium text-white hover:bg-[#242830]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1F242D] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-950 dark:text-white hover:bg-zinc-100 dark:hover:bg-[#242830]"
             >
               <Download className="size-4" />
               <span>Export</span>
@@ -451,7 +451,7 @@ export default function RecruiterSettingsView() {
               aria-label="Notifications"
               title="Notifications"
               onClick={() => scrollToSection("notifications-alerts")}
-              className="flex size-9 items-center justify-center rounded-lg border border-[#1F242D] bg-[#191C21] text-[#A1A1AA] hover:text-white"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#1F242D] bg-white dark:bg-[#191C21] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
             >
               <Bell className="size-4" />
             </button>
@@ -460,7 +460,7 @@ export default function RecruiterSettingsView() {
               aria-label="Recruiter account profile"
               title="Unconfigured recruiter"
               onClick={() => scrollToSection("profile-identity")}
-              className="flex size-9 items-center justify-center rounded-full border border-[#30343C] bg-[#22262D] text-xs font-semibold text-white"
+              className="flex size-9 items-center justify-center rounded-full border border-zinc-300 bg-zinc-100 text-xs font-semibold text-zinc-950 dark:border-[#30343C] dark:bg-[#22262D] dark:text-white"
             >
               {initials}
             </button>
@@ -468,11 +468,11 @@ export default function RecruiterSettingsView() {
         </div>
       </header>
 
-      <div className="border-b border-[#1F242D] bg-[#0E1013] px-4 py-4 sm:px-6 lg:px-8">
+      <div className="border-b border-[#1F242D] bg-zinc-50 dark:bg-[#0E1013] px-4 py-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1440px]">
           <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] tracking-wide text-[#858A94]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tracking-wide text-[#858A94]">
                 <span>RECRUITER</span>
                 <span>/</span>
                 <span>SETTINGS</span>
@@ -510,7 +510,7 @@ export default function RecruiterSettingsView() {
             ))}
           </nav>
           {statusMessage && (
-            <p className="mt-3 break-words text-xs text-[#FDBA74]" role="status">
+            <p className="mt-3 break-words text-xs text-orange-700 dark:text-[#FDBA74]" role="status">
               {statusMessage}
             </p>
           )}
@@ -529,15 +529,15 @@ export default function RecruiterSettingsView() {
               />
 
               <div className={`${insetClass} mt-4 flex flex-col gap-4 sm:flex-row sm:items-center`}>
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#F97316] text-sm font-bold text-white">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#F97316] text-sm font-bold text-zinc-950 dark:text-white">
                   {initials}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="break-words text-sm font-semibold text-white">
+                    <span className="break-words text-sm font-semibold text-zinc-950 dark:text-white">
                       {profile.legalName.trim() || "Unconfigured Recruiter"}
                     </span>
-                    <span className="break-all rounded border border-[#30343C] bg-[#111316] px-2 py-0.5 font-mono text-[11px] text-[#A1A1AA]">
+                    <span className="break-all rounded border border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                       #TG-USR-UNASSIGNED
                     </span>
                     <StatusPill>Cert Pending</StatusPill>
@@ -547,13 +547,13 @@ export default function RecruiterSettingsView() {
                     and offer packages. PNG or JPG up to 2MB.
                   </p>
                   {avatarName && (
-                    <p className="mt-1 break-all font-mono text-[10px] text-[#FDBA74]">
+                    <p className="mt-1 break-all font-mono text-xs text-orange-700 dark:text-[#FDBA74]">
                       Selected file: {avatarName}
                     </p>
                   )}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <label className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#30343C] bg-[#191C21] px-3 text-xs font-medium text-[#D4D4D8] hover:bg-[#242830]">
+                  <label className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]">
                     <Upload className="size-3.5" />
                     <span>Upload</span>
                     <input
@@ -572,7 +572,7 @@ export default function RecruiterSettingsView() {
                       setAvatarName("");
                       setStatusMessage("Selected avatar was removed.");
                     }}
-                    className="flex size-8 items-center justify-center rounded-md border border-[#30343C] bg-[#191C21] text-[#A1A1AA] hover:border-red-900 hover:text-red-400"
+                    className="flex size-8 items-center justify-center rounded-md border border-[#30343C] bg-white dark:bg-[#191C21] text-zinc-600 dark:text-[#A1A1AA] hover:border-red-900 hover:text-red-700 dark:hover:text-red-400"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -583,7 +583,7 @@ export default function RecruiterSettingsView() {
                 <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
                   <Field
                     label="Full Legal Name"
-                    marker={<span className="font-mono text-[10px] text-[#858A94]">REQUIRED</span>}
+                    marker={<span className="font-mono text-xs text-[#858A94]">REQUIRED</span>}
                     helper="Matches verified government credentials for automated NDA execution."
                   >
                     <input
@@ -598,7 +598,7 @@ export default function RecruiterSettingsView() {
                   </Field>
                   <Field
                     label="Professional Designation"
-                    marker={<span className="font-mono text-[10px] text-[#858A94]">PUBLIC</span>}
+                    marker={<span className="font-mono text-xs text-[#858A94]">PUBLIC</span>}
                     helper="Visible on candidate invitation dispatches and public job listings."
                   >
                     <input
@@ -627,7 +627,7 @@ export default function RecruiterSettingsView() {
                   </Field>
                   <Field
                     label="Phone Number"
-                    marker={<span className="font-mono text-[10px] text-[#858A94]">OUT-OF-BAND</span>}
+                    marker={<span className="font-mono text-xs text-[#858A94]">OUT-OF-BAND</span>}
                     helper="Used strictly for out-of-band 2FA escalation and critical alert triggers."
                   >
                     <input
@@ -662,7 +662,7 @@ export default function RecruiterSettingsView() {
                   </Field>
                   <Field
                     label="Cryptographic Key ID"
-                    marker={<span className="font-mono text-[10px] text-[#F97316]">IMMUTABLE</span>}
+                    marker={<span className="font-mono text-xs text-[#F97316]">IMMUTABLE</span>}
                     helper="Appended to evaluation attestations on the talent governance ledger."
                   >
                     <div className="relative min-w-0">
@@ -670,14 +670,14 @@ export default function RecruiterSettingsView() {
                         readOnly
                         value="Unassigned"
                         aria-label="Cryptographic key ID"
-                        className={`${fieldClass} bg-[#171A1F] pr-10 font-mono text-xs text-[#A1A1AA]`}
+                        className={`${fieldClass} bg-zinc-100 dark:bg-[#171A1F] pr-10 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]`}
                       />
                       <button
                         type="button"
                         onClick={handleCopyKey}
                         title="Copy key status"
                         aria-label="Copy key status"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[#858A94] hover:text-white"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[#858A94] hover:text-zinc-950 dark:hover:text-white"
                       >
                         <Copy className="size-4" />
                       </button>
@@ -685,19 +685,19 @@ export default function RecruiterSettingsView() {
                   </Field>
                 </div>
                 {profileError && (
-                  <p className="mt-3 text-xs text-red-400" role="alert">
+                  <p className="mt-3 text-xs text-red-700 dark:text-red-400" role="alert">
                     {profileError}
                   </p>
                 )}
                 <div className="mt-5 flex min-w-0 flex-col gap-3 border-t border-[#252930] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="break-words font-mono text-[11px] text-[#858A94]">
+                  <p className="break-words font-mono text-xs text-[#858A94]">
                     Last profile sync: Never synced
                   </p>
                   <div className="flex min-w-0 flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={handleDiscard}
-                      className="min-h-9 rounded-lg border border-[#30343C] bg-[#191C21] px-3 text-xs font-medium text-[#D4D4D8] hover:bg-[#242830]"
+                      className="min-h-9 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
                     >
                       Discard changes
                     </button>
@@ -719,19 +719,19 @@ export default function RecruiterSettingsView() {
                 title="Organization membership"
                 subtitle="Corporate entity linkage and verified recruiter issuance privileges."
                 trailing={
-                  <span className="max-w-full break-words rounded border border-[#30343C] bg-[#191C21] px-2.5 py-1 font-mono text-[11px] text-[#A1A1AA]">
+                  <span className="max-w-full break-words rounded border border-[#30343C] bg-white dark:bg-[#191C21] px-2.5 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                     Enterprise Tenant ID: Unassigned
                   </span>
                 }
               />
               <div className={`${insetClass} mt-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#30343C] bg-[#20242B] font-semibold text-white">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-zinc-100 font-semibold text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-white">
                     --
                   </div>
                   <div className="min-w-0">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="break-words text-sm font-semibold text-white">
+                      <span className="break-words text-sm font-semibold text-zinc-950 dark:text-white">
                         No Organization Linked
                       </span>
                       <StatusPill>DNS Unverified</StatusPill>
@@ -743,7 +743,7 @@ export default function RecruiterSettingsView() {
                 </div>
                 <Link
                   href="/recruiter/company"
-                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#FB923C] hover:text-[#FDBA74]"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#FB923C] hover:text-orange-700 dark:hover:text-[#FDBA74]"
                 >
                   <span>View company profile</span>
                   <ArrowRight className="size-4" />
@@ -773,21 +773,21 @@ export default function RecruiterSettingsView() {
                 ].map((item) => (
                   <div key={item.title} className={`${insetClass} flex flex-col justify-between gap-3`}>
                     <div className="flex min-w-0 flex-col gap-1">
-                      <span className="break-words font-mono text-[10px] uppercase tracking-wider text-[#858A94]">
+                      <span className="break-words font-mono text-xs uppercase tracking-wider text-[#858A94]">
                         {item.title}
                       </span>
-                      <span className="break-words text-sm font-medium text-white">
+                      <span className="break-words text-sm font-medium text-zinc-950 dark:text-white">
                         {item.value}
                       </span>
                       <span className={mutedClass}>{item.detail}</span>
                     </div>
-                    <div className="border-t border-[#252930] pt-2 font-mono text-[10px] text-[#A1A1AA]">
+                    <div className="border-t border-[#252930] pt-2 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                       {item.footer}
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="mt-4 flex min-w-0 flex-col gap-2 rounded-lg border border-[#1F242D] bg-[#171A1F] p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-4 flex min-w-0 flex-col gap-2 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-2">
                   <Info className="mt-0.5 size-4 shrink-0 text-[#858A94]" />
                   <span className={mutedClass}>
@@ -802,7 +802,7 @@ export default function RecruiterSettingsView() {
                       "Affiliation transfer requires enterprise provisioning.",
                     )
                   }
-                  className="shrink-0 text-left text-xs font-semibold text-[#FB923C] hover:text-[#FDBA74]"
+                  className="shrink-0 text-left text-xs font-semibold text-[#FB923C] hover:text-orange-700 dark:hover:text-[#FDBA74]"
                 >
                   Request affiliation transfer →
                 </button>
@@ -822,7 +822,7 @@ export default function RecruiterSettingsView() {
                 }
               />
               <form onSubmit={handlePasswordUpdate} className="mt-4">
-                <h3 className="text-sm font-medium text-white">
+                <h3 className="text-sm font-medium text-zinc-950 dark:text-white">
                   Change Master Password
                 </h3>
                 <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
@@ -873,7 +873,7 @@ export default function RecruiterSettingsView() {
                   </Field>
                 </div>
                 {passwordError && (
-                  <p className="mt-3 text-xs text-red-400" role="alert">
+                  <p className="mt-3 text-xs text-red-700 dark:text-red-400" role="alert">
                     {passwordError}
                   </p>
                 )}
@@ -885,7 +885,7 @@ export default function RecruiterSettingsView() {
                   <button
                     type="submit"
                     disabled={changePassword.isPending}
-                    className="min-h-8 shrink-0 rounded-lg border border-[#30343C] bg-[#191C21] px-3 text-xs font-medium text-[#D4D4D8] hover:bg-[#242830] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-8 shrink-0 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {changePassword.isPending
                       ? "Updating..."
@@ -897,7 +897,7 @@ export default function RecruiterSettingsView() {
               <div className="mt-6 border-t border-[#252930] pt-5">
                 <div className="mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-white">
+                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
                       Active Recruiter Sessions
                     </h3>
                     <StatusPill>0 Devices Registered</StatusPill>
@@ -907,13 +907,13 @@ export default function RecruiterSettingsView() {
                     onClick={() =>
                       setStatusMessage("There are no other sessions to revoke.")
                     }
-                    className="self-start rounded border border-[#30343C] bg-[#191C21] px-2.5 py-1.5 text-[11px] text-[#D4D4D8] hover:bg-[#242830] sm:self-auto"
+                    className="self-start rounded border border-[#30343C] bg-white dark:bg-[#191C21] px-2.5 py-1.5 text-xs text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830] sm:self-auto"
                   >
                     Revoke all other sessions
                   </button>
                 </div>
                 <div className={`${insetClass} flex min-w-0 items-center gap-3`}>
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#30343C] bg-[#20242B]">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-zinc-100 dark:border-[#30343C] dark:bg-[#20242B]">
                     <UserRound className="size-4 text-[#858A94]" />
                   </div>
                   <p className={mutedClass}>
@@ -938,7 +938,7 @@ export default function RecruiterSettingsView() {
                     className="flex min-w-0 items-start justify-between gap-3 py-3"
                   >
                     <div className="min-w-0">
-                      <span className="block break-words text-xs font-medium text-white">
+                      <span className="block break-words text-xs font-medium text-zinc-950 dark:text-white">
                         {option.title}
                       </span>
                       <span className={`${mutedClass} mt-1 block`}>
@@ -959,7 +959,7 @@ export default function RecruiterSettingsView() {
                       className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
                         notifications[option.key]
                           ? "bg-[#F97316]"
-                          : "bg-[#30343C]"
+                          : "bg-zinc-100 dark:bg-[#30343C]"
                       }`}
                     >
                       <span
@@ -974,21 +974,21 @@ export default function RecruiterSettingsView() {
                 ))}
               </div>
               <div className={`${insetClass} mt-3 flex min-w-0 flex-col gap-2`}>
-                <span className="break-words font-mono text-[10px] uppercase tracking-wider text-[#858A94]">
+                <span className="break-words font-mono text-xs uppercase tracking-wider text-[#858A94]">
                   PRIMARY ALERT DESTINATIONS
                 </span>
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 font-mono text-[11px]">
-                  <span className="text-[#D4D4D8]">Work Email:</span>
-                  <span className="break-words text-[#A1A1AA]">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 font-mono text-xs">
+                  <span className="text-zinc-700 dark:text-[#D4D4D8]">Work Email:</span>
+                  <span className="break-words text-zinc-600 dark:text-[#A1A1AA]">
                     Not configured
                   </span>
                 </div>
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 font-mono text-[11px]">
-                  <span className="inline-flex items-center gap-1 text-[#D4D4D8]">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 font-mono text-xs">
+                  <span className="inline-flex items-center gap-1 text-zinc-700 dark:text-[#D4D4D8]">
                     <Webhook className="size-3.5" />
                     Slack Webhook:
                   </span>
-                  <span className="break-words text-[#A1A1AA]">
+                  <span className="break-words text-zinc-600 dark:text-[#A1A1AA]">
                     Not connected
                   </span>
                 </div>
@@ -1001,7 +1001,7 @@ export default function RecruiterSettingsView() {
                 title="Interface appearance"
                 subtitle="Per v1.3 specification, dark mode is active by default across website shells."
               />
-              <div className="mt-4 flex min-w-0 flex-col gap-1.5 rounded-lg border border-[#30343C] bg-[#191C21] p-1">
+              <div className="mt-4 flex min-w-0 flex-col gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] p-1">
                 {themeOptions.map((option) => {
                   const Icon = option.icon;
                   const selected = theme === option.theme;
@@ -1017,8 +1017,8 @@ export default function RecruiterSettingsView() {
                       aria-pressed={selected}
                       className={`flex min-w-0 items-center justify-between gap-2 rounded-md border p-2 text-left transition-colors ${
                         selected
-                          ? "border-[#F97316] bg-[#121417] text-white"
-                          : "border-transparent text-[#A1A1AA] hover:bg-[#20242B]"
+                          ? "border-[#F97316] bg-zinc-50 dark:bg-[#121417] text-zinc-950 dark:text-white"
+                          : "border-transparent text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B]"
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
@@ -1028,7 +1028,7 @@ export default function RecruiterSettingsView() {
                         </span>
                       </span>
                       <span
-                        className={`shrink-0 break-words font-mono text-[10px] ${
+                        className={`shrink-0 break-words font-mono text-xs ${
                           selected ? "text-[#FB923C]" : "text-[#858A94]"
                         }`}
                       >
@@ -1043,7 +1043,7 @@ export default function RecruiterSettingsView() {
                 <p className={mutedClass}>
                   Theme controls are mirrored in the global header for
                   immediate hotkey flipping (
-                  <span className="font-mono text-[#D4D4D8]">Alt + T</span>).
+                  <span className="font-mono text-zinc-700 dark:text-[#D4D4D8]">Alt + T</span>).
                 </p>
               </div>
             </section>
@@ -1056,30 +1056,30 @@ export default function RecruiterSettingsView() {
               />
               <div className="mt-4 flex min-w-0 flex-col gap-2.5">
                 <div className={`${insetClass} flex flex-col gap-1`}>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#858A94]">
+                  <span className="font-mono text-xs uppercase tracking-wider text-[#858A94]">
                     SIGNING PROTOCOL
                   </span>
-                  <span className="break-words font-mono text-xs font-semibold text-white">
+                  <span className="break-words font-mono text-xs font-semibold text-zinc-950 dark:text-white">
                     SHA-256 + Ed25519
                   </span>
                 </div>
                 <div className={`${insetClass} flex flex-col gap-1`}>
-                  <span className="break-words font-mono text-[10px] uppercase tracking-wider text-[#858A94]">
+                  <span className="break-words font-mono text-xs uppercase tracking-wider text-[#858A94]">
                     PUBLIC VERIFICATION FINGERPRINT
                   </span>
-                  <span className="break-all font-mono text-[11px] text-[#A1A1AA]">
+                  <span className="break-all font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                     Not provisioned
                   </span>
                 </div>
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className={`${insetClass} flex min-w-0 flex-col gap-1`}>
-                    <span className="break-words font-mono text-[10px] uppercase tracking-wider text-[#858A94]">
+                    <span className="break-words font-mono text-xs uppercase tracking-wider text-[#858A94]">
                       OFFERS SEALED
                     </span>
-                    <span className="text-xl font-bold text-white">0</span>
+                    <span className="text-xl font-bold text-zinc-950 dark:text-white">0</span>
                   </div>
                   <div className={`${insetClass} flex min-w-0 flex-col gap-1`}>
-                    <span className="break-words font-mono text-[10px] uppercase tracking-wider text-[#858A94]">
+                    <span className="break-words font-mono text-xs uppercase tracking-wider text-[#858A94]">
                       LEDGER AUDIT
                     </span>
                     <span className="break-words font-mono text-xs font-semibold text-[#F97316]">
@@ -1089,7 +1089,7 @@ export default function RecruiterSettingsView() {
                 </div>
               </div>
               <div className="mt-3 flex min-w-0 items-start gap-2 text-[#858A94]">
-                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+                <BadgeCheck className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                 <span className={mutedClass}>
                   All setting updates are logged in the immutable platform
                   security ledger.
@@ -1100,10 +1100,10 @@ export default function RecruiterSettingsView() {
         </div>
       </main>
 
-      <footer className="border-t border-[#1F242D] bg-[#0E1013] px-4 py-4 sm:px-6 lg:px-8">
+      <footer className="border-t border-[#1F242D] bg-zinc-50 dark:bg-[#0E1013] px-4 py-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 text-xs text-[#858A94] md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 items-start gap-2">
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
             <span className="break-words">
               TalentGraph Recruiter Settings • All setting modifications require
               authenticated session token and are cryptographically audited.
@@ -1111,7 +1111,7 @@ export default function RecruiterSettingsView() {
           </div>
           <a
             href="mailto:governance@talentgraph.com"
-            className="flex min-w-0 items-start gap-1.5 text-[#FB923C] hover:text-[#FDBA74]"
+            className="flex min-w-0 items-start gap-1.5 text-[#FB923C] hover:text-orange-700 dark:hover:text-[#FDBA74]"
           >
             <KeyRound className="mt-0.5 size-4 shrink-0" />
             <span className="break-words">

@@ -373,7 +373,7 @@ export default function RecruiterJobsPage() {
       <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
               <span>Job Postings</span>
@@ -545,7 +545,7 @@ export default function RecruiterJobsPage() {
                 >
                   {label}
                   <span
-                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                    className={`rounded px-1.5 py-0.5 font-mono text-xs ${
                       statusFilter === value
                         ? "bg-black/10"
                         : "bg-secondary text-muted-foreground"
@@ -595,7 +595,7 @@ export default function RecruiterJobsPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1120px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-border bg-secondary/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-border bg-secondary/40 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="px-4 py-3">Job Title &amp; ID</th>
                     <th className="px-4 py-3">Deterministic Skill Weights</th>
                     <th className="px-4 py-3">Candidates &amp; Stage</th>
@@ -604,7 +604,7 @@ export default function RecruiterJobsPage() {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/80 text-[12px]">
+                <tbody className="divide-y divide-border/80 text-xs">
                   {filteredJobs.map((job) => (
                     <JobRow
                       job={job}
@@ -657,7 +657,7 @@ export default function RecruiterJobsPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-border bg-secondary/20 p-3 text-[11px] text-muted-foreground sm:flex-row">
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-border bg-secondary/20 p-3 text-xs text-muted-foreground sm:flex-row">
               <p className="flex flex-wrap items-center justify-center gap-2 font-mono">
                 <span>
                   Showing {filteredJobs.length} of {data.jobs.length} registered
@@ -701,12 +701,12 @@ export default function RecruiterJobsPage() {
                   Active Weight Matrix &amp; Evaluation
                 </h2>
               </div>
-              <span className="w-fit rounded border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <span className="w-fit rounded border border-border bg-secondary px-2 py-0.5 font-mono text-xs text-muted-foreground">
                 Deterministic evaluator
               </span>
             </div>
             <div className="space-y-2 rounded-lg border border-border bg-secondary/40 p-4 font-mono text-xs">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">
                 Deterministic contribution math
               </p>
               <p className="overflow-x-auto rounded border border-border bg-background p-3 text-foreground">
@@ -714,7 +714,7 @@ export default function RecruiterJobsPage() {
                 skill) = <span className="text-emerald-500">SkillWeight</span> ×
                 (CandidateSkillScore / HighestEligibleScore)
               </p>
-              <p className="font-sans text-[11px] leading-relaxed text-muted-foreground">
+              <p className="font-sans text-xs leading-relaxed text-muted-foreground">
                 Each role uses explicit, validated weights. Match results support
                 human review and do not make hiring decisions.
               </p>
@@ -731,7 +731,7 @@ export default function RecruiterJobsPage() {
                 ))}
               </div>
             )}
-            <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-[11px] leading-relaxed text-muted-foreground">
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
               <AlertTriangle
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
@@ -752,7 +752,7 @@ export default function RecruiterJobsPage() {
                   Recent Job &amp; Publishing Audit
                 </h2>
               </div>
-              <span className="w-fit font-mono text-[10px] text-muted-foreground">
+              <span className="w-fit font-mono text-xs text-muted-foreground">
                 Audit history
               </span>
             </div>
@@ -778,10 +778,10 @@ export default function RecruiterJobsPage() {
                       <p className="break-words text-xs font-medium text-foreground">
                         {event.title}
                       </p>
-                      <p className="mt-1 break-words text-[11px] text-muted-foreground">
+                      <p className="mt-1 break-words text-xs text-muted-foreground">
                         {event.detail}
                       </p>
-                      <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                      <p className="mt-1 font-mono text-xs text-muted-foreground">
                         {formatRelativeTime(event.timestamp)}
                       </p>
                     </div>
@@ -789,7 +789,7 @@ export default function RecruiterJobsPage() {
                 ))}
               </ol>
             )}
-            <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-[11px] leading-relaxed text-muted-foreground">
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
               <FileCheck2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               Locally recorded preview activity is not a backend audit record.
             </div>
@@ -910,7 +910,7 @@ export default function RecruiterJobsPage() {
                     defaultWeight={20}
                   />
                 </div>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   Each weight must be a whole percentage from 0 to 100. The three
                   weights must total exactly 100%.
                 </p>
@@ -1019,9 +1019,9 @@ function MetricCard({
         {value}
       </p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
-        <span className="text-[11px] text-muted-foreground">{detail}</span>
+        <span className="text-xs text-muted-foreground">{detail}</span>
         <span
-          className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${badgeTone}`}
+          className={`rounded border px-1.5 py-0.5 text-xs font-medium ${badgeTone}`}
         >
           {badge}
         </span>
@@ -1089,7 +1089,7 @@ function JobRow({
     <tr className="transition-colors hover:bg-secondary/40">
       <td className="max-w-[260px] px-4 py-3.5 align-top">
         <p className="break-words font-semibold text-foreground">{job.title}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono">
             #{job.id}
           </span>
@@ -1102,14 +1102,14 @@ function JobRow({
         <div className="flex flex-wrap items-center gap-1.5">
           {job.skills.map((skill, index) => (
             <span
-              className="rounded border border-border bg-secondary/70 px-2 py-0.5 font-mono text-[10px]"
+              className="rounded border border-border bg-secondary/70 px-2 py-0.5 font-mono text-xs"
               key={`${skill.skill}-${index}`}
               style={{ color: SKILL_COLORS[index] }}
             >
               {skill.skill}: {skill.weight}%
             </span>
           ))}
-          <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+          <span className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
             Σ = 1.00
           </span>
         </div>
@@ -1124,7 +1124,7 @@ function JobRow({
         >
           {job.candidateCount} Candidates
         </p>
-        <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+        <p className="mt-1 font-mono text-xs text-muted-foreground">
           {job.inQueue} In Review • 0 Shortlisted • 0 Interview
         </p>
       </td>
@@ -1143,13 +1143,13 @@ function JobRow({
           )}
           {job.assessmentProtocol}
         </p>
-        <p className="mt-1 text-[10px] text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           Configure assessment after role setup
         </p>
       </td>
       <td className="px-4 py-3.5 align-top">
         <span
-          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium ${STATUS_STYLES[job.status]}`}
+          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[job.status]}`}
         >
           {job.status === "Active" ? (
             <BadgeCheck aria-hidden="true" className="size-3" />
@@ -1158,7 +1158,7 @@ function JobRow({
           )}
           {job.status}
         </span>
-        <p className="mt-1.5 text-[10px] text-muted-foreground">
+        <p className="mt-1.5 text-xs text-muted-foreground">
           {job.status === "Pending Verification"
             ? "Company review required"
             : job.status === "Active"
@@ -1169,14 +1169,14 @@ function JobRow({
       <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
         {job.status === "Active" ? (
           <Link
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-[10px] font-medium text-foreground hover:bg-secondary"
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
             href={applicantHref}
           >
             {actionLabel}
           </Link>
         ) : job.status === "Draft" ? (
           <button
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-[10px] font-medium text-foreground hover:bg-secondary"
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
             onClick={onPublish}
             type="button"
           >
@@ -1184,7 +1184,7 @@ function JobRow({
           </button>
         ) : (
           <button
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-[10px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
             onClick={() =>
               onStatus(
                 job.status === "Pending Verification"
@@ -1209,7 +1209,7 @@ function WeightMatrix({ job }: { job: JobPostingItem }) {
         <p className="break-words text-xs font-medium text-foreground">
           {job.title}
         </p>
-        <span className="shrink-0 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+        <span className="shrink-0 font-mono text-xs text-emerald-600 dark:text-emerald-400">
           Σ = 100% (Strict)
         </span>
       </div>
@@ -1231,7 +1231,7 @@ function WeightMatrix({ job }: { job: JobPostingItem }) {
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {job.skills.map((skill, index) => (
           <span
-            className="flex items-center gap-1.5 text-[10px] text-muted-foreground"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground"
             key={`${skill.skill}-${index}`}
           >
             <span
@@ -1254,7 +1254,7 @@ function EmptyPanel({ title, detail }: { title: string; detail: string }) {
         className="mx-auto size-5 text-muted-foreground"
       />
       <p className="mt-2 text-xs font-medium text-foreground">{title}</p>
-      <p className="mx-auto mt-1 max-w-sm text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
         {detail}
       </p>
     </div>
@@ -1307,7 +1307,7 @@ function SkillField({
   return (
     <div className="min-w-0 space-y-2">
       <label
-        className="block text-[11px] font-medium text-muted-foreground"
+        className="block text-xs font-medium text-muted-foreground"
         htmlFor={id}
       >
         {label}

@@ -26,7 +26,7 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
             {children}
           </div>
 
-          <div className="text-center text-[11px] text-muted-foreground">
+          <div className="text-center text-xs text-muted-foreground">
             Evidence-Based Technical Recruitment • TalentGraph
           </div>
         </div>

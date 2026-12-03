@@ -15,7 +15,7 @@ export function UserAvatar({
   className,
 }: UserAvatarProps) {
   const sizeClasses = {
-    sm: "size-7 text-[10px]",
+    sm: "size-7 text-xs",
     md: "size-8.5 text-xs",
     lg: "size-11 text-sm",
   };

@@ -289,14 +289,14 @@ export function CandidateSkillGraphView() {
     <div className="min-w-0 space-y-4 overflow-x-clip sm:space-y-5">
       <header className="flex min-w-0 flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
             Candidate / SkillGraph
           </p>
           <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2.5">
             <h1 className="text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
               Candidate SkillGraph
             </h1>
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
               <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
               <span>No repositories synced yet</span>
             </span>
@@ -311,7 +311,7 @@ export function CandidateSkillGraphView() {
             type="button"
             onClick={handleAnalyze}
             disabled={isSyncPending}
-            className="gap-2 bg-[#F97316] text-xs font-semibold text-white hover:bg-[#E85D04] disabled:opacity-60 dark:text-[#18181B]"
+            className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] disabled:opacity-60 dark:text-[#18181B]"
           >
             {isSyncPending ? (
               <LoaderCircle
@@ -554,20 +554,20 @@ export function CandidateSkillGraphView() {
                 onClick={() => setSelectedFilter(filter)}
                 className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                   isSelected
-                    ? "border-orange-500 bg-orange-500 text-white"
+                    ? "border-orange-500 bg-orange-500 text-zinc-950 dark:text-white"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-300 dark:hover:bg-[#1b1e22]"
                 }`}
               >
                 <Icon
                   aria-hidden="true"
                   className={`size-3.5 shrink-0 ${
-                    isSelected ? "text-white" : iconClassName
+                    isSelected ? "text-zinc-950 dark:text-white" : iconClassName
                   }`}
                 />
                 <span>{filter}</span>
                 <span
-                  className={`rounded px-1 py-0.5 text-[10px] leading-none ${
-                    isSelected ? "bg-white/15 text-white" : countClassName
+                  className={`rounded px-1 py-0.5 text-xs leading-none ${
+                    isSelected ? "bg-white/15 text-zinc-950 dark:text-white" : countClassName
                   }`}
                 >
                   0
@@ -604,7 +604,7 @@ export function CandidateSkillGraphView() {
                 render={<Link href="/candidate/profile" />}
                 nativeButton={false}
                 size="sm"
-                className="gap-2 bg-[#F97316] text-xs font-semibold text-white hover:bg-[#E85D04] dark:text-[#18181B]"
+                className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] dark:text-[#18181B]"
               >
                 <GitBranch aria-hidden="true" className="size-4" />
                 Connect repositories
@@ -704,7 +704,7 @@ export function CandidateSkillGraphView() {
                         {domain.title}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 text-[10px] font-semibold ${domain.badgeClassName}`}
+                        className={`rounded px-2 py-0.5 text-xs font-semibold ${domain.badgeClassName}`}
                       >
                         {domain.badge}
                       </span>
@@ -799,7 +799,7 @@ export function CandidateSkillGraphView() {
                   Connect Evidence for Kernel &amp; Telemetry Gap Analysis
                 </h3>
               </div>
-              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
                 Awaiting evidence
               </span>
             </div>
@@ -851,7 +851,7 @@ export function CandidateSkillGraphView() {
                   Link Target Role to Unlock AST Improvement Actions
                 </h3>
               </div>
-              <span className="shrink-0 rounded-full bg-sky-500/15 px-2 py-1 text-[10px] font-semibold text-sky-700 dark:text-sky-400">
+              <span className="shrink-0 rounded-full bg-sky-500/15 px-2 py-1 text-xs font-semibold text-sky-700 dark:text-sky-400">
                 {selectedRole ? "Role selected" : "Role not selected"}
               </span>
             </div>

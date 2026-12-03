@@ -51,9 +51,9 @@ export default function RecruiterDashboardPage() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-foreground">4</span>
-            <span className="text-[11px] text-emerald-600 font-semibold">Published</span>
+            <span className="text-xs text-emerald-600 font-semibold">Published</span>
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             1 job closing in 5 days
           </p>
         </div>
@@ -67,9 +67,9 @@ export default function RecruiterDashboardPage() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-foreground">42</span>
-            <span className="text-[11px] text-sky-600 font-semibold">+8 today</span>
+            <span className="text-xs text-sky-600 font-semibold">+8 today</span>
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             All with linked GitHub repositories
           </p>
         </div>
@@ -83,9 +83,9 @@ export default function RecruiterDashboardPage() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-foreground">94%</span>
-            <span className="text-[11px] text-muted-foreground">Grounding rate</span>
+            <span className="text-xs text-muted-foreground">Grounding rate</span>
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Zero reliance on opaque AI scores
           </p>
         </div>
@@ -99,9 +99,9 @@ export default function RecruiterDashboardPage() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-amber-600">2</span>
-            <span className="text-[11px] text-muted-foreground">Awaiting audit</span>
+            <span className="text-xs text-muted-foreground">Awaiting audit</span>
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Human verification required
           </p>
         </div>
@@ -131,7 +131,7 @@ export default function RecruiterDashboardPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-border/60 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border/60 text-xs uppercase tracking-wider text-muted-foreground">
                 <th className="py-3 px-4 font-bold">Candidate</th>
                 <th className="py-3 px-4 font-bold">Fit Score</th>
                 <th className="py-3 px-4 font-bold">Verified Skills</th>
@@ -166,7 +166,7 @@ export default function RecruiterDashboardPage() {
                 <tr key={idx} className="hover:bg-secondary/40 transition-colors">
                   <td className="py-3.5 px-4 font-semibold text-foreground">
                     <div>{c.name}</div>
-                    <div className="text-[11px] text-muted-foreground font-normal">{c.email}</div>
+                    <div className="text-xs text-muted-foreground font-normal">{c.email}</div>
                   </td>
                   <td className="py-3.5 px-4">
                     <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 font-bold">
@@ -176,13 +176,13 @@ export default function RecruiterDashboardPage() {
                   <td className="py-3.5 px-4">
                     <div className="flex flex-wrap gap-1">
                       {c.skills.map((s, sIdx) => (
-                        <span key={sIdx} className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        <span key={sIdx} className="rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
                           {s}
                         </span>
                       ))}
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-muted-foreground text-[11px]">
+                  <td className="py-3.5 px-4 text-muted-foreground text-xs">
                     {c.repos}
                   </td>
                   <td className="py-3.5 px-4 text-right">

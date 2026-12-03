@@ -1,15 +1,142 @@
-﻿@import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap");
+@import "tailwindcss";
 @source "../**/*.{ts,tsx,js,jsx}";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  html, body {
+  html,
+  body {
     max-width: 100%;
     overflow-x: clip;
   }
+
+  body {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+
 }
 
 html:not(.dark) body {
   background-color: #ffffff;
-  color: #090d16;
+  color: #000000;
 }
+
+html:not(.dark) .admin-dashboard button:disabled {
+  border-color: #d4d4d8;
+  color: #18181b;
+  opacity: 0.75;
+}
+
+html:not(.dark) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  select,
+  textarea
+) {
+  background-color: #ffffff !important;
+  border-color: #d4d4d8 !important;
+  border-style: solid !important;
+  border-width: 1px !important;
+  color: #000000 !important;
+}
+
+html:not(.dark) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  textarea
+)::placeholder {
+  color: #71717a !important;
+  opacity: 1;
+}
+
+html:not(.dark) select option {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+td,
+th,
+label {
+  line-height: 1.5;
+}
+
+html:not(.dark) :is(
+  [class*="text-zinc-300"],
+  [class*="text-zinc-400"],
+  [class*="text-zinc-500"],
+  [class*="text-zinc-600"],
+  [class*="text-zinc-700"],
+  [class*="text-zinc-800"],
+  [class*="text-zinc-900"],
+  [class*="text-zinc-950"],
+  [class*="text-slate-300"],
+  [class*="text-slate-400"],
+  [class*="text-slate-500"],
+  [class*="text-slate-600"],
+  [class*="text-slate-700"],
+  [class*="text-slate-800"],
+  [class*="text-slate-900"],
+  [class*="text-slate-950"],
+  [class*="text-gray-300"],
+  [class*="text-gray-400"],
+  [class*="text-gray-500"],
+  [class*="text-gray-600"],
+  [class*="text-gray-700"],
+  [class*="text-gray-800"],
+  [class*="text-gray-900"],
+  [class*="text-gray-950"],
+  [class*="text-neutral-300"],
+  [class*="text-neutral-400"],
+  [class*="text-neutral-500"],
+  [class*="text-neutral-600"],
+  [class*="text-neutral-700"],
+  [class*="text-neutral-800"],
+  [class*="text-neutral-900"],
+  [class*="text-neutral-950"],
+  [class*="text-stone-300"],
+  [class*="text-stone-400"],
+  [class*="text-stone-500"],
+  [class*="text-stone-600"],
+  [class*="text-stone-700"],
+  [class*="text-stone-800"],
+  [class*="text-stone-900"],
+  [class*="text-stone-950"],
+  [class*="text-muted-foreground"],
+  [class*="text-foreground"],
+  [class*="text-[#71717A]"],
+  [class*="text-[#A1A1AA]"],
+  [class*="text-[#D4D4D8]"],
+  [class*="text-[#090D16]"],
+  [class*="text-[#858A94]"],
+  [class*="text-[#3F3F46]"],
+  [class*="text-[#52525B]"],
+  [class*="text-[#B3B3B3]"],
+  [class*="text-[#B3B8C2]"],
+  [class*="text-[#B3B7BF]"],
+  [class*="text-[#18181B]"],
+  [class*="text-[#F5F5F5]"],
+  [class*="text-[#17120F]"],
+  [class*="text-[#0B0C0E]"],
+  [class*="text-[#08130E]"],
+  [class*="text-[#F8FAFC]"],
+  [class*="text-[#F4F4F5]"]
+) {
+  color: #000000 !important;
+}
+
+.app-route-content main h1:not(#hero-title) {
+  font-size: clamp(1.5rem, 2.2vw, 2rem) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.025em;
+}
+
+html {
+  font-size: 18px !important;
+}
+
+/* True Global Typography Scale Override */
+html { font-size: 18.5px !important; }
+body, p, li, td, th, label, input, select, textarea, button {
+  font-size: 1rem !important;
+}
+.text-xs { font-size: 0.85rem !important; line-height: 1.35 !important; }
+.text-sm { font-size: 0.95rem !important; line-height: 1.45 !important; }
+.text-base { font-size: 1.08rem !important; line-height: 1.55 !important; }

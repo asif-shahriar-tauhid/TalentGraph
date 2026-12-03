@@ -118,7 +118,7 @@ function SettingsSectionHeading({
         </h2>
       </div>
       {code && (
-        <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+        <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
           {code}
         </span>
       )}
@@ -195,7 +195,7 @@ function RetentionRow({
           </h3>
           {badge && (
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeClassName}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badgeClassName}`}
             >
               {badge}
             </span>
@@ -261,7 +261,7 @@ function RepositoryRow({ repository }: { repository: GitHubRepoItem }) {
           {repository.repoName}
         </a>
       </div>
-      <span className="inline-flex items-center gap-1.5 pl-6 text-[10px] font-semibold text-emerald-700 sm:pl-0 dark:text-emerald-400">
+      <span className="inline-flex items-center gap-1.5 pl-6 text-xs font-semibold text-emerald-700 sm:pl-0 dark:text-emerald-400">
         <CheckCircle2 aria-hidden="true" className="size-3.5" />
         Verified active
       </span>
@@ -447,10 +447,10 @@ export function CandidateSettingsView() {
         <header className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="rounded bg-orange-100 px-2 py-1 font-mono text-[10px] font-bold text-orange-900 dark:bg-orange-500/15 dark:text-orange-300">
+              <span className="rounded bg-orange-100 px-2 py-1 font-mono text-xs font-bold text-orange-900 dark:bg-orange-500/15 dark:text-orange-300">
                 SPEC SEC-2.4
               </span>
-              <span className="rounded bg-emerald-100 px-2 py-1 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <span className="rounded bg-emerald-100 px-2 py-1 font-mono text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                 GDPR-ART-17 COMPLIANT
               </span>
             </div>
@@ -488,7 +488,7 @@ export function CandidateSettingsView() {
                     </p>
                   </div>
                 </div>
-                <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                <span className="rounded bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
                   DELIVERY RULES
                 </span>
               </div>
@@ -611,10 +611,10 @@ export function CandidateSettingsView() {
 
                 <div className="rounded-lg bg-[#F8FAFC] p-3 dark:bg-[#0B0C0E] sm:p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                       OAuth Scope Matrix
                     </h3>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                       <CheckCircle2 aria-hidden="true" className="size-3.5" />
                       Least-Privilege Enforced
                     </span>
@@ -638,7 +638,7 @@ export function CandidateSettingsView() {
                         : repositories.length}{" "}
                     of {quotaTotal ?? "—"})
                   </h3>
-                  <span className="rounded bg-orange-100 px-2 py-1 font-mono text-[10px] font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+                  <span className="rounded bg-orange-100 px-2 py-1 font-mono text-xs font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
                     Monthly Quota:{" "}
                     {!isGithubConnected
                       ? "0/3 Used"
@@ -709,7 +709,7 @@ export function CandidateSettingsView() {
                     <h3 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                       Monthly Repository Allocation (Asia/Dhaka)
                     </h3>
-                    <span className="font-mono text-[10px] text-slate-700 dark:text-slate-300">
+                    <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
                       {!isGithubConnected
                         ? "0 of 3 slots used"
                         : isConnectedQuotaLoading
@@ -751,7 +751,7 @@ export function CandidateSettingsView() {
                       <span className="sr-only">Loading repository quota</span>
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600 dark:text-slate-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
                     <span>Free Plan Limit: {quotaTotal ?? 3} Repos</span>
                     <span>Quota refreshes on the 1st of each month</span>
                   </div>
@@ -805,7 +805,7 @@ export function CandidateSettingsView() {
                   iconClassName="text-orange-600 dark:text-orange-400"
                   label="Current Web Session"
                   trailing={
-                    <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+                    <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
                       Current Session
                     </span>
                   }
@@ -933,11 +933,11 @@ export function CandidateSettingsView() {
                     </div>
                   </div>
                   <div className="flex flex-col gap-3 border-t border-red-200 pt-3 sm:flex-row sm:items-center sm:justify-between dark:border-red-400/20">
-                    <p className="text-[10px] font-medium text-red-800 dark:text-red-300">
+                    <p className="text-xs font-medium text-red-800 dark:text-red-300">
                       Review the impact before submitting a deletion request.
                     </p>
                     <button
-                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-red-50 dark:bg-red-600 dark:hover:bg-red-500 dark:focus-visible:ring-offset-[#171111]"
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-zinc-950 dark:text-white transition-colors hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-red-50 dark:bg-red-600 dark:hover:bg-red-500 dark:focus-visible:ring-offset-[#171111]"
                       onClick={() => setIsDeleteDialogOpen(true)}
                       type="button"
                     >
@@ -1080,7 +1080,7 @@ export function CandidateSettingsView() {
               </div>
 
               <div className="space-y-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   Interface Theme
                 </span>
                 <div
@@ -1123,14 +1123,14 @@ export function CandidateSettingsView() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   Language &amp; Grammar
                 </span>
                 <div className="flex items-center justify-between rounded-lg bg-[#F8FAFC] p-3 dark:bg-[#0B0C0E]">
                   <span className="text-xs font-medium text-slate-900 dark:text-slate-100">
                     English (US / Technical Spec)
                   </span>
-                  <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
+                  <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
                     en-US
                   </span>
                 </div>
@@ -1178,7 +1178,7 @@ export function CandidateSettingsView() {
                 >
                   Notification Rules
                 </h2>
-                <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
+                <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
                   DISPATCH: ACTIVE
                 </span>
               </div>
@@ -1401,7 +1401,7 @@ export function CandidateSettingsView() {
                 Cancel
               </button>
               <button
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-600 dark:hover:bg-red-500"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-zinc-950 dark:text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-600 dark:hover:bg-red-500"
                 disabled={isDisconnectPending}
                 onClick={() => {
                   disconnectGithub();
@@ -1489,7 +1489,7 @@ export function CandidateSettingsView() {
                 Cancel
               </button>
               <button
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-600 dark:hover:bg-red-500"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-zinc-950 dark:text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-600 dark:hover:bg-red-500"
                 disabled={
                   isDeletePending ||
                   deleteConfirmation !== "DELETE" ||

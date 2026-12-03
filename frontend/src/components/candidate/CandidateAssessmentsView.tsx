@@ -61,7 +61,7 @@ function MetricCard({
   return (
     <article className="flex min-h-32 min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#121417]">
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+        <h2 className="min-w-0 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
           {label}
         </h2>
         <span
@@ -75,11 +75,11 @@ function MetricCard({
           <p className={`text-2xl font-bold leading-none ${valueClassName}`}>
             {value}
           </p>
-          <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
             {status}
           </span>
         </div>
-        <p className="mt-2 text-[10px] leading-relaxed text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           {detail}
         </p>
       </div>
@@ -155,14 +155,14 @@ export function CandidateAssessmentsView() {
         <header className="flex min-w-0 flex-col justify-between gap-4 xl:flex-row xl:items-end">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                 <span
                   aria-hidden="true"
                   className="size-1.5 rounded-full bg-amber-600 dark:bg-amber-400"
                 />
                 0 Required Assessments Pending
               </span>
-              <span className="font-mono text-[10px] font-semibold tracking-wide text-slate-600 dark:text-slate-400">
+              <span className="font-mono text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-400">
                 CLIENT_ENFORCED_SANDBOX
               </span>
             </div>
@@ -187,13 +187,13 @@ export function CandidateAssessmentsView() {
                 className="size-2.5 shrink-0 rounded-full bg-slate-400 dark:bg-slate-600"
               />
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   Paired Node
                 </p>
                 <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   No Device Paired
                 </p>
-                <p className="text-[10px] font-medium text-slate-600 dark:text-slate-400">
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
                   Unlinked
                 </p>
               </div>
@@ -272,11 +272,11 @@ export function CandidateAssessmentsView() {
               className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#121417]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-[#F8FAFC] px-4 py-3 dark:border-white/10 dark:bg-[#191C20] sm:px-5">
-                <span className="inline-flex items-center gap-1.5 rounded bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1.5 rounded bg-amber-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                   <ClipboardList aria-hidden="true" className="size-3.5" />
                   No active invitation
                 </span>
-                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                   0 required assessments
                 </span>
               </div>
@@ -297,7 +297,7 @@ export function CandidateAssessmentsView() {
                 </div>
 
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B0C0E] sm:p-4">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                     Evaluation domain scope preview
                   </h3>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -382,11 +382,11 @@ export function CandidateAssessmentsView() {
                   >
                     Audited Assessment Transcripts
                   </h2>
-                  <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-300">
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-300">
                     0 Released
                   </span>
                 </div>
-                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                   Employer Decoupled Provenance
                 </span>
               </div>
@@ -422,10 +422,10 @@ export function CandidateAssessmentsView() {
                   </h2>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="rounded bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-300">
+                  <span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-300">
                     Unpaired
                   </span>
-                  <span className="rounded bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <span className="rounded bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                     Ready
                   </span>
                 </div>
@@ -448,10 +448,10 @@ export function CandidateAssessmentsView() {
                   />
                 </div>
                 <div className="min-w-0 text-center">
-                  <p className="break-all font-mono text-[10px] font-bold tracking-wide text-orange-700 dark:text-orange-400">
+                  <p className="break-all font-mono text-xs font-bold tracking-wide text-orange-700 dark:text-orange-400">
                     {pairingUri}
                   </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                     Session Token • Cryptographically Locked
                   </p>
                 </div>
@@ -583,7 +583,7 @@ export function CandidateAssessmentsView() {
                     Practice &amp; Calibration
                   </h2>
                 </div>
-                <span className="shrink-0 rounded bg-orange-100 px-2 py-1 text-[10px] font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+                <span className="shrink-0 rounded bg-orange-100 px-2 py-1 text-xs font-bold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
                   ৳299/mo
                 </span>
               </div>
@@ -597,13 +597,13 @@ export function CandidateAssessmentsView() {
                   <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                     Practice Go &amp; Distributed Katas
                   </p>
-                  <p className="mt-0.5 text-[10px] text-slate-600 dark:text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                     Unlimited sandbox simulations
                   </p>
                 </div>
                 <Link
                   className={`${secondaryButtonClassName} w-full min-[420px]:w-auto`}
-                  href="/pricing"
+                  href="/candidate/subscription"
                 >
                   Upgrade
                 </Link>
@@ -662,7 +662,7 @@ export function CandidateAssessmentsView() {
                 value={pairingUri}
               />
             </div>
-            <p className="break-all font-mono text-[10px] font-semibold text-orange-700 dark:text-orange-400">
+            <p className="break-all font-mono text-xs font-semibold text-orange-700 dark:text-orange-400">
               {pairingUri}
             </p>
             <button
