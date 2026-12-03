@@ -45,7 +45,7 @@ export function DashboardShell({
         ? ["SYSTEM_ADMIN", "ADMIN"]
         : [userRole as UserRole];
   const shell = (
-    <div className="flex min-h-screen w-full bg-background">
+    <div className="flex min-h-[calc(100dvh-var(--landing-navbar-height))] w-full bg-background">
       <DashboardSidebar
         roleTitle={roleTitle}
         roleBadge={roleBadge}

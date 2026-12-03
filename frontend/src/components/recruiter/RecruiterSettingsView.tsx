@@ -127,7 +127,7 @@ const cardClass =
 const insetClass =
   "min-w-0 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3 sm:p-4";
 const fieldClass =
-  "h-10 w-full min-w-0 rounded-lg border border-[#1F242D] bg-[#16191D] px-3 text-sm text-[#F4F4F5] placeholder:text-[#71717A] outline-none transition focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]";
+  "h-10 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 outline-none transition focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] dark:border-[#1F242D] dark:bg-[#16191D] dark:text-[#F4F4F5] dark:placeholder:text-[#71717A]";
 const mutedClass = "text-xs leading-relaxed text-[#858A94]";
 
 function StatusPill({
@@ -234,7 +234,7 @@ function SectionTab({
       <Icon className="size-4 shrink-0 text-[#F97316]" />
       <span className="whitespace-nowrap">{label}</span>
       {badge && (
-        <span className="shrink-0 whitespace-nowrap rounded bg-[#20242B] px-1.5 py-0.5 font-mono text-[10px] text-[#B3B7BF]">
+        <span className="shrink-0 whitespace-nowrap rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
           {badge}
         </span>
       )}
@@ -433,7 +433,7 @@ export default function RecruiterSettingsView() {
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1F242D] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-950 dark:text-white hover:bg-[#242830]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1F242D] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-950 dark:text-white hover:bg-zinc-100 dark:hover:bg-[#242830]"
             >
               <Download className="size-4" />
               <span>Export</span>
@@ -460,7 +460,7 @@ export default function RecruiterSettingsView() {
               aria-label="Recruiter account profile"
               title="Unconfigured recruiter"
               onClick={() => scrollToSection("profile-identity")}
-              className="flex size-9 items-center justify-center rounded-full border border-[#30343C] bg-[#22262D] text-xs font-semibold text-zinc-950 dark:text-white"
+              className="flex size-9 items-center justify-center rounded-full border border-zinc-300 bg-zinc-100 text-xs font-semibold text-zinc-950 dark:border-[#30343C] dark:bg-[#22262D] dark:text-white"
             >
               {initials}
             </button>
@@ -553,7 +553,7 @@ export default function RecruiterSettingsView() {
                   )}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <label className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830]">
+                  <label className="relative inline-flex h-8 cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]">
                     <Upload className="size-3.5" />
                     <span>Upload</span>
                     <input
@@ -697,7 +697,7 @@ export default function RecruiterSettingsView() {
                     <button
                       type="button"
                       onClick={handleDiscard}
-                      className="min-h-9 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830]"
+                      className="min-h-9 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
                     >
                       Discard changes
                     </button>
@@ -726,7 +726,7 @@ export default function RecruiterSettingsView() {
               />
               <div className={`${insetClass} mt-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between`}>
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#30343C] bg-[#20242B] font-semibold text-zinc-950 dark:text-white">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-zinc-100 font-semibold text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-white">
                     --
                   </div>
                   <div className="min-w-0">
@@ -885,7 +885,7 @@ export default function RecruiterSettingsView() {
                   <button
                     type="submit"
                     disabled={changePassword.isPending}
-                    className="min-h-8 shrink-0 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-8 shrink-0 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {changePassword.isPending
                       ? "Updating..."
@@ -907,13 +907,13 @@ export default function RecruiterSettingsView() {
                     onClick={() =>
                       setStatusMessage("There are no other sessions to revoke.")
                     }
-                    className="self-start rounded border border-[#30343C] bg-white dark:bg-[#191C21] px-2.5 py-1.5 text-[11px] text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830] sm:self-auto"
+                    className="self-start rounded border border-[#30343C] bg-white dark:bg-[#191C21] px-2.5 py-1.5 text-[11px] text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830] sm:self-auto"
                   >
                     Revoke all other sessions
                   </button>
                 </div>
                 <div className={`${insetClass} flex min-w-0 items-center gap-3`}>
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#30343C] bg-[#20242B]">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-zinc-100 dark:border-[#30343C] dark:bg-[#20242B]">
                     <UserRound className="size-4 text-[#858A94]" />
                   </div>
                   <p className={mutedClass}>
@@ -1018,7 +1018,7 @@ export default function RecruiterSettingsView() {
                       className={`flex min-w-0 items-center justify-between gap-2 rounded-md border p-2 text-left transition-colors ${
                         selected
                           ? "border-[#F97316] bg-zinc-50 dark:bg-[#121417] text-zinc-950 dark:text-white"
-                          : "border-transparent text-zinc-600 dark:text-[#A1A1AA] hover:bg-[#20242B]"
+                          : "border-transparent text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B]"
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">

@@ -339,8 +339,8 @@ export default function HiringPipelineView({
             <span
               className={`inline-flex min-h-9 flex-wrap items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs font-medium ${
                 data.jobStatus === "Active"
-                  ? "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-[#4ADE80]"
-                  : "border-[#2C2C32] bg-[#1C1C20] text-zinc-600 dark:text-[#A1A1AA]"
+                  ? "border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]"
+                  : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]"
               }`}
             >
               <span
@@ -420,7 +420,7 @@ export default function HiringPipelineView({
       </header>
 
       <section className="px-4 pb-2 pt-6 sm:px-8">
-        <div className="rounded-xl border border-[#2C2C32] bg-[#1C1C20] p-3">
+        <div className="rounded-xl border border-zinc-200 bg-zinc-100 p-3 dark:border-[#2C2C32] dark:bg-[#1C1C20]">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <StageCard
               description={`${data.stageCounts.underReview} candidates processed`}
@@ -564,7 +564,7 @@ export default function HiringPipelineView({
                             </span>
                           </span>
                         </span>
-                        <span className="rounded bg-[#1C1C20] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:text-[#A1A1AA]">
+                        <span className="rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-950 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]">
                           {panelist.assignment}
                         </span>
                       </label>
@@ -736,8 +736,8 @@ export default function HiringPipelineView({
                   <span
                     className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
                       gate.satisfied
-                        ? "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-[#4ADE80]"
-                        : "border-[#2C2C32] bg-[#1C1C20] text-[#71717A]"
+                        ? "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]"
+                        : "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#71717A]"
                     }`}
                   >
                     {gate.satisfied ? (
@@ -948,7 +948,7 @@ function StageCard({
 }: StageCardProps) {
   const styles = {
     complete:
-      "border-[#1F242D] bg-zinc-50 dark:bg-[#121417] text-emerald-700 dark:text-[#4ADE80] opacity-90",
+      "border-emerald-300 bg-zinc-50 text-emerald-800 dark:border-[#1F242D] dark:bg-[#121417] dark:text-[#4ADE80] opacity-90",
     active: "border-2 border-[#F97316] bg-orange-100 dark:bg-[#251811] text-zinc-950 dark:text-white shadow-sm",
     pending: "border-[#2C2C32] bg-zinc-50/60 dark:bg-[#121417]/60 text-[#71717A]",
   }[tone];
@@ -960,10 +960,10 @@ function StageCard({
       <span
         className={`flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold ${
           tone === "complete"
-            ? "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E]"
+            ? "border-emerald-300 bg-emerald-100 dark:border-[#1A3D2C] dark:bg-[#13281E]"
             : tone === "active"
               ? "border-[#F97316] bg-[#F97316]"
-              : "border-[#2C2C32] bg-[#1C1C20]"
+              : "border-zinc-300 bg-zinc-100 dark:border-[#2C2C32] dark:bg-[#1C1C20]"
         }`}
       >
         {tone === "complete" ? (
@@ -983,7 +983,7 @@ function StageCard({
                 ? "bg-[#F97316] font-bold text-zinc-950 dark:text-white"
                 : tone === "complete"
                   ? "text-emerald-700 dark:text-[#4ADE80]"
-                  : "text-[#71717A]"
+                  : "text-zinc-700 dark:text-[#71717A]"
             }`}
           >
             {status}

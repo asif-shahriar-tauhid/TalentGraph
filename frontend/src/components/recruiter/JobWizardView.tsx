@@ -45,7 +45,7 @@ const insetClass =
 const inputClass =
   "h-9 min-w-0 rounded-md border border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2.5 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]";
 const quietButtonClass =
-  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-[#242830]";
+  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-zinc-100 dark:hover:bg-[#242830]";
 
 const stepNames = [
   "Basics & Role Setup",
@@ -411,7 +411,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
               onClick={() =>
                 setStatusMessage("Documentation search is not configured.")
               }
-              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
+              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
             >
               <Search className="size-4" />
             </button>
@@ -420,7 +420,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
               title="History / Reset"
               aria-label="History / Reset wizard"
               onClick={resetDraft}
-              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
+              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
             >
               <History className="size-4" />
             </button>
@@ -431,7 +431,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
               onClick={() =>
                 setTheme(resolvedTheme === "dark" ? "light" : "dark")
               }
-              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
+              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
             >
               {resolvedTheme === "dark" ? (
                 <Moon className="size-4" />
@@ -580,7 +580,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                           className={`rounded border px-2 py-1 font-mono text-[10px] ${
                             skill.required
                               ? "border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
-                              : "border-[#30343C] bg-[#20242B] text-[#B3B7BF]"
+                              : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]"
                           }`}
                         >
                           {skill.required ? "Required" : "Preferred"}
@@ -698,7 +698,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 <button
                   type="button"
                   onClick={normalizeWeights}
-                  className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] px-3 py-1.5 font-mono text-xs font-medium text-orange-700 dark:text-[#FDBA74] hover:bg-[#20242B]"
+                  className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] px-3 py-1.5 font-mono text-xs font-medium text-orange-700 dark:text-[#FDBA74] hover:bg-zinc-200 dark:hover:bg-[#20242B]"
                 >
                   <SlidersHorizontal className="size-4 shrink-0" />
                   <span>Re-normalize to 100%</span>
@@ -746,7 +746,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                       {durationMinutes}{" "}
                       {durationMinutes === 1 ? "Minute" : "Minutes"}
                     </span>
-                    <span className="rounded border border-[#30343C] bg-[#20242B] px-2 py-0.5 font-mono text-[10px] text-[#B3B7BF]">
+                    <span className="rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-mono text-[10px] text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
                       {questions.length
                         ? `${Math.round(totalSeconds / questions.length)}s`
                         : "0s"}{" "}
@@ -890,7 +890,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 </button>
               </div>
               <div className="mt-3">
-                <span className="inline-block max-w-full break-words rounded bg-[#20242B] px-2 py-1 font-mono text-[10px] text-[#B3B7BF]">
+                <span className="inline-block max-w-full break-words rounded border border-zinc-300 bg-zinc-100 px-2 py-1 font-mono text-[10px] text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
                   {jobId ? `#JOB-${jobId}` : "#JOB-UNASSIGNED"} • Unassigned Unit
                 </span>
                 <h3 className="mt-2 break-words text-base font-semibold text-zinc-950 dark:text-white">

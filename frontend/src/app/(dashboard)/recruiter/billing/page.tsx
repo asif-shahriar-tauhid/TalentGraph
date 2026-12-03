@@ -238,7 +238,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Active Subscription Tier
               </span>
-              <span className={`${monoClass} rounded border border-[#303640] bg-white dark:bg-[#1A1E24] px-2 py-0.5 text-[10px] text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 Unassigned
               </span>
             </div>
@@ -261,7 +261,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 BDT Invoiced This Month
               </span>
-              <span className={`${monoClass} rounded border border-[#303640] bg-white dark:bg-[#1A1E24] px-2 py-0.5 text-[10px] text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 No Charges
               </span>
             </div>
@@ -282,7 +282,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Active Job Slots
               </span>
-              <span className={`${monoClass} rounded border border-[#303640] bg-white dark:bg-[#1A1E24] px-2 py-0.5 text-[10px] text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 0% Allocated
               </span>
             </div>
@@ -305,7 +305,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Assessment Quota
               </span>
-              <span className={`${monoClass} rounded border border-[#303640] bg-white dark:bg-[#1A1E24] px-2 py-0.5 text-[10px] text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 0% Utilized
               </span>
             </div>
@@ -392,7 +392,7 @@ export default function RecruiterBillingPage() {
                           <h3 className="min-w-0 break-words text-xs font-semibold text-zinc-950 dark:text-white">
                             {plan.name}
                           </h3>
-                          <span className={`${monoClass} shrink-0 rounded bg-[#242831] px-1.5 py-0.5 text-[9px] text-[#B3B8C2]`}>
+                          <span className={`${monoClass} shrink-0 rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#B3B8C2]`}>
                             {plan.badge}
                           </span>
                         </div>
@@ -617,7 +617,7 @@ export default function RecruiterBillingPage() {
                     Strict capacity limits enforcement
                   </p>
                 </div>
-                <span className={`${monoClass} rounded bg-[#242831] px-2 py-0.5 text-[10px] text-[#B3B8C2]`}>
+                <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#B3B8C2]`}>
                   CYCLE 00
                 </span>
               </div>

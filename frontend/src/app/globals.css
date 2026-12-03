@@ -10,7 +10,7 @@
 
   @media (min-width: 768px) {
     html {
-      font-size: 17px;
+      font-size: 16.25px;
     }
   }
 
@@ -29,6 +29,31 @@ html:not(.dark) body {
   color: #000000;
 }
 
+html:not(.dark) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  select,
+  textarea
+) {
+  background-color: #ffffff !important;
+  border-color: #d4d4d8 !important;
+  border-style: solid !important;
+  border-width: 1px !important;
+  color: #000000 !important;
+}
+
+html:not(.dark) :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  textarea
+)::placeholder {
+  color: #71717a !important;
+  opacity: 1;
+}
+
+html:not(.dark) select option {
+  background-color: #ffffff;
+  color: #000000;
+}
+
 [class*="text-xs"],
 [class*="text-[10px]"],
 [class*="text-[11px]"] {
@@ -36,7 +61,7 @@ html:not(.dark) body {
 }
 
 p:not([class*="text-lg"]):not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]):not([class*="text-4xl"]) {
-  font-size: 1rem !important;
+  font-size: 0.9375rem !important;
   line-height: 1.625 !important;
 }
 

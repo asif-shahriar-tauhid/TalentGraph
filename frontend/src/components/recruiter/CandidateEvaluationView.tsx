@@ -298,7 +298,7 @@ export default function CandidateEvaluationView({
                 <span className="break-words">Request Debrief</span>
               </button>
               <button
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#5A3035] bg-rose-100 dark:bg-[#2E181D] px-2.5 py-2 text-xs font-medium text-[#FFB4AB] hover:bg-[#3A1E24]"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-100 px-2.5 py-2 text-xs font-medium text-rose-900 dark:border-[#5A3035] dark:bg-[#2E181D] dark:text-[#FFB4AB] hover:bg-rose-200 dark:hover:bg-[#3A1E24]"
                 onClick={() =>
                   setNotice(
                     "Evidence rejection is unavailable until an evaluation dossier exists.",
@@ -342,7 +342,7 @@ export default function CandidateEvaluationView({
                   <span className="break-words text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-[#A1A1AA]">
                     {kpi.label}
                   </span>
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[#242831] text-zinc-600 dark:text-[#A1A1AA]">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 text-zinc-600 dark:bg-[#242831] dark:text-[#A1A1AA]">
                     <Icon aria-hidden="true" className="size-4" />
                   </span>
                 </div>
@@ -358,7 +358,7 @@ export default function CandidateEvaluationView({
                   <span className="break-words text-[11px] text-[#71717A]">
                     {kpi.detail}
                   </span>
-                  <span className={`${monoClass} rounded bg-[#242831] px-1.5 py-0.5 text-[10px] text-zinc-600 dark:text-[#A1A1AA]`}>
+                  <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#A1A1AA]`}>
                     {kpi.status}
                   </span>
                 </div>
@@ -581,7 +581,7 @@ export default function CandidateEvaluationView({
               <div className="flex flex-wrap gap-1.5">
                 {visibleProbes.map((probe) => (
                   <button
-                    className="inline-flex max-w-full items-start gap-1 rounded-full border border-[#303640] bg-[#242831] px-2.5 py-1 text-left text-[11px] leading-relaxed text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:border-[#F97316]/60 hover:text-zinc-950 dark:hover:text-white"
+                    className="inline-flex max-w-full items-start gap-1 rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-1 text-left text-[11px] leading-relaxed text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#D4D4D8] transition-colors hover:border-[#F97316]/60 hover:text-zinc-950 dark:hover:text-white"
                     key={probe}
                     onClick={() => setPrompt(probe)}
                     type="button"
@@ -664,7 +664,7 @@ export default function CandidateEvaluationView({
                 />
               </div>
               <div className="mt-3 flex min-w-0 items-start gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded bg-[#242831] text-[#71717A]">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded bg-zinc-100 text-[#71717A] dark:bg-[#242831]">
                   <FileText aria-hidden="true" className="size-5" />
                 </div>
                 <div className="min-w-0">

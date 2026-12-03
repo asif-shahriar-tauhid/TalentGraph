@@ -106,7 +106,7 @@ function StatusBadge({
       ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#214833] dark:bg-[#12251B] dark:text-emerald-400"
       : tone === "amber"
         ? "border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-orange-700 dark:text-[#FDBA74]"
-        : "border-[#30343C] bg-[#20242B] text-[#B3B7BF]";
+        : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]";
   return (
     <span
       className={`inline-flex max-w-full items-center gap-1.5 rounded border px-2 py-1 font-mono text-[10px] font-medium ${classes}`}
@@ -294,13 +294,13 @@ export default function JobPreviewView() {
               <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
               {saved ? "Saved this session" : "Not saved yet"}
             </span>
-            <button type="button" onClick={saveDraft} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830]">
+            <button type="button" onClick={saveDraft} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]">
               <Save className="size-4" />
               <span>Save Draft</span>
             </button>
             <Link
               href="/recruiter/jobs"
-              className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
+              className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
             >
               Exit Wizard
             </Link>
@@ -782,7 +782,7 @@ export default function JobPreviewView() {
           <div className="grid w-full grid-cols-1 items-center gap-2.5 sm:flex sm:flex-wrap lg:w-auto">
             <Link
               href="/recruiter/jobs/new"
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830]"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
             >
               <ArrowLeft className="size-4 shrink-0" />
               <span>Back to Step 4: Assessment</span>
@@ -790,7 +790,7 @@ export default function JobPreviewView() {
             <button
               type="button"
               onClick={saveDraft}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830]"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
             >
               Save Draft
             </button>
@@ -852,7 +852,7 @@ export default function JobPreviewView() {
               <button
                 type="button"
                 onClick={() => setPublishDialogOpen(false)}
-                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-4 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-[#242830]"
+                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-4 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
               >
                 Cancel
               </button>
