@@ -18,10 +18,10 @@ export default function RecruiterDashboardPage() {
       {/* Top Welcome Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
         <div>
-          <h1 className="text-2xl font-black text-foreground">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Recruiter Workspace
           </h1>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             Review ranked candidate evidence, configure skill requirements, and verify assessment integrity.
           </p>
         </div>
@@ -41,8 +41,8 @@ export default function RecruiterDashboardPage() {
       </div>
 
       {/* KPI Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-2 shadow-xs">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-semibold uppercase tracking-wider">
               Active Job Postings
@@ -58,7 +58,7 @@ export default function RecruiterDashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-2 shadow-xs">
+        <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-semibold uppercase tracking-wider">
               Total Applicants
@@ -74,7 +74,7 @@ export default function RecruiterDashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-2 shadow-xs">
+        <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-semibold uppercase tracking-wider">
               Code Evidence Verified
@@ -90,7 +90,7 @@ export default function RecruiterDashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-2 shadow-xs">
+        <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-semibold uppercase tracking-wider">
               Assessments Pending Review
@@ -108,7 +108,7 @@ export default function RecruiterDashboardPage() {
       </div>
 
       {/* Recent Applicants Roster Table */}
-      <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-xs space-y-4">
+      <div className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-foreground">Top Ranked Applicants</h3>

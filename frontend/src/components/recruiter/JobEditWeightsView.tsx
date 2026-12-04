@@ -220,7 +220,7 @@ export default function JobEditWeightsView({
               </span>
             </nav>
             <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-              <h1 className="text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Job edit mode
               </h1>
               <span className="break-words text-xs text-slate-600 dark:text-zinc-400">

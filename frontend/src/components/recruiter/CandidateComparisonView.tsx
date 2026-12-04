@@ -198,7 +198,7 @@ export default function CandidateComparisonView({
                   Candidate Comparison
                 </span>
               </div>
-              <h1 className={`mt-0.5 flex flex-wrap items-center gap-3 text-xl font-bold tracking-tight ${primaryTextClass}`}>
+              <h1 className="mt-0.5 flex flex-wrap items-center gap-3 text-2xl font-bold tracking-tight text-foreground">
                 Deterministic Candidate Comparison
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:bg-[#202025] dark:text-zinc-400">
                   DUAL AUDIT

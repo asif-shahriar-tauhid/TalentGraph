@@ -84,11 +84,11 @@ const STATUS_FILTERS: Array<{ label: string; value: StatusFilter }> = [
 ];
 const SKILL_COLORS = ["#F97316", "#2797E2", "#4ADE80"];
 const panelClass =
-  "min-w-0 rounded-xl border border-border bg-card p-4 dark:border-[#25252A] dark:bg-[#151518] sm:p-5";
+  "min-w-0 rounded-xl border border-border bg-white dark:bg-[#121417] p-4 dark:border-[#25252A] dark:bg-[#151518] sm:p-5";
 const quietButtonClass =
   "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const inputClass =
-  "min-h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "min-h-10 w-full rounded-lg border border-input bg-white dark:bg-[#121417] px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const STATUS_STYLES: Record<JobStatus, string> = {
   Active:
@@ -370,7 +370,7 @@ export default function RecruiterJobsPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6">
-      <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-white dark:bg-[#121417]/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
@@ -379,10 +379,10 @@ export default function RecruiterJobsPage() {
               <span>Job Postings</span>
               <span className="ml-0.5 size-1.5 rounded-full bg-[#F97316]" />
             </div>
-            <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground sm:text-2xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Job Postings &amp; Deterministic Quotas
             </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               Manage role templates, validated skill weights, and publishing
               capacity.
             </p>
@@ -426,7 +426,7 @@ export default function RecruiterJobsPage() {
             <button
               aria-expanded={settingsOpen}
               aria-label="Job management settings"
-              className="flex size-9 items-center justify-center self-end rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+              className="flex size-9 items-center justify-center self-end rounded-lg border border-border bg-white dark:bg-[#121417] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
               onClick={() => setSettingsOpen((open) => !open)}
               title="Job management settings"
               type="button"
@@ -436,7 +436,7 @@ export default function RecruiterJobsPage() {
           </div>
         </div>
         {settingsOpen && (
-          <div className="mt-3 flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-3 flex flex-col gap-2 rounded-lg border border-border bg-white dark:bg-[#121417] p-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-start gap-2">
               <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               Weights must total exactly 100%. Publishing requires verified
@@ -709,7 +709,7 @@ export default function RecruiterJobsPage() {
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
                 Deterministic contribution math
               </p>
-              <p className="overflow-x-auto rounded border border-border bg-background p-3 text-foreground">
+              <p className="overflow-x-auto rounded border border-border bg-white dark:bg-[#121417] p-3 text-foreground">
                 <span className="text-[#F97316]">Contribution</span>(candidate,
                 skill) = <span className="text-emerald-500">SkillWeight</span> ×
                 (CandidateSkillScore / HighestEligibleScore)
@@ -807,7 +807,7 @@ export default function RecruiterJobsPage() {
           <section
             aria-labelledby="create-job-title"
             aria-modal="true"
-            className="my-auto w-full max-w-2xl rounded-xl border border-border bg-card shadow-xl"
+            className="my-auto w-full max-w-2xl rounded-xl border border-border bg-white dark:bg-[#121417] shadow-xl"
             role="dialog"
           >
             <div className="flex items-start justify-between gap-4 border-b border-border p-5">
@@ -955,7 +955,7 @@ export default function RecruiterJobsPage() {
       {notice && (
         <div
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-2 rounded-lg border border-border bg-card p-3 text-xs text-foreground shadow-lg"
+          className="fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-2 rounded-lg border border-border bg-white dark:bg-[#121417] p-3 text-xs text-foreground shadow-lg"
         >
           <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-emerald-500" />
           <span>{notice}</span>
@@ -1006,7 +1006,7 @@ function MetricCard({
           ? "border-amber-300/60 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200"
           : "border-border bg-secondary text-muted-foreground";
   return (
-    <article className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card p-4 transition-colors hover:border-border/80 dark:border-[#25252A] dark:bg-[#151518]">
+    <article className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-white dark:bg-[#121417] p-4 transition-colors hover:border-border/80 dark:border-[#25252A] dark:bg-[#151518]">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-xs font-medium text-muted-foreground">{label}</h2>
         <span
@@ -1053,7 +1053,7 @@ function SelectFilter({
       )}
       <select
         aria-label={ariaLabel}
-        className={`min-h-9 w-full appearance-none rounded-lg border border-border bg-background py-2 pr-8 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`min-h-9 w-full appearance-none rounded-lg border border-border bg-white dark:bg-[#121417] py-2 pr-8 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           Icon ? "pl-8" : "pl-3"
         }`}
         onChange={(event) => onChange(event.currentTarget.value)}
@@ -1169,14 +1169,14 @@ function JobRow({
       <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
         {job.status === "Active" ? (
           <Link
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-white dark:bg-[#121417] px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
             href={applicantHref}
           >
             {actionLabel}
           </Link>
         ) : job.status === "Draft" ? (
           <button
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-white dark:bg-[#121417] px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
             onClick={onPublish}
             type="button"
           >
@@ -1184,7 +1184,7 @@ function JobRow({
           </button>
         ) : (
           <button
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-white dark:bg-[#121417] px-2.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
             onClick={() =>
               onStatus(
                 job.status === "Pending Verification"
@@ -1215,7 +1215,7 @@ function WeightMatrix({ job }: { job: JobPostingItem }) {
       </div>
       <div
         aria-label={`Skill weight distribution for ${job.title}`}
-        className="flex h-2.5 overflow-hidden rounded-full border border-border bg-background"
+        className="flex h-2.5 overflow-hidden rounded-full border border-border bg-white dark:bg-[#121417]"
       >
         {job.skills.map((skill, index) => (
           <span
@@ -1340,3 +1340,4 @@ function SkillField({
     </div>
   );
 }
+

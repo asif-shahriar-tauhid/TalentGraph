@@ -227,7 +227,7 @@ export default function AssessmentReviewView({
               <span className="text-[#F97316]">Review</span>
               <span className="text-[#3F3F46]">•</span>
             </nav>
-            <h1 className="mt-1 text-[22px] font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
               Assessment Review &amp; Biometric Audit
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">

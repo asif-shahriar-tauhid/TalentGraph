@@ -538,7 +538,7 @@ export default function RecruiterCompanyPage() {
               <span>Company Profile</span>
               <span className="text-[#F97316]">•</span>
             </div>
-            <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground sm:text-2xl">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Company Profile &amp; Accreditation
             </h1>
           </div>

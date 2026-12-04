@@ -248,7 +248,7 @@ export default function ApplicantsRankingsView({
               <span className="text-[#F97316]">APPLICANTS &amp; RANKINGS</span>
               <span className="text-[#3F3F46]">•</span>
             </nav>
-            <h1 className="text-[22px] font-bold tracking-tight text-zinc-950 dark:text-white sm:text-[24px]">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Applicants &amp; Deterministic Rankings
             </h1>
           </div>

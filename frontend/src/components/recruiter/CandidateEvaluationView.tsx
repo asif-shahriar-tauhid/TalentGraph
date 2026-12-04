@@ -174,7 +174,7 @@ export default function CandidateEvaluationView({
             <p className={`${monoClass} mb-1 break-words text-xs uppercase tracking-wider text-[#71717A] sm:text-xs`}>
               {routeContext}
             </p>
-            <h1 className="break-words text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-foreground">
               Candidate Evaluation &amp; Evidence Explorer
             </h1>
           </div>

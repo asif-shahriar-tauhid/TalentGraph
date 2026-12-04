@@ -39,7 +39,7 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
                 <span className="rounded border border-orange-200 bg-orange-50 px-2 py-0.5 font-mono text-xs font-semibold uppercase text-[#D4621A] dark:border-[#522915] dark:bg-[#2E1810]">STAGE 4 / 4 • AWAITING CANDIDATE</span>
                 <span className="flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-xs text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400"><Icon className="text-[13px]">format_image_left</Icon>Protocol Standing: Unverified • Pending</span>
               </div>
-              <h1 className="text-[28px] font-bold leading-[36px] tracking-[-0.015em] text-[#090D16] dark:text-white">Final Decision &amp; Formal Offer Protocol</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">Final Decision &amp; Formal Offer Protocol</h1>
               <p className="mt-0.5 break-words text-[14px] leading-5 text-slate-600 dark:text-zinc-400">Role: <span className="font-medium text-[#090D16] dark:text-white">No Active Role Selected</span> • Requisition: <span className="font-mono text-[#090D16] dark:text-white">{requisition}</span> • Awaiting Primary Candidate</p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
