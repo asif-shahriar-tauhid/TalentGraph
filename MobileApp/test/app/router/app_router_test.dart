@@ -188,6 +188,7 @@ void main() {
       email: 'test@example.com',
       role: 'CANDIDATE',
       status: 'ACTIVE',
+      subscriptionPlan: SubscriptionPlan.free,
     );
 
     testWidgets('Path A: cached GitHub session → JobsDiscoveryScreen', (

@@ -10,6 +10,7 @@ import 'package:talentgraph/features/auth/data/auth_repository.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
+import 'package:talentgraph/features/subscription/subscription_controller.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) {
   return SecureTokenStore(storage: FlutterSecureStorage());
@@ -93,6 +94,8 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
         state = const AuthSignedOut(notice: AuthStrings.accessDenied);
         return;
       }
+      // Sync subscription state from user profile
+      ref.read(subscriptionControllerProvider.notifier).syncFromUser(user);
       state = AuthSignedIn(user);
     } on DioException catch (e) {
       final failure = mapDioException(e);
@@ -124,6 +127,8 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
           state = const AuthSignedOut(notice: AuthStrings.accessDenied);
           return;
         }
+        // Sync subscription state from user profile
+        ref.read(subscriptionControllerProvider.notifier).syncFromUser(u);
         state = AuthSignedIn(u);
       case AuthFailure(:final failure):
         state = AuthSignedOut(notice: noticeFor(failure));

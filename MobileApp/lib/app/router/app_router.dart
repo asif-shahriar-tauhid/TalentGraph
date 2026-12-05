@@ -11,6 +11,7 @@ import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/applications/presentation/applied_jobs_screen.dart';
 import 'package:talentgraph/features/applications/presentation/skill_percentiles_screen.dart';
 import 'package:talentgraph/features/shell/shell.dart';
+import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
 import 'package:talentgraph/shared/widgets/primary_button.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
@@ -134,6 +135,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             (context, state) => SkillPercentilesScreen(
               applicationId: state.pathParameters['id']!,
             ),
+      ),
+      GoRoute(
+        path: '/subscription',
+        builder: (context, state) => const SubscriptionComparisonScreen(),
       ),
     ],
   );
@@ -555,26 +560,27 @@ class WelcomeScreen extends ConsumerWidget {
               trailing: const Icon(Icons.arrow_forward, size: 18),
               onPressed: () => controller.signIn(),
             ),
-            if (kDebugMode) ...[
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: () {
-                  controller.setStateForTesting(
-                    const AuthSignedIn(
-                      TalentGraphUser(
-                        id: 'debug_1',
-                        name: 'Debug User',
-                        email: 'debug@example.com',
-                        role: 'CANDIDATE',
-                        status: 'ACTIVE',
-                        imageUrl: null,
+              if (kDebugMode) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () {
+                    controller.setStateForTesting(
+                      const AuthSignedIn(
+                        TalentGraphUser(
+                          id: 'debug_1',
+                          name: 'Debug User',
+                          email: 'debug@example.com',
+                          role: 'CANDIDATE',
+                          status: 'ACTIVE',
+                          imageUrl: null,
+                          subscriptionPlan: SubscriptionPlan.free,
+                        ),
                       ),
-                    ),
-                  );
-                },
-                child: const Text(AuthStrings.devBypassJobs),
-              ),
-            ],
+                    );
+                  },
+                  child: const Text(AuthStrings.devBypassJobs),
+                ),
+              ],
           ],
         );
       case AuthSigningIn():
