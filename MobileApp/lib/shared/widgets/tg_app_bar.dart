@@ -5,6 +5,7 @@ import 'package:talentgraph/app/theme/tg_colors.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
+import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
 
 class TgAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -133,11 +134,13 @@ class _AccountSheetState extends ConsumerState<_AccountSheet> {
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'C';
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      top: false,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             Container(
               width: 36,
               height: 4,
@@ -218,6 +221,11 @@ class _AccountSheetState extends ConsumerState<_AccountSheet> {
               ],
             ),
             const SizedBox(height: 20),
+
+            // Get Premium banner/card
+            _buildSubscriptionBanner(context, tokens),
+
+            const SizedBox(height: 20),
             const Divider(height: 1),
             const SizedBox(height: 12),
             ListTile(
@@ -256,6 +264,160 @@ class _AccountSheetState extends ConsumerState<_AccountSheet> {
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  }
+
+  Widget _buildSubscriptionBanner(BuildContext context, TgColors tokens) {
+    final user = widget.user;
+    final isPremium = user?.isPremium ?? false;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        Navigator.of(context).pop();
+        context.push('/subscription');
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isPremium ? tokens.warning : tokens.warning.withValues(alpha: 0.5),
+            width: isPremium ? 2 : 1.5,
+          ),
+          gradient: isPremium
+              ? LinearGradient(
+                  colors: [
+                    tokens.warning.withValues(alpha: 0.18),
+                    tokens.warning.withValues(alpha: 0.08),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : LinearGradient(
+                  colors: [
+                    tokens.warning.withValues(alpha: 0.1),
+                    tokens.warning.withValues(alpha: 0.04),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+          boxShadow: [
+            BoxShadow(
+              color: isPremium
+                  ? tokens.warning.withValues(alpha: 0.25)
+                  : tokens.warning.withValues(alpha: 0.1),
+              blurRadius: isPremium ? 14 : 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: isPremium
+                      ? [tokens.warning, tokens.warning.withValues(alpha: 0.8)]
+                      : [
+                          tokens.warning.withValues(alpha: 0.9),
+                          tokens.warning.withValues(alpha: 0.6),
+                        ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: tokens.warning.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                isPremium ? Icons.verified : Icons.auto_awesome,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        isPremium ? AuthStrings.premiumPlan : AuthStrings.getPremium,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: isPremium ? tokens.warning : tokens.text,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isPremium
+                              ? tokens.warning.withValues(alpha: 0.15)
+                              : tokens.surfaceContainer,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: isPremium
+                                ? tokens.warning.withValues(alpha: 0.3)
+                                : tokens.border,
+                          ),
+                        ),
+                        child: Text(
+                          isPremium
+                              ? AuthStrings.activePlan
+                              : AuthStrings.freePlan,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: isPremium
+                                ? tokens.warning
+                                : tokens.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    isPremium
+                        ? AuthStrings.premiumPlanBilled
+                        : AuthStrings.getPremiumSubtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: isPremium
+                          ? tokens.warning.withValues(alpha: 0.9)
+                          : tokens.textSecondary.withValues(alpha: 0.85),
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              color: isPremium ? tokens.warning : tokens.warning.withValues(alpha: 0.7),
+              size: 22,
             ),
           ],
         ),
