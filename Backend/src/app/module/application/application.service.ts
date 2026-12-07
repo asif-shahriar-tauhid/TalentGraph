@@ -292,6 +292,17 @@ const getCandidateApplications = async (
             title: true,
             status: true,
             assessmentId: true,
+            assessment: {
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                overallDurationSecs: true,
+                questions: {
+                  select: { points: true },
+                },
+              },
+            },
             company: {
               select: {
                 id: true,
@@ -302,13 +313,51 @@ const getCandidateApplications = async (
             },
           },
         },
+        assessmentAttempts: {
+          select: {
+            id: true,
+            status: true,
+            totalScore: true,
+            isScorePublished: true,
+            scorePublishedAt: true,
+            startedAt: true,
+            completedAt: true,
+          },
+          orderBy: { startedAt: "desc" },
+        },
       },
     }),
     prisma.application.count({ where }),
   ]);
 
+  const formattedApplications = applications.map((app) => {
+    const questions = app.job.assessment?.questions ?? [];
+    const maxPossibleScore = questions.reduce((sum, q) => sum + q.points, 0);
+
+    return {
+      ...app,
+      job: {
+        ...app.job,
+        assessment: app.job.assessment
+          ? {
+              id: app.job.assessment.id,
+              title: app.job.assessment.title,
+              description: app.job.assessment.description,
+              overallDurationSecs: app.job.assessment.overallDurationSecs,
+              questionCount: questions.length,
+              maxPossibleScore,
+            }
+          : null,
+      },
+      assessmentAttempts: app.assessmentAttempts.map((attempt) => ({
+        ...attempt,
+        totalScore: attempt.isScorePublished ? attempt.totalScore : null,
+      })),
+    };
+  });
+
   return {
-    applications,
+    applications: formattedApplications,
     meta: {
       page,
       limit,
@@ -358,6 +407,7 @@ const getCandidateApplicationById = async (
           id: true,
           status: true,
           totalScore: true,
+          isScorePublished: true,
           startedAt: true,
           completedAt: true,
         },
@@ -375,8 +425,14 @@ const getCandidateApplicationById = async (
     application.job.requirements,
   );
 
+  const sanitizedAttempts = application.assessmentAttempts.map((attempt) => ({
+    ...attempt,
+    totalScore: attempt.isScorePublished ? attempt.totalScore : null,
+  }));
+
   return {
     ...application,
+    assessmentAttempts: sanitizedAttempts,
     ...percentileSummary,
   };
 };

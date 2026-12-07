@@ -1,0 +1,74 @@
+import { z } from "zod";
+
+const mcqOptionSchema = z.object({
+  id: z.string().trim().min(1).max(64).optional(),
+  text: z.string().trim().min(1, "Option text is required").max(500),
+  marks: z.number().finite().default(0),
+});
+
+const questionSchema = z.object({
+  text: z.string().trim().min(1, "Question text is required").max(2000),
+  timeLimitSecs: z
+    .number()
+    .int("Time limit must be an integer (seconds)")
+    .min(5, "Minimum time limit per question is 5 seconds")
+    .max(3600, "Maximum time limit per question is 3600 seconds"),
+  options: z
+    .array(mcqOptionSchema)
+    .min(2, "Each MCQ must have at least 2 options")
+    .max(10, "Maximum 10 options allowed per MCQ"),
+});
+
+const createTemplateZodSchema = z.object({
+  title: z.string().trim().min(2, "Title is required").max(200),
+  description: z.string().trim().max(2000).default(""),
+  overallDurationSecs: z.number().int().min(10).max(14400).optional(),
+  questions: z
+    .array(questionSchema)
+    .min(1, "Template must contain at least 1 question")
+    .max(100, "Maximum 100 questions allowed per template"),
+});
+
+const updateTemplateZodSchema = z.object({
+  title: z.string().trim().min(2).max(200).optional(),
+  description: z.string().trim().max(2000).optional(),
+  overallDurationSecs: z.number().int().min(10).max(14400).optional(),
+  questions: z.array(questionSchema).min(1).max(100).optional(),
+});
+
+const submitAnswerZodSchema = z.object({
+  questionId: z.string().uuid("Invalid questionId"),
+  selectedOptionId: z.string().trim().min(1, "selectedOptionId is required"),
+  timeTakenSecs: z.number().int().min(0).max(7200),
+});
+
+const createIntegrityFlagZodSchema = z.object({
+  type: z.string().trim().min(2, "Violation type is required").max(100),
+  description: z.string().trim().min(2, "Violation reason/description is required").max(1000),
+  audioSnapshotId: z.string().uuid("Invalid audioSnapshotId").optional(),
+  timestamp: z.string().datetime().optional(),
+});
+
+const exitAttemptZodSchema = z.object({
+  flagType: z.string().trim().min(2).max(100).optional(),
+  reason: z.string().trim().min(2).max(1000).optional(),
+});
+
+const reviewAttemptZodSchema = z.object({
+  reviewVerdict: z.enum(["NO_VIOLATION", "CONFIRMED_VIOLATION"]),
+  reviewReason: z.string().trim().min(2, "Review reason is required").max(1000),
+});
+
+const publishScoreZodSchema = z.object({
+  publish: z.boolean().default(true),
+});
+
+export const AssessmentValidation = {
+  createTemplateZodSchema,
+  updateTemplateZodSchema,
+  submitAnswerZodSchema,
+  createIntegrityFlagZodSchema,
+  exitAttemptZodSchema,
+  reviewAttemptZodSchema,
+  publishScoreZodSchema,
+};

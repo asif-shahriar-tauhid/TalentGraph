@@ -51,3 +51,29 @@ export const uploadVerificationDocs = multer({
     "Invalid document format. Only PDF (.pdf), JPEG, and PNG files are allowed.",
   ),
 });
+
+
+export const AUDIO_MIME_TYPES = [
+  "audio/mp4",
+  "audio/m4a",
+  "audio/x-m4a",
+  "audio/aac",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/webm",
+  "audio/ogg",
+  "audio/3gpp",
+  "audio/3gpp2",
+] as const;
+
+/** Proctoring 30s audio clips: 10MB max, common mobile/web audio formats. */
+export const uploadAudio = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: mimeFilter(
+    AUDIO_MIME_TYPES,
+    "Invalid audio format. Supported formats: M4A, MP4, AAC, MP3, WAV, WebM, OGG, 3GP.",
+  ),
+});

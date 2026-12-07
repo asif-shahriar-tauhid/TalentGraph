@@ -186,98 +186,51 @@ class MockNotificationsRepository implements NotificationsRepository {
   final List<NotificationItemModel> _items = [
     NotificationItemModel(
       id: 'notif-1',
-      type: NotificationType.assessmentAnnounced,
-      title: 'Assessment Scheduled',
-      companyName: 'Aether Telemetry Systems',
-      roleTitle: 'Staff Distributed Systems Engineer',
-      message: '',
-      scheduleLabel: 'Thursday, Oct 29, 2026 · 14:00 UTC',
+      category: 'ASSESSMENT_INVITE',
+      title: 'Assessment Required: Staff Distributed Systems Engineer',
+      message:
+      'Your application to Aether Telemetry Systems for Staff Distributed Systems Engineer was received. Complete the required assessment on mobile.',
+      targetUrl: '/candidate/applications',
       isRead: false,
       createdAt: DateTime.now().subtract(const Duration(minutes: 15)),
-      invitationId: null,
-      applicationId: 'app_001',
     ),
     NotificationItemModel(
       id: 'notif-2',
-      type: NotificationType.interviewInvitationEmail,
-      title: 'Interview Invitation',
-      companyName: 'Prisma Cloud Systems',
-      roleTitle: 'Senior Rust Backend Engineer',
+      category: 'APPLICATION_STATUS',
+      title: 'Application Update: Senior Rust Backend Engineer',
       message:
-          'You have received an interview invitation. Check your email for details.',
-      scheduleLabel: '',
+      'Your application to Prisma Cloud Systems for Senior Rust Backend Engineer is now SHORTLISTED.',
+      targetUrl: '/candidate/applications',
       isRead: false,
       createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-      invitationId: null,
-      applicationId: 'app_002',
     ),
     NotificationItemModel(
       id: 'notif-3',
-      type: NotificationType.interviewInvitationEmail,
-      title: 'Interview Invitation',
-      companyName: 'Nexus Global Infrastructure',
-      roleTitle: 'Lead Site Reliability Engineer',
+      category: 'APPLICATION',
+      title: 'Application Submitted: Lead Site Reliability Engineer',
       message:
-          'You have received an interview invitation. Check your email for details.',
-      scheduleLabel: '',
+      'Your application to Nexus Global Infrastructure for Lead Site Reliability Engineer has been submitted.',
+      targetUrl: '/candidate/applications',
       isRead: true,
       createdAt: DateTime.now().subtract(const Duration(days: 2)),
-      invitationId: null,
-      applicationId: 'app_002',
-    ),
-    NotificationItemModel(
-      id: 'notif-4',
-      type: NotificationType.assessmentAnnounced,
-      title: 'Assessment Scheduled',
-      companyName: 'Crucible Data',
-      roleTitle: 'Senior Infrastructure Engineer - Storage Engine',
-      message: '',
-      scheduleLabel: 'Assessment: 15 November 2026 · 10:00 AM UTC',
-      isRead: true,
-      createdAt: DateTime.now().subtract(const Duration(days: 4)),
-      invitationId: null,
-      applicationId: null,
     ),
   ];
+
   @override
   Future<List<NotificationItemModel>> listNotifications() async =>
       List.of(_items);
+
   @override
   Future<void> markRead(String id) async {
     final i = _items.indexWhere((n) => n.id == id);
     if (i < 0) return;
-    _items[i] = NotificationItemModel(
-      id: _items[i].id,
-      type: _items[i].type,
-      title: _items[i].title,
-      companyName: _items[i].companyName,
-      roleTitle: _items[i].roleTitle,
-      message: _items[i].message,
-      scheduleLabel: _items[i].scheduleLabel,
-      isRead: true,
-      createdAt: _items[i].createdAt,
-      invitationId: _items[i].invitationId,
-      applicationId: _items[i].applicationId,
-    );
+    _items[i] = _items[i].copyWith(isRead: true);
   }
 
   @override
   Future<void> markAllRead() async {
     for (var i = 0; i < _items.length; i++) {
-      final n = _items[i];
-      _items[i] = NotificationItemModel(
-        id: n.id,
-        type: n.type,
-        title: n.title,
-        companyName: n.companyName,
-        roleTitle: n.roleTitle,
-        message: n.message,
-        scheduleLabel: n.scheduleLabel,
-        isRead: true,
-        createdAt: n.createdAt,
-        invitationId: n.invitationId,
-        applicationId: n.applicationId,
-      );
+      _items[i] = _items[i].copyWith(isRead: true);
     }
   }
 }
