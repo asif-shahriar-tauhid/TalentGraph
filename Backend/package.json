@@ -25,7 +25,7 @@
     "http-status": "^2.1.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.2.0",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.3",
     "pg": "^8.22.0",
     "redis": "^6.4.0",
     "zod": "^4.4.3"
