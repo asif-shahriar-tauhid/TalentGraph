@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/mock_repositories.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
+import 'package:talentgraph/features/assessments/data/dio_assessments_repository.dart';
+import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/notifications/data/dio_notifications_repository.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 
@@ -17,7 +19,27 @@ abstract class ApplicationsRepository {
 }
 
 abstract class AssessmentsRepository {
-  Future<List<AssessmentInvitationModel>> listInvitations();
+  Future<List<CandidateAssessmentOverview>> listCandidateAssessments();
+  Future<StartedAssessmentSession> startAssessment(String applicationId);
+  Future<void> submitAnswer({
+    required String attemptId,
+    required String questionId,
+    required String selectedOptionId,
+    required int timeTakenSecs,
+  });
+  Future<void> reportIntegrityFlag({
+    required String attemptId,
+    required String type,
+    required String description,
+    String? audioSnapshotId,
+  });
+  Future<FinalizedAssessmentSummary> submitAssessment(String attemptId);
+  Future<FinalizedAssessmentSummary> exitAssessment(
+      String attemptId, {
+        String flagType = 'EARLY_TAB_OR_APP_EXIT',
+        String reason = 'Candidate exited the assessment early.',
+      });
+  Future<CandidateAttemptDetailModel> getAttemptResult(String attemptId);
 }
 
 abstract class NotificationsRepository {
@@ -43,7 +65,10 @@ final applicationsRepositoryProvider = Provider<ApplicationsRepository>((ref) {
 
 final assessmentsRepositoryProvider = Provider<AssessmentsRepository>((ref) {
   ref.keepAlive();
-  return MockAssessmentsRepository();
+  if (ref.watch(useMockApiProvider)) {
+    return MockAssessmentsRepository();
+  }
+  return DioAssessmentsRepository(ref.watch(dioClientProvider));
 });
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>((

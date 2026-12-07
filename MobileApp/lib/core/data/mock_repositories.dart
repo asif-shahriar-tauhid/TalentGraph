@@ -1,6 +1,7 @@
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/domain/tg_enums.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
+import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 
 class MockJobsRepository implements JobsRepository {
@@ -36,17 +37,17 @@ class MockJobsRepository implements JobsRepository {
     final j = _jobs[i];
 
     final skills =
-        j.skillChips.isNotEmpty
-            ? j.skillChips
-            : const [
-              'System Design',
-              'Backend Architecture',
-              'Distributed Systems',
-            ];
+    j.skillChips.isNotEmpty
+        ? j.skillChips
+        : const [
+      'System Design',
+      'Backend Architecture',
+      'Distributed Systems',
+    ];
 
     final requirements = List<JobSkillRequirementModel>.generate(
       skills.length,
-      (idx) {
+          (idx) {
         final isPreferred = idx >= 3;
         final weight = switch (idx) {
           0 => 40,
@@ -80,7 +81,7 @@ class MockJobsRepository implements JobsRepository {
       evidenceTrailActive: j.evidenceTrailActive,
       evidenceTrailText: j.evidenceTrailText,
       missionAndScope:
-          '${j.company} is hiring a ${j.title} to own mission-critical technical architecture and production reliability. ${j.summary}',
+      '${j.company} is hiring a ${j.title} to own mission-critical technical architecture and production reliability. ${j.summary}',
       responsibilities: [
         'Design, build, and operate fault-tolerant services with clear latency and reliability SLOs.',
         'Collaborate directly with engineering leads on system architecture, code reviews, and technical roadmaps.',
@@ -88,7 +89,7 @@ class MockJobsRepository implements JobsRepository {
         'Mentor peers through structured engineering reviews and transparent technical documentation.',
       ],
       eligibilityNotes:
-          'Open to candidates who can collaborate across ${j.location} hours. Evaluation is based on objective technical evidence and weighted skill thresholds rather than keyword screening.',
+      'Open to candidates who can collaborate across ${j.location} hours. Evaluation is based on objective technical evidence and weighted skill thresholds rather than keyword screening.',
       postedAt: now.subtract(const Duration(days: 3)),
       closesAt: now.add(const Duration(days: 21)),
       skillRequirements: requirements,
@@ -179,7 +180,48 @@ class MockApplicationsRepository implements ApplicationsRepository {
 
 class MockAssessmentsRepository implements AssessmentsRepository {
   @override
-  Future<List<AssessmentInvitationModel>> listInvitations() async => const [];
+  Future<List<CandidateAssessmentOverview>> listCandidateAssessments() async =>
+      const [];
+
+  @override
+  Future<StartedAssessmentSession> startAssessment(String applicationId) async {
+    throw UnimplementedError('Mock startAssessment not configured');
+  }
+
+  @override
+  Future<void> submitAnswer({
+    required String attemptId,
+    required String questionId,
+    required String selectedOptionId,
+    required int timeTakenSecs,
+  }) async {}
+
+  @override
+  Future<void> reportIntegrityFlag({
+    required String attemptId,
+    required String type,
+    required String description,
+    String? audioSnapshotId,
+  }) async {}
+
+  @override
+  Future<FinalizedAssessmentSummary> submitAssessment(String attemptId) async {
+    throw UnimplementedError('Mock submitAssessment not configured');
+  }
+
+  @override
+  Future<FinalizedAssessmentSummary> exitAssessment(
+      String attemptId, {
+        String flagType = 'EARLY_TAB_OR_APP_EXIT',
+        String reason = 'Candidate exited the assessment early.',
+      }) async {
+    throw UnimplementedError('Mock exitAssessment not configured');
+  }
+
+  @override
+  Future<CandidateAttemptDetailModel> getAttemptResult(String attemptId) async {
+    throw UnimplementedError('Mock getAttemptResult not configured');
+  }
 }
 
 class MockNotificationsRepository implements NotificationsRepository {
