@@ -254,6 +254,7 @@ export type AssessmentAnswerOrderByWithRelationInput = {
 
 export type AssessmentAnswerWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  attemptId_questionId?: Prisma.AssessmentAnswerAttemptIdQuestionIdCompoundUniqueInput
   AND?: Prisma.AssessmentAnswerWhereInput | Prisma.AssessmentAnswerWhereInput[]
   OR?: Prisma.AssessmentAnswerWhereInput[]
   NOT?: Prisma.AssessmentAnswerWhereInput | Prisma.AssessmentAnswerWhereInput[]
@@ -265,7 +266,7 @@ export type AssessmentAnswerWhereUniqueInput = Prisma.AtLeast<{
   timeTakenSecs?: Prisma.IntFilter<"AssessmentAnswer"> | number
   attempt?: Prisma.XOR<Prisma.AssessmentAttemptScalarRelationFilter, Prisma.AssessmentAttemptWhereInput>
   question?: Prisma.XOR<Prisma.QuestionScalarRelationFilter, Prisma.QuestionWhereInput>
-}, "id">
+}, "id" | "attemptId_questionId">
 
 export type AssessmentAnswerOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -371,6 +372,11 @@ export type AssessmentAnswerListRelationFilter = {
 
 export type AssessmentAnswerOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type AssessmentAnswerAttemptIdQuestionIdCompoundUniqueInput = {
+  attemptId: string
+  questionId: string
 }
 
 export type AssessmentAnswerCountOrderByAggregateInput = {

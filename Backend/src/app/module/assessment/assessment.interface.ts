@@ -1,0 +1,80 @@
+import type { IntegrityReviewVerdict } from "../../../generated/prisma/client";
+
+export interface IMcqOption {
+  id: string;
+  text: string;
+  marks: number; // default 0; supports positive (e.g. 10, 8), zero (0), or negative (e.g. -2)
+}
+
+export interface ISanitizedMcqOption {
+  id: string;
+  text: string;
+}
+
+export interface IQuestionInput {
+  text: string;
+  timeLimitSecs: number;
+  options: Array<{
+    id?: string;
+    text: string;
+    marks?: number;
+  }>;
+}
+
+export interface ICreateTemplatePayload {
+  title: string;
+  description: string;
+  overallDurationSecs?: number;
+  questions: IQuestionInput[];
+}
+
+export interface IUpdateTemplatePayload {
+  title?: string;
+  description?: string;
+  overallDurationSecs?: number;
+  questions?: IQuestionInput[];
+}
+
+export interface ISnapshotQuestion {
+  id: string;
+  text: string;
+  timeLimitSecs: number;
+  maxMarks: number;
+  options: IMcqOption[];
+}
+
+export interface IAttemptConfigSnapshot {
+  templateId: string;
+  title: string;
+  description: string;
+  overallDurationSecs: number;
+  maxPossibleScore: number;
+  questions: ISnapshotQuestion[];
+}
+
+export interface ISubmitAnswerPayload {
+  questionId: string;
+  selectedOptionId: string;
+  timeTakenSecs: number;
+}
+
+export interface ICreateIntegrityFlagPayload {
+  type: string;
+  description: string;
+  audioSnapshotId?: string;
+  timestamp?: string;
+}
+
+export interface IExitAttemptPayload {
+  reason?: string;
+  flagType?: string;
+}
+
+export interface IReviewAttemptPayload {
+  reviewVerdict: Exclude<IntegrityReviewVerdict, "PENDING">;
+  reviewReason: string;
+}
+
+export interface IPublishScorePayload {
+  publish: boolean;
+}

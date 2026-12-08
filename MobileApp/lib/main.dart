@@ -3,15 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
 import 'package:talentgraph/app/theme/theme_controller.dart';
+import 'package:talentgraph/core/network/dio_client.dart';
+import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final container = ProviderContainer();
 
-  final themeController = container.read(themeControllerProvider.notifier);
-  await themeController.init();
-
-  runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        dioClientProvider.overrideWith(
+              (ref) => ref.watch(authControllerProvider.notifier).dioClient,
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends ConsumerWidget {

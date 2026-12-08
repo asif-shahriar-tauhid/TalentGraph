@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
+import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_preflight_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_result_screen.dart';
+import 'package:talentgraph/features/assessments/presentation/assessment_session_closed_screen.dart';
+import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
 
 enum AssessmentStatus { scheduled, decisionPending, resultPublished }
 
@@ -9,6 +13,7 @@ enum AssessmentStatus { scheduled, decisionPending, resultPublished }
 class AssessmentCenterItem {
   const AssessmentCenterItem({
     required this.id,
+    required this.applicationId,
     required this.referenceCode,
     required this.companyName,
     required this.roleTitle,
@@ -16,9 +21,12 @@ class AssessmentCenterItem {
     this.scheduledLabel,
     this.resultSummaryLabel,
     this.jobId = 'job-1',
+    this.attemptId,
+    this.overview,
   });
 
   final String id;
+  final String applicationId;
   final String referenceCode;
   final String companyName;
   final String roleTitle;
@@ -26,26 +34,65 @@ class AssessmentCenterItem {
   final String? scheduledLabel;
   final String? resultSummaryLabel;
   final String jobId;
+  final String? attemptId;
+  final CandidateAssessmentOverview? overview;
 
   bool get isScheduled => status == AssessmentStatus.scheduled;
   bool get isResultPublished => status == AssessmentStatus.resultPublished;
-  bool get isInteractive => isScheduled || isResultPublished;
+  bool get isSessionClosed =>
+      overview?.stage == CandidateAssessmentStage.sessionClosed;
+  bool get isInteractive =>
+      isScheduled || isResultPublished || isSessionClosed;
+
+  factory AssessmentCenterItem.fromOverview(CandidateAssessmentOverview o) {
+    final stage = o.stage;
+    final uiStatus = switch (stage) {
+      CandidateAssessmentStage.readyToStart => AssessmentStatus.scheduled,
+      CandidateAssessmentStage.resultPublished =>
+      AssessmentStatus.resultPublished,
+      CandidateAssessmentStage.decisionPending ||
+      CandidateAssessmentStage.sessionClosed =>
+      AssessmentStatus.decisionPending,
+    };
+
+    final readyLabel =
+    o.questionCount > 0 && o.durationMinutes > 0
+        ? 'Ready to start · ${o.questionCount} Questions · ${o.durationMinutes} min'
+        : 'Assessment ready · Tap to begin';
+
+    return AssessmentCenterItem(
+      id: o.assessmentId ?? o.applicationId,
+      applicationId: o.applicationId,
+      referenceCode: o.referenceCode,
+      companyName: o.companyName,
+      roleTitle: o.jobTitle,
+      status: uiStatus,
+      scheduledLabel:
+      stage == CandidateAssessmentStage.readyToStart ? readyLabel : null,
+      resultSummaryLabel: o.resultSummaryLabel,
+      jobId: o.jobId,
+      attemptId: o.attemptId,
+      overview: o,
+    );
+  }
 }
 
 abstract final class TalentGraphAssessmentsSampleData {
   static const List<AssessmentCenterItem> items = [
     AssessmentCenterItem(
       id: 'assess-0',
+      applicationId: 'app-0',
       referenceCode: 'ID: #TG-8492',
       companyName: 'Aether Telemetry Systems',
       roleTitle:
-          'Staff Distributed Systems Engineer - High Throughput Telemetry',
+      'Staff Distributed Systems Engineer - High Throughput Telemetry',
       status: AssessmentStatus.resultPublished,
       resultSummaryLabel: 'Score: 118/140 (84.3%)',
       jobId: 'job-1',
     ),
     AssessmentCenterItem(
       id: 'assess-1',
+      applicationId: 'app-1',
       referenceCode: 'ID: #TG-8105',
       companyName: 'Hyperion Stream Systems',
       roleTitle: 'Principal Event Streaming & Consensus Engineer',
@@ -55,56 +102,124 @@ abstract final class TalentGraphAssessmentsSampleData {
     ),
     AssessmentCenterItem(
       id: 'assess-2',
+      applicationId: 'app-2',
       referenceCode: 'ID: #TG-7210',
       companyName: 'Prisma Cloud Systems',
       roleTitle: 'Senior Rust Backend Engineer',
       status: AssessmentStatus.decisionPending,
     ),
-    AssessmentCenterItem(
-      id: 'assess-3',
-      referenceCode: 'ID: #TG-6031',
-      companyName: 'Nexus Global Infrastructure',
-      roleTitle: 'Lead Site Reliability Engineer',
-      status: AssessmentStatus.decisionPending,
-    ),
-    AssessmentCenterItem(
-      id: 'assess-4',
-      referenceCode: 'ID: #TG-5198',
-      companyName: 'Crucible Data',
-      roleTitle: 'Senior Infrastructure Engineer - Storage Engine',
-      status: AssessmentStatus.decisionPending,
-    ),
-    AssessmentCenterItem(
-      id: 'assess-5',
-      referenceCode: 'ID: #TG-4804',
-      companyName: 'Veritas Labs',
-      roleTitle: 'Staff Cryptographic Protocols Researcher',
-      status: AssessmentStatus.decisionPending,
-    ),
   ];
 }
 
-class AssessmentCenterScreen extends StatelessWidget {
+class AssessmentCenterScreen extends ConsumerWidget {
   const AssessmentCenterScreen({
     super.key,
-    this.assessments = TalentGraphAssessmentsSampleData.items,
+    this.assessments,
     this.onAssessmentTap,
     this.appBar,
     this.portalBadgeLabel = 'Candidate Portal',
   });
 
-  final List<AssessmentCenterItem> assessments;
+  final List<AssessmentCenterItem>? assessments;
   final ValueChanged<AssessmentCenterItem>? onAssessmentTap;
   final PreferredSizeWidget? appBar;
   final String portalBadgeLabel;
 
-  void _handleTap(BuildContext context, AssessmentCenterItem item) {
+  Future<void> _handleTap(
+      BuildContext context,
+      WidgetRef ref,
+      AssessmentCenterItem item,
+      ) async {
     if (onAssessmentTap != null) {
       onAssessmentTap!(item);
       return;
     }
 
+    final overview = item.overview;
+
     if (item.isResultPublished) {
+      await _openPublishedResult(context, ref, item);
+      return;
+    }
+
+    if (item.isSessionClosed) {
+      final closedData = TalentGraphSessionClosedSampleData.sample;
+      await Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AssessmentSessionClosedScreen(
+            data: AssessmentSessionClosedData(
+              assessmentId: item.id,
+              title: closedData.title,
+              subtitle: closedData.subtitle,
+              companyName: item.companyName,
+              isCompanyVerified: overview?.isVerifiedCompany ?? true,
+              roleTitle: item.roleTitle,
+              sessionTimeLabel: 'Single-attempt session closed',
+              scopeLabel:
+              '${overview?.questionCount ?? 0} Prompts · ${overview?.durationMinutes ?? 0} min',
+              supportNotice: closedData.supportNotice,
+            ),
+          ),
+        ),
+      );
+      ref.invalidate(candidateAssessmentsProvider);
+      return;
+    }
+
+    final basePreflight = TalentGraphPreflightSampleData.sample;
+    final preflightData = AssessmentPreflightData(
+      assessmentId: item.applicationId,
+      sessionStatusLabel: 'Session Open',
+      isSessionOpen: true,
+      companyName: item.companyName,
+      isVerifiedOrg: overview?.isVerifiedCompany ?? true,
+      roleTitle: item.roleTitle,
+      timezoneLabel: 'ON-DEMAND',
+      scheduledDateLabel: overview?.assessmentTitle ?? 'Technical Assessment',
+      scheduledTimeSubLabel:
+      'Single Attempt · ${overview?.durationMinutes ?? basePreflight.durationMinutes} Minutes Limit',
+      scheduleHelperText:
+      overview?.assessmentDescription?.isNotEmpty == true
+          ? overview!.assessmentDescription!
+          : basePreflight.scheduleHelperText,
+      questionCount:
+      (overview?.questionCount ?? 0) > 0
+          ? overview!.questionCount
+          : basePreflight.questionCount,
+      questionCategoryLabel: basePreflight.questionCategoryLabel,
+      durationMinutes:
+      (overview?.durationMinutes ?? 0) > 0
+          ? overview!.durationMinutes
+          : basePreflight.durationMinutes,
+      durationLimitLabel: 'Total Assessment Limit',
+      timerNoticeText: basePreflight.timerNoticeText,
+      cameraStatusLabel: basePreflight.cameraStatusLabel,
+      isCameraReady: basePreflight.isCameraReady,
+      cameraPrimaryNotice: basePreflight.cameraPrimaryNotice,
+      cameraSecondaryNotice: basePreflight.cameraSecondaryNotice,
+      microphoneStatusLabel: basePreflight.microphoneStatusLabel,
+      isMicrophoneReady: basePreflight.isMicrophoneReady,
+      microphonePrimaryNotice: basePreflight.microphonePrimaryNotice,
+      microphoneSecondaryNotice: basePreflight.microphoneSecondaryNotice,
+      consentStatement: basePreflight.consentStatement,
+      footerIsolationNotice: basePreflight.footerIsolationNotice,
+    );
+
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AssessmentPreflightScreen(data: preflightData),
+      ),
+    );
+    ref.invalidate(candidateAssessmentsProvider);
+  }
+
+  Future<void> _openPublishedResult(
+      BuildContext context,
+      WidgetRef ref,
+      AssessmentCenterItem item,
+      ) async {
+    final attemptId = item.attemptId;
+    if (attemptId == null || attemptId.isEmpty) {
       final resultData = TalentGraphAssessmentResultSampleData.sample.copyWith(
         assessmentId: item.id,
         jobId: item.jobId,
@@ -112,7 +227,7 @@ class AssessmentCenterScreen extends StatelessWidget {
         companyName: item.companyName.toUpperCase(),
         roleTitle: item.roleTitle,
       );
-      Navigator.of(context, rootNavigator: true).push(
+      await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
           builder: (_) => AssessmentResultScreen(data: resultData),
         ),
@@ -120,22 +235,118 @@ class AssessmentCenterScreen extends StatelessWidget {
       return;
     }
 
-    final preflightData = TalentGraphPreflightSampleData.sample.copyWith(
-      assessmentId: item.id,
-      companyName: item.companyName,
-      roleTitle: item.roleTitle,
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
     );
-    Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AssessmentPreflightScreen(data: preflightData),
-      ),
-    );
+
+    try {
+      final detail = await ref.read(
+        candidateAttemptResultProvider(attemptId).future,
+      );
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+
+      final resultData = AssessmentResultData.fromApiDetail(
+        detail: detail,
+        referenceCode: item.referenceCode.replaceFirst('ID: ', ''),
+        companyName: item.companyName,
+        isCompanyVerified: item.overview?.isVerifiedCompany ?? true,
+      );
+
+      await Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AssessmentResultScreen(data: resultData),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to load assessment result: $e')),
+      );
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = TalentGraphPalette.of(context);
 
+    if (assessments != null) {
+      return _buildBody(
+        context,
+        ref,
+        palette,
+        items: assessments!,
+        onRefresh: () async {},
+      );
+    }
+
+    final asyncItems = ref.watch(candidateAssessmentsProvider);
+
+    return asyncItems.when(
+      loading: () => Scaffold(
+        backgroundColor: palette.background,
+        appBar: appBar,
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (err, _) => Scaffold(
+        backgroundColor: palette.background,
+        appBar: appBar,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline, size: 32, color: palette.textMuted),
+                const SizedBox(height: 10),
+                Text(
+                  'Could not load assessments',
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$err',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: palette.textMuted, fontSize: 12),
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: () => ref.invalidate(candidateAssessmentsProvider),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      data: (overviews) {
+        final mapped =
+        overviews.map(AssessmentCenterItem.fromOverview).toList();
+        return _buildBody(
+          context,
+          ref,
+          palette,
+          items: mapped,
+          onRefresh: () => ref.refresh(candidateAssessmentsProvider.future),
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(
+      BuildContext context,
+      WidgetRef ref,
+      TalentGraphPalette palette, {
+        required List<AssessmentCenterItem> items,
+        required Future<void> Function() onRefresh,
+      }) {
     return Scaffold(
       backgroundColor: palette.background,
       appBar: appBar,
@@ -145,40 +356,43 @@ class AssessmentCenterScreen extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-              children: [
-                _AssessmentCenterHeader(
-                  portalBadgeLabel: portalBadgeLabel,
-                  palette: palette,
+            child: RefreshIndicator(
+              onRefresh: onRefresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Track assessment status for your applied roles.',
-                  style: TextStyle(
-                    color: palette.textMuted,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w400,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                children: [
+                  _AssessmentCenterHeader(
+                    portalBadgeLabel: portalBadgeLabel,
+                    palette: palette,
                   ),
-                ),
-                const SizedBox(height: 18),
-                if (assessments.isEmpty)
-                  _EmptyAssessmentsState(palette: palette)
-                else
-                  for (var i = 0; i < assessments.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 12),
-                    AssessmentCard(
-                      item: assessments[i],
-                      onTap:
-                          assessments[i].isInteractive
-                              ? () => _handleTap(context, assessments[i])
-                              : null,
+                  const SizedBox(height: 6),
+                  Text(
+                    'Track assessment status for your applied roles.',
+                    style: TextStyle(
+                      color: palette.textMuted,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w400,
                     ),
-                  ],
-              ],
+                  ),
+                  const SizedBox(height: 18),
+                  if (items.isEmpty)
+                    _EmptyAssessmentsState(palette: palette)
+                  else
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      AssessmentCard(
+                        item: items[i],
+                        onTap:
+                        items[i].isInteractive
+                            ? () => _handleTap(context, ref, items[i])
+                            : null,
+                      ),
+                    ],
+                ],
+              ),
             ),
           ),
         ),
@@ -263,10 +477,11 @@ class AssessmentCard extends StatelessWidget {
     final palette = TalentGraphPalette.of(context);
     final isScheduled = item.isScheduled;
     final isResultPublished = item.isResultPublished;
+    final isSessionClosed = item.isSessionClosed;
     final scheduledColor =
-        Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFFF59E0B)
-            : const Color(0xFFB45309);
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF59E0B)
+        : const Color(0xFFB45309);
 
     return Material(
       color: palette.surface,
@@ -280,9 +495,9 @@ class AssessmentCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color:
-                  isResultPublished
-                      ? palette.successBorder
-                      : palette.subtleBorder,
+              isResultPublished
+                  ? palette.successBorder
+                  : palette.subtleBorder,
               width: 1,
             ),
           ),
@@ -408,28 +623,56 @@ class AssessmentCard extends StatelessWidget {
                     ),
                   ],
                 )
-              else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.access_time_rounded,
-                      size: 15,
-                      color: palette.textMuted,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Assessment decision pending',
-                        style: TextStyle(
-                          color: palette.textMuted,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w400,
+              else if (isSessionClosed)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.lock_clock_outlined,
+                        size: 15,
+                        color: palette.textMuted,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Session closed',
+                          style: TextStyle(
+                            color: palette.textMuted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 12),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: palette.textMuted,
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.access_time_rounded,
+                        size: 15,
+                        color: palette.textMuted,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Assessment decision pending',
+                          style: TextStyle(
+                            color: palette.textMuted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
             ],
           ),
         ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
-
+import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 @immutable
 class SkillBreakdownItem {
   const SkillBreakdownItem({
@@ -111,6 +111,77 @@ class AssessmentResultData {
       promptPerformances: promptPerformances,
       submissionDigest: submissionDigest,
       calibrationModel: calibrationModel,
+    );
+  }
+  // assessment_result_screen.dart-এ import যোগ করো:
+// import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
+
+  factory AssessmentResultData.fromApiDetail({
+    required CandidateAttemptDetailModel detail,
+    required String referenceCode,
+    required String companyName,
+    required bool isCompanyVerified,
+  }) {
+    final earned = (detail.totalScore ?? 0).round();
+    final max = (detail.maxPossibleScore ?? 0).round();
+    final yieldPct =
+    max > 0 ? '${((earned / max) * 100).toStringAsFixed(1)}%' : '0.0%';
+
+    String fmtDate(DateTime? dt) {
+      if (dt == null) return 'Pending';
+      final utc = dt.toUtc();
+      return '${utc.year}-${utc.month.toString().padLeft(2, '0')}-${utc.day.toString().padLeft(2, '0')} '
+          '${utc.hour.toString().padLeft(2, '0')}:${utc.minute.toString().padLeft(2, '0')} UTC';
+    }
+
+    final prompts = List<PromptPerformanceItem>.generate(
+      detail.answers.length,
+          (i) {
+        final ans = detail.answers[i];
+        return PromptPerformanceItem(
+          code: 'Q${i + 1}',
+          title: ans.questionText,
+          earnedPoints: (ans.score ?? 0).round(),
+          maxPoints: (ans.maxMarks ?? 0).round(),
+        );
+      },
+    );
+
+    return AssessmentResultData(
+      assessmentId: detail.attemptId,
+      jobId: detail.jobId,
+      referenceCode: referenceCode,
+      companyName: companyName.toUpperCase(),
+      isCompanyVerified: isCompanyVerified,
+      cohortLabel: detail.status,
+      roleTitle: detail.jobTitle,
+      earnedScore: earned,
+      maxScore: max,
+      calculatedYieldLabel: yieldPct,
+      calibrationNote:
+      'Evaluated across ${detail.answeredCount} of ${detail.totalQuestions} technical prompts.',
+      skillBreakdown: const [],
+      evidenceTrail: [
+        EvidenceTrailEntry(
+          title: 'Attempt Submitted & Sealed',
+          statusLabel: fmtDate(detail.completedAt),
+          isHighlightedStatus: false,
+        ),
+        EvidenceTrailEntry(
+          title: 'Environmental Integrity Review',
+          statusLabel:
+          detail.status == 'REVIEWED' ? 'Verified' : 'Completed',
+          isHighlightedStatus: true,
+        ),
+        EvidenceTrailEntry(
+          title: 'Score & Feedback Release',
+          statusLabel: fmtDate(detail.scorePublishedAt),
+          isHighlightedStatus: false,
+        ),
+      ],
+      promptPerformances: prompts,
+      submissionDigest: detail.attemptId,
+      calibrationModel: 'TalentGraph Deterministic Scoring',
     );
   }
 }

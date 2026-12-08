@@ -13,6 +13,10 @@ import {
   CandidateApplicationRoutes,
   RecruiterApplicationRoutes,
 } from "./app/module/application/application.route";
+import {
+  CandidateAssessmentRoutes,
+  RecruiterAssessmentRoutes,
+} from "./app/module/assessment/assessment.route";
 import { AuthRoutes } from "./app/module/auth/auth.route";
 import { CandidateProfileRoutes } from "./app/module/candidateProfile/candidateProfile.route";
 import { CompanyRoutes } from "./app/module/company/company.route";
@@ -77,12 +81,14 @@ app.use("/api/v1/auth", AuthRoutes);
 app.use("/api/v1/users", UserRoutes);
 app.use("/api/v1/skills", SkillRoutes);
 app.use("/api/v1/candidate/applications", CandidateApplicationRoutes);
+app.use("/api/v1/candidate/assessments", CandidateAssessmentRoutes);
 app.use("/api/v1/candidate/github", GithubRoutes);
 app.use("/api/v1/candidate", CandidateProfileRoutes);
 app.use("/api/v1/candidate", CandidateSkillRoutes);
 app.use("/api/v1/applications", ApplicationRoutes);
 app.use("/api/v1/recruiter/company", CompanyRoutes);
 app.use("/api/v1/recruiter/jobs", RecruiterJobRoutes);
+app.use("/api/v1/recruiter/assessments", RecruiterAssessmentRoutes);
 app.use("/api/v1/recruiter", RecruiterApplicationRoutes);
 app.use("/api/v1/jobs", JobRoutes);
 app.use("/api/v1/notifications", NotificationRoutes);

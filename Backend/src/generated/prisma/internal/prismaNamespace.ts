@@ -2275,6 +2275,8 @@ export const AssessmentAttemptScalarFieldEnum = {
   applicationId: 'applicationId',
   status: 'status',
   totalScore: 'totalScore',
+  isScorePublished: 'isScorePublished',
+  scorePublishedAt: 'scorePublishedAt',
   configSnapshot: 'configSnapshot',
   reviewVerdict: 'reviewVerdict',
   reviewerId: 'reviewerId',
@@ -2304,6 +2306,7 @@ export const AssessmentSnapshotScalarFieldEnum = {
   id: 'id',
   attemptId: 'attemptId',
   imageUrl: 'imageUrl',
+  elapsedSecs: 'elapsedSecs',
   timestamp: 'timestamp'
 } as const
 
@@ -2315,6 +2318,7 @@ export const AssessmentAudioSnapshotScalarFieldEnum = {
   attemptId: 'attemptId',
   audioUrl: 'audioUrl',
   durationSecs: 'durationSecs',
+  elapsedSecs: 'elapsedSecs',
   decibelLevel: 'decibelLevel',
   detectedVoiceCount: 'detectedVoiceCount',
   transcription: 'transcription',

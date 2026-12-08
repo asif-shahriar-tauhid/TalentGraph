@@ -192,22 +192,24 @@ model Question {
 }
 
 model AssessmentAttempt {
-  id             String                    @id @default(uuid())
-  applicationId  String
-  status         AttemptStatus             @default(STARTED)
-  totalScore     Float                     @default(0)
-  configSnapshot Json                      @default("{}")
-  reviewVerdict  IntegrityReviewVerdict    @default(PENDING)
-  reviewerId     String?
-  reviewReason   String?
-  reviewedAt     DateTime?
-  startedAt      DateTime                  @default(now())
-  completedAt    DateTime?
-  application    Application               @relation(fields: [applicationId], references: [id])
-  answers        AssessmentAnswer[]
-  snapshots      AssessmentSnapshot[]
-  audioSnapshots AssessmentAudioSnapshot[]
-  integrityFlags IntegrityFlag[]
+  id               String                    @id @default(uuid())
+  applicationId    String
+  status           AttemptStatus             @default(STARTED)
+  totalScore       Float                     @default(0)
+  isScorePublished Boolean                   @default(false) // <-- add
+  scorePublishedAt DateTime?                                   // <-- add
+  configSnapshot   Json                      @default("{}")
+  reviewVerdict    IntegrityReviewVerdict    @default(PENDING)
+  reviewerId       String?
+  reviewReason     String?
+  reviewedAt       DateTime?
+  startedAt        DateTime                  @default(now())
+  completedAt      DateTime?
+  application      Application               @relation(fields: [applicationId], references: [id])
+  answers          AssessmentAnswer[]
+  snapshots        AssessmentSnapshot[]
+  audioSnapshots   AssessmentAudioSnapshot[]
+  integrityFlags   IntegrityFlag[]
 
   @@index([applicationId])
 }
@@ -223,15 +225,17 @@ model AssessmentAnswer {
   attempt        AssessmentAttempt @relation(fields: [attemptId], references: [id])
   question       Question          @relation(fields: [questionId], references: [id])
 
+  @@unique([attemptId, questionId]) // <-- add (prevents duplicate answer per question)
   @@index([attemptId])
 }
 
 model AssessmentSnapshot {
-  id        String            @id @default(uuid())
-  attemptId String
-  imageUrl  String
-  timestamp DateTime
-  attempt   AssessmentAttempt @relation(fields: [attemptId], references: [id])
+  id          String            @id @default(uuid())
+  attemptId   String
+  imageUrl    String
+  elapsedSecs Int               @default(0) // <-- add (exam start theke koto second-e capture)
+  timestamp   DateTime          @default(now())
+  attempt     AssessmentAttempt @relation(fields: [attemptId], references: [id])
 
   @@index([attemptId])
 }
@@ -240,11 +244,12 @@ model AssessmentAudioSnapshot {
   id                 String            @id @default(uuid())
   attemptId          String
   audioUrl           String
-  durationSecs       Int
-  decibelLevel       Float
-  detectedVoiceCount Int
-  transcription      String
-  timestamp          DateTime
+  durationSecs       Int               @default(30) // <-- update
+  elapsedSecs        Int               @default(0)  // <-- add (exam start theke koto second-e capture)
+  decibelLevel       Float             @default(0)  // <-- update
+  detectedVoiceCount Int               @default(0)  // <-- update
+  transcription      String            @default("") // <-- update
+  timestamp          DateTime          @default(now())
   attempt            AssessmentAttempt @relation(fields: [attemptId], references: [id])
   flags              IntegrityFlag[]
 

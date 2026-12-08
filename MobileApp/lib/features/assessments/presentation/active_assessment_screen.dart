@@ -1,9 +1,15 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
+import 'package:talentgraph/features/assessments/data/proctoring_capture_service.dart';
+import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_preflight_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_submitted_screen.dart';
+import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
 
 @immutable
 class AssessmentOption {
@@ -50,8 +56,8 @@ class ActiveAssessmentQuestionData {
 }
 
 abstract final class TalentGraphActiveAssessmentSampleData {
-  static const ActiveAssessmentQuestionData
-  question3 = ActiveAssessmentQuestionData(
+  static const ActiveAssessmentQuestionData question3 =
+  ActiveAssessmentQuestionData(
     assessmentCode: 'ID: 8820-RAFT',
     questionRemaining: Duration(minutes: 4, seconds: 16),
     assessmentRemaining: Duration(minutes: 32, seconds: 45),
@@ -63,115 +69,224 @@ abstract final class TalentGraphActiveAssessmentSampleData {
     topicLabel: 'Distributed Consensus & Raft Log Replication',
     questionTitle: 'State Resolution Post-Partition in Raft Majority Quorum',
     scenarioPrompt:
-        'In a Raft consensus cluster consisting of 5 nodes, Node A (Leader) successfully writes entry #104 to its local log and receives network acknowledgments from Node B and Node C before experiencing an unrecoverable network partition that isolates Node A and Node B into a minority partition.',
+    'In a Raft consensus cluster consisting of 5 nodes, Node A (Leader) successfully writes entry #104 to its local log and receives network acknowledgments from Node B and Node C before experiencing an unrecoverable network partition that isolates Node A and Node B into a minority partition.',
     options: [
       AssessmentOption(
         id: 'opt-a',
         labelLetter: 'A',
         text:
-            'Entry #104 is committed and preserved because Node C already acknowledged receipt to the prior leader before the partition occurred.',
+        'Entry #104 is committed and preserved because Node C already acknowledged receipt to the prior leader before the partition occurred.',
       ),
       AssessmentOption(
         id: 'opt-b',
         labelLetter: 'B',
         text:
-            'Entry #104 is committed in the cluster state machine because 3 out of 5 nodes (A, B, C) persisted the entry to disk, meeting the strict quorum threshold (N/2 + 1).',
+        'Entry #104 is committed in the cluster state machine because 3 out of 5 nodes (A, B, C) persisted the entry to disk, meeting the strict quorum threshold (N/2 + 1).',
       ),
       AssessmentOption(
         id: 'opt-c',
         labelLetter: 'C',
         text:
-            'Entry #104 is overwritten and discarded by the new majority leader because entry #104 was never committed in the term of the new leader.',
+        'Entry #104 is overwritten and discarded by the new majority leader because entry #104 was never committed in the term of the new leader.',
       ),
       AssessmentOption(
         id: 'opt-d',
         labelLetter: 'D',
         text:
-            'The majority partition halts log execution and enters an unrecoverable deadlock state until Node A reconnects and syncs term indices.',
+        'The majority partition halts log execution and enters an unrecoverable deadlock state until Node A reconnects and syncs term indices.',
       ),
     ],
   );
 }
 
-class ActiveAssessmentScreen extends StatefulWidget {
+class ActiveAssessmentScreen extends ConsumerStatefulWidget {
   const ActiveAssessmentScreen({
     super.key,
     this.data,
+    this.session,
     this.question = TalentGraphActiveAssessmentSampleData.question3,
     this.nextButtonLabel = 'Save & Next Question',
   });
 
-  /// Preflight context passed from AssessmentPreflightScreen (optional).
   final AssessmentPreflightData? data;
+  final StartedAssessmentSession? session;
   final ActiveAssessmentQuestionData question;
   final String nextButtonLabel;
 
   @override
-  State<ActiveAssessmentScreen> createState() => _ActiveAssessmentScreenState();
+  ConsumerState<ActiveAssessmentScreen> createState() =>
+      _ActiveAssessmentScreenState();
 }
 
-class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
+class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     with WidgetsBindingObserver {
   late DateTime _questionEndsAt;
   late DateTime _assessmentEndsAt;
+  late DateTime _questionStartedAt;
   late int _questionSecondsLeft;
   late int _assessmentSecondsLeft;
 
   Timer? _timer;
+  ProviderSubscription<ProctoringCaptureService>? _proctoringSub;
+  ProctoringCaptureService? _proctoringService;
+  int _currentIndex = 0;
   String? _selectedOptionId;
+  final Map<String, String> _savedAnswersByQuestionId = {};
+  DateTime? _lastBackgroundFlagAt;
+
   bool _isDialogOpen = false;
+  bool _isSubmittingAction = false;
   bool _hasSubmitted = false;
 
+  bool get _isLiveSession =>
+      widget.session != null && widget.session!.questions.isNotEmpty;
+
   bool get _isQuestionExpired => _questionSecondsLeft <= 0;
+
+  bool get _isLastQuestion {
+    if (!_isLiveSession) return true;
+    return _currentIndex >= widget.session!.questions.length - 1;
+  }
+
+  ExamQuestionModel? get _currentApiQuestion {
+    if (!_isLiveSession) return null;
+    if (_currentIndex < 0 ||
+        _currentIndex >= widget.session!.questions.length) {
+      return null;
+    }
+    return widget.session!.questions[_currentIndex];
+  }
+
+  String _shortCode(String raw, int maxLen) {
+    final clean = raw.replaceAll('-', '').toUpperCase();
+    return clean.length >= maxLen ? clean.substring(0, maxLen) : clean;
+  }
+
+  ActiveAssessmentQuestionData get _currentQuestionData {
+    final apiQ = _currentApiQuestion;
+    final sess = widget.session;
+    if (apiQ == null || sess == null) {
+      return widget.question;
+    }
+
+    final maxOptMarks = apiQ.options.fold<double>(
+      0,
+          (prev, o) => (o.marks ?? 0) > prev ? o.marks! : prev,
+    );
+
+    return ActiveAssessmentQuestionData(
+      assessmentCode: 'ID: #${_shortCode(sess.attemptId, 6)}',
+      questionRemaining: Duration(seconds: apiQ.timeLimitSecs),
+      assessmentRemaining: Duration(seconds: sess.overallDurationSecs),
+      isCameraEnabled: widget.data?.isCameraReady ?? true,
+      isVoiceRecordingActive: widget.data?.isMicrophoneReady ?? true,
+      currentQuestionNumber: _currentIndex + 1,
+      totalQuestions: sess.questions.length,
+      points: maxOptMarks > 0 ? maxOptMarks.round() : 10,
+      topicLabel: sess.title,
+      questionTitle: 'Prompt ${_currentIndex + 1} of ${sess.questions.length}',
+      scenarioPrompt: apiQ.text,
+      options: List<AssessmentOption>.generate(apiQ.options.length, (i) {
+        final opt = apiQ.options[i];
+        return AssessmentOption(
+          id: opt.id,
+          labelLetter: String.fromCharCode(65 + i),
+          text: opt.text,
+        );
+      }),
+    );
+  }
+
+  String get _effectiveNextButtonLabel {
+    if (!_isLiveSession) return widget.nextButtonLabel;
+    return _isLastQuestion
+        ? 'Save & Submit Assessment'
+        : 'Save & Next Question';
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final now = DateTime.now();
-    _questionEndsAt = now.add(widget.question.questionRemaining);
-    _assessmentEndsAt = now.add(widget.question.assessmentRemaining);
-    _questionSecondsLeft = widget.question.questionRemaining.inSeconds.clamp(
+    _questionStartedAt = now;
+
+    final currentQ = _currentQuestionData;
+    _questionEndsAt = now.add(currentQ.questionRemaining);
+    _questionSecondsLeft = currentQ.questionRemaining.inSeconds.clamp(
       0,
       359999,
     );
-    _assessmentSecondsLeft = widget.question.assessmentRemaining.inSeconds
-        .clamp(0, 359999);
-    _startTimers();
-  }
 
-  @override
-  void didUpdateWidget(covariant ActiveAssessmentScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.question != widget.question) {
-      final now = DateTime.now();
-      _selectedOptionId = null;
-      _questionEndsAt = now.add(widget.question.questionRemaining);
-      _questionSecondsLeft = widget.question.questionRemaining.inSeconds.clamp(
+    if (_isLiveSession) {
+      final sess = widget.session!;
+      final elapsedSinceServerStart = now.difference(sess.startedAt).inSeconds;
+      final remainingSecs =
+      (elapsedSinceServerStart >= 0 &&
+          elapsedSinceServerStart < sess.overallDurationSecs)
+          ? sess.overallDurationSecs - elapsedSinceServerStart
+          : sess.overallDurationSecs;
+      _assessmentEndsAt = now.add(Duration(seconds: remainingSecs));
+      _assessmentSecondsLeft = remainingSecs.clamp(0, 359999);
+
+      _proctoringSub = ref.listenManual<ProctoringCaptureService>(
+        proctoringCaptureServiceProvider,
+            (_, __) {},
+        fireImmediately: true,
+      );
+      final proctoring = _proctoringSub!.read();
+      _proctoringService = proctoring;
+      unawaited(
+        proctoring.startSession(
+          attemptId: sess.attemptId,
+          overallDurationSecs: remainingSecs,
+          startedAt: sess.startedAt,
+        ),
+      );
+    } else {
+      _assessmentEndsAt = now.add(currentQ.assessmentRemaining);
+      _assessmentSecondsLeft = currentQ.assessmentRemaining.inSeconds.clamp(
         0,
         359999,
       );
-
-      if (oldWidget.question.assessmentRemaining !=
-          widget.question.assessmentRemaining) {
-        _assessmentEndsAt = now.add(widget.question.assessmentRemaining);
-        _assessmentSecondsLeft = widget.question.assessmentRemaining.inSeconds
-            .clamp(0, 359999);
-      }
     }
+
+    _startTimers();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _syncTimers();
+      return;
+    }
+
+    if ((state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) &&
+        _isLiveSession &&
+        !_hasSubmitted &&
+        !_isDialogOpen) {
+      final now = DateTime.now();
+      if (_lastBackgroundFlagAt == null ||
+          now.difference(_lastBackgroundFlagAt!).inSeconds >= 10) {
+        _lastBackgroundFlagAt = now;
+        unawaited(
+          ref
+              .read(assessmentsRepositoryProvider)
+              .reportIntegrityFlag(
+            attemptId: widget.session!.attemptId,
+            type: 'TAB_OR_APP_SWITCH',
+            description:
+            'Candidate backgrounded or switched away from the active mobile assessment.',
+          )
+              .catchError((_) {}),
+        );
+      }
     }
   }
 
   void _startTimers() {
     _timer?.cancel();
-    // 500ms tick prevents skipped seconds from timer drift,
-    // while setState only triggers when the displayed second changes.
     _timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
       _syncTimers();
     });
@@ -201,7 +316,9 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
           _assessmentSecondsLeft = 0;
         });
       }
-      _navigateToSubmittedScreen(wasEarlyExit: false, wasAutoSubmitted: true);
+      unawaited(
+        _finalizeAndNavigate(wasEarlyExit: false, wasAutoSubmitted: true),
+      );
       return;
     }
 
@@ -218,6 +335,9 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _proctoringSub?.close();
+    _proctoringSub = null;
+    _proctoringService = null;
     super.dispose();
   }
 
@@ -230,42 +350,211 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
 
   AssessmentOption? get _selectedOption {
     if (_selectedOptionId == null) return null;
-    for (final option in widget.question.options) {
+    for (final option in _currentQuestionData.options) {
       if (option.id == _selectedOptionId) return option;
     }
     return null;
   }
 
-  void _navigateToSubmittedScreen({
+  String _extractErrorMessage(Object error) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] is String) {
+        return data['message'] as String;
+      }
+      if (error.message != null && error.message!.isNotEmpty) {
+        return error.message!;
+      }
+    }
+    return error.toString();
+  }
+
+  Future<void> _persistCurrentSelectionIfNeeded() async {
+    final apiQ = _currentApiQuestion;
+    final sess = widget.session;
+    final selectedId = _selectedOptionId;
+    if (apiQ == null || sess == null || selectedId == null) return;
+    if (_savedAnswersByQuestionId[apiQ.id] == selectedId) return;
+
+    final maxAllowed = apiQ.timeLimitSecs > 0 ? apiQ.timeLimitSecs : 3600;
+    final timeTaken = DateTime.now()
+        .difference(_questionStartedAt)
+        .inSeconds
+        .clamp(1, maxAllowed);
+
+    await ref
+        .read(assessmentsRepositoryProvider)
+        .submitAnswer(
+      attemptId: sess.attemptId,
+      questionId: apiQ.id,
+      selectedOptionId: selectedId,
+      timeTakenSecs: timeTaken,
+    );
+    _savedAnswersByQuestionId[apiQ.id] = selectedId;
+  }
+
+  AssessmentSubmittedData _buildSubmittedData({
+    FinalizedAssessmentSummary? summary,
+    required bool wasEarlyExit,
+  }) {
+    if (summary == null) {
+      return TalentGraphSubmittedSampleData.sample;
+    }
+
+    final utc = summary.completedAt.toUtc();
+    final formattedUtc =
+        '${utc.year}-${utc.month.toString().padLeft(2, '0')}-${utc.day.toString().padLeft(2, '0')} · '
+        '${utc.hour.toString().padLeft(2, '0')}:${utc.minute.toString().padLeft(2, '0')} UTC';
+
+    return AssessmentSubmittedData(
+      assessmentId: summary.attemptId,
+      bannerTitle:
+      wasEarlyExit ? 'Assessment Ended Early' : 'Assessment Submitted',
+      bannerSubtitle:
+      wasEarlyExit
+          ? 'Your early exit was recorded and your answered prompts were sealed.'
+          : 'Your assessment submission has been successfully received.',
+      companyName: widget.data?.companyName ?? 'TalentGraph Organization',
+      isCompanyVerified: widget.data?.isVerifiedOrg ?? true,
+      roleTitle:
+      widget.data?.roleTitle ??
+          widget.session?.title ??
+          'Technical Assessment',
+      submittedAtLabel: formattedUtc,
+      stages: [
+        const SubmissionStageItem(
+          stepNumber: 1,
+          title: 'Submission Received',
+          statusLabel: 'Completed',
+          state: SubmissionStageState.completed,
+        ),
+        const SubmissionStageItem(
+          stepNumber: 2,
+          title: 'Integrity Review',
+          statusLabel: 'Queued',
+          state: SubmissionStageState.queued,
+        ),
+        SubmissionStageItem(
+          stepNumber: 3,
+          title: 'Result Release',
+          statusLabel: summary.isScorePublished ? 'Published' : 'Pending',
+          state:
+          summary.isScorePublished
+              ? SubmissionStageState.completed
+              : SubmissionStageState.pending,
+        ),
+      ],
+      processingNotice:
+      'Your submission is being processed. You will be notified when the recruiting team publishes your score.',
+      receiptTitle: 'Submission Receipt & Technical Details',
+      receiptDetails: [
+        SubmissionReceiptDetail(
+          label: 'Receipt Reference',
+          value: 'ATT-${_shortCode(summary.attemptId, 8)}',
+        ),
+        SubmissionReceiptDetail(
+          label: 'Prompts Answered',
+          value:
+          '${summary.answeredCount} of ${summary.totalQuestions} Submitted',
+        ),
+        SubmissionReceiptDetail(
+          label: 'Application Status',
+          value: summary.applicationStatus,
+        ),
+        SubmissionReceiptDetail(
+          label: 'Submission Mode',
+          value: wasEarlyExit ? 'Early Exit (Sealed)' : 'Standard Completion',
+        ),
+      ],
+    );
+  }
+
+  Future<void> _finalizeAndNavigate({
     required bool wasEarlyExit,
     required bool wasAutoSubmitted,
-  }) {
+  }) async {
     if (_hasSubmitted || !mounted) return;
     _hasSubmitted = true;
     _timer?.cancel();
 
-    // If a confirmation dialog is open during auto-submit, close it first.
     if (_isDialogOpen) {
       _isDialogOpen = false;
       Navigator.of(context, rootNavigator: true).pop();
     }
 
-    // NOTE: তোমার AssessmentSubmittedScreen-এর constructor-এ কোনো parameter
-    // (যেমন data, assessmentCode, wasEarlyExit ইত্যাদি) থাকলে এখান থেকে পাস করে দিও।
-    Navigator.of(context).pushReplacement(
+    FinalizedAssessmentSummary? summary;
+
+    if (_isLiveSession) {
+      final sess = widget.session!;
+      final repo = ref.read(assessmentsRepositoryProvider);
+
+      if (_proctoringService != null) {
+        await _proctoringService!.stopAndFlush(
+          uploadInProgressAudio: true,
+          flushTimeout: const Duration(seconds: 4),
+        );
+      }
+
+      try {
+        await _persistCurrentSelectionIfNeeded();
+      } catch (_) {
+        // Best-effort save before finalization.
+      }
+
+      try {
+        summary =
+        wasEarlyExit
+            ? await repo.exitAssessment(sess.attemptId)
+            : await repo.submitAssessment(sess.attemptId);
+      } catch (e) {
+        if (!wasAutoSubmitted && mounted) {
+          _hasSubmitted = false;
+          _startTimers();
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('Submission failed: ${_extractErrorMessage(e)}'),
+              ),
+            );
+          return;
+        }
+        summary = FinalizedAssessmentSummary(
+          attemptId: sess.attemptId,
+          applicationId: sess.applicationId,
+          status: 'COMPLETED',
+          applicationStatus: 'UNDER_REVIEW',
+          completedAt: DateTime.now(),
+          answeredCount: _savedAnswersByQuestionId.length,
+          totalQuestions: sess.questions.length,
+          isScorePublished: false,
+          exitedEarly: wasEarlyExit,
+        );
+      }
+
+      ref.invalidate(candidateAssessmentsProvider);
+    }
+
+    if (!mounted) return;
+    final submittedData = _buildSubmittedData(
+      summary: summary,
+      wasEarlyExit: wasEarlyExit,
+    );
+
+    await Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => const AssessmentSubmittedScreen(),
+        builder: (_) => AssessmentSubmittedScreen(data: submittedData),
       ),
     );
   }
 
   Future<void> _showEarlySubmitDialog() async {
-    if (_isDialogOpen || _hasSubmitted) return;
+    if (_isDialogOpen || _hasSubmitted || _isSubmittingAction) return;
 
     final palette = TalentGraphPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dangerColor =
-        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
 
     _isDialogOpen = true;
     bool? shouldExit;
@@ -341,12 +630,16 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
     }
 
     if (shouldExit == true && mounted) {
-      _navigateToSubmittedScreen(wasEarlyExit: true, wasAutoSubmitted: false);
+      setState(() => _isSubmittingAction = true);
+      await _finalizeAndNavigate(wasEarlyExit: true, wasAutoSubmitted: false);
+      if (mounted && !_hasSubmitted) {
+        setState(() => _isSubmittingAction = false);
+      }
     }
   }
 
   Future<void> _handleSaveAndNext() async {
-    if (_isDialogOpen || _hasSubmitted) return;
+    if (_isDialogOpen || _hasSubmitted || _isSubmittingAction) return;
 
     final palette = TalentGraphPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -377,10 +670,51 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
       return;
     }
 
+    // Intermediate question in live session: save answer and advance immediately.
+    if (_isLiveSession && !_isLastQuestion) {
+      setState(() => _isSubmittingAction = true);
+      try {
+        await _persistCurrentSelectionIfNeeded();
+        if (!mounted) return;
+
+        final now = DateTime.now();
+        setState(() {
+          _isSubmittingAction = false;
+          _currentIndex++;
+          _selectedOptionId = null;
+          _questionStartedAt = now;
+          final nextQ = _currentQuestionData;
+          _questionEndsAt = now.add(nextQ.questionRemaining);
+          _questionSecondsLeft = nextQ.questionRemaining.inSeconds.clamp(
+            0,
+            359999,
+          );
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _isSubmittingAction = false);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'Failed to save answer: ${_extractErrorMessage(e)}',
+              ),
+            ),
+          );
+      }
+      return;
+    }
+
+    // Final question (or sample mode): confirm and finalize assessment.
+    final dialogTitle =
+    _isLiveSession ? 'Submit Final Assessment?' : 'Submit Demo Answer?';
     final dialogMessage =
-        selected != null
-            ? 'You selected Option ${selected.labelLetter}. Submit this demo assessment now?'
-            : 'Time for this question expired with no option selected. Submit this demo assessment now?';
+    selected != null
+        ? (_isLiveSession
+        ? 'You selected Option ${selected.labelLetter}. Submit your assessment now? You cannot change answers after submission.'
+        : 'You selected Option ${selected.labelLetter}. Submit this demo assessment now?')
+        : 'Time for this question expired with no option selected. Submit your assessment now?';
 
     _isDialogOpen = true;
     bool? confirmed;
@@ -398,7 +732,7 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
             contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
             actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             title: Text(
-              'Submit Demo Answer?',
+              dialogTitle,
               style: TextStyle(
                 color: palette.textPrimary,
                 fontSize: 16.5,
@@ -428,7 +762,7 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.accent,
                   foregroundColor:
-                      isDark ? const Color(0xFF14110F) : Colors.white,
+                  isDark ? const Color(0xFF14110F) : Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -448,17 +782,49 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
     }
 
     if (confirmed == true && mounted) {
-      _navigateToSubmittedScreen(wasEarlyExit: false, wasAutoSubmitted: false);
+      setState(() => _isSubmittingAction = true);
+      await _finalizeAndNavigate(wasEarlyExit: false, wasAutoSubmitted: false);
+      if (mounted && !_hasSubmitted) {
+        setState(() => _isSubmittingAction = false);
+      }
     }
+  }
+
+  Widget _buildProctoringBar(
+      ActiveAssessmentQuestionData q,
+      TalentGraphPalette palette,
+      ) {
+    final proctoring = _proctoringService;
+    if (!_isLiveSession || proctoring == null) {
+      return _ProctoringStatusBar(
+        isCameraEnabled: q.isCameraEnabled,
+        isVoiceRecordingActive: q.isVoiceRecordingActive,
+        palette: palette,
+      );
+    }
+
+    return ValueListenableBuilder<ProctoringCaptureStatus>(
+      valueListenable: proctoring.statusNotifier,
+      builder: (context, status, _) {
+        return _ProctoringStatusBar(
+          isCameraEnabled:
+          status.isRunning ? status.isCameraReady : q.isCameraEnabled,
+          isVoiceRecordingActive:
+          status.isRunning ? status.isRecordingAudioNow : false,
+          palette: palette,
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = TalentGraphPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final q = widget.question;
+    final q = _currentQuestionData;
     final warningRed =
-        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    final optionsLocked = _isQuestionExpired || _isSubmittingAction;
 
     return PopScope(
       canPop: false,
@@ -498,11 +864,7 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
                           isDark: isDark,
                         ),
                         const SizedBox(height: 12),
-                        _ProctoringStatusBar(
-                          isCameraEnabled: q.isCameraEnabled,
-                          isVoiceRecordingActive: q.isVoiceRecordingActive,
-                          palette: palette,
-                        ),
+                        _buildProctoringBar(q, palette),
                         const SizedBox(height: 12),
                         Divider(
                           height: 1,
@@ -598,9 +960,9 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
                           _AssessmentOptionCard(
                             option: q.options[i],
                             isSelected: _selectedOptionId == q.options[i].id,
-                            isLocked: _isQuestionExpired,
+                            isLocked: optionsLocked,
                             onTap: () {
-                              if (_isQuestionExpired) return;
+                              if (optionsLocked) return;
                               setState(() {
                                 _selectedOptionId = q.options[i].id;
                               });
@@ -615,7 +977,8 @@ class _ActiveAssessmentScreenState extends State<ActiveAssessmentScreen>
                 ),
               ),
               _AssessmentBottomActionBar(
-                nextButtonLabel: widget.nextButtonLabel,
+                nextButtonLabel: _effectiveNextButtonLabel,
+                isSubmitting: _isSubmittingAction,
                 onEarlySubmit: _showEarlySubmitDialog,
                 onSaveAndNext: _handleSaveAndNext,
                 palette: palette,
@@ -699,7 +1062,7 @@ class _AssessmentTimersRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final warningRed =
-        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
 
     return Row(
       children: [
@@ -839,9 +1202,9 @@ class _ProctoringStatusBar extends StatelessWidget {
               height: 6.5,
               decoration: BoxDecoration(
                 color:
-                    isVoiceRecordingActive
-                        ? liveRecordingRed
-                        : palette.textMuted,
+                isVoiceRecordingActive
+                    ? liveRecordingRed
+                    : palette.textMuted,
                 shape: BoxShape.circle,
               ),
             ),
@@ -1071,19 +1434,19 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
     );
 
     final bgColor =
-        isSelected ? selectedFill : (isHovered ? hoverFill : palette.surface);
+    isSelected ? selectedFill : (isHovered ? hoverFill : palette.surface);
 
     final borderColor =
-        isSelected
-            ? palette.accent
-            : (isHovered
-                ? palette.accent.withAlpha(isDark ? 140 : 120)
-                : palette.subtleBorder);
+    isSelected
+        ? palette.accent
+        : (isHovered
+        ? palette.accent.withAlpha(isDark ? 140 : 120)
+        : palette.subtleBorder);
 
     final double translateY =
-        isPressed || isLocked
-            ? 0.0
-            : (isSelected ? -2.0 : (isHovered ? -1.5 : 0.0));
+    isPressed || isLocked
+        ? 0.0
+        : (isSelected ? -2.0 : (isHovered ? -1.5 : 0.0));
 
     return Opacity(
       opacity: isLocked && !isSelected ? 0.6 : 1.0,
@@ -1104,17 +1467,17 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: borderColor, width: isSelected ? 1.5 : 1),
             boxShadow:
-                isElevated && !isLocked
-                    ? [
-                      BoxShadow(
-                        color: palette.accent.withAlpha(
-                          isSelected ? (isDark ? 48 : 34) : (isDark ? 24 : 18),
-                        ),
-                        blurRadius: isSelected ? 14 : 8,
-                        offset: Offset(0, isSelected ? 4 : 2),
-                      ),
-                    ]
-                    : const [],
+            isElevated && !isLocked
+                ? [
+              BoxShadow(
+                color: palette.accent.withAlpha(
+                  isSelected ? (isDark ? 48 : 34) : (isDark ? 24 : 18),
+                ),
+                blurRadius: isSelected ? 14 : 8,
+                offset: Offset(0, isSelected ? 4 : 2),
+              ),
+            ]
+                : const [],
           ),
           child: Material(
             color: Colors.transparent,
@@ -1122,11 +1485,11 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
             child: InkWell(
               onTap: isLocked ? null : widget.onTap,
               onHighlightChanged:
-                  isLocked
-                      ? null
-                      : (pressed) {
-                        setState(() => _isPressed = pressed);
-                      },
+              isLocked
+                  ? null
+                  : (pressed) {
+                setState(() => _isPressed = pressed);
+              },
               splashColor: palette.accent.withAlpha(32),
               highlightColor: palette.accent.withAlpha(18),
               borderRadius: BorderRadius.circular(12),
@@ -1143,17 +1506,17 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color:
-                            isSelected
-                                ? palette.accent
-                                : (isHovered
-                                    ? palette.accent.withAlpha(isDark ? 45 : 30)
-                                    : palette.surfaceElevated),
+                        isSelected
+                            ? palette.accent
+                            : (isHovered
+                            ? palette.accent.withAlpha(isDark ? 45 : 30)
+                            : palette.surfaceElevated),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color:
-                              isSelected || isHovered
-                                  ? palette.accent
-                                  : palette.border,
+                          isSelected || isHovered
+                              ? palette.accent
+                              : palette.border,
                           width: 1,
                         ),
                       ),
@@ -1161,13 +1524,13 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
                         widget.option.labelLetter,
                         style: TextStyle(
                           color:
-                              isSelected
-                                  ? (isDark
-                                      ? const Color(0xFF111827)
-                                      : Colors.white)
-                                  : (isHovered
-                                      ? palette.accent
-                                      : palette.textSecondary),
+                          isSelected
+                              ? (isDark
+                              ? const Color(0xFF111827)
+                              : Colors.white)
+                              : (isHovered
+                              ? palette.accent
+                              : palette.textSecondary),
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1181,12 +1544,12 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
                           widget.option.text,
                           style: TextStyle(
                             color:
-                                isSelected || isHovered
-                                    ? palette.textPrimary
-                                    : palette.textSecondary,
+                            isSelected || isHovered
+                                ? palette.textPrimary
+                                : palette.textSecondary,
                             fontSize: 13,
                             fontWeight:
-                                isSelected ? FontWeight.w500 : FontWeight.w400,
+                            isSelected ? FontWeight.w500 : FontWeight.w400,
                             height: 1.45,
                           ),
                         ),
@@ -1206,6 +1569,7 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
 class _AssessmentBottomActionBar extends StatelessWidget {
   const _AssessmentBottomActionBar({
     required this.nextButtonLabel,
+    required this.isSubmitting,
     required this.onEarlySubmit,
     required this.onSaveAndNext,
     required this.palette,
@@ -1213,6 +1577,7 @@ class _AssessmentBottomActionBar extends StatelessWidget {
   });
 
   final String nextButtonLabel;
+  final bool isSubmitting;
   final VoidCallback onEarlySubmit;
   final VoidCallback onSaveAndNext;
   final TalentGraphPalette palette;
@@ -1241,7 +1606,7 @@ class _AssessmentBottomActionBar extends StatelessWidget {
                   color: palette.surfaceElevated,
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
-                    onTap: onEarlySubmit,
+                    onTap: isSubmitting ? null : onEarlySubmit,
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -1283,14 +1648,28 @@ class _AssessmentBottomActionBar extends StatelessWidget {
                     color: palette.accent,
                     borderRadius: BorderRadius.circular(10),
                     child: InkWell(
-                      onTap: onSaveAndNext,
+                      onTap: isSubmitting ? null : onSaveAndNext,
                       borderRadius: BorderRadius.circular(10),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 11,
                         ),
-                        child: Row(
+                        child:
+                        isSubmitting
+                            ? Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                primaryTextColor,
+                              ),
+                            ),
+                          ),
+                        )
+                            : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Flexible(

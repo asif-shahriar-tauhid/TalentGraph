@@ -1,7 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
-import 'package:talentgraph/shared/widgets/tg_app_bar.dart';
+import 'package:talentgraph/features/assessments/data/proctoring_permission_service.dart';
 import 'package:talentgraph/features/assessments/presentation/active_assessment_screen.dart';
+import 'package:talentgraph/features/assessments/presentation/assessment_session_closed_screen.dart';
+import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
+import 'package:talentgraph/shared/widgets/tg_app_bar.dart';
 
 @immutable
 class AssessmentPreflightData {
@@ -106,33 +112,33 @@ abstract final class TalentGraphPreflightSampleData {
     scheduledDateLabel: 'Thursday, Oct 29, 2026',
     scheduledTimeSubLabel: '14:00 UTC · Synchronous Cohort',
     scheduleHelperText:
-        'All candidates assigned to this assessment share the same scheduled start time.',
+    'All candidates assigned to this assessment share the same scheduled start time.',
     questionCount: 7,
     questionCategoryLabel: 'Technical & Architecture',
     durationMinutes: 45,
     durationLimitLabel: 'Total Cohort Limit',
     timerNoticeText:
-        'Your assessment timer starts when you enter the active assessment. When the overall time limit expires, your assessment is automatically submitted.',
+    'Your assessment timer starts when you enter the active assessment. When the overall time limit expires, your assessment is automatically submitted.',
     cameraStatusLabel: 'Camera Ready',
     isCameraReady: true,
     cameraPrimaryNotice:
-        'Exactly five randomly timed front-camera snapshot opportunities may occur during your assessment. These snapshots are collected for later human review.',
+    'Exactly five randomly timed front-camera snapshot opportunities may occur during your assessment. These snapshots are collected for later human review.',
     cameraSecondaryNotice:
-        'Snapshots are not automatic proof of misconduct. Camera or network issues must not automatically disqualify a candidate.',
+    'Snapshots are not automatic proof of misconduct. Camera or network issues must not automatically disqualify a candidate.',
     microphoneStatusLabel: 'Microphone Ready',
     isMicrophoneReady: true,
     microphonePrimaryNotice:
-        "Voice recording will also be collected during your technical assessment for the assessment's stated review purpose.",
+    "Voice recording will also be collected during your technical assessment for the assessment's stated review purpose.",
     microphoneSecondaryNotice:
-        'Microphone permission is required before entry. Audio recording only initiates inside the active assessment; no audio is recorded on this preflight screen.',
+    'Microphone permission is required before entry. Audio recording only initiates inside the active assessment; no audio is recorded on this preflight screen.',
     consentStatement:
-        'I have reviewed the assessment instructions and understand and consent to the collection of front-camera snapshots and voice recordings during my assessment for the stated review purpose.',
+    'I have reviewed the assessment instructions and understand and consent to the collection of front-camera snapshots and voice recordings during my assessment for the stated review purpose.',
     footerIsolationNotice:
-        'Starting enters isolated assessment mode. Timers initiate upon entry.',
+    'Starting enters isolated assessment mode. Timers initiate upon entry.',
   );
 }
 
-class AssessmentPreflightScreen extends StatefulWidget {
+class AssessmentPreflightScreen extends ConsumerStatefulWidget {
   const AssessmentPreflightScreen({
     super.key,
     this.data = TalentGraphPreflightSampleData.sample,
@@ -147,23 +153,303 @@ class AssessmentPreflightScreen extends StatefulWidget {
   final VoidCallback? onBackToAssessments;
 
   @override
-  State<AssessmentPreflightScreen> createState() =>
+  ConsumerState<AssessmentPreflightScreen> createState() =>
       _AssessmentPreflightScreenState();
 }
 
-class _AssessmentPreflightScreenState extends State<AssessmentPreflightScreen> {
+class _AssessmentPreflightScreenState
+    extends ConsumerState<AssessmentPreflightScreen>
+    with WidgetsBindingObserver {
   bool _isConsentChecked = false;
+  bool _isStarting = false;
+  bool _isRequestingPermissions = false;
+  ProctoringPermissionsSnapshot _permissions =
+      ProctoringPermissionsSnapshot.initial;
 
-  void _handleStart() {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshPermissions();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshPermissions();
+    }
+  }
+
+  Future<void> _refreshPermissions() async {
+    final service = ref.read(proctoringPermissionServiceProvider);
+    final snapshot = await service.checkStatus();
+    if (!mounted) return;
+    setState(() {
+      _permissions = snapshot;
+      if (!snapshot.allGranted && _isConsentChecked) {
+        _isConsentChecked = false;
+      }
+    });
+  }
+
+  Future<void> _handleConsentToggle(bool targetValue) async {
+    if (_isStarting || _isRequestingPermissions) return;
+
+    if (!targetValue) {
+      setState(() => _isConsentChecked = false);
+      return;
+    }
+
+    setState(() => _isRequestingPermissions = true);
+
+    final service = ref.read(proctoringPermissionServiceProvider);
+    final snapshot = await service.requestRequired();
+    if (!mounted) return;
+
+    if (snapshot.allGranted) {
+      setState(() {
+        _permissions = snapshot;
+        _isConsentChecked = true;
+        _isRequestingPermissions = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _permissions = snapshot;
+      _isConsentChecked = false;
+      _isRequestingPermissions = false;
+    });
+
+    if (snapshot.hasPermanentlyDenied) {
+      await _showPermissionSettingsDialog(snapshot);
+    } else {
+      final missing = snapshot.missingPermissionsLabel;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              '$missing permission is required before you can consent and start this assessment.',
+            ),
+          ),
+        );
+    }
+  }
+
+  Future<void> _showPermissionSettingsDialog(
+      ProctoringPermissionsSnapshot snapshot,
+      ) async {
+    final palette = TalentGraphPalette.of(context);
+    final missing = snapshot.missingPermissionsLabel;
+    final shouldOpen = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: palette.surface,
+          title: Text(
+            'Permissions Required',
+            style: TextStyle(
+              color: palette.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: Text(
+            '$missing access has been disabled in Android settings. Please enable both Camera and Microphone permissions in App Settings to enter the assessment.',
+            style: TextStyle(
+              color: palette.textSecondary,
+              fontSize: 13.5,
+              height: 1.45,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: palette.textMuted),
+              ),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(backgroundColor: palette.accent),
+              child: const Text('Open Settings'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldOpen == true) {
+      await ref.read(proctoringPermissionServiceProvider).openSettings();
+    }
+  }
+
+  String _extractErrorMessage(Object error) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] is String) {
+        return data['message'] as String;
+      }
+      if (error.message != null && error.message!.isNotEmpty) {
+        return error.message!;
+      }
+    }
+    return error.toString();
+  }
+
+  Future<void> _handleStart() async {
     if (widget.onStartAssessment != null) {
       widget.onStartAssessment!();
       return;
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => ActiveAssessmentScreen(data: widget.data),
-      ),
-    );
+    if (_isStarting || _isRequestingPermissions) return;
+
+    // Final safety check before starting the backend session.
+    final latestPermissions =
+    await ref.read(proctoringPermissionServiceProvider).checkStatus();
+    if (!mounted) return;
+    if (!latestPermissions.allGranted) {
+      setState(() {
+        _permissions = latestPermissions;
+        _isConsentChecked = false;
+      });
+      if (latestPermissions.hasPermanentlyDenied) {
+        await _showPermissionSettingsDialog(latestPermissions);
+      } else {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Camera and Microphone permissions are required to enter the assessment.',
+              ),
+            ),
+          );
+      }
+      return;
+    }
+
+    setState(() => _isStarting = true);
+
+    try {
+      final repo = ref.read(assessmentsRepositoryProvider);
+      final session = await repo.startAssessment(widget.data.assessmentId);
+
+      if (!mounted) return;
+      ref.invalidate(candidateAssessmentsProvider);
+
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => ActiveAssessmentScreen(
+            data: widget.data,
+            session: session,
+          ),
+        ),
+      );
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final statusCode = e.response?.statusCode;
+      final message = _extractErrorMessage(e);
+
+      if (statusCode == 409) {
+        ref.invalidate(candidateAssessmentsProvider);
+        final closedDefaults = TalentGraphSessionClosedSampleData.sample;
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => AssessmentSessionClosedScreen(
+              data: AssessmentSessionClosedData(
+                assessmentId: widget.data.assessmentId,
+                title: closedDefaults.title,
+                subtitle: message,
+                companyName: widget.data.companyName,
+                isCompanyVerified: widget.data.isVerifiedOrg,
+                roleTitle: widget.data.roleTitle,
+                sessionTimeLabel: 'Single-attempt session already used',
+                scopeLabel:
+                '${widget.data.questionCount} Prompts · ${widget.data.durationMinutes} min',
+                supportNotice: closedDefaults.supportNotice,
+              ),
+            ),
+          ),
+        );
+        return;
+      }
+
+      setState(() => _isStarting = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Could not start assessment: $message')),
+        );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isStarting = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Could not start assessment: $e')),
+        );
+    }
+  }
+
+  _HardwareBadgeStyle _cameraBadgeStyle(bool isDark) {
+    switch (_permissions.camera) {
+      case ProctoringPermissionState.granted:
+        return _HardwareBadgeStyle(
+          label: 'Camera Ready',
+          foreground: _PreflightAccents.cyan(isDark),
+          background: _PreflightAccents.cyanTint(isDark),
+          border: _PreflightAccents.cyanBorder(isDark),
+        );
+      case ProctoringPermissionState.denied:
+        return _HardwareBadgeStyle(
+          label: 'Permission Required',
+          foreground: _PreflightAccents.warning(isDark),
+          background: _PreflightAccents.warningTint(isDark),
+          border: _PreflightAccents.warningBorder(isDark),
+        );
+      case ProctoringPermissionState.permanentlyDenied:
+        return _HardwareBadgeStyle(
+          label: 'Blocked in Settings',
+          foreground: _PreflightAccents.danger(isDark),
+          background: _PreflightAccents.dangerTint(isDark),
+          border: _PreflightAccents.dangerBorder(isDark),
+        );
+    }
+  }
+
+  _HardwareBadgeStyle _microphoneBadgeStyle(bool isDark) {
+    switch (_permissions.microphone) {
+      case ProctoringPermissionState.granted:
+        return _HardwareBadgeStyle(
+          label: 'Microphone Ready',
+          foreground: _PreflightAccents.purple(isDark),
+          background: _PreflightAccents.purpleTint(isDark),
+          border: _PreflightAccents.purpleBorder(isDark),
+        );
+      case ProctoringPermissionState.denied:
+        return _HardwareBadgeStyle(
+          label: 'Permission Required',
+          foreground: _PreflightAccents.warning(isDark),
+          background: _PreflightAccents.warningTint(isDark),
+          border: _PreflightAccents.warningBorder(isDark),
+        );
+      case ProctoringPermissionState.permanentlyDenied:
+        return _HardwareBadgeStyle(
+          label: 'Blocked in Settings',
+          foreground: _PreflightAccents.danger(isDark),
+          background: _PreflightAccents.dangerTint(isDark),
+          border: _PreflightAccents.dangerBorder(isDark),
+        );
+    }
   }
 
   @override
@@ -171,8 +457,13 @@ class _AssessmentPreflightScreenState extends State<AssessmentPreflightScreen> {
     final palette = TalentGraphPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final data = widget.data;
+    final cameraBadge = _cameraBadgeStyle(isDark);
+    final micBadge = _microphoneBadgeStyle(isDark);
     final canStart =
-        _isConsentChecked && data.isCameraReady && data.isMicrophoneReady;
+        _isConsentChecked &&
+            _permissions.allGranted &&
+            !_isStarting &&
+            !_isRequestingPermissions;
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -193,8 +484,8 @@ class _AssessmentPreflightScreenState extends State<AssessmentPreflightScreen> {
                   sessionLabel: data.sessionStatusLabel,
                   isSessionOpen: data.isSessionOpen,
                   onBack:
-                      widget.onBackToAssessments ??
-                      () => Navigator.of(context).maybePop(),
+                  widget.onBackToAssessments ??
+                          () => Navigator.of(context).maybePop(),
                   palette: palette,
                   isDark: isDark,
                 ),
@@ -309,10 +600,10 @@ class _AssessmentPreflightScreenState extends State<AssessmentPreflightScreen> {
                 _HardwareCheckCard(
                   icon: Icons.photo_camera_front_outlined,
                   title: 'Front-camera snapshots',
-                  statusLabel: data.cameraStatusLabel,
-                  statusForeground: _PreflightAccents.cyan(isDark),
-                  statusBackground: _PreflightAccents.cyanTint(isDark),
-                  statusBorder: _PreflightAccents.cyanBorder(isDark),
+                  statusLabel: cameraBadge.label,
+                  statusForeground: cameraBadge.foreground,
+                  statusBackground: cameraBadge.background,
+                  statusBorder: cameraBadge.border,
                   primaryBody: data.cameraPrimaryNotice,
                   secondaryBody: data.cameraSecondaryNotice,
                   palette: palette,
@@ -321,10 +612,10 @@ class _AssessmentPreflightScreenState extends State<AssessmentPreflightScreen> {
                 _HardwareCheckCard(
                   icon: Icons.mic_none_rounded,
                   title: 'Voice recording',
-                  statusLabel: data.microphoneStatusLabel,
-                  statusForeground: _PreflightAccents.purple(isDark),
-                  statusBackground: _PreflightAccents.purpleTint(isDark),
-                  statusBorder: _PreflightAccents.purpleBorder(isDark),
+                  statusLabel: micBadge.label,
+                  statusForeground: micBadge.foreground,
+                  statusBackground: micBadge.background,
+                  statusBorder: micBadge.border,
                   primaryBody: data.microphonePrimaryNotice,
                   secondaryBody: data.microphoneSecondaryNotice,
                   palette: palette,
@@ -332,16 +623,16 @@ class _AssessmentPreflightScreenState extends State<AssessmentPreflightScreen> {
                 const SizedBox(height: 16),
                 _ConsentCheckboxCard(
                   isChecked: _isConsentChecked,
+                  isBusy: _isRequestingPermissions,
                   statement: data.consentStatement,
-                  onChanged: (value) {
-                    setState(() => _isConsentChecked = value);
-                  },
+                  onChanged: _handleConsentToggle,
                   palette: palette,
                   isDark: isDark,
                 ),
                 const SizedBox(height: 16),
                 _StartAssessmentButton(
                   enabled: canStart,
+                  isLoading: _isStarting,
                   onPressed: _handleStart,
                   palette: palette,
                   isDark: isDark,
@@ -365,6 +656,21 @@ class _AssessmentPreflightScreenState extends State<AssessmentPreflightScreen> {
   }
 }
 
+@immutable
+class _HardwareBadgeStyle {
+  const _HardwareBadgeStyle({
+    required this.label,
+    required this.foreground,
+    required this.background,
+    required this.border,
+  });
+
+  final String label;
+  final Color foreground;
+  final Color background;
+  final Color border;
+}
+
 class _PreflightTopNavigationRow extends StatelessWidget {
   const _PreflightTopNavigationRow({
     required this.sessionLabel,
@@ -383,17 +689,17 @@ class _PreflightTopNavigationRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeFg =
-        isSessionOpen
-            ? _PreflightAccents.success(isDark)
-            : _PreflightAccents.warning(isDark);
+    isSessionOpen
+        ? _PreflightAccents.success(isDark)
+        : _PreflightAccents.warning(isDark);
     final badgeBg =
-        isSessionOpen
-            ? _PreflightAccents.successTint(isDark)
-            : _PreflightAccents.warningTint(isDark);
+    isSessionOpen
+        ? _PreflightAccents.successTint(isDark)
+        : _PreflightAccents.warningTint(isDark);
     final badgeBorder =
-        isSessionOpen
-            ? _PreflightAccents.successBorder(isDark)
-            : _PreflightAccents.warningBorder(isDark);
+    isSessionOpen
+        ? _PreflightAccents.successBorder(isDark)
+        : _PreflightAccents.warningBorder(isDark);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -840,6 +1146,7 @@ class _HardwareCheckCard extends StatelessWidget {
 class _ConsentCheckboxCard extends StatelessWidget {
   const _ConsentCheckboxCard({
     required this.isChecked,
+    required this.isBusy,
     required this.statement,
     required this.onChanged,
     required this.palette,
@@ -847,6 +1154,7 @@ class _ConsentCheckboxCard extends StatelessWidget {
   });
 
   final bool isChecked;
+  final bool isBusy;
   final String statement;
   final ValueChanged<bool> onChanged;
   final TalentGraphPalette palette;
@@ -858,7 +1166,7 @@ class _ConsentCheckboxCard extends StatelessWidget {
       color: palette.surface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: () => onChanged(!isChecked),
+        onTap: isBusy ? null : () => onChanged(!isChecked),
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.all(14),
@@ -866,9 +1174,9 @@ class _ConsentCheckboxCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color:
-                  isChecked
-                      ? _PreflightAccents.accentBorder(isDark)
-                      : palette.subtleBorder,
+              isChecked
+                  ? _PreflightAccents.accentBorder(isDark)
+                  : palette.subtleBorder,
               width: 1,
             ),
           ),
@@ -890,14 +1198,26 @@ class _ConsentCheckboxCard extends StatelessWidget {
                     ),
                   ),
                   child:
-                      isChecked
-                          ? Icon(
-                            Icons.check_rounded,
-                            size: 14,
-                            color:
-                                isDark ? const Color(0xFF111827) : Colors.white,
-                          )
-                          : null,
+                  isBusy
+                      ? Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.8,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        palette.accent,
+                      ),
+                    ),
+                  )
+                      : isChecked
+                      ? Icon(
+                    Icons.check_rounded,
+                    size: 14,
+                    color:
+                    isDark
+                        ? const Color(0xFF111827)
+                        : Colors.white,
+                  )
+                      : null,
                 ),
               ),
               const SizedBox(width: 12),
@@ -922,12 +1242,14 @@ class _ConsentCheckboxCard extends StatelessWidget {
 class _StartAssessmentButton extends StatelessWidget {
   const _StartAssessmentButton({
     required this.enabled,
+    required this.isLoading,
     required this.onPressed,
     required this.palette,
     required this.isDark,
   });
 
   final bool enabled;
+  final bool isLoading;
   final VoidCallback onPressed;
   final TalentGraphPalette palette;
   final bool isDark;
@@ -935,13 +1257,13 @@ class _StartAssessmentButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final backgroundColor =
-        enabled
-            ? palette.accent
-            : (isDark ? const Color(0xFF7C3F17) : const Color(0xFFFED7AA));
+    enabled || isLoading
+        ? palette.accent
+        : (isDark ? const Color(0xFF7C3F17) : const Color(0xFFFED7AA));
     final foregroundColor =
-        enabled
-            ? (isDark ? const Color(0xFF14110F) : Colors.white)
-            : (isDark ? const Color(0xFF1F1610) : const Color(0xFF9A3412));
+    enabled || isLoading
+        ? (isDark ? const Color(0xFF14110F) : Colors.white)
+        : (isDark ? const Color(0xFF1F1610) : const Color(0xFF9A3412));
 
     return SizedBox(
       width: double.infinity,
@@ -953,7 +1275,19 @@ class _StartAssessmentButton extends StatelessWidget {
           onTap: enabled ? onPressed : null,
           borderRadius: BorderRadius.circular(10),
           child: Center(
-            child: Row(
+            child:
+            isLoading
+                ? SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.2,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  foregroundColor,
+                ),
+              ),
+            )
+                : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
@@ -980,7 +1314,6 @@ class _StartAssessmentButton extends StatelessWidget {
   }
 }
 
-/// Semantic colors scoped to the preflight screen.
 abstract final class _PreflightAccents {
   static Color success(bool isDark) =>
       isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
@@ -995,6 +1328,13 @@ abstract final class _PreflightAccents {
       isDark ? const Color(0xFF2B1F0B) : const Color(0xFFFFFBEB);
   static Color warningBorder(bool isDark) =>
       isDark ? const Color(0xFF573C14) : const Color(0xFFFDE68A);
+
+  static Color danger(bool isDark) =>
+      isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+  static Color dangerTint(bool isDark) =>
+      isDark ? const Color(0xFF2F1418) : const Color(0xFFFEF2F2);
+  static Color dangerBorder(bool isDark) =>
+      isDark ? const Color(0xFF6B1F28) : const Color(0xFFFECACA);
 
   static Color accentTint(bool isDark) =>
       isDark ? const Color(0xFF2B1A0E) : const Color(0xFFFFF7ED);
