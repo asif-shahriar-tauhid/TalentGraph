@@ -20,25 +20,44 @@ abstract class ApplicationsRepository {
 
 abstract class AssessmentsRepository {
   Future<List<CandidateAssessmentOverview>> listCandidateAssessments();
+
   Future<StartedAssessmentSession> startAssessment(String applicationId);
+
   Future<void> submitAnswer({
     required String attemptId,
     required String questionId,
     required String selectedOptionId,
     required int timeTakenSecs,
   });
+
+  Future<String?> uploadCameraSnapshot({
+    required String attemptId,
+    required String filePath,
+    required int elapsedSecs,
+  });
+
+  Future<String?> uploadAudioSnapshot({
+    required String attemptId,
+    required String filePath,
+    required int elapsedSecs,
+    required int durationSecs,
+  });
+
   Future<void> reportIntegrityFlag({
     required String attemptId,
     required String type,
     required String description,
     String? audioSnapshotId,
   });
+
   Future<FinalizedAssessmentSummary> submitAssessment(String attemptId);
+
   Future<FinalizedAssessmentSummary> exitAssessment(
       String attemptId, {
         String flagType = 'EARLY_TAB_OR_APP_EXIT',
         String reason = 'Candidate exited the assessment early.',
       });
+
   Future<CandidateAttemptDetailModel> getAttemptResult(String attemptId);
 }
 

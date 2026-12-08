@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
+import 'package:talentgraph/features/assessments/data/proctoring_capture_service.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_preflight_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_submitted_screen.dart';
@@ -55,8 +56,8 @@ class ActiveAssessmentQuestionData {
 }
 
 abstract final class TalentGraphActiveAssessmentSampleData {
-  static const ActiveAssessmentQuestionData
-  question3 = ActiveAssessmentQuestionData(
+  static const ActiveAssessmentQuestionData question3 =
+  ActiveAssessmentQuestionData(
     assessmentCode: 'ID: 8820-RAFT',
     questionRemaining: Duration(minutes: 4, seconds: 16),
     assessmentRemaining: Duration(minutes: 32, seconds: 45),
@@ -126,6 +127,8 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
   late int _assessmentSecondsLeft;
 
   Timer? _timer;
+  ProviderSubscription<ProctoringCaptureService>? _proctoringSub;
+  ProctoringCaptureService? _proctoringService;
   int _currentIndex = 0;
   String? _selectedOptionId;
   final Map<String, String> _savedAnswersByQuestionId = {};
@@ -181,8 +184,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
       totalQuestions: sess.questions.length,
       points: maxOptMarks > 0 ? maxOptMarks.round() : 10,
       topicLabel: sess.title,
-      questionTitle:
-      'Prompt ${_currentIndex + 1} of ${sess.questions.length}',
+      questionTitle: 'Prompt ${_currentIndex + 1} of ${sess.questions.length}',
       scenarioPrompt: apiQ.text,
       options: List<AssessmentOption>.generate(apiQ.options.length, (i) {
         final opt = apiQ.options[i];
@@ -226,6 +228,21 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
           : sess.overallDurationSecs;
       _assessmentEndsAt = now.add(Duration(seconds: remainingSecs));
       _assessmentSecondsLeft = remainingSecs.clamp(0, 359999);
+
+      _proctoringSub = ref.listenManual<ProctoringCaptureService>(
+        proctoringCaptureServiceProvider,
+            (_, __) {},
+        fireImmediately: true,
+      );
+      final proctoring = _proctoringSub!.read();
+      _proctoringService = proctoring;
+      unawaited(
+        proctoring.startSession(
+          attemptId: sess.attemptId,
+          overallDurationSecs: remainingSecs,
+          startedAt: sess.startedAt,
+        ),
+      );
     } else {
       _assessmentEndsAt = now.add(currentQ.assessmentRemaining);
       _assessmentSecondsLeft = currentQ.assessmentRemaining.inSeconds.clamp(
@@ -299,7 +316,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
           _assessmentSecondsLeft = 0;
         });
       }
-      unawaited(_finalizeAndNavigate(wasEarlyExit: false, wasAutoSubmitted: true));
+      unawaited(
+        _finalizeAndNavigate(wasEarlyExit: false, wasAutoSubmitted: true),
+      );
       return;
     }
 
@@ -316,6 +335,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _proctoringSub?.close();
+    _proctoringSub = null;
+    _proctoringService = null;
     super.dispose();
   }
 
@@ -360,7 +382,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         .inSeconds
         .clamp(1, maxAllowed);
 
-    await ref.read(assessmentsRepositoryProvider).submitAnswer(
+    await ref
+        .read(assessmentsRepositoryProvider)
+        .submitAnswer(
       attemptId: sess.attemptId,
       questionId: apiQ.id,
       selectedOptionId: selectedId,
@@ -464,6 +488,13 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
       final sess = widget.session!;
       final repo = ref.read(assessmentsRepositoryProvider);
 
+      if (_proctoringService != null) {
+        await _proctoringService!.stopAndFlush(
+          uploadInProgressAudio: true,
+          flushTimeout: const Duration(seconds: 4),
+        );
+      }
+
       try {
         await _persistCurrentSelectionIfNeeded();
       } catch (_) {
@@ -483,9 +514,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
             ..hideCurrentSnackBar()
             ..showSnackBar(
               SnackBar(
-                content: Text(
-                  'Submission failed: ${_extractErrorMessage(e)}',
-                ),
+                content: Text('Submission failed: ${_extractErrorMessage(e)}'),
               ),
             );
           return;
@@ -761,6 +790,33 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     }
   }
 
+  Widget _buildProctoringBar(
+      ActiveAssessmentQuestionData q,
+      TalentGraphPalette palette,
+      ) {
+    final proctoring = _proctoringService;
+    if (!_isLiveSession || proctoring == null) {
+      return _ProctoringStatusBar(
+        isCameraEnabled: q.isCameraEnabled,
+        isVoiceRecordingActive: q.isVoiceRecordingActive,
+        palette: palette,
+      );
+    }
+
+    return ValueListenableBuilder<ProctoringCaptureStatus>(
+      valueListenable: proctoring.statusNotifier,
+      builder: (context, status, _) {
+        return _ProctoringStatusBar(
+          isCameraEnabled:
+          status.isRunning ? status.isCameraReady : q.isCameraEnabled,
+          isVoiceRecordingActive:
+          status.isRunning ? status.isRecordingAudioNow : false,
+          palette: palette,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = TalentGraphPalette.of(context);
@@ -808,11 +864,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
                           isDark: isDark,
                         ),
                         const SizedBox(height: 12),
-                        _ProctoringStatusBar(
-                          isCameraEnabled: q.isCameraEnabled,
-                          isVoiceRecordingActive: q.isVoiceRecordingActive,
-                          palette: palette,
-                        ),
+                        _buildProctoringBar(q, palette),
                         const SizedBox(height: 12),
                         Divider(
                           height: 1,

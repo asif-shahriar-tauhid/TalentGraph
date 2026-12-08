@@ -197,6 +197,23 @@ class MockAssessmentsRepository implements AssessmentsRepository {
   }) async {}
 
   @override
+  Future<String?> uploadCameraSnapshot({
+    required String attemptId,
+    required String filePath,
+    required int elapsedSecs,
+  }) async =>
+      'mock_snapshot_${DateTime.now().millisecondsSinceEpoch}';
+
+  @override
+  Future<String?> uploadAudioSnapshot({
+    required String attemptId,
+    required String filePath,
+    required int elapsedSecs,
+    required int durationSecs,
+  }) async =>
+      'mock_audio_${DateTime.now().millisecondsSinceEpoch}';
+
+  @override
   Future<void> reportIntegrityFlag({
     required String attemptId,
     required String type,
