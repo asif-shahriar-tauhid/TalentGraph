@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:camera/camera.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
 import 'package:talentgraph/features/assessments/data/proctoring_capture_service.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
+import 'package:talentgraph/features/assessments/domain/proctoring_schedule.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_preflight_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_submitted_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
@@ -258,6 +260,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _syncTimers();
+      if (_isLiveSession && !_hasSubmitted && _proctoringService != null) {
+        unawaited(_proctoringService!.handleAppResumed());
+      }
       return;
     }
 
@@ -491,7 +496,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
       if (_proctoringService != null) {
         await _proctoringService!.stopAndFlush(
           uploadInProgressAudio: true,
-          flushTimeout: const Duration(seconds: 4),
+          flushTimeout: const Duration(seconds: 8),
         );
       }
 
@@ -510,6 +515,32 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         if (!wasAutoSubmitted && mounted) {
           _hasSubmitted = false;
           _startTimers();
+          final remainingSecs = _remainingSecondsUntil(
+            _assessmentEndsAt,
+            DateTime.now(),
+          );
+          if (_proctoringService != null && remainingSecs > 0) {
+            final remainingPhotos =
+                (ProctoringScheduleGenerator.defaultPhotoCount -
+                        _proctoringService!.attemptUploadedPhotos)
+                    .clamp(0, ProctoringScheduleGenerator.defaultPhotoCount);
+            final remainingAudio =
+                (ProctoringScheduleGenerator.defaultAudioClipCount -
+                        _proctoringService!.attemptUploadedAudioClips)
+                    .clamp(
+                      0,
+                      ProctoringScheduleGenerator.defaultAudioClipCount,
+                    );
+            unawaited(
+              _proctoringService!.startSession(
+                attemptId: sess.attemptId,
+                overallDurationSecs: remainingSecs,
+                startedAt: sess.startedAt,
+                targetPhotoCount: remainingPhotos,
+                targetAudioClipCount: remainingAudio,
+              ),
+            );
+          }
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
@@ -806,11 +837,20 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     return ValueListenableBuilder<ProctoringCaptureStatus>(
       valueListenable: proctoring.statusNotifier,
       builder: (context, status, _) {
+        final controller = proctoring.cameraController;
+        final showCameraPreview =
+            status.isRunning &&
+            status.isCameraReady &&
+            controller != null &&
+            controller.value.isInitialized &&
+            !controller.value.hasError;
         return _ProctoringStatusBar(
           isCameraEnabled:
           status.isRunning ? status.isCameraReady : q.isCameraEnabled,
           isVoiceRecordingActive:
           status.isRunning ? status.isRecordingAudioNow : false,
+          isCameraReady: showCameraPreview,
+          cameraController: showCameraPreview ? controller : null,
           palette: palette,
         );
       },
@@ -1161,15 +1201,58 @@ class _ProctoringStatusBar extends StatelessWidget {
     required this.isCameraEnabled,
     required this.isVoiceRecordingActive,
     required this.palette,
+    this.isCameraReady = false,
+    this.cameraController,
   });
 
   final bool isCameraEnabled;
   final bool isVoiceRecordingActive;
   final TalentGraphPalette palette;
+  final bool isCameraReady;
+  final CameraController? cameraController;
+
+  Widget _buildMiniCameraPreview(CameraController controller) {
+    try {
+      if (!controller.value.isInitialized || controller.value.hasError) {
+        return const SizedBox.shrink();
+      }
+      final rawAspect = controller.value.aspectRatio;
+      final aspectRatio =
+          (rawAspect.isFinite && rawAspect > 0) ? rawAspect : (4 / 3);
+      return Container(
+        width: 32,
+        height: 42,
+        decoration: BoxDecoration(
+          color: palette.surfaceElevated,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: palette.border, width: 1),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: 32,
+              height: 32 * aspectRatio,
+              child: CameraPreview(controller),
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     const liveRecordingRed = Color(0xFFEF4444);
+    final controller = cameraController;
+    final canShowPreview =
+        isCameraReady &&
+        controller != null &&
+        controller.value.isInitialized &&
+        !controller.value.hasError;
 
     return Wrap(
       spacing: 12,
@@ -1180,6 +1263,10 @@ class _ProctoringStatusBar extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (canShowPreview) ...[
+              _buildMiniCameraPreview(controller),
+              const SizedBox(width: 8),
+            ],
             Icon(
               Icons.photo_camera_front_outlined,
               size: 14,

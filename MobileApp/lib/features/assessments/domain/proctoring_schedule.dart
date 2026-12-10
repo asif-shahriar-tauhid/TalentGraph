@@ -162,7 +162,7 @@ class ProctoringScheduleGenerator {
     }
 
     const startBuffer = 3;
-    const endBuffer = 3;
+    final endBuffer = totalSecs >= 60 ? 5 : 3;
     final usableSecs = totalSecs - startBuffer - endBuffer;
 
     // ১) স্বাভাবিক বা মাঝারি-ছোট এক্সাম: পূর্ণ targetDurationSecs (৩০ সেকেন্ড) ক্লিপ ধরে এমন সর্বোচ্চ সংখ্যা
