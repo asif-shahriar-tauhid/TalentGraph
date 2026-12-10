@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import httpStatus from "http-status";
 import type { ApplicationStatus, Prisma } from "../../../generated/prisma/client";
 import { uploadToCloudinary } from "../../lib/cloudinary";
@@ -136,6 +137,33 @@ const computePercentilesForApplication = async (
   };
 };
 
+const buildSafeCvPublicId = (file: Express.Multer.File): string => {
+  const lowerOriginal = (file.originalname || "").trim().toLowerCase();
+  const ext =
+    file.mimetype === "application/pdf"
+      ? ".pdf"
+      : file.mimetype ===
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ? ".docx"
+        : lowerOriginal.endsWith(".docx")
+          ? ".docx"
+          : ".pdf";
+
+  const baseRaw =
+    (file.originalname || "cv")
+      .split(/[/\\]/)
+      .pop()
+      ?.replace(/\.(pdf|docx)$/i, "") ?? "cv";
+
+  const safeBase =
+    baseRaw
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^[_-]+|[_-]+$/g, "")
+      .slice(0, 60) || "cv";
+
+  return `${safeBase}_${randomUUID().slice(0, 8)}${ext}`;
+};
+
 const applyToJob = async (
   userId: string,
   payload: ICreateApplicationPayload,
@@ -191,6 +219,7 @@ const applyToJob = async (
     }
     const uploaded = await uploadToCloudinary(file.buffer, "application_cvs", {
       resource_type: "raw",
+      public_id: buildSafeCvPublicId(file),
     });
     cvSnapshotUrl = uploaded.secure_url;
   }
