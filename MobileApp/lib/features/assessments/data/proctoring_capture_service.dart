@@ -466,11 +466,14 @@ class ProctoringCaptureService {
       await _audioRecorder.start(
         const RecordConfig(
           encoder: AudioEncoder.aacLc,
-          bitRate: 64000,
+          bitRate: 128000,
           sampleRate: 44100,
           numChannels: 1,
+          autoGain: true,
+          echoCancel: true,
+          noiseSuppress: true,
           androidConfig: AndroidRecordConfig(
-            audioSource: AndroidAudioSource.mic,
+            audioSource: AndroidAudioSource.voiceRecognition,
           ),
         ),
         path: filePath,

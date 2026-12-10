@@ -428,7 +428,9 @@ const startAssessment = async (userId: string, applicationId: string) => {
 
   const snapshotQuestions: ISnapshotQuestion[] = template.questions.map((q) => {
     const options = parseMcqOptions(q.options);
-    const maxMarks = Math.max(0, ...options.map((o) => o.marks));
+    const optionMaxMarks =
+      options.length > 0 ? Math.max(0, ...options.map((o) => o.marks)) : 0;
+    const maxMarks = optionMaxMarks > 0 ? optionMaxMarks : Math.max(0, q.points);
     return {
       id: q.id,
       text: q.text,
@@ -464,7 +466,8 @@ const startAssessment = async (userId: string, applicationId: string) => {
     });
   });
 
-  // Never expose option marks or maxPossibleScore to the candidate during the exam
+  // Never expose per-option marks or total maxPossibleScore to the candidate during the exam;
+  // question-level maxMarks is safe to display.
   return {
     attemptId: attempt.id,
     applicationId: attempt.applicationId,
@@ -478,6 +481,7 @@ const startAssessment = async (userId: string, applicationId: string) => {
       id: q.id,
       text: q.text,
       timeLimitSecs: q.timeLimitSecs,
+      maxMarks: q.maxMarks,
       options: sanitizeOptionsForCandidate(q.options),
     })),
   };
