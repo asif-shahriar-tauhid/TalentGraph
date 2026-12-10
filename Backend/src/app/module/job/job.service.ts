@@ -1,5 +1,10 @@
 import httpStatus from "http-status";
-import type { JobStatus } from "../../../generated/prisma/client";
+import type {
+  ExperienceLevel,
+  JobStatus,
+  JobType,
+  WorkArrangement,
+} from "../../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { extractSkillsDeterministically, parseJDWithGemini } from "./job.helpers";
@@ -19,6 +24,41 @@ const VALID_JOB_STATUSES = new Set<JobStatus>([
   "CLOSED",
   "ARCHIVED",
 ]);
+
+const VALID_WORK_ARRANGEMENTS = new Set<WorkArrangement>([
+  "REMOTE",
+  "HYBRID",
+  "ONSITE",
+]);
+
+const VALID_JOB_TYPES = new Set<JobType>([
+  "FULL_TIME",
+  "CONTRACT",
+  "PART_TIME",
+  "INTERNSHIP",
+]);
+
+const VALID_EXPERIENCE_LEVELS = new Set<ExperienceLevel>([
+  "ENTRY",
+  "MID",
+  "SENIOR",
+  "STAFF",
+]);
+
+const parseEnumFilter = <T extends string>(
+  raw: string | undefined,
+  validSet: Set<T>,
+): T[] => {
+  if (!raw) return [];
+  const unique = new Set<T>();
+  for (const token of raw.split(",")) {
+    const normalized = token.trim().toUpperCase() as T;
+    if (normalized && validSet.has(normalized)) {
+      unique.add(normalized);
+    }
+  }
+  return [...unique];
+};
 
 const JOB_DETAIL_INCLUDE = {
   company: {
@@ -153,6 +193,13 @@ const createJob = async (userId: string, payload: ICreateJobPayload) => {
       description: payload.description,
       status: targetStatus,
       assessmentId: payload.assessmentId ?? null,
+      workArrangement: payload.workArrangement ?? null,
+      location: payload.location?.trim() || null,
+      jobType: payload.jobType ?? null,
+      experienceLevel: payload.experienceLevel ?? null,
+      responsibilities: payload.responsibilities ?? [],
+      eligibilityNotes: payload.eligibilityNotes?.trim() || null,
+      closesAt: payload.closesAt ? new Date(payload.closesAt) : null,
       ...(requirements.length > 0
         ? {
             requirements: {
@@ -244,6 +291,27 @@ const getPublicJobs = async (filters: IPublicJobFilter) => {
         },
       });
     }
+  }
+
+  const workArrangements = parseEnumFilter(
+    filters.workArrangement,
+    VALID_WORK_ARRANGEMENTS,
+  );
+  if (workArrangements.length > 0) {
+    andConditions.push({ workArrangement: { in: workArrangements } });
+  }
+
+  const jobTypes = parseEnumFilter(filters.jobType, VALID_JOB_TYPES);
+  if (jobTypes.length > 0) {
+    andConditions.push({ jobType: { in: jobTypes } });
+  }
+
+  const experienceLevels = parseEnumFilter(
+    filters.experienceLevel,
+    VALID_EXPERIENCE_LEVELS,
+  );
+  if (experienceLevels.length > 0) {
+    andConditions.push({ experienceLevel: { in: experienceLevels } });
   }
 
   const where = { AND: andConditions };
@@ -386,6 +454,25 @@ const updateJob = async (
         ? { assessmentId: payload.assessmentId }
         : {}),
       ...(payload.status !== undefined ? { status: payload.status } : {}),
+      ...(payload.workArrangement !== undefined
+        ? { workArrangement: payload.workArrangement }
+        : {}),
+      ...(payload.location !== undefined
+        ? { location: payload.location?.trim() || null }
+        : {}),
+      ...(payload.jobType !== undefined ? { jobType: payload.jobType } : {}),
+      ...(payload.experienceLevel !== undefined
+        ? { experienceLevel: payload.experienceLevel }
+        : {}),
+      ...(payload.responsibilities !== undefined
+        ? { responsibilities: payload.responsibilities }
+        : {}),
+      ...(payload.eligibilityNotes !== undefined
+        ? { eligibilityNotes: payload.eligibilityNotes?.trim() || null }
+        : {}),
+      ...(payload.closesAt !== undefined
+        ? { closesAt: payload.closesAt ? new Date(payload.closesAt) : null }
+        : {}),
     },
     include: JOB_DETAIL_INCLUDE,
   });

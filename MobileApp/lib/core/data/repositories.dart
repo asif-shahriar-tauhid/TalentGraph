@@ -5,10 +5,18 @@ import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/features/assessments/data/dio_assessments_repository.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/notifications/data/dio_notifications_repository.dart';
+import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 
 abstract class JobsRepository {
-  Future<List<JobBriefModel>> listJobs();
+  Future<List<JobBriefModel>> listJobs({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  });
   Future<JobDetailModel?> getJobDetail(String jobId);
   Future<void> toggleBookmark(String jobId);
 }
@@ -74,8 +82,49 @@ final useMockApiProvider = Provider<bool>(
 
 final jobsRepositoryProvider = Provider<JobsRepository>((ref) {
   ref.keepAlive();
-  return MockJobsRepository();
+  if (ref.watch(useMockApiProvider)) {
+    return MockJobsRepository();
+  }
+  return DioJobsRepository(ref.watch(dioClientProvider));
 });
+
+class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
+  @override
+  Future<List<JobBriefModel>> build() {
+    return ref.watch(jobsRepositoryProvider).listJobs();
+  }
+
+  Future<void> refresh() async {
+    final next = await AsyncValue.guard(
+      () => ref.read(jobsRepositoryProvider).listJobs(),
+    );
+    if (!ref.mounted) return;
+    state = next;
+  }
+
+  Future<void> toggleBookmark(String jobId) async {
+    await ref.read(jobsRepositoryProvider).toggleBookmark(jobId);
+    if (!ref.mounted) return;
+
+    final current = state.value;
+    if (current != null) {
+      state = AsyncData([
+        for (final job in current)
+          if (job.jobId == jobId)
+            job.copyWith(isBookmarked: !job.isBookmarked)
+          else
+            job,
+      ]);
+    } else {
+      ref.invalidateSelf();
+    }
+  }
+}
+
+final jobsListProvider =
+    AsyncNotifierProvider<JobsListNotifier, List<JobBriefModel>>(
+      JobsListNotifier.new,
+    );
 
 final applicationsRepositoryProvider = Provider<ApplicationsRepository>((ref) {
   ref.keepAlive();

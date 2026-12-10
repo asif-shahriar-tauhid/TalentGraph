@@ -4,7 +4,17 @@ import config from "../../config";
 import { catchAsync } from "../../utils/catchAsync";
 import { jwtUtils } from "../../utils/jwt";
 import { sendResponse } from "../../utils/sendResponse";
+import type { IPublicJobFilter } from "./job.interface";
 import { JobService } from "./job.service";
+
+const normalizeQueryString = (value: unknown): string | undefined => {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    const parts = value.filter((item): item is string => typeof item === "string");
+    return parts.length > 0 ? parts.join(",") : undefined;
+  }
+  return undefined;
+};
 
 const extractOptionalUserId = (req: Request): string | undefined => {
   const token =
@@ -41,7 +51,13 @@ const parseJobDescription = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getPublicJobs = catchAsync(async (req: Request, res: Response) => {
-  const result = await JobService.getPublicJobs(req.query);
+  const filters: IPublicJobFilter = {
+    ...(req.query as Record<string, unknown>),
+    workArrangement: normalizeQueryString(req.query.workArrangement),
+    jobType: normalizeQueryString(req.query.jobType),
+    experienceLevel: normalizeQueryString(req.query.experienceLevel),
+  };
+  const result = await JobService.getPublicJobs(filters);
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

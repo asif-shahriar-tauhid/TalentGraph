@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
+import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
@@ -196,6 +197,7 @@ void main() {
     ) async {
       final container = ProviderContainer(
         overrides: [
+          useMockApiProvider.overrideWithValue(true),
           authControllerProvider.overrideWith(
             () => _FixedAuthNotifier(AuthSignedIn(testUser)),
           ),
@@ -255,6 +257,7 @@ void main() {
     ) async {
       final container = ProviderContainer(
         overrides: [
+          useMockApiProvider.overrideWithValue(true),
           authControllerProvider.overrideWith(
             () => _FixedAuthNotifier(AuthSignedIn(testUser)),
           ),
