@@ -65,30 +65,58 @@ class _AppliedJobsScreenState extends ConsumerState<AppliedJobsScreen> {
     );
   }
 
+  void _handleBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/jobs');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = TalentGraphPalette.of(context);
-    final repo = ref.watch(applicationsRepositoryProvider);
-    return Scaffold(
-      backgroundColor: palette.background,
-      appBar: const TgAppBar(),
-      body: FutureBuilder<List<ApplicationModel>>(
-        future: repo.listApplications(),
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return Center(
+    final appsAsync = ref.watch(applicationsListProvider);
+    final canPop = context.canPop();
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBack(context);
+      },
+      child: Scaffold(
+        backgroundColor: palette.background,
+        appBar: TgAppBar(
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () => _handleBack(context),
+          ),
+        ),
+        body: appsAsync.when(
+        loading:
+            () => Center(
               child: CircularProgressIndicator(color: palette.accent),
-            );
-          }
-          if (snap.hasError) {
-            return Center(
-              child: Text(
-                'Failed to load',
-                style: TextStyle(color: palette.textMuted),
+            ),
+        error:
+            (_, _) => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Failed to load applications',
+                    style: TextStyle(color: palette.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => ref.invalidate(applicationsListProvider),
+                    child: const Text('Retry'),
+                  ),
+                ],
               ),
-            );
-          }
-          final apps = _previewEmpty ? <ApplicationModel>[] : (snap.data ?? []);
+            ),
+        data: (rawApps) {
+          final apps = _previewEmpty ? <ApplicationModel>[] : rawApps;
           final items = apps.map(_map).toList();
           final filtered =
               items.where((it) {
@@ -110,72 +138,81 @@ class _AppliedJobsScreenState extends ConsumerState<AppliedJobsScreen> {
           final evaluatedCount =
               items.where((i) => i.status == AppliedJobStatus.evaluated).length;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Applied Jobs',
-                      style: TextStyle(
-                        color: palette.textPrimary,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+          return RefreshIndicator(
+            color: palette.accent,
+            onRefresh: () => ref.read(applicationsListProvider.notifier).refresh(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Applied Jobs',
+                        style: TextStyle(
+                          color: palette.textPrimary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Track your active applications and skill percentile standing.',
-                      style: TextStyle(color: palette.textMuted, fontSize: 13),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        _chip(
-                          palette,
-                          AppliedJobsFilter.all,
-                          'All ($allCount)',
+                      const SizedBox(height: 4),
+                      Text(
+                        'Track your active applications and skill percentile standing.',
+                        style: TextStyle(
+                          color: palette.textMuted,
+                          fontSize: 13,
                         ),
-                        _chip(
-                          palette,
-                          AppliedJobsFilter.inProgress,
-                          'In Progress ($inProgressCount)',
-                        ),
-                        _chip(
-                          palette,
-                          AppliedJobsFilter.evaluated,
-                          'Evaluated ($evaluatedCount)',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (items.isEmpty)
-                      Center(
-                        child: Text(
-                          'No applications yet',
-                          style: TextStyle(color: palette.textMuted),
-                        ),
-                      )
-                    else if (filtered.isEmpty)
-                      Center(
-                        child: Text(
-                          'No matches for this filter',
-                          style: TextStyle(color: palette.textMuted),
-                        ),
-                      )
-                    else
-                      ...filtered.map((it) => _card(palette, it)),
-                  ],
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          _chip(
+                            palette,
+                            AppliedJobsFilter.all,
+                            'All ($allCount)',
+                          ),
+                          _chip(
+                            palette,
+                            AppliedJobsFilter.inProgress,
+                            'In Progress ($inProgressCount)',
+                          ),
+                          _chip(
+                            palette,
+                            AppliedJobsFilter.evaluated,
+                            'Evaluated ($evaluatedCount)',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      if (items.isEmpty)
+                        Center(
+                          child: Text(
+                            'No applications yet',
+                            style: TextStyle(color: palette.textMuted),
+                          ),
+                        )
+                      else if (filtered.isEmpty)
+                        Center(
+                          child: Text(
+                            'No matches for this filter',
+                            style: TextStyle(color: palette.textMuted),
+                          ),
+                        )
+                      else
+                        ...filtered.map((it) => _card(palette, it)),
+                    ],
+                  ),
                 ),
               ),
             ),
           );
         },
+      ),
       ),
     );
   }
@@ -306,17 +343,23 @@ class _AppliedJobsScreenState extends ConsumerState<AppliedJobsScreen> {
                 color: palette.textMuted,
               ),
               const SizedBox(width: 4),
-              Text(
-                it.location,
-                style: TextStyle(color: palette.textMuted, fontSize: 12.5),
+              Flexible(
+                child: Text(
+                  it.location,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: palette.textMuted, fontSize: 12.5),
+                ),
               ),
-              const SizedBox(width: 6),
-              Text('·', style: TextStyle(color: palette.textMuted)),
-              const SizedBox(width: 6),
-              Text(
-                it.employmentType,
-                style: TextStyle(color: palette.textMuted, fontSize: 12.5),
-              ),
+              if (it.employmentType.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text('·', style: TextStyle(color: palette.textMuted)),
+                const SizedBox(width: 6),
+                Text(
+                  it.employmentType,
+                  style: TextStyle(color: palette.textMuted, fontSize: 12.5),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 8),

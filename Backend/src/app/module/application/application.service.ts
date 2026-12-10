@@ -291,6 +291,9 @@ const getCandidateApplications = async (
             id: true,
             title: true,
             status: true,
+            location: true,
+            workArrangement: true,
+            jobType: true,
             assessmentId: true,
             assessment: {
               select: {
@@ -385,6 +388,9 @@ const getCandidateApplicationById = async (
           title: true,
           description: true,
           status: true,
+          location: true,
+          workArrangement: true,
+          jobType: true,
           assessmentId: true,
           company: {
             select: {

@@ -187,6 +187,40 @@ class MockApplicationsRepository implements ApplicationsRepository {
       return null;
     }
   }
+
+  @override
+  Future<ApplicationModel> applyToJob({
+    required String jobId,
+    String? cvFilePath,
+    String? cvFileName,
+  }) async {
+    final created = ApplicationModel(
+      id: 'app_${DateTime.now().millisecondsSinceEpoch}',
+      referenceCode: 'REF-${_apps.length + 1001}',
+      jobId: jobId,
+      jobTitle: 'Technical Role',
+      companyName: 'TalentGraph Partner',
+      isVerifiedCompany: true,
+      location: 'Remote',
+      jobType: 'Full-time',
+      status: ApplicationStatus.applied,
+      appliedAt: DateTime.now(),
+      cvFileName:
+          (cvFileName != null && cvFileName.trim().isNotEmpty)
+              ? cvFileName.trim()
+              : 'resume.pdf',
+      cvFileSizeLabel: 'PDF',
+      matchScore: 85,
+      hasEnoughCohortData: false,
+      percentiles: const [],
+    );
+    _apps.insert(0, created);
+    return created;
+  }
+
+  @override
+  Future<String?> getProfileCvUrl() async =>
+      'https://mock.talentgraph.dev/cvs/resume.pdf';
 }
 
 class MockAssessmentsRepository implements AssessmentsRepository {

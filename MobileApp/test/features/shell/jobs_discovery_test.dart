@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
 import 'package:talentgraph/core/data/mock_repositories.dart';
 import 'package:talentgraph/core/data/repositories.dart';
+import 'package:talentgraph/core/domain/tg_enums.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
@@ -73,12 +74,41 @@ class _CustomJobsRepo implements JobsRepository {
   Future<void> toggleBookmark(String jobId) async {}
 }
 
-ProviderContainer _createTestContainer({JobsRepository? customRepo}) {
+class _CustomApplicationsRepo implements ApplicationsRepository {
+  _CustomApplicationsRepo(this._apps);
+
+  final List<ApplicationModel> _apps;
+
+  @override
+  Future<List<ApplicationModel>> listApplications() async => List.of(_apps);
+
+  @override
+  Future<ApplicationModel?> getApplication(String id) async => null;
+
+  @override
+  Future<ApplicationModel> applyToJob({
+    required String jobId,
+    String? cvFilePath,
+    String? cvFileName,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String?> getProfileCvUrl() async => null;
+}
+
+ProviderContainer _createTestContainer({
+  JobsRepository? customRepo,
+  ApplicationsRepository? customAppsRepo,
+}) {
   return ProviderContainer(
     overrides: [
       useMockApiProvider.overrideWithValue(true),
       if (customRepo != null)
         jobsRepositoryProvider.overrideWithValue(customRepo),
+      if (customAppsRepo != null)
+        applicationsRepositoryProvider.overrideWithValue(customAppsRepo),
       authControllerProvider.overrideWith(
         () => _TestAuthNotifier(
           const AuthSignedIn(
@@ -721,5 +751,153 @@ void main() {
 
       expect(find.text('Staff Distributed Systems Engineer'), findsOneWidget);
     });
+  });
+
+  group('Applied job state indicators', () {
+    JobDetailModel buildDetail(String jobId, String title) => JobDetailModel(
+      jobId: jobId,
+      title: title,
+      company: 'Nexus Cloud',
+      isVerified: true,
+      isBookmarked: false,
+      location: 'Remote',
+      workArrangement: 'Remote',
+      jobType: 'Full-time',
+      level: 'Senior',
+      postedAgo: '1d ago',
+      summary: 'Build reliable distributed services.',
+      skillChips: const ['Go'],
+      evidenceTrailActive: true,
+      evidenceTrailText: '45m timed assessment',
+      missionAndScope: 'Own backend reliability.',
+      responsibilities: const ['Design fault-tolerant APIs.'],
+      eligibilityNotes: 'Open to remote engineers.',
+      postedAt: DateTime(2026, 12, 1),
+      skillRequirements: const [],
+    );
+
+    ApplicationModel buildAppForJob(String jobId) => ApplicationModel(
+      id: 'app-$jobId',
+      referenceCode: 'REF-101',
+      jobId: jobId,
+      jobTitle: 'Applied Role',
+      companyName: 'Nexus Cloud',
+      isVerifiedCompany: true,
+      location: 'Remote',
+      jobType: 'Full-time',
+      status: ApplicationStatus.applied,
+      appliedAt: DateTime(2026, 12, 5),
+      cvFileName: 'resume.pdf',
+      cvFileSizeLabel: 'PDF',
+      matchScore: 88,
+      hasEnoughCohortData: false,
+      percentiles: const [],
+    );
+
+    testWidgets(
+      'JobsDiscoveryScreen shows Applied badge only for jobs in applicationsListProvider',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(360, 800));
+        addTearDown(() async {
+          await tester.binding.setSurfaceSize(const Size(800, 600));
+        });
+
+        final jobApplied = buildDetail(
+          'job-applied-1',
+          'Staff Distributed Systems Engineer with Very Long Title To Test Ellipsis',
+        );
+        final jobUnapplied = buildDetail(
+          'job-open-2',
+          'Senior Security Architect',
+        );
+
+        final container = _createTestContainer(
+          customRepo: _CustomJobsRepo([jobApplied, jobUnapplied]),
+          customAppsRepo: _CustomApplicationsRepo([
+            buildAppForJob('job-applied-1'),
+          ]),
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('Applied (1)'), findsOneWidget);
+        expect(find.text('Applied'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'JobDetailScreen shows Applied state for applied job and active Apply button for unapplied job',
+      (WidgetTester tester) async {
+        final appliedDetail = buildDetail('job-applied-1', 'Applied Role');
+        final openDetail = buildDetail('job-open-2', 'Open Role');
+        final jobsRepo = _CustomJobsRepo(
+          [appliedDetail, openDetail],
+          detailById: {
+            'job-applied-1': appliedDetail,
+            'job-open-2': openDetail,
+          },
+        );
+        final appsRepo = _CustomApplicationsRepo([
+          buildAppForJob('job-applied-1'),
+        ]);
+
+        final appliedContainer = _createTestContainer(
+          customRepo: jobsRepo,
+          customAppsRepo: appsRepo,
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: appliedContainer,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobDetailScreen(jobId: 'job-applied-1'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Applied'), findsNWidgets(2));
+        expect(find.text('View in Applied Jobs'), findsOneWidget);
+        expect(find.text('Apply with Saved CV & Profile'), findsNothing);
+        final disabledButton = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Applied'),
+        );
+        expect(disabledButton.onPressed, isNull);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: appliedContainer,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobDetailScreen(jobId: 'job-open-2'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Apply with Saved CV & Profile'), findsOneWidget);
+        expect(find.text('Applied'), findsNothing);
+        expect(find.text('View in Applied Jobs'), findsNothing);
+
+        appliedContainer.dispose();
+      },
+    );
   });
 }

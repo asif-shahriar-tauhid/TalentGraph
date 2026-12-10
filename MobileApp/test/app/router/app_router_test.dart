@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
 import 'package:talentgraph/core/data/repositories.dart';
+import 'package:talentgraph/features/applications/presentation/applied_jobs_screen.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
@@ -368,5 +369,48 @@ void main() {
 
       expect(find.text(AuthStrings.helpSupportDialogMessage), findsNothing);
     });
+
+    testWidgets(
+      'AppliedJobsScreen opened directly via go(/applied-jobs) returns to /jobs on Back',
+      (WidgetTester tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            useMockApiProvider.overrideWithValue(true),
+            authControllerProvider.overrideWith(
+              () => _FixedAuthNotifier(AuthSignedIn(testUser)),
+            ),
+          ],
+        );
+
+        final router = container.read(goRouterProvider);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              routerConfig: router,
+              theme: darkTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        router.go('/applied-jobs');
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppliedJobsScreen), findsOneWidget);
+        final backButton = find.byIcon(Icons.arrow_back_ios_new_rounded);
+        expect(backButton, findsOneWidget);
+
+        await tester.tap(backButton);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppliedJobsScreen), findsNothing);
+        expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+      },
+    );
   });
 }

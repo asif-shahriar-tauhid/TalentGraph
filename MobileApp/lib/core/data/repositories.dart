@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/mock_repositories.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
+import 'package:talentgraph/features/applications/data/dio_applications_repository.dart';
 import 'package:talentgraph/features/assessments/data/dio_assessments_repository.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/notifications/data/dio_notifications_repository.dart';
@@ -24,6 +25,12 @@ abstract class JobsRepository {
 abstract class ApplicationsRepository {
   Future<List<ApplicationModel>> listApplications();
   Future<ApplicationModel?> getApplication(String id);
+  Future<ApplicationModel> applyToJob({
+    required String jobId,
+    String? cvFilePath,
+    String? cvFileName,
+  });
+  Future<String?> getProfileCvUrl();
 }
 
 abstract class AssessmentsRepository {
@@ -128,7 +135,49 @@ final jobsListProvider =
 
 final applicationsRepositoryProvider = Provider<ApplicationsRepository>((ref) {
   ref.keepAlive();
-  return MockApplicationsRepository();
+  if (ref.watch(useMockApiProvider)) {
+    return MockApplicationsRepository();
+  }
+  return DioApplicationsRepository(ref.watch(dioClientProvider));
+});
+
+class ApplicationsListNotifier extends AsyncNotifier<List<ApplicationModel>> {
+  @override
+  Future<List<ApplicationModel>> build() {
+    return ref.watch(applicationsRepositoryProvider).listApplications();
+  }
+
+  Future<void> refresh() async {
+    final next = await AsyncValue.guard(
+      () => ref.read(applicationsRepositoryProvider).listApplications(),
+    );
+    if (!ref.mounted) return;
+    state = next;
+  }
+}
+
+final applicationsListProvider =
+    AsyncNotifierProvider<ApplicationsListNotifier, List<ApplicationModel>>(
+      ApplicationsListNotifier.new,
+    );
+
+final appliedJobIdsProvider = Provider<Set<String>>((ref) {
+  final appsAsync = ref.watch(applicationsListProvider);
+  return appsAsync.maybeWhen(
+    data: (apps) => {for (final app in apps) app.jobId},
+    orElse: () => const <String>{},
+  );
+});
+
+final applicationDetailProvider =
+    FutureProvider.autoDispose.family<ApplicationModel?, String>((ref, id) {
+      return ref.watch(applicationsRepositoryProvider).getApplication(id);
+    });
+
+final candidateProfileCvUrlProvider = FutureProvider.autoDispose<String?>((
+  ref,
+) {
+  return ref.watch(applicationsRepositoryProvider).getProfileCvUrl();
 });
 
 final assessmentsRepositoryProvider = Provider<AssessmentsRepository>((ref) {

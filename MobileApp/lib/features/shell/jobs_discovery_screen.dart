@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/app/theme/tg_colors.dart';
 import 'package:talentgraph/core/data/repositories.dart';
-import 'package:talentgraph/features/applications/presentation/talent_graph_view_models.dart';
 import 'package:talentgraph/features/shell/filter_jobs_bottom_sheet.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
@@ -370,6 +369,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<TgColors>()!;
     final jobsAsync = ref.watch(jobsListProvider);
+    final appliedJobIds = ref.watch(appliedJobIdsProvider);
     final loadedJobs = jobsAsync.value ?? const <JobBriefModel>[];
     final filteredJobs = _filteredJobs(loadedJobs);
     final savedCount = loadedJobs.where((j) => j.isBookmarked).length;
@@ -381,7 +381,11 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
           Expanded(
             child: RefreshIndicator(
               color: tokens.brand,
-              onRefresh: () => ref.read(jobsListProvider.notifier).refresh(),
+              onRefresh:
+                  () => Future.wait([
+                    ref.read(jobsListProvider.notifier).refresh(),
+                    ref.read(applicationsListProvider.notifier).refresh(),
+                  ]),
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.only(
@@ -392,7 +396,12 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 16),
-                    _buildDiscoveryHeader(tokens, jobsAsync, loadedJobs),
+                    _buildDiscoveryHeader(
+                      tokens,
+                      jobsAsync,
+                      loadedJobs,
+                      appliedCount: appliedJobIds.length,
+                    ),
                     const SizedBox(height: 16),
                     _buildSearchRow(context, tokens, loadedJobs),
                     const SizedBox(height: 16),
@@ -427,10 +436,12 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                         return Column(
                           children: [
                             ...List.generate(filteredJobs.length, (index) {
+                              final job = filteredJobs[index];
                               return _buildJobCard(
                                 context,
                                 tokens,
-                                filteredJobs[index],
+                                job,
+                                isApplied: appliedJobIds.contains(job.jobId),
                               );
                             }),
                             const SizedBox(height: 24),
@@ -451,8 +462,9 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   Widget _buildDiscoveryHeader(
     TgColors tokens,
     AsyncValue<List<JobBriefModel>> jobsAsync,
-    List<JobBriefModel> loadedJobs,
-  ) {
+    List<JobBriefModel> loadedJobs, {
+    required int appliedCount,
+  }) {
     final String subtitle;
     if (jobsAsync.isLoading && !jobsAsync.hasValue) {
       subtitle = 'Loading opportunities...';
@@ -489,9 +501,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
           alignment: Alignment.centerLeft,
           child: ActionChip(
             avatar: const Icon(Icons.assignment_outlined, size: 16),
-            label: Text(
-              'Applied (${TalentGraphSampleData.appliedJobs.length})',
-            ),
+            label: Text('Applied ($appliedCount)'),
             onPressed: () => context.push('/applied-jobs'),
           ),
         ),
@@ -881,8 +891,9 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   Widget _buildJobCard(
     BuildContext context,
     TgColors tokens,
-    JobBriefModel job,
-  ) {
+    JobBriefModel job, {
+    required bool isApplied,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -964,6 +975,44 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                         ],
                       ),
                     ),
+                    if (isApplied) ...[
+                      const SizedBox(width: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.success.withValues(alpha: 0.14),
+                            border: Border.all(
+                              color: tokens.success.withValues(alpha: 0.35),
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                size: 12,
+                                color: tokens.success,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Applied',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: tokens.success,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     GestureDetector(
                       onTap: () async {
                         await ref
