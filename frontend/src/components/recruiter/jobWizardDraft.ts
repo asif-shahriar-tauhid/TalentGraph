@@ -1,22 +1,41 @@
+import type { ExperienceLevel, JobType, WorkArrangement } from "@/types";
+
 export type JobWizardSkillDraft = {
+  skillId: string;
   name: string;
-  required: boolean;
+  category?: string;
+  isPreferred: boolean;
   weight: number;
   minimum: number;
 };
 
-export type JobWizardQuestionDraft = {
-  title: string;
-  skill: string;
-  seconds: number;
-};
-
 export type JobWizardDraft = {
+  title: string;
+  description: string;
+  workArrangement: WorkArrangement | "";
+  location: string;
+  jobType: JobType | "";
+  experienceLevel: ExperienceLevel | "";
+  responsibilities: string[];
+  eligibilityNotes: string;
+  closesAt: string;
   skills: JobWizardSkillDraft[];
-  questions: JobWizardQuestionDraft[];
 };
 
-const STORAGE_KEY = "talentgraph-recruiter-job-wizard-draft-v1";
+const STORAGE_KEY = "talentgraph-recruiter-job-wizard-draft-v2";
+
+export const EMPTY_JOB_WIZARD_DRAFT: JobWizardDraft = {
+  title: "",
+  description: "",
+  workArrangement: "REMOTE",
+  location: "",
+  jobType: "FULL_TIME",
+  experienceLevel: "MID",
+  responsibilities: [],
+  eligibilityNotes: "",
+  closesAt: "",
+  skills: [],
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -25,8 +44,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isSkillDraft(value: unknown): value is JobWizardSkillDraft {
   return (
     isRecord(value) &&
+    typeof value.skillId === "string" &&
     typeof value.name === "string" &&
-    typeof value.required === "boolean" &&
+    typeof value.isPreferred === "boolean" &&
     typeof value.weight === "number" &&
     Number.isFinite(value.weight) &&
     typeof value.minimum === "number" &&
@@ -34,41 +54,34 @@ function isSkillDraft(value: unknown): value is JobWizardSkillDraft {
   );
 }
 
-function isQuestionDraft(value: unknown): value is JobWizardQuestionDraft {
-  return (
-    isRecord(value) &&
-    typeof value.title === "string" &&
-    typeof value.skill === "string" &&
-    typeof value.seconds === "number" &&
-    Number.isFinite(value.seconds)
-  );
-}
-
 function isJobWizardDraft(value: unknown): value is JobWizardDraft {
   return (
     isRecord(value) &&
+    typeof value.title === "string" &&
+    typeof value.description === "string" &&
     Array.isArray(value.skills) &&
-    value.skills.every(isSkillDraft) &&
-    Array.isArray(value.questions) &&
-    value.questions.every(isQuestionDraft)
+    value.skills.every(isSkillDraft)
   );
 }
 
 export function saveJobWizardDraft(draft: JobWizardDraft) {
+  if (typeof window === "undefined") return;
   window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
 }
 
 export function loadJobWizardDraft(): JobWizardDraft | null {
+  if (typeof window === "undefined") return null;
   const saved = window.sessionStorage.getItem(STORAGE_KEY);
   if (saved === null) return null;
 
   const parsed: unknown = JSON.parse(saved);
   if (!isJobWizardDraft(parsed)) {
-    throw new Error("The saved job wizard draft has an invalid format.");
+    return null;
   }
-  return parsed;
+  return { ...EMPTY_JOB_WIZARD_DRAFT, ...parsed };
 }
 
 export function clearJobWizardDraft() {
+  if (typeof window === "undefined") return;
   window.sessionStorage.removeItem(STORAGE_KEY);
 }

@@ -21,7 +21,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       roleBadge="ADMIN"
       roleBadgeClassName="border-orange-500/30 bg-orange-500/10 text-[#B94F0B] dark:text-[#FB923C]"
       alwaysVisibleSidebar
-      allowDevelopmentPreview={process.env.NODE_ENV === "development"}
       footerNote="Governance shell"
       footerSecurityText="All governance actions are audited."
       navGroups={[
