@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Logo from "@/asset/svg/Logo";
+import { NotificationBellPopover } from "@/components/common/NotificationBellPopover";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { getRoleDashboardUrl } from "@/lib/authUtils";
 import { useAuth } from "@/providers/authProvider";
@@ -117,6 +118,7 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
 
           {isAuthenticated ? (
             <>
+              <NotificationBellPopover enabled={isAuthenticated} role={role} />
               <div className="relative" ref={menuRef}>
                 <button
                   aria-expanded={menuOpen}

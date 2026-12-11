@@ -2,7 +2,9 @@
 
 import { Menu, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { NotificationBellPopover } from "@/components/common/NotificationBellPopover";
 import { RoleGuard } from "@/components/common/RoleGuard";
+import { useAuth } from "@/providers/authProvider";
 import { useTheme } from "@/providers/themeProvider";
 import type { UserRole } from "@/types/auth.types";
 import { DashboardSidebar } from "./DashboardSidebar";
@@ -25,6 +27,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const { isAuthenticated, role } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
   const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
 
@@ -120,13 +123,41 @@ export function DashboardShell({
             </div>
           </div>
 
+          <div className="flex items-center gap-2">
+            <NotificationBellPopover
+              enabled={isAuthenticated}
+              role={role ?? userRole}
+            />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${nextTheme} mode`}
+              aria-pressed={resolvedTheme === "light"}
+              title={`Switch to ${nextTheme} mode`}
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-800 transition-colors hover:bg-slate-100 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+            >
+              {resolvedTheme === "dark" ? (
+                <Sun aria-hidden="true" className="size-4" />
+              ) : (
+                <Moon aria-hidden="true" className="size-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop slim utility bar (notifications + theme toggle across all dashboard portals) */}
+        <div className="sticky top-0 z-30 hidden h-12 shrink-0 items-center justify-end gap-2 border-b border-slate-200 bg-white/90 px-8 backdrop-blur-md dark:border-[#1F2329] dark:bg-[#0D0F12]/90 lg:flex">
+          <NotificationBellPopover
+            enabled={isAuthenticated}
+            role={role ?? userRole}
+          />
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${nextTheme} mode`}
             aria-pressed={resolvedTheme === "light"}
             title={`Switch to ${nextTheme} mode`}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-800 transition-colors hover:bg-slate-100 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-slate-800 transition-colors hover:bg-slate-200 hover:text-slate-950 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white"
           >
             {resolvedTheme === "dark" ? (
               <Sun aria-hidden="true" className="size-4" />
@@ -145,9 +176,7 @@ export function DashboardShell({
 
   return (
     <RoleGuard
-      allowDevelopmentPreview={
-        allowDevelopmentPreview ?? userRole === "RECRUITER"
-      }
+      allowDevelopmentPreview={Boolean(allowDevelopmentPreview)}
       allowedRoles={allowedRoles}
     >
       {shell}

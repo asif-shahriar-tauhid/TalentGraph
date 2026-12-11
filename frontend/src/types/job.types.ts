@@ -1,0 +1,155 @@
+import type { CompanyVerificationStatus } from "./auth.types";
+import type { CanonicalSkill } from "./skill.types";
+
+export type WorkArrangement = "REMOTE" | "HYBRID" | "ONSITE";
+export type JobType = "FULL_TIME" | "CONTRACT" | "PART_TIME" | "INTERNSHIP";
+export type ExperienceLevel = "ENTRY" | "MID" | "SENIOR" | "STAFF";
+export type JobStatus =
+  | "DRAFT"
+  | "PENDING_VERIFICATION"
+  | "ACTIVE"
+  | "CLOSED"
+  | "ARCHIVED";
+
+export interface JobSkillRequirementInput {
+  skillId: string;
+  weight: number;
+  minThreshold: number;
+  isPreferred?: boolean;
+}
+
+export interface JobRequirementItem {
+  id: string;
+  jobId: string;
+  skillId: string;
+  weight: number;
+  minThreshold: number;
+  isPreferred: boolean;
+  skill: CanonicalSkill;
+}
+
+export interface JobCompanySummary {
+  id: string;
+  name: string;
+  description: string;
+  website: string;
+  logoUrl: string;
+  verificationStatus: CompanyVerificationStatus;
+}
+
+export interface JobAssessmentSummary {
+  id: string;
+  title: string;
+  description: string;
+  overallDurationSecs: number;
+  _count?: {
+    questions: number;
+  };
+}
+
+export interface JobItem {
+  id: string;
+  companyId: string;
+  recruiterId: string;
+  title: string;
+  description: string;
+  status: JobStatus;
+  assessmentId: string | null;
+  workArrangement: WorkArrangement | null;
+  location: string | null;
+  jobType: JobType | null;
+  experienceLevel: ExperienceLevel | null;
+  responsibilities: string[];
+  eligibilityNotes: string | null;
+  closesAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  company: JobCompanySummary;
+  assessment: JobAssessmentSummary | null;
+  requirements: JobRequirementItem[];
+  _count: {
+    applications: number;
+    requirements: number;
+  };
+}
+
+export interface CreateJobPayload {
+  title: string;
+  description: string;
+  assessmentId?: string | null;
+  status?: "DRAFT" | "ACTIVE";
+  requirements?: JobSkillRequirementInput[];
+  workArrangement?: WorkArrangement | null;
+  location?: string | null;
+  jobType?: JobType | null;
+  experienceLevel?: ExperienceLevel | null;
+  responsibilities?: string[];
+  eligibilityNotes?: string | null;
+  closesAt?: string | null;
+}
+
+export interface UpdateJobPayload {
+  title?: string;
+  description?: string;
+  assessmentId?: string | null;
+  status?: "DRAFT" | "ACTIVE" | "CLOSED" | "ARCHIVED";
+  workArrangement?: WorkArrangement | null;
+  location?: string | null;
+  jobType?: JobType | null;
+  experienceLevel?: ExperienceLevel | null;
+  responsibilities?: string[];
+  eligibilityNotes?: string | null;
+  closesAt?: string | null;
+}
+
+export interface SetJobRequirementsPayload {
+  requirements: JobSkillRequirementInput[];
+}
+
+export interface ParseJDPayload {
+  title?: string;
+  description: string;
+}
+
+export interface ParsedJDRequirement {
+  skillId: string;
+  skillName: string;
+  category: string;
+  matchedTerm: string;
+  suggestedWeight: number;
+  suggestedMinThreshold: number;
+  isPreferred: boolean;
+}
+
+export interface ParsedJDResult {
+  source: "gemini" | "taxonomy";
+  experienceLevel: string;
+  suggestedRequirements: ParsedJDRequirement[];
+}
+
+export interface PublicJobFilter {
+  searchTerm?: string;
+  category?: string;
+  skills?: string;
+  companyId?: string;
+  workArrangement?: string;
+  jobType?: string;
+  experienceLevel?: string;
+  page?: number;
+  limit?: number;
+  sortOrder?: "asc" | "desc";
+}
+
+export interface RecruiterJobFilter {
+  status?: JobStatus;
+  searchTerm?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface DeleteJobResponse {
+  id: string;
+  status?: JobStatus;
+  deleted: boolean;
+  archived: boolean;
+}
