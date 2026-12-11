@@ -30,6 +30,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { useAuth } from "@/providers/authProvider";
 
 type JobStatus = "Active" | "Draft" | "Pending Verification" | "Closed";
 type StatusFilter = "All Jobs" | JobStatus;
@@ -68,7 +69,7 @@ export interface JobManagementData {
 }
 
 const INITIAL_JOB_MANAGEMENT_DATA: JobManagementData = {
-  activeJobLimit: 5,
+  activeJobLimit: 0,
   companyAccreditation: "Unverified",
   recruiterAffiliation: "Unverified",
   jobs: [],
@@ -82,13 +83,13 @@ const STATUS_FILTERS: Array<{ label: string; value: StatusFilter }> = [
   { label: "Pending Verification", value: "Pending Verification" },
   { label: "Closed", value: "Closed" },
 ];
-const SKILL_COLORS = ["#F97316", "#2797E2", "#4ADE80"];
+const SKILL_COLORS = ["#D4621A", "#2563EB", "#15803D"];
 const panelClass =
-  "min-w-0 rounded-xl border border-border bg-white dark:bg-[#121417] p-4 dark:border-[#25252A] dark:bg-[#151518] sm:p-5";
+  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417] sm:p-5";
 const quietButtonClass =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]";
 const inputClass =
-  "min-h-10 w-full rounded-lg border border-input bg-white dark:bg-[#121417] px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-[#090D16] placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.12] dark:bg-[#0B0C0E] dark:text-white dark:placeholder:text-zinc-500";
 
 const STATUS_STYLES: Record<JobStatus, string> = {
   Active:
@@ -131,6 +132,9 @@ function countForStatus(jobs: JobPostingItem[], status: StatusFilter) {
 }
 
 export default function RecruiterJobsPage() {
+  const { user } = useAuth();
+  const isVerifiedCompany =
+    user?.recruiterProfile?.company?.verificationStatus === "VERIFIED";
   const [data, setData] =
     useState<JobManagementData>(INITIAL_JOB_MANAGEMENT_DATA);
   const [search, setSearch] = useState("");
@@ -156,8 +160,9 @@ export default function RecruiterJobsPage() {
   );
   const slotsRemaining = Math.max(data.activeJobLimit - activeJobs, 0);
   const canPublish =
-    data.companyAccreditation === "Verified" &&
-    data.recruiterAffiliation === "Verified";
+    isVerifiedCompany ||
+    (data.companyAccreditation === "Verified" &&
+      data.recruiterAffiliation === "Verified");
   const normalizedSearch = search.trim().toLowerCase();
 
   const departmentOptions = useMemo(
@@ -369,20 +374,20 @@ export default function RecruiterJobsPage() {
     ]);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6">
-      <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-white dark:bg-[#121417]/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
+      <header className="border-b border-slate-200 pb-4 dark:border-white/[0.08]">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
               <span>Job Postings</span>
-              <span className="ml-0.5 size-1.5 rounded-full bg-[#F97316]" />
+              <span className="ml-0.5 size-1.5 rounded-full bg-[#D4621A]" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Job Postings &amp; Deterministic Quotas
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
               Manage role templates, validated skill weights, and publishing
               capacity.
             </p>
@@ -392,7 +397,7 @@ export default function RecruiterJobsPage() {
             <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
               <Search
                 aria-hidden="true"
-                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground"
+                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-slate-500 dark:text-zinc-400"
               />
               <span className="sr-only">Filter jobs, skills, or status</span>
               <input
@@ -411,22 +416,17 @@ export default function RecruiterJobsPage() {
               <ArrowDownToLine aria-hidden="true" className="size-4" />
               Export
             </button>
-            <button
-              aria-label="Create job"
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-[13px] font-semibold text-[#18181B] transition-colors hover:bg-[#EA580C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => {
-                setFormError("");
-                setCreateOpen(true);
-              }}
-              type="button"
+            <Link
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 text-[13px] font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:hover:bg-[#E47735]"
+              href="/recruiter/jobs/new"
             >
               <Plus aria-hidden="true" className="size-[18px]" />
-              <span className="sm:sr-only">Create Job</span>
-            </button>
+              <span>Create Job</span>
+            </Link>
             <button
               aria-expanded={settingsOpen}
               aria-label="Job management settings"
-              className="flex size-9 items-center justify-center self-end rounded-lg border border-border bg-white dark:bg-[#121417] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+              className="flex size-9 items-center justify-center self-end rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white sm:self-auto"
               onClick={() => setSettingsOpen((open) => !open)}
               title="Job management settings"
               type="button"
@@ -436,14 +436,14 @@ export default function RecruiterJobsPage() {
           </div>
         </div>
         {settingsOpen && (
-          <div className="mt-3 flex flex-col gap-2 rounded-lg border border-border bg-white dark:bg-[#121417] p-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-3 flex flex-col gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-zinc-400 sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-start gap-2">
               <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               Weights must total exactly 100%. Publishing requires verified
               company legitimacy and recruiter affiliation.
             </span>
             <Link
-              className="shrink-0 font-medium text-[#F97316] hover:underline"
+              className="shrink-0 font-medium text-[#B94F0B] hover:underline dark:text-[#FB923C]"
               href="/recruiter/company"
             >
               Company verification
@@ -460,9 +460,21 @@ export default function RecruiterJobsPage() {
         >
           <MetricCard
             label="Active Postings"
-            value={`${activeJobs} / ${data.activeJobLimit} Slots`}
-            detail="Recruiter Growth Tier • Quota OK"
-            badge={`${slotsRemaining} Available`}
+            value={
+              data.activeJobLimit > 0
+                ? `${activeJobs} / ${data.activeJobLimit} Slots`
+                : `${activeJobs} Active`
+            }
+            detail={
+              data.activeJobLimit > 0
+                ? "Active plan quota"
+                : "No subscription plan assigned"
+            }
+            badge={
+              data.activeJobLimit > 0
+                ? `${slotsRemaining} Available`
+                : "Plan Pending"
+            }
             Icon={BriefcaseBusiness}
             tone="brand"
           />
@@ -476,7 +488,7 @@ export default function RecruiterJobsPage() {
                   : "No published roles yet"
               }`
             }
-            badge="0.0% WoW"
+            badge="No data yet"
             Icon={Users}
             tone="neutral"
           />
@@ -484,41 +496,46 @@ export default function RecruiterJobsPage() {
             label="Pending Assessment Audits"
             value={`${pendingAudits} Flagged`}
             detail={pendingAudits ? "Snapshot review required" : "No audits pending"}
-            badge="SLA 4h"
+            badge={pendingAudits ? "Action Needed" : "Queue Empty"}
             Icon={ShieldCheck}
             tone="warning"
           />
           <MetricCard
             label="Weight Calibration State"
-            value="100.0% Strict"
-            detail="All weight sums validated"
-            badge="Ready"
+            value={data.jobs.length > 0 ? "100.0% Strict" : "No Roles Yet"}
+            detail={
+              data.jobs.length > 0
+                ? "All weight sums validated"
+                : "Validates when roles are created"
+            }
+            badge={data.jobs.length > 0 ? "Validated" : "Standby"}
             Icon={Calculator}
             tone="success"
           />
         </section>
 
-        <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-[#F97316]/30 bg-[#F97316]/5 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-orange-200 bg-orange-50/70 p-4 dark:border-[#D4621A]/30 dark:bg-[#D4621A]/10 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#F97316]/25 bg-[#F97316]/10 text-[#F97316]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-orange-200 bg-white text-[#B94F0B] dark:border-[#D4621A]/30 dark:bg-[#121417] dark:text-[#FB923C]">
               <BriefcaseBusiness aria-hidden="true" className="size-[18px]" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">
-                Recruiter Growth Plan active: {activeJobs} of{" "}
-                {data.activeJobLimit} active job slots utilized.
+              <p className="text-sm font-semibold text-[#090D16] dark:text-white">
+                {canPublish
+                  ? "Company verified — configure a plan to publish active roles."
+                  : "Verification required before publishing job postings."}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-slate-600 dark:text-zinc-300">
                 Company accreditation and recruiter affiliation must both pass
-                review before a role can be published.
+                review before a role can be published. Drafts can be created anytime.
               </p>
             </div>
           </div>
           <Link
-            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg border border-[#F97316]/40 px-3 text-xs font-semibold text-[#F97316] transition-colors hover:bg-[#F97316]/10 sm:self-auto"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg border border-[#D4621A] bg-white px-3 text-xs font-semibold text-[#B94F0B] transition-colors hover:bg-orange-50 dark:bg-[#121417] dark:text-[#FB923C] dark:hover:bg-[#D4621A]/15 sm:self-auto"
             href="/recruiter/billing"
           >
-            Upgrade Capacity
+            View Plans &amp; Quotas
             <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
         </section>
@@ -632,14 +649,22 @@ export default function RecruiterJobsPage() {
                               skill weights (Σ = 1.00) to begin evaluating
                               candidates.
                             </p>
-                            <button
-                              className="mt-4 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-[#18181B] hover:bg-[#EA580C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              onClick={() => setCreateOpen(true)}
-                              type="button"
-                            >
-                              <Plus aria-hidden="true" className="size-4" />
-                              Create First Job
-                            </button>
+                            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                              <Link
+                                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
+                                href="/recruiter/jobs/new"
+                              >
+                                <Plus aria-hidden="true" className="size-4" />
+                                Create First Job
+                              </Link>
+                              <button
+                                className={quietButtonClass}
+                                onClick={() => setCreateOpen(true)}
+                                type="button"
+                              >
+                                Quick Local Draft
+                              </button>
+                            </div>
                           </div>
                         ) : (
                           <div>
@@ -1006,7 +1031,7 @@ function MetricCard({
           ? "border-amber-300/60 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200"
           : "border-border bg-secondary text-muted-foreground";
   return (
-    <article className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-white dark:bg-[#121417] p-4 transition-colors hover:border-border/80 dark:border-[#25252A] dark:bg-[#151518]">
+    <article className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-colors dark:border-white/[0.08] dark:bg-[#121417]">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-xs font-medium text-muted-foreground">{label}</h2>
         <span
@@ -1078,12 +1103,14 @@ function JobRow({
   onPublish: () => void;
   onStatus: (message: string) => void;
 }) {
-  const applicantHref = `/recruiter/applicants?jobId=${encodeURIComponent(job.id)}`;
+  const applicantHref = `/recruiter/jobs/${encodeURIComponent(job.id)}/applicants`;
+  const editHref = `/recruiter/jobs/${encodeURIComponent(job.id)}/edit`;
+  const pipelineHref = `/recruiter/jobs/${encodeURIComponent(job.id)}/pipeline`;
   const actionLabel =
     job.status === "Active"
       ? "Inspect Applicants"
       : job.status === "Draft"
-        ? "Edit / Publish"
+        ? "Publish"
         : "View Status";
   return (
     <tr className="transition-colors hover:bg-secondary/40">
@@ -1167,36 +1194,50 @@ function JobRow({
         </p>
       </td>
       <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
-        {job.status === "Active" ? (
+        <div className="flex items-center justify-end gap-1.5">
           <Link
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-white dark:bg-[#121417] px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
-            href={applicantHref}
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]"
+            href={editHref}
           >
-            {actionLabel}
+            Edit Weights
           </Link>
-        ) : job.status === "Draft" ? (
-          <button
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-white dark:bg-[#121417] px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
-            onClick={onPublish}
-            type="button"
+          <Link
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]"
+            href={pipelineHref}
           >
-            {actionLabel}
-          </button>
-        ) : (
-          <button
-            className="inline-flex min-h-8 items-center justify-center rounded-md border border-border bg-white dark:bg-[#121417] px-2.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-            onClick={() =>
-              onStatus(
-                job.status === "Pending Verification"
-                  ? "Company and recruiter affiliation reviews must both pass before publishing."
-                  : `This role is ${job.status.toLowerCase()}.`,
-              )
-            }
-            type="button"
-          >
-            {actionLabel}
-          </button>
-        )}
+            Pipeline
+          </Link>
+          {job.status === "Active" ? (
+            <Link
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]"
+              href={applicantHref}
+            >
+              {actionLabel}
+            </Link>
+          ) : job.status === "Draft" ? (
+            <button
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]"
+              onClick={onPublish}
+              type="button"
+            >
+              {actionLabel}
+            </button>
+          ) : (
+            <button
+              className="inline-flex min-h-8 items-center justify-center rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
+              onClick={() =>
+                onStatus(
+                  job.status === "Pending Verification"
+                    ? "Company and recruiter affiliation reviews must both pass before publishing."
+                    : `This role is ${job.status.toLowerCase()}.`,
+                )
+              }
+              type="button"
+            >
+              {actionLabel}
+            </button>
+          )}
+        </div>
       </td>
     </tr>
   );

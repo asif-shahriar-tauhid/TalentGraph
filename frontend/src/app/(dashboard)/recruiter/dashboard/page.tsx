@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowRight,
   BriefcaseBusiness,
   ChevronRight,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useAuth } from "@/providers/authProvider";
 
 type Timeframe = "7D" | "30D" | "90D";
 type EventTone = "warning" | "success" | "neutral";
@@ -91,18 +93,18 @@ const emptySeries = (timeframe: Timeframe): ThroughputSeries => ({
 const INITIAL_EMPTY_DATA: RecruiterDashboardData = {
   activeJobs: {
     value: 0,
-    description: "0 of 5 allocated",
-    badge: "5 Slots Available",
+    description: "No active job postings",
+    badge: "Plan Quota Pending",
   },
   newApplicants: {
     value: 0,
     description: "Awaiting job postings",
-    badge: "0.0% WoW",
+    badge: "No data yet",
   },
   pendingReviews: {
     value: 0,
     description: "Human integrity queue",
-    badge: "Review SLA 4h",
+    badge: "Queue empty",
   },
   shortlistedTalent: {
     value: 0,
@@ -137,14 +139,15 @@ const INITIAL_EMPTY_DATA: RecruiterDashboardData = {
 const chartX = [70, 170, 270, 370, 470, 570, 670];
 const chartY = [20, 60, 100, 140, 148];
 const panelClass =
-  "min-w-0 rounded-xl border border-border bg-card p-4 dark:border-[#25252A] dark:bg-[#151518] sm:p-5";
+  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417] sm:p-5";
 const quietButtonClass =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]";
 
-function chartPolyline(values: number[]) {
+function chartPolyline(values: number[], maxVal = 40) {
+  const safeMax = Math.max(40, maxVal);
   return values
     .map((value, index) => {
-      const y = 148 - (value / 40) * 128;
+      const y = 148 - (Math.min(value, safeMax) / safeMax) * 128;
       return `${chartX[index]},${y}`;
     })
     .join(" ");
@@ -167,6 +170,9 @@ function downloadCsv(filename: string, rows: string[][]) {
 }
 
 export default function RecruiterDashboardPage() {
+  const { user } = useAuth();
+  const isCompanyVerified =
+    user?.recruiterProfile?.company?.verificationStatus === "VERIFIED";
   const [data] = useState<RecruiterDashboardData>(INITIAL_EMPTY_DATA);
   const [timeframe, setTimeframe] = useState<Timeframe>("7D");
   const [search, setSearch] = useState("");
@@ -230,20 +236,20 @@ export default function RecruiterDashboardPage() {
     ]);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6">
-      <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
+      <header className="border-b border-slate-200 pb-4 dark:border-white/[0.08]">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
               <span>Overview</span>
               <span className="ml-0.5 size-1.5 rounded-full bg-[#D4621A]" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Recruitment Operations &amp; Pipeline
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
               No recruiter data connected yet. Dashboard metrics populate when jobs
               and candidates are connected.
             </p>
@@ -253,11 +259,11 @@ export default function RecruiterDashboardPage() {
             <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
               <Search
                 aria-hidden="true"
-                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground"
+                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-slate-500 dark:text-zinc-400"
               />
               <span className="sr-only">Search jobs and candidates</span>
               <input
-                className="h-9 w-full rounded-lg border border-input bg-card py-2 pl-9 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-[#161619]"
+                className="h-9 w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-[13px] text-[#090D16] placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.12] dark:bg-[#161619] dark:text-white dark:placeholder:text-zinc-400"
                 onChange={(event) => setSearch(event.currentTarget.value)}
                 placeholder="Search jobs or candidates..."
                 type="search"
@@ -265,7 +271,7 @@ export default function RecruiterDashboardPage() {
               />
             </label>
             <Link
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 text-[13px] font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:hover:bg-[#E47735]"
               href="/recruiter/jobs/new"
             >
               <Plus aria-hidden="true" className="size-[18px]" />
@@ -274,7 +280,7 @@ export default function RecruiterDashboardPage() {
             <div className="flex items-center gap-1 self-end sm:self-auto">
               <button
                 aria-label="Export filtered job openings to CSV"
-                className="flex size-9 items-center justify-center rounded-lg border border-input bg-card text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground dark:bg-[#161619]"
+                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
                 onClick={exportJobs}
                 title="Export filtered job openings to CSV"
                 type="button"
@@ -283,7 +289,7 @@ export default function RecruiterDashboardPage() {
               </button>
               <button
                 aria-label="Reset dashboard filters"
-                className="flex size-9 items-center justify-center rounded-lg border border-input bg-card text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground dark:bg-[#161619]"
+                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
                 onClick={resetFilters}
                 title="Reset dashboard filters"
                 type="button"
@@ -294,6 +300,34 @@ export default function RecruiterDashboardPage() {
           </div>
         </div>
       </header>
+
+      {!isCompanyVerified && (
+        <section
+          aria-label="Company verification required"
+          className="flex min-w-0 flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-[#1C160E] sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-amber-300 bg-white text-amber-800 dark:border-amber-900/60 dark:bg-[#121417] dark:text-amber-400">
+              <AlertTriangle aria-hidden="true" className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[#090D16] dark:text-white">
+                Company &amp; recruiter affiliation verification required before publishing
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
+                You can draft jobs now, but publishing to candidates remains blocked until both company legitimacy and recruiter affiliation are approved.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/recruiter/company"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
+          >
+            Complete verification
+            <ArrowRight aria-hidden="true" className="size-3.5" />
+          </Link>
+        </section>
+      )}
 
       <div className="min-w-0 space-y-6">
         <section
@@ -583,14 +617,14 @@ export default function RecruiterDashboardPage() {
                             <div className="flex items-center justify-end gap-1.5">
                               <Link
                                 className={quietButtonClass}
-                                href="/recruiter/jobs"
+                                href={`/recruiter/jobs/${encodeURIComponent(job.id)}/applicants`}
                               >
                                 Inspect
                               </Link>
                               <Link
                                 aria-label={`Edit ${job.title} weights`}
-                                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                href="/recruiter/jobs"
+                                className="flex size-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
+                                href={`/recruiter/jobs/${encodeURIComponent(job.id)}/edit`}
                                 title="Edit weights"
                               >
                                 <SlidersHorizontal
@@ -728,31 +762,32 @@ function MetricCard({
     brand: "text-[#D4621A]",
     success: "text-emerald-700 dark:text-[#4ADE80]",
     warning: "text-amber-700 dark:text-[#E5933A]",
-    neutral: "text-muted-foreground",
+    neutral: "text-slate-600 dark:text-zinc-400",
   }[iconTone];
   const badgeToneClass = {
     success:
       "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]",
-    neutral: "border-border bg-secondary text-muted-foreground",
+    neutral:
+      "border-slate-200 bg-[#F8FAFC] text-slate-700 dark:border-white/[0.08] dark:bg-[#1A1E24] dark:text-zinc-300",
   }[badgeTone];
 
   return (
-    <article className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card p-4 dark:border-[#25252A] dark:bg-[#151518]">
+    <article className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="block text-xs font-medium text-muted-foreground">
+          <h2 className="block text-xs font-medium text-slate-600 dark:text-zinc-400">
             {label}
           </h2>
-          <p className="mt-1 font-mono text-2xl font-bold leading-none tracking-tight text-foreground">
+          <p className="mt-1 font-mono text-2xl font-bold leading-none tracking-tight text-[#090D16] dark:text-white">
             {metric.value}
           </p>
         </div>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary dark:border-[#2B2B32] dark:bg-[#1F1F24]">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] dark:border-white/[0.08] dark:bg-[#0B0C0E]">
           <Icon aria-hidden="true" className={`size-[18px] ${iconToneClass}`} />
         </span>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs dark:border-[#222227]">
-        <span className="text-muted-foreground">{metric.description}</span>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs dark:border-white/[0.08]">
+        <span className="text-slate-600 dark:text-zinc-400">{metric.description}</span>
         <span
           className={`rounded border px-1.5 py-0.5 font-mono text-xs ${badgeToneClass}`}
         >
@@ -772,19 +807,19 @@ function ThroughputChart({
   timeframe: Timeframe;
   isEmpty: boolean;
 }) {
+  const maxVal = Math.max(40, ...data.approved, ...data.flagged);
   return (
     <svg
       aria-label={`Candidate evaluation throughput for the last ${timeframe}`}
       className="size-full overflow-visible"
-      preserveAspectRatio="none"
+      preserveAspectRatio="xMidYMid meet"
       role="img"
       viewBox="0 0 760 176"
     >
       {chartY.slice(0, 4).map((y, index) => (
         <g key={y}>
           <line
-            className="stroke-border dark:stroke-[#25252A]"
-            stroke="#E4E4E7"
+            className="stroke-slate-200 dark:stroke-[#25252A]"
             strokeDasharray="3,3"
             strokeWidth="1"
             x1="40"
@@ -800,13 +835,12 @@ function ThroughputChart({
             x="32"
             y={y + 4}
           >
-            {40 - index * 10}
+            {Math.round(maxVal - (index * maxVal) / 4)}
           </text>
         </g>
       ))}
       <line
-        className="dark:stroke-[#2A2A30]"
-        stroke="#E4E4E7"
+        className="stroke-slate-300 dark:stroke-[#2A2A30]"
         strokeWidth="1.5"
         x1="40"
         x2="750"
@@ -825,7 +859,7 @@ function ThroughputChart({
       </text>
       <polyline
         fill="none"
-        points={chartPolyline(data.approved)}
+        points={chartPolyline(data.approved, maxVal)}
         stroke="#E56218"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -833,7 +867,7 @@ function ThroughputChart({
       />
       <polyline
         fill="none"
-        points={chartPolyline(data.flagged)}
+        points={chartPolyline(data.flagged, maxVal)}
         stroke="#F43F5E"
         strokeDasharray="2,2"
         strokeLinejoin="round"

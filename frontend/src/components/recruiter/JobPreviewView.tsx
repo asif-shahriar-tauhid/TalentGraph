@@ -11,18 +11,14 @@ import {
   Eye,
   History,
   LockKeyhole,
-  Moon,
   Rocket,
   Save,
-  Search,
   ShieldCheck,
   Smartphone,
-  Sun,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { useTheme } from "@/providers/themeProvider";
 import {
   clearJobWizardDraft,
   loadJobWizardDraft,
@@ -36,7 +32,7 @@ const emptyDraft: JobWizardDraft = { skills: [], questions: [] };
 const panelClass =
   "min-w-0 rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-[#1F242D] dark:bg-[#121417] dark:text-white p-4 shadow-sm sm:p-6";
 const insetClass =
-  "min-w-0 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 dark:border-[#272C34] dark:bg-[#171A1F] dark:text-white p-3";
+  "min-w-0 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-200 dark:border-[#272C34] dark:bg-[#171A1F] dark:text-white p-3";
 const previousSteps = [
   "Basics & Role Scope",
   "Requirements & Taxonomy",
@@ -56,7 +52,7 @@ function PreviewStepper() {
           href="/recruiter/jobs/new"
           className="flex min-w-0 items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-900 dark:border-[#252930] dark:bg-[#0F1114] dark:text-white p-2 text-left hover:border-[#3B4049]"
         >
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400">
             <Check className="size-3.5" />
           </span>
           <span className="min-w-0">
@@ -73,7 +69,7 @@ function PreviewStepper() {
         aria-current="step"
         className="flex min-w-0 items-center gap-2.5 rounded-lg border border-[#F97316] bg-orange-100 dark:bg-[#241911] p-2 text-left"
       >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#F97316] font-mono text-xs font-bold text-zinc-950 dark:text-white">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#F97316] font-mono text-xs font-bold text-[#18181B]">
           05
         </span>
         <span className="min-w-0">
@@ -103,10 +99,10 @@ function StatusBadge({
 }) {
   const classes =
     tone === "green"
-      ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#214833] dark:bg-[#12251B] dark:text-emerald-400"
+      ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-300 dark:border-[#214833] dark:bg-[#12251B] dark:text-emerald-400"
       : tone === "amber"
-        ? "border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-orange-700 dark:text-[#FDBA74]"
-        : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]";
+        ? "border-orange-300 dark:border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-orange-700 dark:text-[#FDBA74]"
+        : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]";
   return (
     <span
       className={`inline-flex max-w-full items-center gap-1.5 rounded border px-2 py-1 font-mono text-xs font-medium ${classes}`}
@@ -117,7 +113,6 @@ function StatusBadge({
 }
 
 export default function JobPreviewView() {
-  const { resolvedTheme, setTheme } = useTheme();
   const [draft, setDraft] = useState<JobWizardDraft>(emptyDraft);
   const [projection, setProjection] = useState<ProjectionMode>("candidate");
   const [saved, setSaved] = useState(false);
@@ -177,7 +172,7 @@ export default function JobPreviewView() {
     },
     {
       label: "Plan Quota Available",
-      detail: "0/5 active job slots used; 5 available",
+      detail: "Plan subscription quota pending verification",
       passed: false,
     },
     {
@@ -277,81 +272,55 @@ export default function JobPreviewView() {
   };
 
   return (
-    <div className="-m-4 min-w-0 bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-700 dark:text-[#E4E4E7] sm:-m-6 lg:-m-8">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 dark:border-[#1F242D] dark:bg-[#121417]/95 px-4 py-3 backdrop-blur sm:px-6">
+    <div className="min-w-0 space-y-5 text-slate-700 dark:text-[#E4E4E7]">
+      <header className="rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-slate-600 dark:text-[#A1A1AA]">
             <span>RECRUITER</span>
             <span>/</span>
             <span>JOBS</span>
             <span>/</span>
-            <span className="rounded border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-1.5 py-0.5 text-orange-700 dark:text-[#FDBA74]">
+            <span className="rounded border border-orange-300 bg-orange-50 px-1.5 py-0.5 text-[#B94F0B] dark:border-orange-300 dark:border-[#633314] dark:bg-[#2A1B11] dark:text-[#FDBA74]">
               NEW JOB WIZARD • STEP_05_FINAL_GATE
             </span>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-1 font-mono text-xs text-emerald-700 dark:text-emerald-400">
-              <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 font-mono text-xs text-emerald-800 dark:border-emerald-300 dark:border-[#214833] dark:bg-[#12251B] dark:text-emerald-400">
+              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-400" />
               {saved ? "Saved this session" : "Not saved yet"}
             </span>
-            <button type="button" onClick={saveDraft} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]">
+            <button type="button" onClick={saveDraft} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#191C21] dark:text-[#D4D4D8] dark:hover:bg-[#242830]">
               <Save className="size-4" />
               <span>Save Draft</span>
             </button>
             <Link
               href="/recruiter/jobs"
-              className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
+              className="inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:text-[#A1A1AA] dark:hover:bg-[#20242B] dark:hover:text-white"
             >
               Exit Wizard
             </Link>
             <button
               type="button"
-              aria-label="Search documentation"
-              title="Search documentation"
-              onClick={() =>
-                setStatusMessage("Documentation search is not configured.")
-              }
-              className="flex size-8 items-center justify-center rounded-md border border-[#30343C] bg-white dark:bg-[#191C21] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
-            >
-              <Search className="size-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="History / Reset preview"
-              title="History / Reset"
+              aria-label="Reset preview draft"
+              title="Reset preview draft"
               onClick={resetDraft}
-              className="flex size-8 items-center justify-center rounded-md border border-[#30343C] bg-white dark:bg-[#191C21] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
+              className="flex size-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-slate-300 dark:border-[#30343C] dark:bg-[#191C21] dark:text-[#A1A1AA] dark:hover:text-white"
             >
               <History className="size-4" />
-            </button>
-            <button
-              type="button"
-              aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-              title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-              onClick={() =>
-                setTheme(resolvedTheme === "dark" ? "light" : "dark")
-              }
-              className="flex size-8 items-center justify-center rounded-md border border-[#30343C] bg-white dark:bg-[#191C21] text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
-            >
-              {resolvedTheme === "dark" ? (
-                <Moon className="size-4" />
-              ) : (
-                <Sun className="size-4" />
-              )}
             </button>
           </div>
         </div>
         <div className="mx-auto mt-3 flex max-w-[1440px] min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <h1 className="break-words text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Preview &amp; Publish Job Opening
             </h1>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-[#A1A1AA]">
               Inspect candidate-facing role presentation, verify cryptographic
               skill weight equations, and execute final network publication.
             </p>
           </div>
-          <span className="max-w-full break-all rounded border border-[#30343C] bg-white dark:bg-[#191C21] px-2.5 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
+          <span className="max-w-full break-all rounded border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-xs text-slate-600 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#191C21] dark:text-[#A1A1AA]">
             SPEC ID: #TG-SPEC-UNASSIGNED
           </span>
         </div>
@@ -365,7 +334,7 @@ export default function JobPreviewView() {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-5 p-4 pb-44 sm:p-6 sm:pb-44 lg:pb-28">
+      <div className="mx-auto w-full max-w-[1440px] space-y-5 pb-4">
         <PreviewStepper />
 
         <section className={`${panelClass} flex min-w-0 flex-col items-stretch gap-3 md:flex-row md:items-center md:justify-between`}>
@@ -381,7 +350,7 @@ export default function JobPreviewView() {
           <div
             role="group"
             aria-label="Preview projection"
-            className="flex min-w-0 flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 dark:border-[#30343C] dark:bg-[#0F1114] p-1"
+            className="flex min-w-0 flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#0F1114] p-1"
           >
             <button
               type="button"
@@ -420,7 +389,7 @@ export default function JobPreviewView() {
               </h2>
               <StatusBadge tone="neutral">JSON • Unpublished</StatusBadge>
             </div>
-            <pre className="max-w-full whitespace-pre-wrap break-all rounded-lg border border-[#272C34] bg-zinc-50 dark:bg-[#0F1114] p-4 font-mono text-xs leading-relaxed text-orange-700 dark:text-[#FDBA74]">
+            <pre className="max-w-full whitespace-pre-wrap break-all rounded-lg border border-slate-200 dark:border-[#272C34] bg-zinc-50 dark:bg-[#0F1114] p-4 font-mono text-xs leading-relaxed text-orange-700 dark:text-[#FDBA74]">
               {JSON.stringify(rawSpec, null, 2)}
             </pre>
           </section>
@@ -431,7 +400,7 @@ export default function JobPreviewView() {
                 <div className="border-b border-slate-200 bg-white dark:border-[#252930] dark:bg-[#121417] p-4 sm:p-6">
                   <div className="mb-4 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#F97316] text-base font-bold tracking-tight text-zinc-950 dark:text-white shadow-md">
+                      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#F97316] text-base font-bold tracking-tight text-[#18181B] shadow-md">
                         --
                       </div>
                       <div className="min-w-0">
@@ -446,7 +415,7 @@ export default function JobPreviewView() {
                         </p>
                       </div>
                     </div>
-                    <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 dark:border-[#30343C] dark:bg-[#171A1F] px-3 py-2 sm:text-right">
+                    <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#171A1F] px-3 py-2 sm:text-right">
                       <p className="font-mono text-[9px] uppercase text-zinc-600 dark:text-[#A1A1AA]">
                         APPLICATION WINDOW
                       </p>
@@ -474,12 +443,12 @@ export default function JobPreviewView() {
                       ].map((item) => (
                         <span
                           key={item}
-                          className="max-w-full break-words rounded border border-[#30343C] bg-white dark:bg-[#1C1F24] px-2.5 py-1 text-zinc-700 dark:text-[#D4D4D8]"
+                          className="max-w-full break-words rounded border border-slate-300 dark:border-[#30343C] bg-white dark:bg-[#1C1F24] px-2.5 py-1 text-zinc-700 dark:text-[#D4D4D8]"
                         >
                           {item}
                         </span>
                       ))}
-                      <span className="max-w-full break-words rounded border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2.5 py-1 font-mono text-emerald-700 dark:text-emerald-400">
+                      <span className="max-w-full break-words rounded border border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2.5 py-1 font-mono text-emerald-700 dark:text-emerald-400">
                         ৳ Compensation Not Configured
                       </span>
                     </div>
@@ -545,7 +514,7 @@ export default function JobPreviewView() {
                               <span className="break-words text-xs font-semibold text-zinc-950 dark:text-white">
                                 {skill.name || `Unconfigured Skill ${index + 1}`}
                               </span>
-                              <span className="rounded border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-1.5 py-0.5 font-mono text-xs text-orange-700 dark:text-[#FDBA74]">
+                              <span className="rounded border border-orange-300 dark:border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-1.5 py-0.5 font-mono text-xs text-orange-700 dark:text-[#FDBA74]">
                                 Weight: {skill.weight.toFixed(1)}%
                               </span>
                             </div>
@@ -572,7 +541,7 @@ export default function JobPreviewView() {
                   </section>
 
                   <section className={`${insetClass} flex min-w-0 items-start gap-3`}>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-orange-700 dark:text-[#FDBA74]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-orange-300 dark:border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-orange-700 dark:text-[#FDBA74]">
                       <ShieldCheck className="size-5" />
                     </span>
                     <div className="min-w-0">
@@ -643,8 +612,8 @@ export default function JobPreviewView() {
                       <span
                         className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${
                           validation.passed
-                            ? "border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
-                            : "border-slate-200 bg-white dark:border-[#30343C] dark:bg-[#1C1F24] text-zinc-600 dark:text-[#A1A1AA]"
+                            ? "border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
+                            : "border-slate-200 bg-white dark:border-slate-300 dark:border-[#30343C] dark:bg-[#1C1F24] text-zinc-600 dark:text-[#A1A1AA]"
                         }`}
                       >
                         <Check className="size-3" />
@@ -684,21 +653,21 @@ export default function JobPreviewView() {
                 </div>
                 <div className="pt-1">
                   <div className="mb-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                    <span className="text-zinc-600 dark:text-[#A1A1AA]">Slot Consumption:</span>
-                    <span className="text-orange-700 dark:text-[#FDBA74]">0/5 → 0/5 slots</span>
+                    <span className="text-slate-600 dark:text-[#A1A1AA]">Slot Consumption:</span>
+                    <span className="text-orange-700 dark:text-[#FDBA74]">Pending plan</span>
                   </div>
                   <div
-                    aria-label="Job slot consumption: 0 of 5"
-                    className="flex h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-[#272B31]"
+                    aria-label="Job slot consumption pending plan"
+                    className="flex h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-[#272B31]"
                   >
                     <span className="h-full w-0 bg-emerald-400" />
                     <span className="h-full w-0 bg-[#F97316]" />
-                    <span className="h-full flex-1 bg-zinc-100 dark:bg-[#272B31]" />
+                    <span className="h-full flex-1 bg-slate-200 dark:bg-[#272B31]" />
                   </div>
-                  <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-1 font-mono text-[9px] text-zinc-600 dark:text-[#A1A1AA]">
+                  <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-1 font-mono text-[9px] text-slate-600 dark:text-[#A1A1AA]">
                     <span>0 Active</span>
-                    <span className="text-orange-700 dark:text-[#FDBA74]">+0 Publishing</span>
-                    <span>5 Remaining</span>
+                    <span className="text-orange-700 dark:text-[#FDBA74]">+1 Publishing</span>
+                    <span>Plan required</span>
                   </div>
                 </div>
                 <div className={`${insetClass} flex min-w-0 items-start gap-2 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]`}>
@@ -724,7 +693,7 @@ export default function JobPreviewView() {
                   parameters are locked to prevent mid-pipeline evaluation
                   drifts.
                 </p>
-                <div className="break-words rounded border border-slate-200 bg-slate-50 dark:border-[#30343C] dark:bg-[#0F1114] p-2.5 font-mono text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                <div className="break-words rounded border border-slate-200 bg-slate-50 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#0F1114] p-2.5 font-mono text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                   <span className="font-semibold text-[#F97316]">SHA-256:</span>{" "}
                   Pending publication snapshot hash
                 </div>
@@ -732,34 +701,32 @@ export default function JobPreviewView() {
             </aside>
           </div>
         )}
-        <footer className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-[#1F242D] pt-5 pb-4 font-mono text-xs text-zinc-700 dark:text-zinc-300 sm:flex-row sm:flex-wrap sm:items-center">
+        <footer className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-slate-200 pt-5 pb-4 font-mono text-xs text-slate-600 dark:border-white/[0.08] dark:text-zinc-300 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-zinc-950 dark:text-white">
+            <span className="font-bold text-[#090D16] dark:text-white">
               TalentGraph Ground Truth Protocol
             </span>
             <span>• Cryptographic SHA-256 Integrity Verified</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <a href="#proofline-spec" className="hover:text-zinc-950 dark:hover:text-white">
-              Proofline Spec
-            </a>
+            <span>Proofline Spec v1.3</span>
             <span>•</span>
-            <a href="#deterministic-scoring" className="hover:text-zinc-950 dark:hover:text-white">
-              Deterministic Scoring Policy
-            </a>
+            <Link href="/recruiter/billing" className="hover:text-[#090D16] dark:hover:text-white">
+              Billing &amp; Quotas
+            </Link>
             <span>•</span>
-            <a href="#recruiter-sla" className="hover:text-zinc-950 dark:hover:text-white">
-              Recruiter SLA
-            </a>
+            <Link href="/recruiter/settings" className="hover:text-[#090D16] dark:hover:text-white">
+              Recruiter Settings
+            </Link>
             <span>•</span>
             <span>© 2026 TalentGraph Inc.</span>
           </div>
         </footer>
-      </main>
+      </div>
 
       <aside
         aria-label="Publish action bar"
-        className="sticky bottom-0 z-40 border-t border-slate-200 bg-white/95 dark:border-[#252930] dark:bg-[#121417]/95 p-4 shadow-2xl backdrop-blur sm:px-6"
+        className="sticky bottom-0 z-30 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur dark:border-white/[0.08] dark:bg-[#121417]/95 sm:px-6"
       >
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
@@ -782,7 +749,7 @@ export default function JobPreviewView() {
           <div className="grid w-full grid-cols-1 items-center gap-2.5 sm:flex sm:flex-wrap lg:w-auto">
             <Link
               href="/recruiter/jobs/new"
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
             >
               <ArrowLeft className="size-4 shrink-0" />
               <span>Back to Step 4: Assessment</span>
@@ -790,7 +757,7 @@ export default function JobPreviewView() {
             <button
               type="button"
               onClick={saveDraft}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 dark:border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
             >
               Save Draft
             </button>
@@ -816,7 +783,7 @@ export default function JobPreviewView() {
             aria-labelledby="publish-dialog-title"
             className="w-full max-w-md rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-[#252930] dark:bg-[#121417] dark:text-white p-5 shadow-2xl sm:p-6"
           >
-            <div className="mb-4 flex size-12 items-center justify-center rounded-xl border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-[#F97316]">
+            <div className="mb-4 flex size-12 items-center justify-center rounded-xl border border-orange-300 dark:border-[#633314] bg-orange-100 dark:bg-[#2A1B11] text-[#F97316]">
               <Rocket className="size-6" />
             </div>
             <h2
@@ -830,7 +797,7 @@ export default function JobPreviewView() {
               <strong className="text-zinc-950 dark:text-white">Untitled Role Opening</strong>{" "}
               (#JOB-UNASSIGNED) for Unconfigured Organization.
             </p>
-            <div className="my-4 space-y-2 rounded-lg border border-[#30343C] bg-zinc-50 dark:bg-[#0F1114] p-3 font-mono text-xs">
+            <div className="my-4 space-y-2 rounded-lg border border-slate-300 dark:border-[#30343C] bg-zinc-50 dark:bg-[#0F1114] p-3 font-mono text-xs">
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-zinc-600 dark:text-[#A1A1AA]">
                 <span>Plan Quota Deduction:</span>
                 <span className="text-zinc-950 dark:text-white">1 Active Job Slot</span>
@@ -852,7 +819,7 @@ export default function JobPreviewView() {
               <button
                 type="button"
                 onClick={() => setPublishDialogOpen(false)}
-                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-4 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
+                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 dark:border-[#30343C] bg-white dark:bg-[#191C21] px-4 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"
               >
                 Cancel
               </button>

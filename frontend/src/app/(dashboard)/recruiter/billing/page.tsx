@@ -59,11 +59,11 @@ const plans: Plan[] = [
     cadence: "/month",
     description: "High-throughput evaluation for scaling technical teams.",
     features: [
-      "Up to 5 concurrent active jobs",
-      "25 candidate assessments / cycle",
-      "Advanced comparison matrix & drawers",
-      "Deep AST code inspection",
-      "Priority SLA technical support",
+      "Multiple active jobs (exact cap TBD)",
+      "Higher assessment limits (allowance TBD)",
+      "Advanced candidate comparisons",
+      "Detailed SkillGraphs & AST evidence",
+      "Enhanced hiring reporting",
     ],
   },
   {
@@ -71,20 +71,20 @@ const plans: Plan[] = [
     name: "Pay Per Job Campaign",
     badge: "ON-DEMAND",
     price: "৳2,500",
-    cadence: "/opening",
+    cadence: "/job",
     description: "One-time hiring bursts without long-term commitment.",
     features: [
-      "Single defined job requisition",
-      "2-month active slot limit",
-      "Full candidate ranking access",
-      "AST evidence viewer included",
-      "Candidate comparison matrix",
+      "One defined job opening",
+      "2-month active limit",
+      "Higher assessment limits (allowance TBD)",
+      "Advanced candidate comparisons",
+      "Detailed SkillGraphs & enhanced reporting",
     ],
   },
 ];
 
 const panelClass =
-  "min-w-0 rounded-xl border border-border bg-card";
+  "min-w-0 rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#121417]";
 const monoClass = "font-mono [font-variant-numeric:tabular-nums]";
 
 const usageMetrics = [
@@ -154,23 +154,23 @@ export default function RecruiterBillingPage() {
   )?.name;
 
   return (
-    <div className="-m-4 min-w-0 space-y-6 bg-background p-4 text-foreground sm:-m-6 sm:p-6 lg:-m-8 lg:p-8">
-      <header className="sticky top-0 z-20 -mx-4 -mt-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
-        <div className="mx-auto flex min-w-0 max-w-[1440px] flex-col justify-between gap-4 xl:flex-row xl:items-center">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip text-[#090D16] dark:text-white">
+      <header className="border-b border-slate-200 pb-4 dark:border-white/[0.08]">
+        <div className="flex min-w-0 flex-col justify-between gap-4 xl:flex-row xl:items-center">
           <div className="min-w-0">
-            <div className={`${monoClass} mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs uppercase tracking-wider text-muted-foreground`}>
+            <div className={`${monoClass} mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400`}>
               <span>RECRUITER</span>
-              <span className="text-muted-foreground">/</span>
+              <span>/</span>
               <span>BILLING &amp; PLANS</span>
-              <span className="text-muted-foreground">/</span>
-              <span className="break-words text-foreground">
+              <span>/</span>
+              <span className="break-words text-[#090D16] dark:text-white">
                 SUBSCRIPTION MANAGEMENT
               </span>
             </div>
-            <h1 className="break-words text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Billing &amp; Subscription Management
             </h1>
-            <p className="mt-1 break-words text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-1 break-words text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
               Manage operational hiring plans, active job entitlements,
               assessment allowances, and verified BDT invoice history.
             </p>
@@ -179,10 +179,10 @@ export default function RecruiterBillingPage() {
             <div className="relative min-w-0 w-full sm:flex-1 sm:w-auto xl:w-64">
               <Search
                 aria-hidden="true"
-                className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[#71717A]"
+                className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400"
               />
               <input
-                className="h-9 w-full rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] py-2 pl-9 pr-3 text-xs text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                className="h-9 w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-[#090D16] placeholder:text-slate-500 focus:border-[#D4621A] focus:outline-none dark:border-white/[0.12] dark:bg-[#121417] dark:text-white dark:placeholder:text-zinc-400"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search invoices, plans, refs..."
                 type="search"
@@ -190,17 +190,17 @@ export default function RecruiterBillingPage() {
               />
             </div>
             <button
-              className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] px-3 text-xs font-medium text-zinc-950 dark:text-white transition-colors hover:bg-white dark:hover:bg-[#1A1E24] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1E24] sm:flex-none"
               disabled
               title="A tax statement will be available after a verified transaction."
               type="button"
             >
-              <Download aria-hidden="true" className="size-4 shrink-0 text-zinc-600 dark:text-[#A1A1AA]" />
+              <Download aria-hidden="true" className="size-4 shrink-0 text-slate-600 dark:text-zinc-400" />
               <span className="break-words">Download Tax Statement</span>
             </button>
             <button
               aria-label="Payment Security & Webhooks"
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-white dark:hover:bg-[#1A1E24] hover:text-zinc-950 dark:hover:text-white"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#121417] dark:text-zinc-400 dark:hover:bg-[#1A1E24] dark:hover:text-white"
               onClick={() => setDialog("security")}
               title="Payment Security & Webhooks"
               type="button"
@@ -211,10 +211,10 @@ export default function RecruiterBillingPage() {
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[1440px] min-w-0 space-y-6">
+      <div className="min-w-0 space-y-6">
         {notice && (
           <div
-            className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] p-3 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8]"
+            className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs leading-relaxed text-slate-700 dark:border-white/[0.08] dark:bg-[#121417] dark:text-[#D4D4D8]"
             role="status"
           >
             <span className="min-w-0 break-words">{notice}</span>
@@ -238,7 +238,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Active Subscription Tier
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 Unassigned
               </span>
             </div>
@@ -250,7 +250,7 @@ export default function RecruiterBillingPage() {
                 Select a plan below to activate
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/[0.08] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Monthly BDT subscription</span>
               <span className={`${monoClass} text-zinc-950 dark:text-white`}>৳0 / mo</span>
             </div>
@@ -261,7 +261,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 BDT Invoiced This Month
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 No Charges
               </span>
             </div>
@@ -271,7 +271,7 @@ export default function RecruiterBillingPage() {
                 No active billing cycle
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/[0.08] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Next invoice charge</span>
               <span className={`${monoClass} text-zinc-950 dark:text-white`}>—</span>
             </div>
@@ -282,7 +282,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Active Job Slots
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 0% Allocated
               </span>
             </div>
@@ -294,7 +294,7 @@ export default function RecruiterBillingPage() {
                 No active requisitions
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/[0.08] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Available openings</span>
               <span className={`${monoClass} text-emerald-700 dark:text-[#4ADE80]`}>0 Slots Ready</span>
             </div>
@@ -305,7 +305,7 @@ export default function RecruiterBillingPage() {
               <span className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Assessment Quota
               </span>
-              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
+              <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#1A1E24] dark:text-[#B3B8C2]`}>
                 0% Utilized
               </span>
             </div>
@@ -317,7 +317,7 @@ export default function RecruiterBillingPage() {
                 0 Remaining in Current Billing Cycle
               </p>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/[0.08] pt-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA]">
               <span>Cycle reset date</span>
               <span className={`${monoClass} text-zinc-950 dark:text-white`}>—</span>
             </div>
@@ -327,7 +327,7 @@ export default function RecruiterBillingPage() {
         <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="min-w-0 space-y-6 lg:col-span-8">
             <section className={`${panelClass} p-4 sm:p-5`}>
-              <div className="flex min-w-0 flex-col gap-3 border-b border-[#1F242D] pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 dark:border-white/[0.08] pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h2 className="break-words text-base font-bold tracking-tight text-zinc-950 dark:text-white">
                     Operational Hiring Plans &amp; Entitlements
@@ -338,7 +338,7 @@ export default function RecruiterBillingPage() {
                   </p>
                 </div>
                 <button
-                  className="inline-flex min-h-8 max-w-full shrink-0 flex-wrap items-center justify-center gap-1.5 self-start rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] px-3 py-1.5 text-xs font-medium text-zinc-950 dark:text-white transition-colors hover:bg-white dark:hover:bg-[#1A1E24] sm:self-auto"
+                  className="inline-flex min-h-8 max-w-full shrink-0 flex-wrap items-center justify-center gap-1.5 self-start rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] px-3 py-1.5 text-xs font-medium text-zinc-950 dark:text-white transition-colors hover:bg-white dark:hover:bg-[#1A1E24] sm:self-auto"
                   onClick={() => {
                     setSelectedPlan("campaign");
                     setNotice(
@@ -352,7 +352,7 @@ export default function RecruiterBillingPage() {
                 </button>
               </div>
 
-              <div className="mt-4 flex min-w-0 items-start gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3.5">
+              <div className="mt-4 flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3.5">
                 <ShieldCheck
                   aria-hidden="true"
                   className="mt-0.5 size-5 shrink-0 text-[#F97316]"
@@ -378,12 +378,12 @@ export default function RecruiterBillingPage() {
                       className={`relative flex min-w-0 flex-col justify-between rounded-lg border bg-white p-4 dark:bg-[#171A1F] ${
                         isGrowthPlan
                           ? "border-2 border-[#F97316]"
-                          : "border-[#1F242D]"
+                          : "border-slate-200 dark:border-white/[0.08]"
                       }`}
                       key={plan.id}
                     >
                       {isGrowthPlan && (
-                        <span className={`${monoClass} absolute -top-3 right-3 rounded bg-[#F97316] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-950 dark:text-white`}>
+                        <span className={`${monoClass} absolute -top-3 right-3 rounded bg-[#F97316] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#18181B]`}>
                           Recommended
                         </span>
                       )}
@@ -392,7 +392,7 @@ export default function RecruiterBillingPage() {
                           <h3 className="min-w-0 break-words text-xs font-semibold text-zinc-950 dark:text-white">
                             {plan.name}
                           </h3>
-                          <span className={`${monoClass} shrink-0 rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#B3B8C2]`}>
+                          <span className={`${monoClass} shrink-0 rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#242831] dark:text-[#B3B8C2]`}>
                             {plan.badge}
                           </span>
                         </div>
@@ -422,13 +422,13 @@ export default function RecruiterBillingPage() {
                           ))}
                         </ul>
                       </div>
-                      <div className="mt-5 border-t border-[#1F242D] pt-3">
+                      <div className="mt-5 border-t border-slate-200 dark:border-white/[0.08] pt-3">
                         <button
                           aria-pressed={isSelected}
                           className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                             isSelected
                               ? "border-[#F97316] bg-[#F97316]/15 text-orange-700 dark:text-[#FDBA74]"
-                              : "border-[#303640] bg-zinc-50 dark:bg-[#121417] text-zinc-700 dark:text-[#D4D4D8] hover:border-[#F97316]/70 hover:text-zinc-950 dark:hover:text-white"
+                              : "border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#121417] text-zinc-700 dark:text-[#D4D4D8] hover:border-[#F97316]/70 hover:text-zinc-950 dark:hover:text-white"
                           }`}
                           onClick={() => choosePlan(plan.id)}
                           type="button"
@@ -442,19 +442,19 @@ export default function RecruiterBillingPage() {
               </div>
 
               {visiblePlans.length === 0 && (
-                <p className="mt-5 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-4 text-center text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+                <p className="mt-5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-4 text-center text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                   No plans match “{query}”.
                 </p>
               )}
               {selectedPlanName && (
-                <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-[#3A2A1D] bg-amber-100 dark:bg-[#211910] p-3">
-                  <p className="min-w-0 break-words text-xs leading-relaxed text-[#F4D6BF]">
+                <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-[#3A2A1D] dark:bg-[#211910]">
+                  <p className="min-w-0 break-words text-xs leading-relaxed text-amber-950 dark:text-[#F4D6BF]">
                     <span className="font-semibold">{selectedPlanName}</span>{" "}
                     selected for setup. This does not activate a plan or create
                     a charge.
                   </p>
                   <button
-                    className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-semibold text-zinc-950 dark:text-white hover:bg-[#EA580C]"
+                    className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#D4621A] px-3 py-1.5 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
                     onClick={openBillingDialog}
                     type="button"
                   >
@@ -466,7 +466,7 @@ export default function RecruiterBillingPage() {
             </section>
 
             <section className={`${panelClass} overflow-hidden`}>
-              <div className="flex min-w-0 flex-col justify-between gap-3 border-b border-[#1F242D] p-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-col justify-between gap-3 border-b border-slate-200 dark:border-white/[0.08] p-4 sm:flex-row sm:items-center">
                 <div className="min-w-0">
                   <h2 className="break-words text-base font-bold tracking-tight text-zinc-950 dark:text-white">
                     Transaction &amp; BDT Invoice History
@@ -483,7 +483,7 @@ export default function RecruiterBillingPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[700px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#1F242D] bg-zinc-50 dark:bg-[#0F1114] font-medium text-[#71717A]">
+                    <tr className="border-b border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F1114] font-medium text-[#71717A]">
                       <th className="px-4 py-3">Invoice ID</th>
                       <th className="px-4 py-3">Date (BST)</th>
                       <th className="px-4 py-3">Description</th>
@@ -517,15 +517,15 @@ export default function RecruiterBillingPage() {
 
           <aside className="min-w-0 space-y-6 lg:col-span-4">
             <section className={`${panelClass} min-w-0 space-y-4 p-4 sm:p-5`}>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#1F242D] pb-3">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-3">
                 <h2 className="break-words text-sm font-bold tracking-tight text-zinc-950 dark:text-white">
                   Corporate Billing Profile
                 </h2>
-                <span className={`${monoClass} rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
+                <span className={`${monoClass} rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
                   SECURE
                 </span>
               </div>
-              <div className="rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
+              <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3">
                 <span className={`${monoClass} block break-words text-xs uppercase tracking-wider text-[#71717A]`}>
                   Verified Payer Entity
                 </span>
@@ -542,7 +542,7 @@ export default function RecruiterBillingPage() {
                   </p>
                 )}
                 {billingProfile && (
-                  <p className="mt-2 text-xs font-medium text-[#E5933A]">
+                  <p className="mt-2 text-xs font-medium text-amber-800 dark:text-[#E5933A]">
                     Configured · Verification pending
                   </p>
                 )}
@@ -551,8 +551,8 @@ export default function RecruiterBillingPage() {
                 <span className={`${monoClass} block break-words text-xs uppercase tracking-wider text-[#71717A]`}>
                   Primary Payment Instrument
                 </span>
-                <div className="flex min-w-0 items-center gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded border border-[#303640] bg-white dark:bg-[#1F242D] text-zinc-950 dark:text-white">
+                <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded border border-slate-300 dark:border-[#303640] bg-white dark:bg-[#1F242D] text-zinc-950 dark:text-white">
                     <CreditCard aria-hidden="true" className="size-4" />
                   </div>
                   <p className="min-w-0 break-words text-xs font-semibold text-zinc-950 dark:text-white">
@@ -571,22 +571,22 @@ export default function RecruiterBillingPage() {
                 <span className={`${monoClass} block break-words text-xs uppercase tracking-wider text-[#71717A]`}>
                   Backup Invoicing Protocol
                 </span>
-                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3">
                   <Building2
                     aria-hidden="true"
                     className="mt-0.5 size-5 shrink-0 text-zinc-600 dark:text-[#A1A1AA]"
                   />
                   <div className="min-w-0 text-xs">
-                    <span className="block break-words font-medium text-zinc-950 dark:text-white">
-                      Bangladesh Bank BEFTN / RTGS
+                    <span className="block break-words font-medium text-[#090D16] dark:text-white">
+                      Payment Provider (TBD)
                     </span>
-                    <span className="mt-0.5 block break-words text-xs text-[#71717A]">
-                      Direct automated corporate clearing
+                    <span className="mt-0.5 block break-words text-xs text-slate-600 dark:text-zinc-400">
+                      Web-only checkout provider pending final configuration
                     </span>
                   </div>
                 </div>
               </div>
-              <div className="rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+              <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                 <div className="mb-1 flex min-w-0 items-center gap-1.5 font-medium text-zinc-950 dark:text-white">
                   <LockKeyhole
                     aria-hidden="true"
@@ -599,7 +599,7 @@ export default function RecruiterBillingPage() {
                 payment.
               </div>
               <button
-                className="w-full rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] px-3 py-2 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#20242B]"
+                className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#090D16] transition-colors hover:bg-slate-200 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]"
                 onClick={openBillingDialog}
                 type="button"
               >
@@ -608,7 +608,7 @@ export default function RecruiterBillingPage() {
             </section>
 
             <section className={`${panelClass} min-w-0 space-y-4 p-4 sm:p-5`}>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#1F242D] pb-3">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-3">
                 <div className="min-w-0">
                   <h2 className="break-words text-sm font-bold tracking-tight text-zinc-950 dark:text-white">
                     Usage &amp; Entitlement Governance
@@ -617,7 +617,7 @@ export default function RecruiterBillingPage() {
                     Strict capacity limits enforcement
                   </p>
                 </div>
-                <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#B3B8C2]`}>
+                <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 text-xs text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#242831] dark:text-[#B3B8C2]`}>
                   CYCLE 00
                 </span>
               </div>
@@ -634,9 +634,9 @@ export default function RecruiterBillingPage() {
                     </div>
                     <div
                       aria-label={`${metric.label}: 0 / 0 (0%)`}
-                      className="h-2 w-full overflow-hidden rounded-full border border-[#1F242D] bg-white dark:bg-[#1A1E24]"
+                      className="h-2 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-white/[0.08] dark:bg-[#1A1E24]"
                       role="progressbar"
-                      aria-valuemax={0}
+                      aria-valuemax={100}
                       aria-valuemin={0}
                       aria-valuenow={0}
                     >
@@ -654,16 +654,16 @@ export default function RecruiterBillingPage() {
                   </div>
                 ))}
               </div>
-              <div className="space-y-2 border-t border-[#1F242D] pt-4">
+              <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-white/[0.08]">
                 <button
-                  className="w-full rounded-lg bg-[#F97316] px-3 py-2 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#EA580C]"
+                  className="w-full rounded-lg bg-[#D4621A] px-3 py-2 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
                   onClick={() => setDialog("enterprise")}
                   type="button"
                 >
                   Request Custom Enterprise Quota
                 </button>
                 <button
-                  className="w-full rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] px-3 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
+                  className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-200 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-[#D4D4D8] dark:hover:bg-[#20242B] dark:hover:text-white"
                   onClick={openBillingDialog}
                   type="button"
                 >
@@ -675,13 +675,13 @@ export default function RecruiterBillingPage() {
         </div>
       </div>
 
-      <footer className="border-t border-[#1F242D] px-1 py-4 text-center text-xs leading-relaxed text-[#71717A] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:text-left">
+      <footer className="border-t border-slate-200 px-1 py-4 text-center text-xs leading-relaxed text-slate-600 dark:border-white/[0.08] dark:text-zinc-400 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:text-left">
         <span className="break-words">
           TalentGraph Ground Truth Protocol · Billing ledger is empty ·
           Subscriptions are governed by web-only checkout
         </span>
         <span className={`${monoClass} mt-1 block break-words sm:mt-0`}>
-          Bangladesh Bank Compliant (BDT) · Recruiter Billing SLA
+          BDT Pricing · Payment Provider Pending (TBD)
         </span>
       </footer>
 
@@ -695,10 +695,10 @@ export default function RecruiterBillingPage() {
           <section
             aria-labelledby="billing-dialog-title"
             aria-modal="true"
-            className="my-auto w-full max-w-lg rounded-xl border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] p-5 shadow-2xl"
+            className="my-auto w-full max-w-lg rounded-xl border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-5 shadow-2xl"
             role="dialog"
           >
-            <div className="mb-4 flex min-w-0 items-start justify-between gap-3 border-b border-[#1F242D] pb-3">
+            <div className="mb-4 flex min-w-0 items-start justify-between gap-3 border-b border-slate-200 dark:border-white/[0.08] pb-3">
               <div className="min-w-0">
                 <h2
                   className="break-words text-base font-bold text-zinc-950 dark:text-white"
@@ -733,7 +733,7 @@ export default function RecruiterBillingPage() {
                   <span>Payer entity name</span>
                   <input
                     autoComplete="organization"
-                    className="h-9 w-full rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
                     onChange={(event) => setEntityName(event.target.value)}
                     placeholder="Legal company name"
                     required
@@ -744,7 +744,7 @@ export default function RecruiterBillingPage() {
                   <span>BIN / Tax ID</span>
                   <input
                     autoComplete="off"
-                    className="h-9 w-full rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
                     onChange={(event) => setTaxId(event.target.value)}
                     placeholder="Enter tax identifier"
                     value={taxId}
@@ -754,7 +754,7 @@ export default function RecruiterBillingPage() {
                   <span>Billing contact email</span>
                   <input
                     autoComplete="email"
-                    className="h-9 w-full rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
                     onChange={(event) => setBillingEmail(event.target.value)}
                     placeholder="name@company.com"
                     type="email"
@@ -764,16 +764,16 @@ export default function RecruiterBillingPage() {
                 <label className="block space-y-1.5 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8]">
                   <span>Invoicing preference</span>
                   <select
-                    className="h-9 w-full rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white focus:border-[#F97316] focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] px-3 text-sm text-zinc-950 dark:text-white focus:border-[#F97316] focus:outline-none"
                     onChange={(event) => setPaymentPreference(event.target.value)}
                     value={paymentPreference}
                   >
                     <option value="none">No preference selected</option>
-                    <option value="Bangladesh Bank BEFTN / RTGS">
-                      Bangladesh Bank BEFTN / RTGS
+                    <option value="Corporate Bank Invoice">
+                      Corporate bank invoice (TBD)
                     </option>
-                    <option value="Hosted card checkout">
-                      Hosted card checkout (not linked)
+                    <option value="Hosted web checkout">
+                      Hosted web checkout (not linked)
                     </option>
                   </select>
                 </label>
@@ -783,14 +783,14 @@ export default function RecruiterBillingPage() {
                 </p>
                 <div className="flex flex-wrap justify-end gap-2 pt-1">
                   <button
-                    className="min-h-9 rounded-lg border border-[#303640] px-3 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-white dark:hover:bg-[#1A1E24]"
+                    className="min-h-9 rounded-lg border border-slate-300 dark:border-[#303640] px-3 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-white dark:hover:bg-[#1A1E24]"
                     onClick={() => setDialog(null)}
                     type="button"
                   >
                     Cancel
                   </button>
                   <button
-                    className="min-h-9 rounded-lg bg-[#F97316] px-3 py-2 text-xs font-semibold text-zinc-950 dark:text-white hover:bg-[#EA580C]"
+                    className="min-h-9 rounded-lg bg-[#D4621A] px-3 py-2 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
                     type="submit"
                   >
                     Save Billing Details
@@ -799,7 +799,7 @@ export default function RecruiterBillingPage() {
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8]">
+                <div className="flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8]">
                   <ShieldCheck
                     aria-hidden="true"
                     className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-[#4ADE80]"
@@ -819,7 +819,7 @@ export default function RecruiterBillingPage() {
                 )}
                 <div className="flex justify-end">
                   <button
-                    className="min-h-9 rounded-lg border border-[#303640] px-3 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-white dark:hover:bg-[#1A1E24]"
+                    className="min-h-9 rounded-lg border border-slate-300 dark:border-[#303640] px-3 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-white dark:hover:bg-[#1A1E24]"
                     onClick={() => setDialog(null)}
                     type="button"
                   >

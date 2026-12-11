@@ -10,13 +10,10 @@ import {
   FileText,
   History,
   LockKeyhole,
-  Moon,
   Plus,
   Save,
-  Search,
   ShieldCheck,
   SlidersHorizontal,
-  Sun,
   Trash2,
   X,
 } from "lucide-react";
@@ -24,7 +21,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { useTheme } from "@/providers/themeProvider";
 import {
   clearJobWizardDraft,
   loadJobWizardDraft,
@@ -39,13 +35,13 @@ type JobWizardViewProps = {
 
 const skillColors = ["#34D399", "#22D3EE", "#F97316", "#C084FC"];
 const cardClass =
-  "min-w-0 rounded-xl border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] p-4 sm:p-5";
+  "min-w-0 rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#121417] p-4 sm:p-5";
 const insetClass =
-  "min-w-0 rounded-lg border border-[#272C34] bg-zinc-100 dark:bg-[#171A1F] p-3 sm:p-4";
+  "min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] dark:border-white/[0.08] dark:bg-[#171A1F] p-3 sm:p-4";
 const inputClass =
-  "h-9 min-w-0 rounded-md border border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2.5 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]";
+  "h-9 min-w-0 rounded-md border border-slate-300 bg-white dark:border-slate-300 dark:border-[#30343C] dark:bg-[#111316] px-2.5 text-xs text-[#090D16] dark:text-white outline-none placeholder:text-slate-500 dark:placeholder:text-[#71717A] focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]";
 const quietButtonClass =
-  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-white dark:bg-[#191C21] px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-zinc-100 dark:hover:bg-[#242830]";
+  "inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white dark:border-slate-300 dark:border-[#30343C] dark:bg-[#191C21] px-3 py-1.5 text-xs font-medium text-[#090D16] dark:text-[#D4D4D8] transition-colors hover:bg-slate-100 dark:hover:bg-[#242830]";
 
 const stepNames = [
   "Basics & Role Setup",
@@ -97,18 +93,18 @@ function StepCard({
         active
           ? "border-2 border-[#F97316] bg-zinc-100 dark:bg-[#202126]"
           : completed
-            ? "border-[#214833] bg-emerald-100/60 dark:bg-[#12251B]/60"
+            ? "border-emerald-300 dark:border-[#214833] bg-emerald-100/60 dark:bg-[#12251B]/60"
             : locked
-              ? "cursor-pointer border-[#252930] bg-zinc-100/60 dark:bg-[#171A1F]/60 hover:border-[#555B65]"
-              : "border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] hover:border-[#555B65]"
+              ? "cursor-pointer border-slate-200 dark:border-[#252930] bg-zinc-100/60 dark:bg-[#171A1F]/60 hover:border-[#555B65]"
+              : "border-slate-300 dark:border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] hover:border-[#555B65]"
       }`}
     >
       <span
         className={`flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold ${
           completed
-            ? "border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
+            ? "border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
             : active
-              ? "border-[#F97316] bg-[#F97316] text-zinc-950 dark:text-white"
+              ? "border-[#F97316] bg-[#F97316] text-[#18181B]"
               : "border border-slate-200 bg-slate-100 text-slate-700 dark:border-[#27272A] dark:bg-[#1A1D24] dark:text-zinc-300"
         }`}
       >
@@ -157,10 +153,10 @@ function SectionHeading({
   trailing: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 border-b border-[#252930] pb-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 dark:border-[#252930] pb-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="rounded border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-2 py-0.5 font-mono text-xs font-semibold text-orange-700 dark:text-[#FDBA74]">
+          <span className="rounded border border-orange-300 dark:border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-2 py-0.5 font-mono text-xs font-semibold text-orange-700 dark:text-[#FDBA74]">
             {tag}
           </span>
           <h2 className="break-words text-base font-semibold text-zinc-950 dark:text-white">
@@ -177,7 +173,6 @@ function SectionHeading({
 }
 
 export default function JobWizardView({ jobId }: JobWizardViewProps) {
-  const { resolvedTheme, setTheme } = useTheme();
   const router = useRouter();
   const [activeStep, setActiveStep] = useState(3);
   const [skills, setSkills] = useState<JobWizardSkillDraft[]>([]);
@@ -222,7 +217,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
     { label: "Company Legitimacy Verified", passed: false },
     { label: "Recruiter Affiliated", passed: false },
     {
-      label: "Active Publishing Quota (0/5 in use)",
+      label: "Active Publishing Quota Verified",
       passed: false,
     },
     { label: "Skill Weights Sum Exactly 100.0%", passed: validWeights },
@@ -366,22 +361,22 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
   const handleContinue = () => selectStep(5);
 
   return (
-    <div className="-m-4 min-w-0 bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-700 dark:text-[#E4E4E7] sm:-m-6 lg:-m-8">
-      <header className="sticky top-0 z-20 border-b border-[#1F242D] bg-zinc-50/95 dark:bg-[#121417]/95 px-4 py-3 backdrop-blur sm:px-6">
+    <div className="min-w-0 space-y-5 text-slate-700 dark:text-[#E4E4E7]">
+      <header className="rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tracking-wide text-[#858A94]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tracking-wide text-slate-500 dark:text-[#858A94]">
               <span>RECRUITER</span>
               <span>/</span>
               <span>JOBS</span>
               <span>/</span>
-              <span className="text-[#F97316]">
+              <span className="font-semibold text-[#D4621A]">
                 {jobId ? "EDIT JOB WIZARD" : "NEW JOB WIZARD"}
               </span>
               <span>•</span>
               <span className="text-emerald-700 dark:text-emerald-400">VERSION_V1.3_STRICT</span>
             </div>
-            <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               {jobId ? "Edit Job Opening" : "Create New Job Opening"}
             </h1>
             <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -392,13 +387,13 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span
               aria-live="polite"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-1 font-mono text-xs text-emerald-700 dark:text-emerald-400"
+              className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 font-mono text-xs text-emerald-800 dark:border-emerald-300 dark:border-[#214833] dark:bg-[#12251B] dark:text-emerald-400"
             >
-              <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
+              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-400" />
               {saved ? "Saved this session" : "Not saved yet"}
             </span>
             <button type="button" onClick={saveDraft} className={quietButtonClass}>
-              <Save className="size-4 shrink-0 text-zinc-600 dark:text-[#A1A1AA]" />
+              <Save className="size-4 shrink-0 text-slate-500 dark:text-[#A1A1AA]" />
               <span>Save Draft</span>
             </button>
             <Link href="/recruiter/jobs" className={quietButtonClass}>
@@ -406,38 +401,12 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
             </Link>
             <button
               type="button"
-              title="Search documentation"
-              aria-label="Search documentation"
-              onClick={() =>
-                setStatusMessage("Documentation search is not configured.")
-              }
-              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
-            >
-              <Search className="size-4" />
-            </button>
-            <button
-              type="button"
-              title="History / Reset"
-              aria-label="History / Reset wizard"
+              title="Reset wizard draft"
+              aria-label="Reset wizard draft"
               onClick={resetDraft}
-              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
+              className="flex size-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#191C21] dark:text-[#A1A1AA] dark:hover:bg-[#20242B] dark:hover:text-white"
             >
               <History className="size-4" />
-            </button>
-            <button
-              type="button"
-              title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-              aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`}
-              onClick={() =>
-                setTheme(resolvedTheme === "dark" ? "light" : "dark")
-              }
-              className="flex size-9 items-center justify-center rounded-md text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#20242B] hover:text-zinc-950 dark:hover:text-white"
-            >
-              {resolvedTheme === "dark" ? (
-                <Moon className="size-4" />
-              ) : (
-                <Sun className="size-4" />
-              )}
             </button>
           </div>
         </div>
@@ -451,7 +420,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] space-y-5 p-4 pb-8 sm:p-6 sm:pb-8">
+      <div className="mx-auto w-full max-w-[1440px] space-y-5 pb-4">
         <section className={`${cardClass} p-3 sm:p-4`} aria-label="Wizard steps">
           <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-5">
             {stepNames.map((_, index) => {
@@ -478,7 +447,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 subtitle="Assign deterministic weights to required and preferred skills. Sum must equal exactly 100.0%. No black-box AI guessing."
                 trailing={
                   <span
-                    className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-3 py-1.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400"
+                    className="inline-flex max-w-full items-center gap-2 rounded-lg border border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-3 py-1.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400"
                   >
                     <CheckCircle2 className="size-4 shrink-0" />
                     <span className="break-words">
@@ -501,7 +470,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 </div>
                 <div
                   aria-label={`Skill weights allocated: ${formatOneDecimal(allocatedWeight)} percent`}
-                  className="flex h-3.5 min-w-0 overflow-hidden rounded-md border border-[#30343C] bg-zinc-100 dark:bg-[#171A1F]"
+                  className="flex h-3.5 min-w-0 overflow-hidden rounded-md border border-slate-300 dark:border-[#30343C] bg-zinc-100 dark:bg-[#171A1F]"
                 >
                   {skills.map((skill, index) => (
                     <span
@@ -550,7 +519,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 {skills.map((skill, index) => (
                   <div
                     key={`skill-${index}`}
-                    className="min-w-0 space-y-3 rounded-lg border border-[#272C34] bg-zinc-100 dark:bg-[#171A1F] p-3 transition-colors hover:border-[#3B4049] sm:p-4"
+                    className="min-w-0 space-y-3 rounded-lg border border-slate-200 dark:border-[#272C34] bg-zinc-100 dark:bg-[#171A1F] p-3 transition-colors hover:border-[#3B4049] sm:p-4"
                   >
                     <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -579,8 +548,8 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                           }
                           className={`rounded border px-2 py-1 font-mono text-xs ${
                             skill.required
-                              ? "border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
-                              : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]"
+                              ? "border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] text-emerald-700 dark:text-emerald-400"
+                              : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]"
                           }`}
                         >
                           {skill.required ? "Required" : "Preferred"}
@@ -589,7 +558,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                           #SKILL-{String(index + 1).padStart(2, "0")}
                         </span>
                       </div>
-                      <div className="flex min-w-0 items-center gap-2 self-start rounded-md border border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2 py-1">
+                      <div className="flex min-w-0 items-center gap-2 self-start rounded-md border border-slate-300 dark:border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2 py-1">
                         <label
                           htmlFor={`skill-weight-${index}`}
                           className="whitespace-nowrap font-mono text-xs text-[#858A94]"
@@ -669,13 +638,13 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                             {skill.minimum}/100
                           </span>
                         </label>
-                        <span className="inline-flex max-w-full items-center gap-1 rounded border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
+                        <span className="inline-flex max-w-full items-center gap-1 rounded border border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
                           <Code2 className="size-3.5 shrink-0" />
                           <span>AST Commit Check</span>
                         </span>
                       </div>
                     </div>
-                    <div className="flex min-w-0 items-start gap-2 border-t border-[#252930] pt-2 font-mono text-xs leading-relaxed text-[#858A94]">
+                    <div className="flex min-w-0 items-start gap-2 border-t border-slate-200 dark:border-[#252930] pt-2 font-mono text-xs leading-relaxed text-[#858A94]">
                       <SlidersHorizontal className="mt-0.5 size-3.5 shrink-0 text-zinc-600 dark:text-[#A1A1AA]" />
                       <span className="break-words">
                         Proofline Rule: Candidate claim substantiated via
@@ -686,7 +655,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 ))}
               </div>
 
-              <div className="mt-4 flex min-w-0 flex-col gap-3 border-t border-[#252930] pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="mt-4 flex min-w-0 flex-col gap-3 border-t border-slate-200 dark:border-[#252930] pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <button
                   type="button"
                   onClick={addSkill}
@@ -698,7 +667,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 <button
                   type="button"
                   onClick={normalizeWeights}
-                  className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] px-3 py-1.5 font-mono text-xs font-medium text-orange-700 dark:text-[#FDBA74] hover:bg-zinc-200 dark:hover:bg-[#20242B]"
+                  className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] px-3 py-1.5 font-mono text-xs font-medium text-orange-700 dark:text-[#FDBA74] hover:bg-zinc-200 dark:hover:bg-[#20242B]"
                 >
                   <SlidersHorizontal className="size-4 shrink-0" />
                   <span>Re-normalize to 100%</span>
@@ -712,7 +681,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 title="Assessment Protocol: Mobile Timed Sandbox"
                 subtitle="Recruiter configures question count and time limits. Timed exam is taken exclusively on the Candidate Mobile App. Exactly 5 front-camera snapshots are fixed by platform integrity rules."
                 trailing={
-                  <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-3 py-1.5 font-mono text-xs font-semibold text-orange-700 dark:text-[#FDBA74]">
+                  <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-orange-300 dark:border-[#633314] bg-orange-100 dark:bg-[#2A1B11] px-3 py-1.5 font-mono text-xs font-semibold text-orange-700 dark:text-[#FDBA74]">
                     <Camera className="size-4 shrink-0" />
                     <span className="break-words">5 Camera Snapshots Fixed</span>
                   </span>
@@ -729,7 +698,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                       {questions.length}{" "}
                       {questions.length === 1 ? "Question" : "Questions"}
                     </span>
-                    <span className="rounded border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
+                    <span className="rounded border border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
                       {totalPoints} Total Pts
                     </span>
                   </div>
@@ -746,7 +715,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                       {durationMinutes}{" "}
                       {durationMinutes === 1 ? "Minute" : "Minutes"}
                     </span>
-                    <span className="rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-mono text-xs text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
+                    <span className="rounded border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-mono text-xs text-zinc-950 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
                       {questions.length
                         ? `${Math.round(totalSeconds / questions.length)}s`
                         : "0s"}{" "}
@@ -782,7 +751,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                     {questions.map((question, index) => (
                       <div
                         key={`question-${index}`}
-                        className="flex min-w-0 flex-col gap-3 rounded-lg border border-[#272C34] bg-zinc-100 dark:bg-[#171A1F] p-3 sm:flex-row sm:items-start sm:justify-between"
+                        className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 dark:border-[#272C34] bg-zinc-100 dark:bg-[#171A1F] p-3 sm:flex-row sm:items-start sm:justify-between"
                       >
                         <div className="flex min-w-0 flex-1 items-start gap-3">
                           <span className="flex size-6 shrink-0 items-center justify-center rounded bg-zinc-100 dark:bg-[#252930] font-mono text-xs font-semibold text-zinc-950 dark:text-white">
@@ -827,12 +796,12 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                                 seconds: Number(event.target.value) || 0,
                               })
                             }
-                            className="w-16 rounded border border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]"
+                            className="w-16 rounded border border-slate-300 dark:border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]"
                           />
-                          <span className="whitespace-nowrap rounded border border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                          <span className="whitespace-nowrap rounded border border-slate-300 dark:border-[#30343C] bg-zinc-50 dark:bg-[#111316] px-2 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                             {question.seconds}s Timer
                           </span>
-                          <span className="whitespace-nowrap rounded border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-1 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span className="whitespace-nowrap rounded border border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-1 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                             20 pts
                           </span>
                           <button
@@ -858,7 +827,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 )}
               </div>
 
-              <div className="mt-4 flex min-w-0 items-start gap-3 rounded-lg border border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] p-3">
+              <div className="mt-4 flex min-w-0 items-start gap-3 rounded-lg border border-slate-300 dark:border-[#30343C] bg-zinc-100 dark:bg-[#171A1F] p-3">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-[#F97316]" />
                 <p className="text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
                   <strong className="font-semibold text-zinc-950 dark:text-white">
@@ -876,7 +845,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
 
           <aside className="flex min-w-0 flex-col gap-5 xl:col-span-4">
             <section id="step-01-recap" className={cardClass}>
-              <div className="flex min-w-0 items-center justify-between gap-3 border-b border-[#252930] pb-3">
+              <div className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-200 dark:border-[#252930] pb-3">
                 <span className="font-mono text-xs text-[#858A94]">
                   STEP 01 RECAP
                 </span>
@@ -890,7 +859,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 </button>
               </div>
               <div className="mt-3">
-                <span className="inline-block max-w-full break-words rounded border border-zinc-300 bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-950 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
+                <span className="inline-block max-w-full break-words rounded border border-zinc-300 bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-950 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
                   {jobId ? `#JOB-${jobId}` : "#JOB-UNASSIGNED"} • Unassigned Unit
                 </span>
                 <h3 className="mt-2 break-words text-base font-semibold text-zinc-950 dark:text-white">
@@ -918,7 +887,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
             </section>
 
             <section id="step-02-recap" className={cardClass}>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#252930] pb-3">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#252930] pb-3">
                 <span className="font-mono text-xs text-[#858A94]">
                   STEP 02 RECAP • TAXONOMY
                 </span>
@@ -930,7 +899,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                 Scanned from raw job description markdown. Normalized to
                 canonical technical skill taxonomy:
               </p>
-              <div className="mt-3 min-h-10 rounded-md border border-[#272C34] bg-zinc-100 dark:bg-[#171A1F] p-2">
+              <div className="mt-3 min-h-10 rounded-md border border-slate-200 dark:border-[#272C34] bg-zinc-100 dark:bg-[#171A1F] p-2">
                 <p className="text-xs text-[#858A94]">
                   No canonical skills have been scanned.
                 </p>
@@ -942,11 +911,11 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
             </section>
 
             <section className={cardClass}>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#252930] pb-3">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-[#252930] pb-3">
                 <span className="font-mono text-xs text-[#858A94]">
                   PLATFORM PRE-FLIGHT
                 </span>
-                <span className="rounded border border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <span className="rounded border border-emerald-300 dark:border-[#214833] bg-emerald-100 dark:bg-[#12251B] px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   {passedChecks} / 5 PASSED
                 </span>
               </div>
@@ -978,7 +947,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
                   DETERMINISTIC RANKING FORMULA
                 </h2>
               </div>
-              <div className="mt-3 break-words rounded-md border border-[#252930] bg-zinc-50 dark:bg-[#0F1114] p-3 font-mono text-xs leading-relaxed text-orange-700 dark:text-[#FDBA74]">
+              <div className="mt-3 break-words rounded-md border border-slate-200 dark:border-[#252930] bg-zinc-50 dark:bg-[#0F1114] p-3 font-mono text-xs leading-relaxed text-orange-700 dark:text-[#FDBA74]">
                 <p>
                   Contribution(c, s) = W(s) × [ Score(c, s) / MaxScore(s) ]
                 </p>
@@ -991,22 +960,28 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
             </section>
           </aside>
         </div>
-      </main>
+      </div>
 
-      <div className="sticky bottom-0 z-20 border-t border-[#252930] bg-zinc-50/95 dark:bg-[#121417]/95 px-4 py-3 shadow-2xl backdrop-blur sm:px-6">
+      <div className="sticky bottom-0 z-20 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur dark:border-white/[0.08] dark:bg-[#121417]/95 sm:px-6">
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
-            <span className="text-xs font-semibold text-zinc-950 dark:text-white">
+            <span className="text-xs font-semibold text-[#090D16] dark:text-white">
               Step {activeStep} of 5 • {activeStep === 3 ? "Skill Weights & Assessment Protocol" : stepNames[activeStep - 1]}
             </span>
-            <span className="font-mono text-xs text-[#858A94]">
+            <span className="font-mono text-xs text-slate-500 dark:text-[#858A94]">
               {saved ? "Saved this session" : "Not saved yet"}
             </span>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => selectStep(Math.max(1, activeStep - 1))}
+              onClick={() => {
+                if (activeStep <= 1) {
+                  router.push("/recruiter/jobs");
+                  return;
+                }
+                selectStep(activeStep - 1);
+              }}
               className={quietButtonClass}
             >
               <ArrowLeft className="size-4 shrink-0" />
@@ -1025,7 +1000,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
             <button
               type="button"
               onClick={handleContinue}
-              className="inline-flex min-h-9 min-w-0 items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-semibold text-[#17120F] transition-colors hover:bg-[#FB923C]"
+              className="inline-flex min-h-9 min-w-0 items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-4 py-2 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
             >
               <span className="break-words">
                 Continue to Step 5: Preview &amp; Publish
@@ -1036,22 +1011,21 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
         </div>
       </div>
 
-      <footer className="border-t border-[#1F242D] bg-zinc-50 dark:bg-[#0E1013] px-4 py-4 sm:px-6">
-        <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 font-mono text-xs text-[#858A94] md:flex-row md:items-center md:justify-between">
+      <footer className="border-t border-slate-200 px-1 py-4 dark:border-white/[0.08]">
+        <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 font-mono text-xs text-slate-600 dark:text-[#858A94] md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 items-start gap-2">
-            <span className="mt-1 size-1.5 shrink-0 rounded-full bg-emerald-400" />
+            <span className="mt-1 size-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-400" />
             <span className="break-words">
               TalentGraph Recruiter Shell • Cryptographic draft versioning
               active (#DRAFT-UNASSIGNED)
             </span>
           </div>
-          <a
-            href="#"
-            className="min-w-0 break-words text-[#F97316] hover:underline"
+          <Link
+            href="/recruiter/settings"
+            className="min-w-0 break-words text-[#B94F0B] hover:underline dark:text-[#FB923C]"
           >
-            Need assistance with skill weight formulas? Contact technical
-            recruiter support
-          </a>
+            Need assistance with skill weight formulas? Open recruiter settings
+          </Link>
         </div>
       </footer>
     </div>

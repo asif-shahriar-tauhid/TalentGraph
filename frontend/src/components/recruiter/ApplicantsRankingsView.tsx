@@ -18,6 +18,7 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 export interface ApplicantSkillContribution {
@@ -106,12 +107,13 @@ export const INITIAL_APPLICANTS_DATA: ApplicantsPageData = {
 
 interface ApplicantsRankingsViewProps {
   data?: ApplicantsPageData;
+  jobId?: string;
 }
 
 const panelClass =
-  "min-w-0 rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417]";
+  "min-w-0 rounded-[12px] border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#121417]";
 const quietButtonClass =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:border-zinc-200 dark:hover:border-[#3F3F46] hover:text-zinc-950 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#D4D4D8] dark:hover:border-[#3F3F46] dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
 
 function initials(name: string) {
   return name
@@ -152,7 +154,9 @@ function downloadApplicantsCsv(applicants: ApplicantItem[]) {
 
 export default function ApplicantsRankingsView({
   data = INITIAL_APPLICANTS_DATA,
+  jobId,
 }: ApplicantsRankingsViewProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
   const [thresholdFilter, setThresholdFilter] = useState("all");
@@ -162,6 +166,8 @@ export default function ApplicantsRankingsView({
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(
     null,
   );
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const effectiveJobId = jobId ?? (data.role.jobId !== "No Job ID" ? data.role.jobId : null);
 
   const filteredApplicants = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -231,24 +237,25 @@ export default function ApplicantsRankingsView({
   }
 
   return (
-    <div className="min-w-0 w-full bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-700 dark:text-[#D4D4D8]">
-      <header className="sticky top-0 z-20 border-b border-zinc-200 dark:border-[#222226] bg-zinc-50/95 dark:bg-[#121417]/95 px-4 py-4 backdrop-blur sm:px-8">
+    <div className="min-w-0 w-full text-slate-700 dark:text-[#D4D4D8]">
+      <header className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#71717A]"
+              className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500 dark:text-[#71717A]"
             >
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
               <span>JOBS</span>
               <span aria-hidden="true">/</span>
-              <span>ALL ROLES</span>
+              <span>{effectiveJobId ? `#${effectiveJobId}` : "ALL ROLES"}</span>
               <span aria-hidden="true">/</span>
-              <span className="text-[#F97316]">APPLICANTS &amp; RANKINGS</span>
-              <span className="text-[#3F3F46]">•</span>
+              <span className="font-semibold text-[#D4621A]">
+                APPLICANTS &amp; RANKINGS
+              </span>
             </nav>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Applicants &amp; Deterministic Rankings
             </h1>
           </div>
@@ -256,10 +263,10 @@ export default function ApplicantsRankingsView({
             <label className="relative w-full min-w-0 sm:w-64">
               <Search
                 aria-hidden="true"
-                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-[#71717A]"
+                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-slate-500 dark:text-[#71717A]"
               />
               <input
-                className="min-h-9 w-full rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] py-1.5 pl-9 pr-3 text-[13px] text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none sm:w-64"
+                className="min-h-9 w-full rounded-[8px] border border-slate-200 bg-[#F8FAFC] py-1.5 pl-9 pr-3 text-[13px] text-[#090D16] placeholder:text-slate-500 focus:border-[#F97316] focus:outline-none dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:placeholder:text-[#71717A] sm:w-64"
                 aria-label="Filter applicants by handle, commit, or score"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Filter by handle, commit, or score..."
@@ -277,7 +284,12 @@ export default function ApplicantsRankingsView({
             </button>
             <button
               aria-label="Audit history"
-              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-[#71717A] transition-colors hover:text-zinc-950 dark:hover:text-white"
+              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#71717A] dark:hover:text-white"
+              onClick={() =>
+                setActionNotice(
+                  "No ranking audit history is recorded yet for this requisition.",
+                )
+              }
               title="Audit history"
               type="button"
             >
@@ -285,8 +297,11 @@ export default function ApplicantsRankingsView({
             </button>
             <button
               aria-label="Reset filters"
-              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-[#71717A] transition-colors hover:text-zinc-950 dark:hover:text-white"
-              onClick={resetFilters}
+              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#71717A] dark:hover:text-white"
+              onClick={() => {
+                resetFilters();
+                setActionNotice(null);
+              }}
               title="Reset filters"
               type="button"
             >
@@ -294,14 +309,22 @@ export default function ApplicantsRankingsView({
             </button>
           </div>
         </div>
+        {actionNotice && (
+          <p
+            role="status"
+            className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-[#3A2A1D] dark:bg-[#211910] dark:text-[#F4D6BF]"
+          >
+            {actionNotice}
+          </p>
+        )}
       </header>
 
-      <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-6">
         <section
           aria-label="Applicant metrics"
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
         >
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-600 dark:text-[#A1A1AA]">
               <h2>Total Applicants</h2>
               <span className="flex size-7 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24]">
@@ -315,13 +338,13 @@ export default function ApplicantsRankingsView({
               <span className="text-[#71717A]">
                 {data.metrics.applicantsWindow}
               </span>
-              <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-medium text-emerald-700 dark:text-[#4ADE80]">
+              <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-medium text-emerald-700 dark:text-[#4ADE80]">
                 {data.metrics.newToday} New Today
               </span>
             </div>
           </article>
 
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-600 dark:text-[#A1A1AA]">
               <h2>Highest Evaluated Fit</h2>
               <span className="flex size-7 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#F97316]">
@@ -338,13 +361,13 @@ export default function ApplicantsRankingsView({
               <span className="text-[#71717A]">
                 {data.metrics.highestFitPercentile}
               </span>
-              <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-medium text-emerald-700 dark:text-[#4ADE80]">
+              <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-medium text-emerald-700 dark:text-[#4ADE80]">
                 {data.metrics.highestFitRank}
               </span>
             </div>
           </article>
 
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-600 dark:text-[#A1A1AA]">
               <h2>Mobile Sandboxes</h2>
               <span className="flex size-7 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-emerald-700 dark:text-[#4ADE80]">
@@ -358,7 +381,7 @@ export default function ApplicantsRankingsView({
               <span className="text-[#71717A]">
                 5m timed sandbox complete
               </span>
-              <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-medium text-emerald-700 dark:text-[#4ADE80]">
+              <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 font-medium text-emerald-700 dark:text-[#4ADE80]">
                 {data.metrics.sandboxTotal === 0
                   ? 0
                   : Math.round(
@@ -371,10 +394,10 @@ export default function ApplicantsRankingsView({
             </div>
           </article>
 
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-600 dark:text-[#A1A1AA]">
               <h2>Under Investigation</h2>
-              <span className="flex size-7 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#E5933A]">
+              <span className="flex size-7 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-amber-700 dark:text-[#E5933A]">
                 <Video aria-hidden="true" className="size-4" />
               </span>
             </div>
@@ -385,14 +408,14 @@ export default function ApplicantsRankingsView({
               <span className="text-[#71717A]">
                 {data.metrics.investigationSubtitle}
               </span>
-              <span className="rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] px-1.5 py-0.5 font-medium text-[#E5933A]">
+              <span className="rounded border border-amber-300 bg-amber-50 dark:border-[#44301B] dark:bg-[#2C2114] px-1.5 py-0.5 font-medium text-amber-800 dark:text-[#E5933A]">
                 Review SLA &lt;4h
               </span>
             </div>
           </article>
         </section>
 
-        <section className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#121417] p-3.5 sm:gap-3">
+        <section className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-3.5 sm:gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#F97316]">
               <BriefcaseBusiness aria-hidden="true" className="size-[18px]" />
@@ -402,8 +425,8 @@ export default function ApplicantsRankingsView({
                 <h2 className="text-[14px] font-semibold text-zinc-950 dark:text-white">
                   {data.role.title}
                 </h2>
-                <span className="font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
-                  {data.role.jobId}
+                <span className="font-mono text-xs text-slate-600 dark:text-[#A1A1AA]">
+                  {effectiveJobId ? `#${effectiveJobId}` : data.role.jobId}
                 </span>
                 <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                   {data.role.status}
@@ -436,11 +459,11 @@ export default function ApplicantsRankingsView({
                 Awaiting Role Weights
               </span>
             )}
-            <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-1 font-mono font-semibold text-emerald-700 dark:text-[#4ADE80]">
+            <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-1 font-mono font-semibold text-emerald-700 dark:text-[#4ADE80]">
               Σ = 1.00 Ready
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 border-t border-[#27272C] pt-2 font-mono text-xs sm:gap-4 sm:border-t-0 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 dark:border-white/[0.08] pt-2 font-mono text-xs sm:gap-4 sm:border-t-0 sm:pt-0">
             <span className="text-zinc-600 dark:text-[#A1A1AA]">
               <strong className="font-sans text-zinc-950 dark:text-white">
                 {data.metrics.totalApplicants}
@@ -457,9 +480,9 @@ export default function ApplicantsRankingsView({
           </div>
         </section>
 
-        <section className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-2.5 sm:gap-3">
+        <section className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-2.5 sm:gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <span className="text-[#71717A]">Stage:</span>
               <select
                 aria-label="Filter by stage"
@@ -481,7 +504,7 @@ export default function ApplicantsRankingsView({
                 className="size-4 text-[#71717A]"
               />
             </label>
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <span className="text-[#71717A]">Threshold:</span>
               <select
                 aria-label="Filter by score threshold"
@@ -498,7 +521,7 @@ export default function ApplicantsRankingsView({
                 className="size-4 text-[#71717A]"
               />
             </label>
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <span className="text-[#71717A]">Sandbox:</span>
               <select
                 aria-label="Filter by sandbox status"
@@ -516,7 +539,7 @@ export default function ApplicantsRankingsView({
                 className="size-4 text-[#71717A]"
               />
             </label>
-            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
+            <label className="flex min-h-9 items-center gap-1.5 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs">
               <ArrowUpDown
                 aria-hidden="true"
                 className="size-4 text-[#71717A]"
@@ -541,21 +564,37 @@ export default function ApplicantsRankingsView({
               />
             </label>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-[#27272C] pt-2 sm:gap-3 sm:border-t-0 sm:pt-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-slate-200 dark:border-white/[0.08] pt-2 sm:gap-3 sm:border-t-0 sm:pt-0">
             <span className="px-2 text-xs text-[#71717A]">
               {selectedIds.size} Selected
             </span>
             <button
               className={quietButtonClass}
               disabled={selectedIds.size < 2}
+              onClick={() => {
+                if (effectiveJobId) {
+                  router.push(
+                    `/recruiter/jobs/${encodeURIComponent(effectiveJobId)}/candidates/compare`,
+                  );
+                } else {
+                  setActionNotice(
+                    "Open a specific job requisition to compare selected candidates.",
+                  );
+                }
+              }}
               type="button"
             >
               <Users aria-hidden="true" className="size-4" />
               Compare Selected ({selectedIds.size}/3)
             </button>
             <button
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] bg-[#F97316] px-3.5 text-xs font-semibold text-zinc-950 dark:text-white shadow-sm transition-colors hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] bg-[#D4621A] px-3.5 text-xs font-semibold text-[#18181B] shadow-sm transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735] disabled:cursor-not-allowed disabled:opacity-50"
               disabled={selectedIds.size === 0}
+              onClick={() =>
+                setActionNotice(
+                  "Stage advancement requires backend applicant mutation wiring (scheduled in Phase 2).",
+                )
+              }
               type="button"
             >
               Advance Stage
@@ -569,7 +608,7 @@ export default function ApplicantsRankingsView({
             aria-labelledby="candidate-matrix-title"
             className={`${panelClass} flex flex-col overflow-hidden xl:col-span-8`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#25252A] px-5 py-4 sm:gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] px-5 py-4 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
                 <Users
                   aria-hidden="true"
@@ -598,7 +637,7 @@ export default function ApplicantsRankingsView({
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#25252A] bg-zinc-50 dark:bg-[#121417] font-mono text-xs uppercase tracking-wider text-[#71717A]">
+                  <tr className="border-b border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] font-mono text-xs uppercase tracking-wider text-[#71717A]">
                     <th className="w-10 px-4 py-3 text-center">
                       <input
                         aria-label="Select all visible applicants"
@@ -634,7 +673,7 @@ export default function ApplicantsRankingsView({
                     <th className="px-3 py-3">Sandbox Snapshot</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#222226] text-[13px]">
+                <tbody className="divide-y divide-slate-200 dark:divide-[#222226] text-[13px]">
                   {filteredApplicants.length === 0 ? (
                     <tr>
                       <td className="px-4 py-12 text-center" colSpan={6}>
@@ -736,7 +775,7 @@ export default function ApplicantsRankingsView({
                         </td>
                         <td className="px-3 py-3.5">
                           <div className="flex items-center gap-2">
-                            <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-[#4ADE80]">
+                            <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:text-[#4ADE80]">
                               {applicant.sandboxScore}/100
                             </span>
                             <span className="flex items-center gap-0.5 text-xs text-[#71717A]">
@@ -755,7 +794,7 @@ export default function ApplicantsRankingsView({
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#25252A] bg-zinc-50 dark:bg-[#121417] px-5 py-3 text-xs text-[#71717A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] px-5 py-3 text-xs text-[#71717A]">
               <span>
                 Showing{" "}
                 {filteredApplicants.length === 0
@@ -807,7 +846,7 @@ export default function ApplicantsRankingsView({
                   STRICT MODE
                 </span>
               </div>
-              <div className="rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3 font-mono text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8]">
+              <div className="rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3 font-mono text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8]">
                 <p className="mb-1 text-[#71717A]">
                   {"// Mathematical definition:"}
                 </p>
@@ -825,7 +864,7 @@ export default function ApplicantsRankingsView({
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222226] pt-2 font-mono text-xs">
                 <span className="text-[#71717A]">Ledger Proof Hash:</span>
-                <span className="rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2 py-0.5 text-zinc-950 dark:text-white">
+                <span className="rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2 py-0.5 text-zinc-950 dark:text-white">
                   {data.ledgerProofHash ?? "Awaiting Ledger"}
                 </span>
               </div>
@@ -855,12 +894,12 @@ export default function ApplicantsRankingsView({
                   </div>
                 </div>
                 {selectedApplicant && (
-                  <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-[#4ADE80]">
+                  <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:text-[#4ADE80]">
                     RANK #{selectedApplicant.rank}
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3">
                 <div>
                   <p className="font-mono text-xs uppercase text-[#71717A]">
                     Composite Verified Score
@@ -924,7 +963,7 @@ export default function ApplicantsRankingsView({
                     </div>
                   ))
                 ) : (
-                  <div className="flex flex-col items-center gap-2 rounded-[8px] border border-dashed border-[#27272C] px-3 py-5 text-center">
+                  <div className="flex flex-col items-center gap-2 rounded-[8px] border border-dashed border-slate-200 dark:border-white/[0.08] px-3 py-5 text-center">
                     <FileCheck2
                       aria-hidden="true"
                       className="size-5 text-[#71717A]"
@@ -941,8 +980,13 @@ export default function ApplicantsRankingsView({
                 )}
               </div>
               <button
-                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-[#F97316] py-2.5 text-[13px] font-semibold text-zinc-950 dark:text-white shadow-sm transition-colors hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-[#D4621A] py-2.5 text-[13px] font-semibold text-[#18181B] shadow-sm transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735] disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={!selectedApplicant}
+                onClick={() =>
+                  setActionNotice(
+                    "Advancing candidates to Technical Stage requires backend pipeline mutation wiring.",
+                  )
+                }
                 type="button"
               >
                 Advance to Technical Stage
@@ -952,7 +996,7 @@ export default function ApplicantsRankingsView({
           </div>
         </section>
       </div>
-      <footer className="border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0B0C0E] px-4 py-4 text-xs text-[#71717A] sm:px-8">
+      <footer className="mt-6 border-t border-slate-200 px-1 py-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A]">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-zinc-950 dark:text-white">

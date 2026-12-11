@@ -91,7 +91,7 @@ interface CompanyProfileData {
 const INITIAL_COMPANY_DATA: CompanyProfileData = {
   accreditationStatus: "Unverified",
   activeJobs: 0,
-  jobLimit: 5,
+  jobLimit: 0,
   trustScore: 0,
   entity: {
     legalName: "",
@@ -169,11 +169,11 @@ const profileFields: Array<{
 ];
 
 const panelClass =
-  "min-w-0 rounded-xl border border-border bg-card p-4 dark:border-[#25252A] dark:bg-[#121417] sm:p-5";
+  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417] sm:p-5";
 const fieldClass =
-  "min-h-10 w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-[13px] text-[#090D16] placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.12] dark:bg-[#0B0C0E] dark:text-white dark:placeholder:text-zinc-500";
 const buttonSecondaryClass =
-  "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]";
 
 function matchesFilter(query: string, ...values: Array<string | number | null>) {
   const term = query.trim().toLowerCase();
@@ -290,9 +290,9 @@ export default function RecruiterCompanyPage() {
         {
           id: "capacity",
           title: "Publishing Capacity",
-          value: `${company.activeJobs} / ${company.jobLimit} Slots`,
+          value: company.jobLimit > 0 ? `${company.activeJobs} / ${company.jobLimit} Slots` : "No active plan",
           detail: "No active job postings",
-          badge: `${Math.max(company.jobLimit - company.activeJobs, 0)} Slots Available`,
+          badge: company.jobLimit > 0 ? `${Math.max(company.jobLimit - company.activeJobs, 0)} Slots Available` : "Plan Pending",
           Icon: Building2,
           tone: "neutral" as const,
         },
@@ -362,7 +362,7 @@ export default function RecruiterCompanyPage() {
     "Authorized Team & Recruiter Affiliations",
     "Invite Recruiter",
     "company-domain email",
-    ...company.members.flatMap((member) => [
+    ...combinedMembers.flatMap((member) => [
       member.name,
       member.email,
       member.title,
@@ -528,17 +528,17 @@ export default function RecruiterCompanyPage() {
   };
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6">
-      <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
+      <header className="border-b border-slate-200 pb-4 dark:border-white/[0.08]">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
-            <div className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
               <span>Company Profile</span>
-              <span className="text-[#F97316]">•</span>
+              <span className="text-[#D4621A]">•</span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Company Profile &amp; Accreditation
             </h1>
           </div>
@@ -547,11 +547,11 @@ export default function RecruiterCompanyPage() {
             <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
               <Search
                 aria-hidden="true"
-                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground"
+                className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-slate-500 dark:text-zinc-400"
               />
               <span className="sr-only">Filter fields or records</span>
               <input
-                className="min-h-9 w-full rounded-lg border border-input bg-card py-2 pl-9 pr-3 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-9 w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-[13px] text-[#090D16] placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.12] dark:bg-[#161619] dark:text-white dark:placeholder:text-zinc-400"
                 onChange={(event) => setSearch(event.currentTarget.value)}
                 placeholder="Filter fields or records..."
                 type="search"
@@ -569,7 +569,7 @@ export default function RecruiterCompanyPage() {
             <button
               aria-expanded={securityInfoOpen}
               aria-label="Accreditation security information"
-              className="flex size-9 items-center justify-center self-end rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+              className="flex size-9 items-center justify-center self-end rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white sm:self-auto"
               onClick={() => setSecurityInfoOpen((open) => !open)}
               title="Accreditation security information"
               type="button"
@@ -579,7 +579,7 @@ export default function RecruiterCompanyPage() {
           </div>
         </div>
         {securityInfoOpen && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-3 text-xs text-muted-foreground">
+          <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-zinc-400">
             <LockKeyhole aria-hidden="true" className="size-4 shrink-0" />
             Company legitimacy and recruiter affiliation are reviewed separately.
             No verification is implied until both checks are completed.
@@ -612,7 +612,7 @@ export default function RecruiterCompanyPage() {
                 <PanelHeading
                   Icon={Building2}
                   title="Entity Dossier & Official Information"
-                  meta="IMMUTABLE REGISTRATION • RJSC #2"
+                  meta="REGISTRATION DOSSIER"
                 />
                 <form className="space-y-4" onSubmit={saveChanges}>
                   <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
@@ -791,12 +791,22 @@ export default function RecruiterCompanyPage() {
                   <VerificationCheck
                     number="1."
                     title="Company Legitimacy"
-                    description="Company details and official evidence are awaiting review."
+                    description={
+                      company.accreditationStatus === "Verified"
+                        ? "Company legitimacy evidence passed TalentGraph review."
+                        : "Company details and official evidence are awaiting review."
+                    }
+                    verified={company.accreditationStatus === "Verified"}
                   />
                   <VerificationCheck
                     number="2."
                     title="Recruiter Affiliation"
-                    description="Recruiter authorization evidence is awaiting review."
+                    description={
+                      company.accreditationStatus === "Verified"
+                        ? "Recruiter affiliation authorization passed review."
+                        : "Recruiter authorization evidence is awaiting review."
+                    }
+                    verified={company.accreditationStatus === "Verified"}
                     last
                   />
                 </div>
@@ -908,7 +918,7 @@ export default function RecruiterCompanyPage() {
           <section
             aria-labelledby="invite-recruiter-title"
             aria-modal="true"
-            className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl"
+            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-white/[0.1] dark:bg-[#121417]"
             role="dialog"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
@@ -1002,9 +1012,17 @@ export default function RecruiterCompanyPage() {
       {inviteMessage && !inviteOpen && (
         <div
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg border border-border bg-card p-3 text-xs text-foreground shadow-lg"
+          className="fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-[#090D16] shadow-lg dark:border-white/[0.1] dark:bg-[#121417] dark:text-white"
         >
-          {inviteMessage}
+          <span className="min-w-0 flex-1 break-words">{inviteMessage}</span>
+          <button
+            aria-label="Dismiss message"
+            className="shrink-0 rounded p-0.5 text-slate-500 hover:text-[#090D16] dark:text-zinc-400 dark:hover:text-white"
+            onClick={() => setInviteMessage("")}
+            type="button"
+          >
+            <X aria-hidden="true" className="size-3.5" />
+          </button>
         </div>
       )}
     </div>
@@ -1099,22 +1117,31 @@ function VerificationCheck({
   number,
   title,
   description,
+  verified = false,
   last = false,
 }: {
   number: string;
   title: string;
   description: string;
+  verified?: boolean;
   last?: boolean;
 }) {
   return (
-    <div className={last ? "" : "border-b border-border pb-3"}>
+    <div className={last ? "" : "border-b border-slate-200 pb-3 dark:border-white/[0.08]"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-foreground">
+        <h3 className="text-xs font-semibold text-[#090D16] dark:text-white">
           {number} {title}
         </h3>
-        <PendingBadge />
+        {verified ? (
+          <span className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-300">
+            <BadgeCheck aria-hidden="true" className="size-3" />
+            Verified
+          </span>
+        ) : (
+          <PendingBadge />
+        )}
       </div>
-      <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
+      <p className="mt-1.5 text-xs leading-snug text-slate-600 dark:text-zinc-400">
         {description}
       </p>
     </div>

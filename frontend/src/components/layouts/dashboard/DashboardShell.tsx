@@ -1,7 +1,9 @@
 "use client";
 
+import { Menu, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RoleGuard } from "@/components/common/RoleGuard";
+import { useTheme } from "@/providers/themeProvider";
 import type { UserRole } from "@/types/auth.types";
 import { DashboardSidebar } from "./DashboardSidebar";
 import type { DashboardShellProps } from "./dashboard.types";
@@ -23,6 +25,8 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
 
   useEffect(() => {
     const toggleSidebar = () => setIsSidebarOpen((open) => !open);
@@ -37,15 +41,38 @@ export function DashboardShell({
       );
   }, []);
 
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsSidebarOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isSidebarOpen]);
+
   // Allow related sub-roles (e.g. SUB_RECRUITER for RECRUITER, ADMIN for SYSTEM_ADMIN)
+  const isAdminRole = userRole === "ADMIN" || userRole === "SYSTEM_ADMIN";
   const allowedRoles: UserRole[] =
     userRole === "RECRUITER"
       ? ["RECRUITER", "SUB_RECRUITER"]
-      : userRole === "ADMIN" || userRole === "SYSTEM_ADMIN"
+      : isAdminRole
         ? ["SYSTEM_ADMIN", "ADMIN"]
         : [userRole as UserRole];
+  const portalName = candidateRail
+    ? "candidate"
+    : isAdminRole
+      ? "admin"
+      : "recruiter";
+
   const shell = (
-    <div className="flex min-h-[calc(100dvh-var(--landing-navbar-height))] w-full bg-background">
+    <div
+      data-portal={portalName}
+      className={`flex min-h-dvh w-full overflow-x-clip bg-background [--landing-navbar-height:0px] ${
+        candidateRail ? "" : "tg-modern-portal"
+      } ${isAdminRole ? "admin-dashboard" : ""}`}
+    >
       <DashboardSidebar
         roleTitle={roleTitle}
         roleBadge={roleBadge}
@@ -66,6 +93,49 @@ export function DashboardShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile-only compact navigation bar (since GlobalHeader is removed from dashboards) */}
+        <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md dark:border-[#1F2329] dark:bg-[#0D0F12]/95 lg:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen((open) => !open)}
+              aria-controls="dashboard-sidebar"
+              aria-expanded={isSidebarOpen}
+              aria-label={
+                isSidebarOpen
+                  ? "Close navigation menu"
+                  : "Open navigation menu"
+              }
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-800 transition-colors hover:bg-slate-100 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+            >
+              <Menu aria-hidden="true" className="size-5" />
+            </button>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-bold text-[#090D16] dark:text-white">
+                TalentGraph
+              </span>
+              <span className="shrink-0 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#B94F0B] dark:bg-orange-950 dark:text-orange-200">
+                {roleBadge}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${nextTheme} mode`}
+            aria-pressed={resolvedTheme === "light"}
+            title={`Switch to ${nextTheme} mode`}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-800 transition-colors hover:bg-slate-100 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+          >
+            {resolvedTheme === "dark" ? (
+              <Sun aria-hidden="true" className="size-4" />
+            ) : (
+              <Moon aria-hidden="true" className="size-4" />
+            )}
+          </button>
+        </div>
+
         <main className="min-w-0 w-full flex-1 overflow-y-auto p-2.5 sm:p-6 lg:p-8">
           {children}
         </main>

@@ -30,7 +30,7 @@ interface CandidateEvaluationViewProps {
 }
 
 const panelClass =
-  "min-w-0 rounded-xl border border-[#1F242D] bg-zinc-50 dark:bg-[#121417]";
+  "min-w-0 rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#121417]";
 const monoClass = "font-mono [font-variant-numeric:tabular-nums]";
 
 const probes = [
@@ -67,7 +67,7 @@ const kpis: Array<{
     label: "Timed Mobile Assessment",
     value: "0 / 100",
     suffix: "",
-    detail: "0/0 Biometrics",
+    detail: "0/5 Snapshots",
     status: "No Attempts",
     icon: ShieldCheck,
   },
@@ -167,14 +167,14 @@ export default function CandidateEvaluationView({
   };
 
   return (
-    <div className="-m-4 min-w-0 space-y-5 bg-zinc-50 dark:bg-[#0B0C0E] p-4 text-zinc-700 dark:text-[#D4D4D8] sm:-m-6 sm:p-6 lg:-m-8 lg:p-8">
-      <header className="sticky top-0 z-20 -mx-4 -mt-4 border-b border-[#1F242D] bg-zinc-50/95 dark:bg-[#0B0C0E]/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:-mt-6 sm:px-6 lg:-mx-8 lg:-mt-8 lg:px-8">
+    <div className="min-w-0 space-y-5 text-slate-700 dark:text-[#D4D4D8]">
+      <header className="rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
         <div className="mx-auto flex min-w-0 max-w-[1440px] flex-col justify-between gap-4 xl:flex-row xl:items-center">
           <div className="min-w-0">
-            <p className={`${monoClass} mb-1 break-words text-xs uppercase tracking-wider text-[#71717A] sm:text-xs`}>
+            <p className={`${monoClass} mb-1 break-words text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A] sm:text-xs`}>
               {routeContext}
             </p>
-            <h1 className="break-words text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Candidate Evaluation &amp; Evidence Explorer
             </h1>
           </div>
@@ -182,11 +182,11 @@ export default function CandidateEvaluationView({
             <div className="relative w-full min-w-0 sm:w-64">
               <Search
                 aria-hidden="true"
-                className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[#71717A]"
+                className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-[#71717A]"
               />
               <input
                 aria-label="Search candidate artifacts"
-                className="h-9 w-full rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] py-2 pl-9 pr-3 text-xs text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-xs text-[#090D16] placeholder:text-slate-500 focus:border-[#F97316] focus:outline-none dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:placeholder:text-[#71717A]"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search candidate artifacts..."
                 type="search"
@@ -194,7 +194,7 @@ export default function CandidateEvaluationView({
               />
             </div>
             <button
-              className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] px-3 text-xs font-medium text-zinc-950 dark:text-white transition-colors hover:bg-white dark:hover:bg-[#1A1E24] sm:flex-none"
+              className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1E24] sm:flex-none"
               onClick={exportDossier}
               type="button"
             >
@@ -203,7 +203,7 @@ export default function CandidateEvaluationView({
             </button>
             <div
               aria-label="Candidate profile"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#303640] bg-white dark:bg-[#1F242D] text-zinc-700 dark:text-[#D4D4D8]"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-300 dark:border-[#303640] dark:bg-[#1F242D] dark:text-[#D4D4D8]"
               title="Candidate profile"
             >
               <UserRound aria-hidden="true" className="size-4" />
@@ -215,7 +215,7 @@ export default function CandidateEvaluationView({
       <div className="mx-auto w-full max-w-[1440px] space-y-5">
         {notice && (
           <div
-            className="rounded-lg border border-[#3A2A1D] bg-amber-100 dark:bg-[#211910] px-3 py-2 text-xs text-[#F4D6BF]"
+            className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-[#3A2A1D] dark:bg-[#211910] dark:text-[#F4D6BF]"
             role="status"
           >
             {notice}
@@ -228,7 +228,7 @@ export default function CandidateEvaluationView({
         >
           <div className="min-w-0 lg:col-span-7">
             <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#303640] bg-white dark:bg-[#1F242D] text-base font-bold text-zinc-700 dark:text-[#D4D4D8]">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-slate-300 dark:border-[#303640] bg-white dark:bg-[#1F242D] text-base font-bold text-zinc-700 dark:text-[#D4D4D8]">
                 --
               </div>
               <div className="min-w-0 flex-1">
@@ -247,13 +247,13 @@ export default function CandidateEvaluationView({
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className={`${monoClass} break-words rounded border border-[#303640] bg-white dark:bg-[#1A1E24] px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]`}>
+              <span className={`${monoClass} break-words rounded border border-slate-300 dark:border-[#303640] bg-white dark:bg-[#1A1E24] px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]`}>
                 {jobId ? `Job ID: ${jobId}` : "No Active Job"}
               </span>
-              <span className={`${monoClass} break-words rounded-full border border-[#303640] bg-white dark:bg-[#1A1E24] px-2.5 py-1 text-xs text-zinc-600 dark:text-[#A1A1AA]`}>
+              <span className={`${monoClass} break-words rounded-full border border-slate-300 dark:border-[#303640] bg-white dark:bg-[#1A1E24] px-2.5 py-1 text-xs text-zinc-600 dark:text-[#A1A1AA]`}>
                 Rank #—
               </span>
-              <span className={`${monoClass} break-words rounded-full border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] px-2.5 py-1 text-xs text-[#E5933A]`}>
+              <span className={`${monoClass} break-words rounded-full border border-amber-300 bg-amber-50 dark:border-[#44301B] dark:bg-[#2C2114] px-2.5 py-1 text-xs text-amber-800 dark:text-[#E5933A]`}>
                 Stage: Awaiting Evaluation
               </span>
             </div>
@@ -263,16 +263,16 @@ export default function CandidateEvaluationView({
                 Location: —
               </span>
               <span className="break-words">Applied: —</span>
-              <span className="inline-flex min-w-0 items-center gap-1 break-words rounded border border-[#303640] bg-zinc-100 dark:bg-[#171A1F] px-2 py-0.5 font-mono text-xs">
+              <span className="inline-flex min-w-0 items-center gap-1 break-words rounded border border-slate-300 dark:border-[#303640] bg-zinc-100 dark:bg-[#171A1F] px-2 py-0.5 font-mono text-xs">
                 <Code2 aria-hidden="true" className="size-3.5 shrink-0" />
                 No GitHub repository linked
               </span>
             </div>
           </div>
 
-          <div className="min-w-0 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3 lg:col-span-5">
+          <div className="min-w-0 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3 lg:col-span-5">
             <button
-              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 py-2.5 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#EA580C]"
+              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-4 py-2.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
               onClick={() =>
                 setNotice(
                   "Advance action requires a selected candidate and completed evaluation.",
@@ -286,7 +286,7 @@ export default function CandidateEvaluationView({
             </button>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#121417] px-2.5 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-white dark:hover:bg-[#1A1E24]"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#121417] px-2.5 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-white dark:hover:bg-[#1A1E24]"
                 onClick={() =>
                   setNotice(
                     "Request a debrief after a candidate dossier is loaded.",
@@ -310,13 +310,13 @@ export default function CandidateEvaluationView({
                 <span className="break-words">Reject with Evidence</span>
               </button>
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5">
-              <span className="inline-flex min-w-0 items-center gap-1.5 break-words rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-1 font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/[0.08] pt-2.5">
+              <span className="inline-flex min-w-0 items-center gap-1.5 break-words rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-1 font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
                 <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
                 Integrity Audit: 0 / 0 Checks
               </span>
               <button
-                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#121417] px-2 py-1 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#121417] px-2 py-1 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                 onClick={exportDossier}
                 type="button"
               >
@@ -354,11 +354,11 @@ export default function CandidateEvaluationView({
                     </span>
                   )}
                 </p>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1F242D] pt-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-white/[0.08] pt-2.5">
                   <span className="break-words text-xs text-[#71717A]">
                     {kpi.detail}
                   </span>
-                  <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#A1A1AA]`}>
+                  <span className={`${monoClass} rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#242831] dark:text-[#A1A1AA]`}>
                     {kpi.status}
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export default function CandidateEvaluationView({
         <section className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-5 xl:col-span-8">
           <div className={`${panelClass} min-w-0 p-4 sm:p-5`}>
-            <div className="flex min-w-0 flex-col gap-3 border-b border-[#1F242D] pb-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 dark:border-white/[0.08] pb-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-2">
                   <Calculator
@@ -386,7 +386,7 @@ export default function CandidateEvaluationView({
                   (CandidateScore / MaxCohortScore)
                 </p>
               </div>
-              <span className={`${monoClass} inline-flex shrink-0 items-center gap-1.5 self-start rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2.5 py-1 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
+              <span className={`${monoClass} inline-flex shrink-0 items-center gap-1.5 self-start rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2.5 py-1 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
                 <span className="size-1.5 rounded-full bg-[#4ADE80]" />
                 Cohort Max: 0.0 pts
               </span>
@@ -394,7 +394,7 @@ export default function CandidateEvaluationView({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#1F242D] bg-zinc-50 dark:bg-[#0F1114] text-[#71717A]">
+                  <tr className="border-b border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F1114] text-[#71717A]">
                     <th className="px-3 py-3 font-semibold uppercase tracking-wider">
                       Skill Area &amp; Target
                     </th>
@@ -427,7 +427,7 @@ export default function CandidateEvaluationView({
                   </tr>
                 </tbody>
                 <tfoot>
-                  <tr className="border-t border-[#303640] bg-white dark:bg-[#1A1E24]">
+                  <tr className="border-t border-slate-300 dark:border-[#303640] bg-white dark:bg-[#1A1E24]">
                     <td className="px-3 py-3 font-semibold text-zinc-950 dark:text-white">
                       Composite Weighted Match Total
                     </td>
@@ -441,7 +441,7 @@ export default function CandidateEvaluationView({
                       0.00 pts
                     </td>
                     <td className="px-3 py-3 text-center">
-                      <span className={`${monoClass} rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] px-2 py-0.5 text-xs text-[#E5933A]`}>
+                      <span className={`${monoClass} rounded border border-amber-300 bg-amber-50 dark:border-[#44301B] dark:bg-[#2C2114] px-2 py-0.5 text-xs text-amber-800 dark:text-[#E5933A]`}>
                         Pending Audit
                       </span>
                     </td>
@@ -455,7 +455,7 @@ export default function CandidateEvaluationView({
           </div>
 
           <div className={`${panelClass} min-w-0 p-4 sm:p-5`}>
-            <div className="flex min-w-0 flex-col gap-3 border-b border-[#1F242D] pb-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 dark:border-white/[0.08] pb-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-2">
                   <Terminal
@@ -474,7 +474,7 @@ export default function CandidateEvaluationView({
             </div>
             <div
               aria-label="Source file slots"
-              className="mt-4 flex min-w-0 gap-1 overflow-x-auto rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#0F1114] p-1"
+              className="mt-4 flex min-w-0 gap-1 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F1114] p-1"
               role="tablist"
             >
               {["source_slot_1.ast", "source_slot_2.ast", "source_slot_3.ast"].map(
@@ -501,7 +501,11 @@ export default function CandidateEvaluationView({
               )}
             </div>
             <div className="mt-3 flex min-w-0 flex-col items-start gap-2">
-              <div className={`${monoClass} flex min-w-0 flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-[#A1A1AA]`}>
+              <div className={`${monoClass} flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-[#A1A1AA]`}>
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#090D16] dark:text-white">
+                  Slot: source_slot_{activeSourceSlot + 1}.ast
+                </span>
+                <span aria-hidden="true">•</span>
                 <span className="inline-flex items-center gap-1.5">
                   <GitCommitHorizontal aria-hidden="true" className="size-3.5" />
                   Commit: —
@@ -516,7 +520,7 @@ export default function CandidateEvaluationView({
                 Invariant: Awaiting AST Verification
               </span>
             </div>
-            <div className={`${monoClass} mt-3 min-w-0 overflow-x-auto rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#0B0C0E] py-2 text-xs leading-relaxed`}>
+            <div className={`${monoClass} mt-3 min-w-0 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0E] py-2 text-xs leading-relaxed`}>
               <div className="min-w-[700px]">
                 <div className="flex items-center gap-4 px-4 py-1 text-zinc-600 dark:text-[#A1A1AA]">
                   <span className="w-5 shrink-0 text-right text-[#52525B]">01</span>
@@ -555,7 +559,7 @@ export default function CandidateEvaluationView({
           </div>
 
           <aside className={`${panelClass} min-w-0 p-4 sm:p-5 xl:col-span-4`}>
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[#1F242D] pb-3">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-3">
               <div className="flex min-w-0 items-center gap-2">
                 <Search
                   aria-hidden="true"
@@ -565,13 +569,13 @@ export default function CandidateEvaluationView({
                   Evidence-Grounded RAG Inquiry
                 </h2>
               </div>
-              <span className={`${monoClass} rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
+              <span className={`${monoClass} rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
                 Strict Citations Grounding
               </span>
             </div>
             <p className="mt-3 break-words text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
               Synthesizes exclusively from verified candidate AST nodes,
-              biometric mobile logs, and CV assertions.
+              mobile assessment logs, and CV assertions.
             </p>
 
             <div className="mt-3">
@@ -581,7 +585,7 @@ export default function CandidateEvaluationView({
               <div className="flex flex-wrap gap-1.5">
                 {visibleProbes.map((probe) => (
                   <button
-                    className="inline-flex max-w-full items-start gap-1 rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-1 text-left text-xs leading-relaxed text-zinc-950 dark:border-[#303640] dark:bg-[#242831] dark:text-[#D4D4D8] transition-colors hover:border-[#F97316]/60 hover:text-zinc-950 dark:hover:text-white"
+                    className="inline-flex max-w-full items-start gap-1 rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-1 text-left text-xs leading-relaxed text-zinc-950 dark:border-slate-300 dark:border-[#303640] dark:bg-[#242831] dark:text-[#D4D4D8] transition-colors hover:border-[#F97316]/60 hover:text-zinc-950 dark:hover:text-white"
                     key={probe}
                     onClick={() => setPrompt(probe)}
                     type="button"
@@ -604,7 +608,7 @@ export default function CandidateEvaluationView({
             <div className="mt-4">
               <textarea
                 aria-label="Evidence inquiry prompt"
-                className="min-h-20 w-full resize-none rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] p-2.5 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8] placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                className="min-h-20 w-full resize-none rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] p-2.5 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8] placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
                 onChange={(event) => setPrompt(event.target.value)}
                 placeholder="Ask RAG inquiry engine across candidate audit logs..."
                 rows={3}
@@ -612,7 +616,7 @@ export default function CandidateEvaluationView({
               />
               <div className="mt-2 flex justify-end">
                 <button
-                  className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[#F97316] px-3 py-2 text-xs font-semibold text-zinc-950 dark:text-white hover:bg-[#EA580C]"
+                  className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[#D4621A] px-3 py-2 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
                   onClick={executeProbe}
                   type="button"
                 >
@@ -622,10 +626,10 @@ export default function CandidateEvaluationView({
               </div>
             </div>
 
-            <div className="mt-4 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
+            <div className="mt-4 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={`${monoClass} break-words text-xs text-zinc-600 dark:text-[#A1A1AA]`}>
-                  Model: Tiger-RAG-v3.1 (Deterministic)
+                <span className={`${monoClass} break-words text-xs text-slate-600 dark:text-[#A1A1AA]`}>
+                  Engine: Evidence-Grounded RAG (Deterministic)
                 </span>
                 <span className={`${monoClass} text-xs text-emerald-700 dark:text-[#4ADE80]`}>
                   Latency: —
@@ -635,7 +639,7 @@ export default function CandidateEvaluationView({
                 {inquiryResult ||
                   "Awaiting candidate evidence. No deterministic inquiry output has been generated."}
               </p>
-              <div className="mt-3 flex min-w-0 items-start gap-1.5 border-t border-[#1F242D] pt-3 text-xs leading-relaxed text-[#71717A]">
+              <div className="mt-3 flex min-w-0 items-start gap-1.5 border-t border-slate-200 dark:border-white/[0.08] pt-3 text-xs leading-relaxed text-[#71717A]">
                 <LockKeyhole
                   aria-hidden="true"
                   className="mt-0.5 size-3.5 shrink-0"
@@ -648,7 +652,7 @@ export default function CandidateEvaluationView({
             </div>
 
             <div className={`${panelClass} mt-5 p-4 sm:p-5`}>
-              <div className="flex min-w-0 items-center justify-between gap-2 border-b border-[#1F242D] pb-3">
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-3">
                 <div className="flex min-w-0 items-center gap-2">
                   <FileText
                     aria-hidden="true"
@@ -663,7 +667,7 @@ export default function CandidateEvaluationView({
                   className="size-[18px] shrink-0 text-[#71717A]"
                 />
               </div>
-              <div className="mt-3 flex min-w-0 items-start gap-3 rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3">
+              <div className="mt-3 flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded bg-zinc-100 text-[#71717A] dark:bg-[#242831]">
                   <FileText aria-hidden="true" className="size-5" />
                 </div>
@@ -676,11 +680,11 @@ export default function CandidateEvaluationView({
                   </p>
                 </div>
               </div>
-              <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1F242D] bg-zinc-50 dark:bg-[#0F1114] px-3 py-2">
+              <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0F1114] px-3 py-2">
                 <span className={`${monoClass} min-w-0 break-words text-xs text-zinc-600 dark:text-[#A1A1AA]`}>
                   Ledger Proof: —
                 </span>
-                <span className={`${monoClass} rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
+                <span className={`${monoClass} rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 text-xs text-emerald-700 dark:text-[#4ADE80]`}>
                   Immutable
                 </span>
               </div>
@@ -689,14 +693,14 @@ export default function CandidateEvaluationView({
                   Recruiter Audit Trail
                 </p>
                 {auditNotes.length === 0 ? (
-                  <p className="break-words rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3 text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                  <p className="break-words rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3 text-xs text-zinc-600 dark:text-[#A1A1AA]">
                     No internal evaluation notes recorded yet.
                   </p>
                 ) : (
                   <div className="space-y-2">
                     {auditNotes.map((note) => (
                       <div
-                        className="rounded-lg border border-[#1F242D] bg-zinc-100 dark:bg-[#171A1F] p-3"
+                        className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3"
                         key={note.id}
                       >
                         <div className={`${monoClass} flex min-w-0 items-center gap-1.5 break-words text-xs text-[#71717A]`}>
@@ -712,7 +716,7 @@ export default function CandidateEvaluationView({
                 )}
                 <textarea
                   aria-label="Add internal evaluation note"
-                  className="mt-3 min-h-20 w-full resize-none rounded-lg border border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] p-2.5 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8] placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                  className="mt-3 min-h-20 w-full resize-none rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#0B0C0E] p-2.5 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8] placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
                   onChange={(event) => setNoteDraft(event.target.value)}
                   placeholder="Add internal evaluation note..."
                   rows={3}
@@ -720,7 +724,7 @@ export default function CandidateEvaluationView({
                 />
                 <div className="mt-2 flex justify-end">
                   <button
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#303640] bg-white dark:bg-[#1F242D] px-3 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:border-[#F97316]/60 hover:text-zinc-950 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#303640] bg-white dark:bg-[#1F242D] px-3 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:border-[#F97316]/60 hover:text-zinc-950 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={!noteDraft.trim()}
                     onClick={saveAuditNote}
                     type="button"
