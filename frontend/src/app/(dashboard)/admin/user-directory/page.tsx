@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   Building2,
   CheckCircle2,
   ChevronDown,
@@ -11,7 +12,6 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
-  Sun,
   Trash2,
   UserRoundSearch,
   Users,
@@ -27,7 +27,6 @@ import {
   useUpdateUserStatus,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
-import { useTheme } from "@/providers/themeProvider";
 import type { User, UserRole } from "@/types/auth.types";
 
 type DirectoryTab = "all" | "candidates" | "recruiters";
@@ -84,11 +83,11 @@ function accountStateLabel(status: User["status"]) {
 function accountStateClass(status: User["status"]) {
   switch (status) {
     case "ACTIVE":
-      return "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-[#4ADE80]";
+      return "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]";
     case "BLOCKED":
-      return "border-[#482026] bg-rose-100 dark:bg-[#2E181D] text-[#F87171]";
+      return "border-rose-300 bg-rose-50 text-rose-800 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]";
     case "DELETED":
-      return "border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-[#3A3A40] dark:bg-[#2A2A2E] dark:text-[#B3B3B3]";
+      return "border-slate-300 bg-slate-100 text-slate-800 dark:border-[#3A3A40] dark:bg-[#2A2A2E] dark:text-[#B3B3B3]";
   }
 }
 
@@ -98,14 +97,20 @@ export default function UserDirectoryPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [banReason, setBanReason] = useState("");
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | null
+    | { type: "BLOCK" }
+    | { type: "DELETE" }
+    | { type: "ROLE"; role: "CANDIDATE" | "RECRUITER" | "SUB_RECRUITER" }
+  >(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const { user } = useAuth();
-  const { toggleTheme } = useTheme();
 
   const {
     data: usersRes,
     isLoading: isDirectoryLoading,
+    isError: isDirectoryError,
     refetch: refetchDirectory,
   } = useGetAllUsers(
     { includeDeleted: "true", limit: 100 },
@@ -246,67 +251,75 @@ export default function UserDirectoryPage() {
     selectedUser?.id !== user?.id;
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-[#0D0D0F] dark:text-[#D4D4D8] selection:bg-[#D4621A] selection:text-zinc-950 dark:selection:text-white">
-      <main className="flex min-w-0 w-full flex-1 flex-col overflow-y-auto">
-        <header className="sticky top-0 z-30 flex flex-col gap-4 border-b border-zinc-200 dark:border-[#222227] bg-zinc-50/95 dark:bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="min-w-0">
-              <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#71717A]">
-                <span>Admin</span>
-                <span aria-hidden="true">/</span>
-                <span className="font-semibold text-[#D4621A]">
-                  User Directory
-                </span>
-              </div>
-              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
-                User Directory &amp; Account Governance
-              </h1>
+    <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
+              <span>Admin</span>
+              <span aria-hidden="true">/</span>
+              <span className="font-semibold text-[#D4621A]">
+                User Directory
+              </span>
             </div>
+            <h1 className="text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
+              User Directory &amp; Account Governance
+            </h1>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              aria-label="Refresh user directory"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-              onClick={() => refetchDirectory()}
-              title="Refresh directory"
-              type="button"
-            >
-              <RefreshCw
-                aria-hidden="true"
-                className={`size-4 ${isDirectoryLoading ? "animate-spin" : ""}`}
-              />
-            </button>
-            <button
-              aria-label="Focus user search"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-              onClick={() => searchInputRef.current?.focus()}
-              title="Quick search"
-              type="button"
-            >
-              <Search aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label="Download user directory CSV"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-              onClick={exportDirectory}
-              title="Download directory"
-              type="button"
-            >
-              <Download aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label="Toggle theme"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-              onClick={toggleTheme}
-              title="Toggle theme"
-              type="button"
-            >
-              <Sun aria-hidden="true" className="size-4" />
-            </button>
-          </div>
-        </header>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            aria-label="Refresh user directory"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={() => refetchDirectory()}
+            title="Refresh directory"
+            type="button"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-4 ${isDirectoryLoading ? "animate-spin" : ""}`}
+            />
+          </button>
+          <button
+            aria-label="Focus user search"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={() => searchInputRef.current?.focus()}
+            title="Quick search"
+            type="button"
+          >
+            <Search aria-hidden="true" className="size-4" />
+          </button>
+          <button
+            aria-label="Download user directory CSV"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={exportDirectory}
+            title="Download directory"
+            type="button"
+          >
+            <Download aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      </header>
 
-        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 p-4 md:p-6">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6">
+        {isDirectoryError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
+              Failed to load user directory. Verify admin authentication or retry.
+            </span>
+            <button
+              className="rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 dark:border-[#482026] dark:bg-[#1B1215] dark:text-[#F87171]"
+              onClick={() => refetchDirectory()}
+              type="button"
+            >
+              Retry
+            </button>
+          </div>
+        )}
           <section
             aria-label="Account metrics"
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -338,11 +351,11 @@ export default function UserDirectoryPage() {
                 value: flaggedCount,
                 detail: "Blocked or assessment-banned accounts",
                 icon: ShieldAlert,
-                iconClass: "text-[#E5933A]",
+                iconClass: "text-amber-800 dark:text-[#E5933A]",
               },
             ].map(({ label, value, detail, icon: Icon, iconClass }) => (
               <article
-                className="flex min-h-32 flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4"
+                className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-4"
                 key={label}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -364,7 +377,7 @@ export default function UserDirectoryPage() {
           </section>
 
           <section aria-label="User directory" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 lg:flex-row lg:items-center lg:justify-between">
               <div
                 aria-label="Filter by account type"
                 className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#101013] p-1"
@@ -411,7 +424,7 @@ export default function UserDirectoryPage() {
                   />
                   <input
                     aria-label="Search users"
-                    className="h-9 w-full rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                    className="h-9 w-full rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
                     onChange={(event) => setSearchTerm(event.target.value)}
                     placeholder="Search name, email or ID"
                     ref={searchInputRef}
@@ -422,7 +435,7 @@ export default function UserDirectoryPage() {
                 <label className="relative sm:w-36">
                   <span className="sr-only">Filter by account state</span>
                   <select
-                    className="h-9 w-full appearance-none rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]"
+                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]"
                     onChange={(event) =>
                       setAccountState(event.target.value as AccountState)
                     }
@@ -439,7 +452,7 @@ export default function UserDirectoryPage() {
                   />
                 </label>
                 <button
-                  className="h-9 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
+                  className="h-9 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
                   onClick={resetFilters}
                   type="button"
                 >
@@ -448,7 +461,7 @@ export default function UserDirectoryPage() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518]">
+            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417]">
               <div className="w-full overflow-x-auto">
                 <table className="w-full min-w-[780px] border-collapse text-left text-xs">
                   <thead className="bg-white dark:bg-[#121215] text-xs uppercase tracking-wider text-[#71717A]">
@@ -466,7 +479,7 @@ export default function UserDirectoryPage() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#222227]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-[#222227]">
                     {filteredUsers.length === 0 ? (
                       <tr>
                         <td className="px-4 py-14 text-center" colSpan={5}>
@@ -519,17 +532,21 @@ export default function UserDirectoryPage() {
                       filteredUsers.map((directoryUser) => (
                         <tr
                           aria-selected={selectedUser?.id === directoryUser.id}
-                          className={`cursor-pointer transition-colors hover:bg-[#1A1A1E] ${
+                          className={`cursor-pointer transition-colors hover:bg-slate-100 dark:hover:bg-[#1A1A1E] ${
                             selectedUser?.id === directoryUser.id
-                              ? "border-l-2 border-l-[#D4621A] bg-white dark:bg-[#1B1B1F]"
+                              ? "border-l-2 border-l-[#D4621A] bg-orange-50/50 dark:bg-[#1B1B1F]"
                               : ""
                           }`}
                           key={directoryUser.id}
-                          onClick={() => setSelectedUserId(directoryUser.id)}
+                          onClick={() => {
+                            setSelectedUserId(directoryUser.id);
+                            setPendingConfirm(null);
+                          }}
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
                               event.preventDefault();
                               setSelectedUserId(directoryUser.id);
+                              setPendingConfirm(null);
                             }
                           }}
                           tabIndex={0}
@@ -572,7 +589,7 @@ export default function UserDirectoryPage() {
                                 {accountStateLabel(directoryUser.status)}
                               </span>
                               {directoryUser.isAssessmentBanned && (
-                                <span className="inline-flex rounded border border-[#482026] bg-rose-100 dark:bg-[#2E181D] px-2 py-0.5 text-xs text-[#F87171]">
+                                <span className="inline-flex rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-xs text-rose-800 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]">
                                   Assessment Banned
                                 </span>
                               )}
@@ -606,7 +623,7 @@ export default function UserDirectoryPage() {
 
           <section
             aria-labelledby="inspector-heading"
-            className="rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4 sm:p-5"
+            className="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-[#222227] pb-3">
               <div className="flex items-center gap-2">
@@ -643,7 +660,7 @@ export default function UserDirectoryPage() {
             ) : (
               <div className="grid grid-cols-1 gap-6 pt-4 xl:grid-cols-3">
                 <div className="space-y-4 xl:col-span-1">
-                  <div className="flex min-w-0 items-center gap-3 rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3">
+                  <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#D4621A]/20 text-sm font-bold text-[#E47735]">
                       {getInitials(selectedUser.name)}
                     </span>
@@ -755,7 +772,7 @@ export default function UserDirectoryPage() {
                           ) : (
                             <ShieldAlert
                               aria-hidden="true"
-                              className="size-3.5 text-[#E5933A]"
+                              className="size-3.5 text-amber-800 dark:text-[#E5933A]"
                             />
                           )}
                           {selectedUser.emailVerified
@@ -795,7 +812,7 @@ export default function UserDirectoryPage() {
                                   payload: { status: "ACTIVE" },
                                 })
                               }
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-3 text-xs font-medium text-emerald-700 dark:text-[#4ADE80] hover:bg-[#193528] disabled:opacity-50"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80] dark:hover:bg-[#193528]"
                             >
                               <CheckCircle2 className="size-3.5" />
                               <span>Unblock Account</span>
@@ -806,13 +823,8 @@ export default function UserDirectoryPage() {
                           <button
                             type="button"
                             disabled={isStatusUpdating}
-                            onClick={() =>
-                              updateStatus({
-                                id: selectedUser.id,
-                                payload: { status: "BLOCKED" },
-                              })
-                            }
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#482026] bg-rose-100 dark:bg-[#2E181D] px-3 text-xs font-medium text-[#F87171] hover:bg-[#3B1E25] disabled:opacity-50"
+                            onClick={() => setPendingConfirm({ type: "BLOCK" })}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 text-xs font-medium text-rose-800 hover:bg-rose-100 disabled:opacity-50 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171] dark:hover:bg-[#3B1E25]"
                           >
                             <ShieldAlert className="size-3.5" />
                             <span>Block Account</span>
@@ -825,7 +837,7 @@ export default function UserDirectoryPage() {
                             type="button"
                             disabled={isRestoring}
                             onClick={() => restoreUser(selectedUser.id)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-3 text-xs font-medium text-emerald-700 dark:text-[#4ADE80] hover:bg-[#193528] disabled:opacity-50"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80] dark:hover:bg-[#193528]"
                           >
                             <RotateCcw className="size-3.5" />
                             <span>Restore Deleted Account</span>
@@ -834,8 +846,8 @@ export default function UserDirectoryPage() {
                           <button
                             type="button"
                             disabled={isSoftDeleting}
-                            onClick={() => softDeleteUser(selectedUser.id)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#3A3A40] bg-zinc-100 dark:bg-[#202024] px-3 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] hover:text-[#F87171] disabled:opacity-50"
+                            onClick={() => setPendingConfirm({ type: "DELETE" })}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-[#A1A1AA] dark:hover:text-[#F87171]"
                           >
                             <Trash2 className="size-3.5" />
                             <span>Soft-Delete Account</span>
@@ -852,18 +864,19 @@ export default function UserDirectoryPage() {
                               ? selectedUser.role
                               : "CANDIDATE"
                           }
-                          onChange={(e) =>
-                            updateStatus({
-                              id: selectedUser.id,
-                              payload: {
-                                role: e.target.value as
-                                  | "CANDIDATE"
-                                  | "RECRUITER"
-                                  | "SUB_RECRUITER",
-                              },
-                            })
-                          }
-                          className="h-8 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]"
+                          onChange={(e) => {
+                            const nextRole = e.target.value as
+                              | "CANDIDATE"
+                              | "RECRUITER"
+                              | "SUB_RECRUITER";
+                            if (nextRole !== selectedUser.role) {
+                              setPendingConfirm({
+                                type: "ROLE",
+                                role: nextRole,
+                              });
+                            }
+                          }}
+                          className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-[#090D16] outline-none focus:border-[#D4621A] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#D4D4D8]"
                         >
                           <option value="CANDIDATE">Role: Candidate</option>
                           <option value="RECRUITER">Role: Recruiter</option>
@@ -872,6 +885,53 @@ export default function UserDirectoryPage() {
                           </option>
                         </select>
                       </div>
+
+                      {pendingConfirm && (
+                        <div
+                          role="alertdialog"
+                          aria-label="Confirm governance action"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-[#44301B] dark:bg-[#211910] dark:text-[#F4D6BF]"
+                        >
+                          <span>
+                            {pendingConfirm.type === "BLOCK"
+                              ? `Confirm blocking ${selectedUser.name}'s account?`
+                              : pendingConfirm.type === "DELETE"
+                                ? `Confirm soft-deleting ${selectedUser.name}'s account?`
+                                : `Confirm changing ${selectedUser.name}'s role to ${getRoleLabel(pendingConfirm.role)}?`}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPendingConfirm(null)}
+                              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.1] dark:bg-[#171A1F] dark:text-zinc-200"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (pendingConfirm.type === "BLOCK") {
+                                  updateStatus({
+                                    id: selectedUser.id,
+                                    payload: { status: "BLOCKED" },
+                                  });
+                                } else if (pendingConfirm.type === "DELETE") {
+                                  softDeleteUser(selectedUser.id);
+                                } else {
+                                  updateStatus({
+                                    id: selectedUser.id,
+                                    payload: { role: pendingConfirm.role },
+                                  });
+                                }
+                                setPendingConfirm(null);
+                              }}
+                              className="rounded-md bg-[#D4621A] px-2.5 py-1 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
+                            >
+                              Confirm
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       {selectedUser.role === "CANDIDATE" && (
                         <div className="border-t border-zinc-200 dark:border-[#222227] pt-3 space-y-2">
@@ -889,7 +949,7 @@ export default function UserDirectoryPage() {
                               value={banReason}
                               onChange={(e) => setBanReason(e.target.value)}
                               placeholder="Enter audit reason (min 5 characters)..."
-                              className="h-8 flex-1 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A]"
+                              className="h-8 flex-1 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A]"
                             />
                             <button
                               type="button"
@@ -911,7 +971,7 @@ export default function UserDirectoryPage() {
                                   },
                                 );
                               }}
-                              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3 text-xs font-semibold text-zinc-950 dark:text-white hover:bg-[#E47735] disabled:opacity-50"
+                              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735] disabled:opacity-50"
                             >
                               <span>
                                 {selectedUser.isAssessmentBanned
@@ -925,7 +985,7 @@ export default function UserDirectoryPage() {
                     </div>
                   )}
 
-                  <div className="flex items-start gap-2 rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3 text-xs leading-relaxed text-[#71717A]">
+                  <div className="flex items-start gap-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3 text-xs leading-relaxed text-[#71717A]">
                     <ShieldCheck
                       aria-hidden="true"
                       className="mt-0.5 size-4 shrink-0 text-zinc-600 dark:text-[#A1A1AA]"
@@ -944,9 +1004,9 @@ export default function UserDirectoryPage() {
           </section>
         </div>
 
-        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] px-4 py-4 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <footer className="mt-auto flex flex-col gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-[#71717A]" />
+            <span className="size-1.5 rounded-full bg-slate-400 dark:bg-[#71717A]" />
             TalentGraph governance shell
           </span>
           <span className="flex items-center gap-1.5">
@@ -954,7 +1014,6 @@ export default function UserDirectoryPage() {
             Need help? Contact platform security
           </span>
         </footer>
-      </main>
     </div>
   );
 }

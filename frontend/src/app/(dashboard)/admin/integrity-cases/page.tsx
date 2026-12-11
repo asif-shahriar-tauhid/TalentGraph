@@ -13,16 +13,13 @@ import {
   FileCheck2,
   FileSearch,
   Fingerprint,
-  Moon,
   Search,
   ShieldAlert,
   ShieldCheck,
-  Sun,
   Users,
   Video,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useTheme } from "@/providers/themeProvider";
 
 type CaseStatus = "investigation" | "cleared" | "confirmed";
 type AnomalyType = "face" | "multi-person" | "camera" | "blur";
@@ -54,16 +51,16 @@ const tabs: { id: CaseTab; label: string }[] = [
 
 const anomalyOptions: { value: AnomalyType | "all"; label: string }[] = [
   { value: "all", label: "All Anomaly Types" },
-  { value: "face", label: "Face Disparity" },
+  { value: "face", label: "Visual Presence Flag" },
   { value: "multi-person", label: "Multi-Person" },
   { value: "camera", label: "Camera Blackout" },
   { value: "blur", label: "Blur Threshold" },
 ];
 
 const metrics = [
-  { label: "Active Integrity Cases", value: "0", detail: "No cases under human investigation", icon: ShieldAlert, tone: "text-[#F87171]" },
-  { label: "Proctored Assessments", value: "0", detail: "No assessment snapshots recorded", icon: FileCheck2, tone: "text-zinc-600 dark:text-[#A1A1AA]" },
-  { label: "Confirmed Violations", value: "0", detail: "No human-confirmed violations", icon: Fingerprint, tone: "text-[#E5933A]" },
+  { label: "Active Integrity Cases", value: "0", detail: "No cases under human investigation", icon: ShieldAlert, tone: "text-rose-700 dark:text-[#F87171]" },
+  { label: "Proctored Assessments", value: "0", detail: "No assessment snapshots recorded", icon: FileCheck2, tone: "text-slate-600 dark:text-[#A1A1AA]" },
+  { label: "Confirmed Violations", value: "0", detail: "No human-confirmed violations", icon: Fingerprint, tone: "text-amber-800 dark:text-amber-800 dark:text-[#E5933A]" },
   { label: "Snapshot Capture Success", value: "0.0% / --", detail: "No camera capture data available", icon: Video, tone: "text-emerald-700 dark:text-[#4ADE80]" },
 ];
 
@@ -78,7 +75,6 @@ export default function IntegrityCasesPage() {
   const [selectedCase, setSelectedCase] = useState<IntegrityCase | null>(null);
   const [justification, setJustification] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const { toggleTheme, resolvedTheme } = useTheme();
 
   const filteredCases = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -114,24 +110,22 @@ export default function IntegrityCasesPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-[#0D0D0F] dark:text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-zinc-950 dark:selection:text-white">
-      <div className="flex min-w-0 w-full flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex flex-col gap-4 border-b border-zinc-200 dark:border-[#222227] bg-zinc-50/95 dark:bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#71717A]"><span>Admin</span><span aria-hidden="true">/</span><span className="font-semibold text-[#D4621A]">Integrity &amp; Audit</span></div>
-            <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">Integrity Cases &amp; Assessment Audit</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <button aria-label="Focus integrity case search" className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white" onClick={() => searchRef.current?.focus()} title="Search queue" type="button"><Search aria-hidden="true" className="size-4" /></button>
-            <button aria-label="Download integrity audit CSV" className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white" onClick={downloadAudit} title="Download audit CSV" type="button"><ArrowDownToLine aria-hidden="true" className="size-4" /></button>
-            <button aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`} className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white" onClick={toggleTheme} title="Toggle theme" type="button">{resolvedTheme === "dark" ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}</button>
-          </div>
-        </header>
+    <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]"><span>Admin</span><span aria-hidden="true">/</span><span className="font-semibold text-[#D4621A]">Integrity &amp; Audit</span></div>
+          <h1 className="text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">Integrity Cases &amp; Assessment Audit</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <button aria-label="Focus integrity case search" className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white" onClick={() => searchRef.current?.focus()} title="Search queue" type="button"><Search aria-hidden="true" className="size-4" /></button>
+          <button aria-label="Download integrity audit CSV" className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white" onClick={downloadAudit} title="Download audit CSV" type="button"><ArrowDownToLine aria-hidden="true" className="size-4" /></button>
+        </div>
+      </header>
 
-        <main className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-5 p-4 md:p-6 lg:p-8">
+      <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-5">
           <section aria-label="Integrity audit metrics" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
             {metrics.map(({ label, value, detail, icon: Icon, tone }) => (
-              <article className="flex min-h-32 flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4" key={label}>
+              <article className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-4" key={label}>
                 <div className="flex items-start justify-between gap-3"><p className="text-xs text-zinc-600 dark:text-[#A1A1AA]">{label}</p><span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24]"><Icon aria-hidden="true" className={`size-4 ${tone}`} /></span></div>
                 <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">{value}</p>
                 <p className="mt-3 border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs text-[#71717A]">{detail}</p>
@@ -139,11 +133,11 @@ export default function IntegrityCasesPage() {
             ))}
           </section>
 
-          <section aria-label="Integrity case audit queue" className="min-w-0 overflow-hidden rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518]">
+          <section aria-label="Integrity case audit queue" className="min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417]">
             <div className="flex flex-col gap-3 border-b border-zinc-200 dark:border-[#222227] px-3 py-3 lg:flex-row lg:items-center lg:justify-between lg:px-4">
               <div aria-label="Filter integrity cases" className="flex max-w-full gap-1 overflow-x-auto py-0.5" role="tablist">
                 {tabs.map(({ id, label }) => (
-                  <button aria-selected={activeTab === id} className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-xs ${activeTab === id ? "bg-[#D4621A] text-zinc-950 dark:text-white" : "text-zinc-600 dark:text-[#A1A1AA] hover:bg-white dark:hover:bg-[#1A1A1E] hover:text-zinc-950 dark:hover:text-white"}`} key={id} onClick={() => setActiveTab(id)} role="tab" type="button">
+                  <button aria-selected={activeTab === id} className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-xs ${activeTab === id ? "bg-[#D4621A] font-semibold text-[#18181B]" : "text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:text-[#A1A1AA] dark:hover:bg-[#1A1A1E] dark:hover:text-white"}`} key={id} onClick={() => setActiveTab(id)} role="tab" type="button">
                     {label}<span className="ml-1 font-mono text-xs opacity-75">{integrityCases.filter((item) => id === "all" || (id === "camera" ? item.anomalyType === "camera" : item.status === id)).length}</span>
                   </button>
                 ))}
@@ -151,16 +145,16 @@ export default function IntegrityCasesPage() {
               <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                 <label className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
                   <Search aria-hidden="true" className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#71717A]" />
-                  <input aria-label="Search integrity cases" className="h-9 w-full rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]" onChange={(event) => setSearch(event.target.value)} placeholder="Search cases or candidates" ref={searchRef} type="search" value={search} />
+                  <input aria-label="Search integrity cases" className="h-9 w-full rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]" onChange={(event) => setSearch(event.target.value)} placeholder="Search cases or candidates" ref={searchRef} type="search" value={search} />
                 </label>
                 <label className="relative sm:w-52">
                   <span className="sr-only">Filter by anomaly type</span>
-                  <select className="h-9 w-full appearance-none rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]" onChange={(event) => setAnomalyType(event.target.value as AnomalyType | "all")} value={anomalyType}>
+                  <select className="h-9 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]" onChange={(event) => setAnomalyType(event.target.value as AnomalyType | "all")} value={anomalyType}>
                     {anomalyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                   <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#71717A]" />
                 </label>
-                <button className="h-9 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white" onClick={() => { setActiveTab("all"); setAnomalyType("all"); setSearch(""); }} type="button">Reset</button>
+                <button className="h-9 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white" onClick={() => { setActiveTab("all"); setAnomalyType("all"); setSearch(""); }} type="button">Reset</button>
               </div>
             </div>
             <div className="w-full min-w-0 overflow-x-auto">
@@ -168,7 +162,7 @@ export default function IntegrityCasesPage() {
                 <thead className="bg-white/70 dark:bg-[#121215]/70 text-xs uppercase tracking-wider text-[#71717A]"><tr className="border-b border-zinc-200 dark:border-[#222227]">
                   <th className="px-4 py-3 font-semibold">Case ID &amp; Attempt</th><th className="px-4 py-3 font-semibold">Candidate &amp; Role</th><th className="px-4 py-3 font-semibold">Recruiter &amp; Company</th><th className="px-4 py-3 font-semibold">Detected Anomaly / Reason</th><th className="px-4 py-3 font-semibold">Snapshot Telemetry (5 Slots)</th><th className="px-4 py-3 font-semibold">SLA &amp; Status</th><th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr></thead>
-                <tbody className="divide-y divide-[#222227]">
+                <tbody className="divide-y divide-slate-200 dark:divide-[#222227]">
                   {filteredCases.length === 0 ? (
                     <tr><td className="px-4 py-16 text-center" colSpan={7}>
                       <div className="mx-auto flex max-w-md flex-col items-center">
@@ -178,12 +172,12 @@ export default function IntegrityCasesPage() {
                       </div>
                     </td></tr>
                   ) : filteredCases.map((item) => (
-                    <tr aria-selected={selectedCase?.id === item.id} className={`cursor-pointer hover:bg-[#1A1A1E] ${selectedCase?.id === item.id ? "border-l-2 border-l-[#D4621A] bg-zinc-100 dark:bg-[#252528]" : ""}`} key={item.id} onClick={() => setSelectedCase(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedCase(item); } }} tabIndex={0}>
+                    <tr aria-selected={selectedCase?.id === item.id} className={`cursor-pointer hover:bg-slate-100 dark:hover:bg-[#1A1A1E] ${selectedCase?.id === item.id ? "border-l-2 border-l-[#D4621A] bg-orange-50/50 dark:bg-[#252528]" : ""}`} key={item.id} onClick={() => setSelectedCase(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedCase(item); } }} tabIndex={0}>
                       <td className="px-4 py-3.5 font-mono"><span className="block font-semibold text-zinc-950 dark:text-white">{item.id}</span><span className="text-xs text-[#71717A]">Attempt {item.attemptId}</span></td>
                       <td className="px-4 py-3.5"><span className="block font-medium text-zinc-950 dark:text-white">{item.candidate}</span><span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">{item.handle} · {item.role}</span></td>
                       <td className="px-4 py-3.5"><span className="block text-zinc-950 dark:text-white">{item.recruiter}</span><span className="text-xs text-[#71717A]">{item.company}</span></td>
-                      <td className="max-w-[260px] px-4 py-3.5"><span className="block font-medium text-[#E5933A]">{item.anomalyType}</span><span className="mt-0.5 block text-xs text-zinc-600 dark:text-[#A1A1AA]">{item.reason}</span></td>
-                      <td className="px-4 py-3.5"><div className="flex items-center gap-1">{item.snapshots.map((snapshot, index) => <span className="whitespace-nowrap rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-1.5 py-0.5 font-mono text-[9px] text-zinc-600 dark:text-[#A1A1AA]" key={`${item.id}-${index}`}>{index + 1}: {snapshot}</span>)}</div></td>
+                      <td className="max-w-[260px] px-4 py-3.5"><span className="block font-medium text-amber-800 dark:text-[#E5933A]">{item.anomalyType}</span><span className="mt-0.5 block text-xs text-zinc-600 dark:text-[#A1A1AA]">{item.reason}</span></td>
+                      <td className="px-4 py-3.5"><div className="flex items-center gap-1">{item.snapshots.map((snapshot, index) => <span className="whitespace-nowrap rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] px-1.5 py-0.5 font-mono text-[9px] text-zinc-600 dark:text-[#A1A1AA]" key={`${item.id}-${index}`}>{index + 1}: {snapshot}</span>)}</div></td>
                       <td className="px-4 py-3.5 text-zinc-600 dark:text-[#A1A1AA]">{item.status}</td>
                       <td className="px-4 py-3.5 text-right"><button aria-label={`Inspect case ${item.id}`} className="inline-flex size-8 items-center justify-center rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-950 dark:text-white hover:border-[#D4621A]" onClick={(event) => { event.stopPropagation(); setSelectedCase(item); }} type="button"><FileSearch aria-hidden="true" className="size-4" /></button></td>
                     </tr>
@@ -194,7 +188,7 @@ export default function IntegrityCasesPage() {
             <div className="flex flex-col gap-2 border-t border-zinc-200 dark:border-[#222227] px-4 py-3 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between"><span>Showing {filteredCases.length} of {integrityCases.length} cases</span><span className="font-mono">Assessment integrity audit records</span></div>
           </section>
 
-          <section aria-labelledby="case-inspector-heading" className="min-w-0 overflow-hidden rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518]">
+          <section aria-labelledby="case-inspector-heading" className="min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-[#222227] bg-zinc-100 dark:bg-[#17171B] px-4 py-3">
               <div><p className="font-mono text-xs uppercase tracking-wider text-[#D4621A]">Forensic Audit Decision Suite</p><h2 className="mt-0.5 text-sm font-semibold text-zinc-950 dark:text-white" id="case-inspector-heading">Case Inspector</h2></div>
               {selectedCase ? <span className="font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">{selectedCase.id} · {selectedCase.attemptId}</span> : <span className="inline-flex items-center gap-1.5 text-xs text-[#71717A]"><ShieldCheck aria-hidden="true" className="size-3.5" />No case selected</span>}
@@ -203,40 +197,39 @@ export default function IntegrityCasesPage() {
               <span className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#71717A]"><Search aria-hidden="true" className="size-4" /></span>
               <p className="mx-auto max-w-2xl text-sm text-zinc-600 dark:text-[#A1A1AA]">Select an anomaly case from the audit log above to review snapshot telemetry and commit governance decision</p>
             </div>}
-            <div className="grid min-w-0 grid-cols-1 divide-y divide-[#222227] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+            <div className="grid min-w-0 grid-cols-1 divide-y divide-slate-200 dark:divide-[#222227] lg:grid-cols-3 lg:divide-x lg:divide-y-0">
               <section className="flex flex-col gap-4 p-4">
                 <h3 className="flex items-center gap-2 border-b border-zinc-200 dark:border-[#222227] pb-2 text-xs font-semibold uppercase tracking-wider text-[#71717A]"><Users aria-hidden="true" className="size-3.5" />Candidate &amp; Assessment Provenance</h3>
-                <div className="rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3">
+                <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3">
                   <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-lg border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-sm font-bold text-[#D4621A]">{selectedCase ? initials(selectedCase.candidate) : "—"}</span><div className="min-w-0"><p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{selectedCase?.candidate ?? "No candidate selected"}</p><p className="truncate font-mono text-xs text-[#71717A]">{selectedCase?.handle ?? "Candidate account details"}</p></div></div>
                   <dl className="mt-4 space-y-2 border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs">
                     {([["Target role", selectedCase?.role ?? "Awaiting case"], ["Target employer", selectedCase?.company ?? "Awaiting case"], ["Session app build", "Unavailable until case selection"], ["Execution time", "Unavailable until case selection"]] as const).map(([label, value]) => <div className="flex flex-wrap justify-between gap-2" key={label}><dt className="text-[#71717A]">{label}</dt><dd className="text-right text-zinc-600 dark:text-[#A1A1AA]">{value}</dd></div>)}
                   </dl>
                 </div>
-                <div className="mt-auto rounded-lg border border-[#27272C] border-l-2 border-l-[#D4621A] bg-zinc-100 dark:bg-[#17171B] p-3"><h4 className="flex items-center gap-1.5 text-xs font-semibold text-[#D4621A]"><ShieldCheck aria-hidden="true" className="size-3.5" />Governance Guardrail</h4><p className="mt-1 text-xs leading-4 text-zinc-600 dark:text-[#A1A1AA]">Automated signals support human review; integrity findings and assessment bans require an authorized human decision.</p></div>
+                <div className="mt-auto rounded-lg border border-slate-200 dark:border-white/[0.08] border-l-2 border-l-[#D4621A] bg-zinc-100 dark:bg-[#17171B] p-3"><h4 className="flex items-center gap-1.5 text-xs font-semibold text-[#D4621A]"><ShieldCheck aria-hidden="true" className="size-3.5" />Governance Guardrail</h4><p className="mt-1 text-xs leading-4 text-zinc-600 dark:text-[#A1A1AA]">Automated signals support human review; integrity findings and assessment bans require an authorized human decision.</p></div>
               </section>
               <section className="min-w-0 space-y-4 p-4">
                 <div className="flex items-center justify-between gap-2 border-b border-zinc-200 dark:border-[#222227] pb-2"><h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#71717A]"><Camera aria-hidden="true" className="size-3.5" />5-Snapshot Proctoring Trail</h3><span className="text-xs text-[#71717A]">{selectedCase ? "Review required" : "No snapshot data"}</span></div>
-                <div className="grid grid-cols-5 gap-1.5 sm:gap-2">{Array.from({ length: 5 }, (_, index) => <div className="min-w-0 rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-1.5 text-center sm:p-2" key={index}><span className="flex h-14 flex-col items-center justify-center rounded bg-white dark:bg-[#1F1F24] text-[#71717A]"><Video aria-hidden="true" className="size-4" /><span className="mt-1 font-mono text-[8px]">Slot {index + 1}</span></span><span className="mt-1 block truncate text-[9px] text-[#71717A]">{selectedCase ? "Pending review" : "No capture"}</span></div>)}</div>
-                <div className="rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3"><h4 className="mb-2 flex items-center gap-2 text-xs font-medium text-[#71717A]"><Activity aria-hidden="true" className="size-3.5" />Session Device Sensor Feed</h4><div className="grid grid-cols-3 gap-2">{["App blur events", "Device switches", "Network drops"].map((label) => <div className="rounded border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#151518] p-2 text-center" key={label}><span className="block text-[9px] text-[#71717A]">{label}</span><span className="font-mono text-xs text-[#71717A]">—</span></div>)}</div><p className="mt-2 rounded border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-2 text-xs leading-4 text-[#71717A]">{selectedCase ? "Sensor events will be available for this assessment." : "Device and sensor telemetry will appear after selecting a case."}</p></div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 md:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <div className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-1.5 text-center dark:border-white/[0.08] dark:bg-[#17171B] sm:p-2" key={index}><span className="flex h-14 flex-col items-center justify-center rounded bg-white text-slate-500 dark:bg-[#1F1F24] dark:text-[#71717A]"><Video aria-hidden="true" className="size-4" /><span className="mt-1 font-mono text-[8px]">Slot {index + 1}</span></span><span className="mt-1 block truncate text-[9px] text-slate-500 dark:text-[#71717A]">{selectedCase ? "Pending review" : "No capture"}</span></div>)}</div>
+                <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3"><h4 className="mb-2 flex items-center gap-2 text-xs font-medium text-[#71717A]"><Activity aria-hidden="true" className="size-3.5" />Session Device Sensor Feed</h4><div className="grid grid-cols-3 gap-2">{["App blur events", "Device switches", "Network drops"].map((label) => <div className="rounded border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121417] p-2 text-center" key={label}><span className="block text-[9px] text-[#71717A]">{label}</span><span className="font-mono text-xs text-[#71717A]">—</span></div>)}</div><p className="mt-2 rounded border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-2 text-xs leading-4 text-[#71717A]">{selectedCase ? "Sensor events will be available for this assessment." : "Device and sensor telemetry will appear after selecting a case."}</p></div>
               </section>
               <section className="flex min-w-0 flex-col gap-3 p-4">
                 <div className="flex items-center justify-between gap-2 border-b border-zinc-200 dark:border-[#222227] pb-2"><h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#71717A]"><Fingerprint aria-hidden="true" className="size-3.5" />Forensic Audit Decision Suite</h3><span className="text-xs text-[#71717A]">{selectedCase ? "Pending decision" : "Awaiting case"}</span></div>
-                <div><label className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]" htmlFor="integrity-justification"><span>Mandatory Justification Log</span><span className="font-mono text-[#71717A]">AUDIT RECORD</span></label><textarea className="min-h-24 w-full resize-y rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] p-2.5 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] disabled:cursor-not-allowed disabled:opacity-60" disabled={!selectedCase} id="integrity-justification" onChange={(event) => setJustification(event.target.value)} placeholder="Enter the rationale for the integrity review decision..." value={justification} /></div>
+                <div><label className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]" htmlFor="integrity-justification"><span>Mandatory Justification Log</span><span className="font-mono text-[#71717A]">AUDIT RECORD</span></label><textarea className="min-h-24 w-full resize-y rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] p-2.5 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] disabled:cursor-not-allowed disabled:opacity-60" disabled={!selectedCase} id="integrity-justification" onChange={(event) => setJustification(event.target.value)} placeholder="Enter the rationale for the integrity review decision..." value={justification} /></div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-900 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#34343B] dark:bg-[#161619] dark:text-white dark:hover:bg-[#202024]" disabled={!selectedCase || !justification.trim()} type="button"><CheckCircle2 aria-hidden="true" className="size-3.5" />Mark No Violation</button>
                   <button className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-900 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#34343B] dark:bg-[#161619] dark:text-white dark:hover:bg-[#202024]" disabled={!selectedCase || !justification.trim()} type="button"><Clock3 aria-hidden="true" className="size-3.5" />Request Retake</button>
                 </div>
                 <button className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 text-center text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171] dark:hover:bg-[#3D1D24]" disabled={!selectedCase || !justification.trim()} type="button"><Ban aria-hidden="true" className="size-3.5 shrink-0" />Confirm Violation &amp; Trigger Assessment Ban</button>
-                <button className="mt-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-[#D4621A] px-4 text-xs font-semibold text-zinc-950 hover:bg-[#BF5313] disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#9A4517] dark:text-white" disabled={!selectedCase || !justification.trim()} type="button"><Check aria-hidden="true" className="size-3.5" />Commit Integrity Audit Decision</button>
+                <button className="mt-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-4 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-[#E47735]" disabled={!selectedCase || !justification.trim()} type="button"><Check aria-hidden="true" className="size-3.5" />Commit Integrity Audit Decision</button>
               </section>
             </div>
           </section>
-        </main>
-        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] bg-white dark:bg-[#121215] px-4 py-4 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-[#71717A]" />TalentGraph governance workspace</span>
-          <span className="flex items-center gap-1.5"><AlertTriangle aria-hidden="true" className="size-3.5" />Integrity decisions require human review</span>
-        </footer>
       </div>
+      <footer className="mt-auto flex flex-col gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
+        <span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-slate-400 dark:bg-[#71717A]" />TalentGraph governance workspace</span>
+        <span className="flex items-center gap-1.5"><AlertTriangle aria-hidden="true" className="size-3.5" />Integrity decisions require human review</span>
+      </footer>
     </div>
   );
 }

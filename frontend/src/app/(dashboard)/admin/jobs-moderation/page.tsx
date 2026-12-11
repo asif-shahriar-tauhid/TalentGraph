@@ -16,10 +16,8 @@ import {
   FileText,
   Search,
   ShieldCheck,
-  Sun,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useTheme } from "@/providers/themeProvider";
 
 type ModerationTab = "all" | "reports" | "verification" | "suspended";
 type ViolationType = "all" | "weight" | "entity" | "spam" | "other";
@@ -60,7 +58,22 @@ export default function JobsModerationPage() {
   const [selectedJob, setSelectedJob] = useState<ModerationJob | null>(null);
   const [auditJustification, setAuditJustification] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const { toggleTheme } = useTheme();
+
+  const tabCounts = useMemo(
+    () => ({
+      all: moderationQueue.length,
+      reports: moderationQueue.filter((job) =>
+        ["weight", "spam", "other"].includes(job.violationType),
+      ).length,
+      verification: moderationQueue.filter(
+        (job) => job.violationType === "entity",
+      ).length,
+      suspended: moderationQueue.filter(
+        (job) => job.status.toLowerCase() === "suspended",
+      ).length,
+    }),
+    [],
+  );
 
   const filteredJobs = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -130,7 +143,7 @@ export default function JobsModerationPage() {
       value: "0",
       detail: "No active reports",
       icon: AlertTriangle,
-      iconClass: "text-[#E5933A]",
+      iconClass: "text-amber-800 dark:text-[#E5933A]",
     },
     {
       label: "Unverified Company Drafts",
@@ -149,58 +162,48 @@ export default function JobsModerationPage() {
   ];
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-[#0D0D0F] dark:text-[#D4D4D8] selection:bg-[#D4621A]/30 selection:text-zinc-950 dark:selection:text-white">
-      <div className="flex min-w-0 w-full flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex flex-col gap-4 border-b border-zinc-200 dark:border-[#222227] bg-zinc-50/95 dark:bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#71717A]">
-              <span>Admin</span>
-              <span aria-hidden="true">/</span>
-              <span className="font-semibold text-[#D4621A]">Jobs Moderation</span>
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
-              Job Postings &amp; Content Moderation
-            </h1>
+    <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
+            <span>Admin</span>
+            <span aria-hidden="true">/</span>
+            <span className="font-semibold text-[#D4621A]">Jobs Moderation</span>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              aria-label="Focus moderation search"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-              onClick={() => searchInputRef.current?.focus()}
-              title="Quick search"
-              type="button"
-            >
-              <Search aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label="Download moderation queue CSV"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-              onClick={downloadQueue}
-              title="Download moderation queue"
-              type="button"
-            >
-              <ArrowDownToLine aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label="Toggle theme"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-              onClick={toggleTheme}
-              title="Toggle theme"
-              type="button"
-            >
-              <Sun aria-hidden="true" className="size-4" />
-            </button>
-          </div>
-        </header>
+          <h1 className="text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
+            Job Postings &amp; Content Moderation
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            aria-label="Focus moderation search"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={() => searchInputRef.current?.focus()}
+            title="Quick search"
+            type="button"
+          >
+            <Search aria-hidden="true" className="size-4" />
+          </button>
+          <button
+            aria-label="Download moderation queue CSV"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={downloadQueue}
+            title="Download moderation queue"
+            type="button"
+          >
+            <ArrowDownToLine aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      </header>
 
-        <main className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:p-8">
+      <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-6">
           <section
             aria-label="Moderation metrics"
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
           >
             {metrics.map(({ label, value, detail, icon: Icon, iconClass }) => (
               <article
-                className="flex min-h-32 flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4"
+                className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-4"
                 key={label}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -222,7 +225,7 @@ export default function JobsModerationPage() {
           </section>
 
           <section aria-label="Moderation queue" className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 lg:flex-row lg:items-center lg:justify-between">
               <div
                 aria-label="Filter moderation queue"
                 className="flex max-w-full flex-wrap items-center gap-1"
@@ -242,7 +245,9 @@ export default function JobsModerationPage() {
                     type="button"
                   >
                     {label}
-                    <span className="ml-1 font-mono text-xs text-[#71717A]">0</span>
+                    <span className="ml-1 font-mono text-xs text-slate-500 dark:text-[#71717A]">
+                      {tabCounts[id]}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -255,7 +260,7 @@ export default function JobsModerationPage() {
                   />
                   <input
                     aria-label="Search moderation queue"
-                    className="h-9 w-full rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                    className="h-9 w-full rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
                     onChange={(event) => setSearchTerm(event.target.value)}
                     placeholder="Search jobs or entities"
                     ref={searchInputRef}
@@ -266,7 +271,7 @@ export default function JobsModerationPage() {
                 <label className="relative sm:w-52">
                   <span className="sr-only">Filter by violation type</span>
                   <select
-                    className="h-9 w-full appearance-none rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]"
+                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]"
                     onChange={(event) =>
                       setViolationType(event.target.value as ViolationType)
                     }
@@ -284,7 +289,7 @@ export default function JobsModerationPage() {
                   />
                 </label>
                 <button
-                  className="h-9 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
+                  className="h-9 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
                   onClick={resetFilters}
                   type="button"
                 >
@@ -293,7 +298,7 @@ export default function JobsModerationPage() {
               </div>
             </div>
 
-            <div className="w-full min-w-0 overflow-hidden rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518]">
+            <div className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417]">
               <div className="w-full overflow-x-auto">
                 <table className="w-full min-w-[900px] border-collapse text-left text-xs">
                   <thead className="bg-white dark:bg-[#121215] text-xs uppercase tracking-wider text-[#71717A]">
@@ -305,7 +310,7 @@ export default function JobsModerationPage() {
                       <th className="px-4 py-3 text-right font-semibold">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#222227]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-[#222227]">
                     {filteredJobs.length === 0 ? (
                       <tr>
                         <td className="px-4 py-14 text-center" colSpan={5}>
@@ -339,7 +344,7 @@ export default function JobsModerationPage() {
                       filteredJobs.map((job) => (
                         <tr
                           aria-selected={selectedJob?.id === job.id}
-                          className={`cursor-pointer transition-colors hover:bg-[#1A1A1E] ${
+                          className={`cursor-pointer transition-colors hover:bg-slate-100 dark:hover:bg-[#1A1A1E] ${
                             selectedJob?.id === job.id
                               ? "border-l-2 border-l-[#D4621A] bg-white dark:bg-[#1B1B1F]"
                               : ""
@@ -368,7 +373,7 @@ export default function JobsModerationPage() {
                             </span>
                           </td>
                           <td className="px-3 py-3.5">
-                            <span className="block text-[#E5933A]">{job.violationType}</span>
+                            <span className="block text-amber-800 dark:text-[#E5933A]">{job.violationType}</span>
                             <span className="mt-1 block text-xs text-zinc-600 dark:text-[#A1A1AA]">
                               {job.reason}
                             </span>
@@ -404,7 +409,7 @@ export default function JobsModerationPage() {
 
           <section
             aria-labelledby="job-inspector-heading"
-            className="rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4 sm:p-5"
+            className="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-[#222227] pb-3">
               <div className="flex items-center gap-2">
@@ -511,7 +516,7 @@ export default function JobsModerationPage() {
                     Audit Trail Justification
                   </label>
                   <textarea
-                    className="min-h-24 w-full resize-y rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] p-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="min-h-24 w-full resize-y rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] p-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={!selectedJob}
                     id="audit-justification"
                     onChange={(event) => setAuditJustification(event.target.value)}
@@ -536,7 +541,7 @@ export default function JobsModerationPage() {
                       Suspend Posting
                     </button>
                     <button
-                      className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-[#D4621A] px-3 text-xs font-semibold text-zinc-950 transition-colors hover:bg-[#E47735] disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#9A4517] dark:text-white"
+                      className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-3 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
                       disabled={!selectedJob || !auditJustification.trim()}
                       type="button"
                     >
@@ -548,19 +553,18 @@ export default function JobsModerationPage() {
               </div>
             </div>
           </section>
-        </main>
-
-        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] px-4 py-4 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <span className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-[#71717A]" />
-            TalentGraph moderation workspace
-          </span>
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck aria-hidden="true" className="size-3.5" />
-            Need help? Contact platform security
-          </span>
-        </footer>
       </div>
+
+      <footer className="mt-auto flex flex-col gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
+        <span className="flex items-center gap-2">
+          <span className="size-1.5 rounded-full bg-slate-400 dark:bg-[#71717A]" />
+          TalentGraph moderation workspace
+        </span>
+        <span className="flex items-center gap-1.5">
+          <ShieldCheck aria-hidden="true" className="size-3.5" />
+          Need help? Contact platform security
+        </span>
+      </footer>
     </div>
   );
 }

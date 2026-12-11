@@ -28,9 +28,9 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
       userRole="RECRUITER"
       roleTitle="Recruiter"
       roleBadge={roleBadge}
-      roleBadgeClassName="border-primary/30 bg-primary/10 text-primary"
+      roleBadgeClassName="border-orange-500/30 bg-orange-500/10 text-[#B94F0B] dark:text-[#FB923C]"
       alwaysVisibleSidebar
-      allowDevelopmentPreview
+      allowDevelopmentPreview={process.env.NODE_ENV === "development"}
       companyStatus={companyStatus}
       companyStatusVerified={companyStatusVerified}
       footerNote="Recruiter workspace"
@@ -58,12 +58,12 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
               label: "Job Management",
               href: "/recruiter/jobs",
               icon: Briefcase,
-              badge: "0",
               isActive: (path) =>
                 path === "/recruiter/jobs" ||
                 (path.startsWith("/recruiter/jobs/") &&
                   !path.endsWith("/applicants") &&
-                  !path.endsWith("/pipeline")),
+                  !path.includes("/candidates/") &&
+                  !path.includes("/pipeline")),
             },
           ],
         },
@@ -74,24 +74,22 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
               label: "Applicants & Rankings",
               href: "/recruiter/applicants",
               icon: Users,
-              badge: "0",
               isActive: (path) =>
                 path === "/recruiter/applicants" ||
                 (path.startsWith("/recruiter/jobs/") &&
-                  path.endsWith("/applicants")),
+                  (path.endsWith("/applicants") ||
+                    path.includes("/candidates/"))),
             },
             {
               label: "Assessment Review",
               href: "/recruiter/assessments",
               icon: ShieldCheck,
-              badge: "0",
               isActive: (path) => path.startsWith("/recruiter/assessments"),
             },
             {
               label: "Hiring Pipeline",
               href: "/recruiter/pipeline",
               icon: GitBranch,
-              badge: "0 In Technical",
               isActive: (path) =>
                 path === "/recruiter/pipeline" ||
                 path.startsWith("/recruiter/pipeline/") ||

@@ -1,28 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import {
+  ArrowRight,
+  Bookmark,
+  ChevronDown,
+  Download,
+  GitFork,
+  Shield,
+  Sparkles,
+  UserPlus,
+  X,
+} from "lucide-react";
 
 interface CandidateComparisonViewProps {
   jobId: string;
 }
 
-function Icon({
-  children,
-  className = "text-[18px]",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span aria-hidden="true" className={`material-symbols-outlined ${className}`}>
-      {children}
-    </span>
-  );
-}
-
-const greenBadgeClass =
-  "rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400";
+const neutralBadgeClass =
+  "rounded-full border border-slate-200 bg-slate-100 text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400";
 const primaryTextClass = "text-[#090D16] dark:text-white";
 const secondaryTextClass = "text-slate-600 dark:text-zinc-400";
 const panelClass =
@@ -70,10 +66,10 @@ function CandidateSlot({
             Role Unassigned
           </span>
           <span
-            className={`${greenBadgeClass} flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold`}
+            className={`${neutralBadgeClass} flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold`}
           >
-            <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-            Qualified
+            <span className="size-1.5 rounded-full bg-slate-400 dark:bg-zinc-500" />
+            Awaiting selection
           </span>
         </div>
 
@@ -104,22 +100,22 @@ function CandidateSlot({
                 0 lines • 0 repos
               </span>
               <span
-                className={`${greenBadgeClass} rounded px-1.5 py-0.5 font-mono text-xs font-semibold`}
+                className={`${neutralBadgeClass} rounded px-1.5 py-0.5 font-mono text-xs font-semibold`}
               >
-                100% provenance
+                No evidence
               </span>
             </div>
           </div>
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-sm">
-            <span className={secondaryTextClass}>Biometric exam</span>
+            <span className={secondaryTextClass}>Live assessment</span>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span className={`font-medium ${primaryTextClass}`}>
                 0/100 · 0/0 valid · —
               </span>
               <span
-                className={`${greenBadgeClass} rounded px-1.5 py-0.5 font-mono text-xs font-semibold`}
+                className={`${neutralBadgeClass} rounded px-1.5 py-0.5 font-mono text-xs font-semibold`}
               >
-                Passed
+                Pending
               </span>
             </div>
           </div>
@@ -137,7 +133,7 @@ function CandidateSlot({
             type="button"
           >
             <span>Advance to offer</span>
-            <Icon className="text-[16px]">arrow_forward</Icon>
+            <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         ) : (
           <button
@@ -145,7 +141,7 @@ function CandidateSlot({
             disabled
             type="button"
           >
-            <Icon className="text-[16px]">bookmark</Icon>
+            <Bookmark aria-hidden="true" className="size-4" />
             <span>Keep in shortlist</span>
           </button>
         )}
@@ -198,7 +194,7 @@ export default function CandidateComparisonView({
                   Candidate Comparison
                 </span>
               </div>
-              <h1 className="mt-0.5 flex flex-wrap items-center gap-3 text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="mt-0.5 flex flex-wrap items-center gap-3 text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
                 Deterministic Candidate Comparison
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:bg-[#202025] dark:text-zinc-400">
                   DUAL AUDIT
@@ -211,10 +207,8 @@ export default function CandidateComparisonView({
                 onClick={exportMatrix}
                 type="button"
               >
-                <Icon className="text-[16px] text-slate-600 dark:text-zinc-400">
-                  download
-                </Icon>
-                <span>Export Matrix (CSV/PDF)</span>
+                <Download aria-hidden="true" className="size-4 text-slate-600 dark:text-zinc-400" />
+                <span>Export Matrix (CSV)</span>
               </button>
               <button
                 aria-label="Close comparison"
@@ -222,7 +216,7 @@ export default function CandidateComparisonView({
                 onClick={() => router.back()}
                 type="button"
               >
-                <Icon>close</Icon>
+                <X aria-hidden="true" className="size-4" />
               </button>
             </div>
           </div>
@@ -247,9 +241,9 @@ export default function CandidateComparisonView({
                 onClick={addCandidate}
                 type="button"
               >
-                <Icon className="text-[14px]">person_add</Icon>
+                <UserPlus aria-hidden="true" className="size-3.5" />
                 <span>Add Candidate to Matrix</span>
-                <Icon className="text-[14px]">expand_more</Icon>
+                <ChevronDown aria-hidden="true" className="size-3.5" />
               </button>
             </div>
           </div>
@@ -267,7 +261,7 @@ export default function CandidateComparisonView({
           <section className={`${panelClass} flex min-w-0 flex-col overflow-hidden`}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#121417] sm:px-5">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <Icon className="text-[18px] text-[#D4621A]">account_tree</Icon>
+                <GitFork aria-hidden="true" className="size-4 text-[#D4621A]" />
                 <h2 className={`text-base font-semibold ${primaryTextClass}`}>
                   Weighted Skill Matrix Comparison
                 </h2>
@@ -306,9 +300,7 @@ export default function CandidateComparisonView({
                 </div>
                 <div className="flex min-h-24 items-center justify-center px-4 py-6 sm:px-5">
                   <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-                    <Icon className="text-[20px] text-slate-600 dark:text-zinc-500">
-                      account_tree
-                    </Icon>
+                    <GitFork aria-hidden="true" className="size-5 text-slate-500 dark:text-zinc-500" />
                     <p className={`text-[13px] font-medium ${primaryTextClass}`}>
                       No role criteria loaded
                     </p>
@@ -323,7 +315,7 @@ export default function CandidateComparisonView({
 
           <section className={`${panelClass} flex min-w-0 flex-col gap-3 p-3.5 sm:p-5`}>
             <div className="flex min-w-0 items-center gap-2">
-              <Icon className="text-[18px] text-[#D4621A]">auto_awesome</Icon>
+              <Sparkles aria-hidden="true" className="size-4 text-[#D4621A]" />
               <h2 className={`text-base font-semibold ${primaryTextClass}`}>
                 Deterministic Synthesis &amp; Evidence Evaluation
               </h2>
@@ -347,9 +339,7 @@ export default function CandidateComparisonView({
               </div>
             </div>
             <div className="mt-1 flex min-w-0 items-start gap-2.5 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 dark:bg-[#121417] dark:text-zinc-400">
-              <Icon className="shrink-0 text-[16px] text-amber-700 dark:text-amber-400">
-                shield
-              </Icon>
+              <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" />
               <span className="text-xs leading-snug">
                 TalentGraph AI provides deterministic calculations and
                 verifiable source citations. Final hiring decisions,
@@ -371,12 +361,12 @@ export default function CandidateComparisonView({
               Close Comparison
             </button>
             <button
-              className="flex min-h-10 w-full flex-wrap items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-3 py-2 text-[13px] font-semibold text-zinc-950 dark:text-white opacity-60 shadow-md sm:w-auto sm:px-5 sm:py-0"
+              className="flex min-h-10 w-full flex-wrap items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-3 py-2 text-[13px] font-semibold text-[#18181B] opacity-60 shadow-md sm:w-auto sm:px-5 sm:py-0"
               disabled
               type="button"
             >
               <span>Proceed with Selected Candidate</span>
-              <Icon className="text-[18px]">arrow_forward</Icon>
+              <ArrowRight aria-hidden="true" className="size-4" />
             </button>
           </div>
         </footer>

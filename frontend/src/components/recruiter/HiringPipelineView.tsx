@@ -22,6 +22,7 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export interface PipelineCandidate {
@@ -79,6 +80,7 @@ export interface HiringPipelineData {
 
 interface HiringPipelineViewProps {
   data?: HiringPipelineData;
+  jobId?: string;
   onAdvanceCandidates?: (candidateIds: string[]) => void;
 }
 
@@ -113,12 +115,12 @@ const VERIFICATION_PROTOCOLS = [
   {
     id: "tamper-recorder",
     label:
-      "Audio/Screen sandbox tamper recorder active (Biometric consensus guarantee)",
+      "Periodic front-camera snapshot trail active for manual reviewer audit",
   },
 ] as const;
 
 const panelClass =
-  "min-w-0 rounded-xl border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] p-5";
+  "min-w-0 rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#121417] p-5";
 
 function downloadPipelineSpec(
   data: HiringPipelineData,
@@ -184,6 +186,7 @@ function candidateInitials(name: string) {
 
 export default function HiringPipelineView({
   data = INITIAL_HIRING_PIPELINE_DATA,
+  jobId,
   onAdvanceCandidates,
 }: HiringPipelineViewProps) {
   const [query, setQuery] = useState("");
@@ -231,12 +234,12 @@ export default function HiringPipelineView({
         selectedCandidates.every((candidate) => candidate.score > 85),
     },
     {
-      label: "Biometric Snapshots Authenticated",
+      label: "Camera Snapshot Trail Reviewed",
       detail:
         selectedCandidates.length > 0 &&
         selectedCandidates.every((candidate) => candidate.biometricsAuthenticated)
-          ? "Selected candidate biometric snapshots are authenticated."
-          : "Awaiting authenticated biometric snapshots.",
+          ? "Selected candidate front-camera snapshots are reviewed."
+          : "Awaiting reviewed front-camera snapshots.",
       satisfied:
         selectedCandidates.length > 0 &&
         selectedCandidates.every((candidate) => candidate.biometricsAuthenticated),
@@ -314,33 +317,50 @@ export default function HiringPipelineView({
       .catch(() => setCopyError("Unable to copy this interview prompt."));
   }
 
+  const offerHref = jobId
+    ? `/recruiter/jobs/${encodeURIComponent(jobId)}/pipeline/offer`
+    : "/recruiter/pipeline/offer";
+
   return (
-    <div className="flex min-h-full w-full min-w-0 flex-col bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-700 dark:text-[#D4D4D8]">
-      <header className="sticky top-0 z-20 border-b border-[#1F242D] bg-zinc-50/95 dark:bg-[#121417]/95 px-4 py-4 backdrop-blur sm:px-8">
+    <div className="flex min-h-full w-full min-w-0 flex-col space-y-6 text-slate-700 dark:text-[#D4D4D8]">
+      <header className="rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-2 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]"
+              className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-500 dark:text-[#A1A1AA]"
             >
               <span>RECRUITER</span>
               <span aria-hidden="true">/</span>
+              {jobId && (
+                <>
+                  <span>#{jobId}</span>
+                  <span aria-hidden="true">/</span>
+                </>
+              )}
               <span>HIRING PIPELINE</span>
-              <span className="text-[#71717A]">·</span>
-              <span className="break-words font-semibold text-zinc-950 dark:text-white">
+              <span className="text-slate-400 dark:text-[#71717A]">·</span>
+              <span className="break-words font-semibold text-[#090D16] dark:text-white">
                 TECHNICAL STAGE ADVANCEMENT
               </span>
             </nav>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
               Hiring Pipeline
             </h1>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+            <Link
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:hover:bg-[#202024]"
+              href={offerHref}
+            >
+              Final Decision &amp; Offer
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
             <span
               className={`inline-flex min-h-9 flex-wrap items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs font-medium ${
                 data.jobStatus === "Active"
-                  ? "border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]"
-                  : "border-zinc-300 bg-zinc-100 text-zinc-950 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]"
+                  ? "border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-300 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]"
+                  : "border-slate-200 bg-slate-100 text-[#090D16] dark:border-slate-300 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]"
               }`}
             >
               <span
@@ -355,11 +375,11 @@ export default function HiringPipelineView({
             <label className="relative w-full min-w-0 sm:w-56">
               <Search
                 aria-hidden="true"
-                className="absolute left-2.5 top-1/2 size-[15px] -translate-y-1/2 text-[#71717A]"
+                className="absolute left-2.5 top-1/2 size-[15px] -translate-y-1/2 text-slate-500 dark:text-[#71717A]"
               />
               <input
                 aria-label="Filter candidates or SHA"
-                className="h-9 w-full rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] py-1.5 pl-8 pr-3 text-xs text-zinc-950 dark:text-white placeholder:text-[#71717A] focus:border-[#F97316] focus:outline-none"
+                className="h-9 w-full rounded border border-slate-200 bg-[#F8FAFC] py-1.5 pl-8 pr-3 text-xs text-[#090D16] placeholder:text-slate-500 focus:border-[#F97316] focus:outline-none dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:placeholder:text-[#71717A]"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Filter candidates or SHA..."
                 type="search"
@@ -367,7 +387,7 @@ export default function HiringPipelineView({
               />
             </label>
             <button
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 text-xs font-medium text-zinc-950 dark:text-white transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024]"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:hover:bg-[#202024]"
               onClick={() =>
                 downloadPipelineSpec(
                   data,
@@ -384,7 +404,7 @@ export default function HiringPipelineView({
             </button>
             <button
               aria-label="Reset pipeline view"
-              className="inline-flex size-9 items-center justify-center rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:text-zinc-950 dark:hover:text-white"
+              className="inline-flex size-9 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:text-white"
               onClick={resetView}
               title="Reset pipeline view"
               type="button"
@@ -393,25 +413,25 @@ export default function HiringPipelineView({
             </button>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#27272C] pt-3 text-xs text-zinc-600 dark:text-[#A1A1AA] sm:gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#A1A1AA] sm:gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[#71717A]">Target Role:</span>
-              <span className="break-words font-medium text-zinc-950 dark:text-white">
+              <span className="text-slate-500 dark:text-[#71717A]">Target Role:</span>
+              <span className="break-words font-medium text-[#090D16] dark:text-white">
                 {data.targetRole}
               </span>
             </div>
-            <span aria-hidden="true" className="size-1 rounded-full bg-zinc-100 dark:bg-[#3F3F46]" />
+            <span aria-hidden="true" className="size-1 rounded-full bg-slate-300 dark:bg-[#3F3F46]" />
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[#71717A]">Location:</span>
-              <span className="break-words font-medium text-zinc-950 dark:text-white">
+              <span className="text-slate-500 dark:text-[#71717A]">Location:</span>
+              <span className="break-words font-medium text-[#090D16] dark:text-white">
                 {data.location}
               </span>
             </div>
-            <span aria-hidden="true" className="size-1 rounded-full bg-zinc-100 dark:bg-[#3F3F46]" />
+            <span aria-hidden="true" className="size-1 rounded-full bg-slate-300 dark:bg-[#3F3F46]" />
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[#71717A]">Deterministic Pool:</span>
-              <span className="font-mono font-semibold text-zinc-950 dark:text-white">
+              <span className="text-slate-500 dark:text-[#71717A]">Deterministic Pool:</span>
+              <span className="font-mono font-semibold text-[#090D16] dark:text-white">
                 {data.deterministicPoolCount} Profiles Scored
               </span>
             </div>
@@ -419,8 +439,8 @@ export default function HiringPipelineView({
         </div>
       </header>
 
-      <section className="px-4 pb-2 pt-6 sm:px-8">
-        <div className="rounded-xl border border-zinc-200 bg-zinc-100 p-3 dark:border-[#2C2C32] dark:bg-[#1C1C20]">
+      <section>
+        <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/[0.08] dark:bg-[#121417]">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <StageCard
               description={`${data.stageCounts.underReview} candidates processed`}
@@ -450,10 +470,10 @@ export default function HiringPipelineView({
         </div>
       </section>
 
-      <section className="grid min-w-0 grid-cols-1 gap-6 p-4 lg:grid-cols-12 lg:p-8">
+      <section className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
           <section aria-labelledby="advancement-dossier-title">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F242D] pb-2 sm:gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-2 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <ShieldCheck
                   aria-hidden="true"
@@ -474,7 +494,7 @@ export default function HiringPipelineView({
             </div>
             <div className="mt-4 flex min-w-0 flex-col gap-4">
               {filteredCandidates.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#2C2C32] bg-zinc-50 dark:bg-[#121417] px-4 py-10 text-center">
+                <div className="rounded-xl border border-dashed border-slate-300 dark:border-[#2C2C32] bg-zinc-50 dark:bg-[#121417] px-4 py-10 text-center">
                   <Users
                     aria-hidden="true"
                     className="mx-auto size-7 text-[#71717A]"
@@ -486,7 +506,7 @@ export default function HiringPipelineView({
                   </p>
                   <p className="mx-auto mt-1 max-w-xl break-words text-xs leading-relaxed text-[#71717A]">
                     Candidates will appear here after deterministic scoring,
-                    biometric verification, and sandbox compliance checks.
+                    snapshot review, and sandbox compliance checks.
                   </p>
                 </div>
               ) : (
@@ -506,7 +526,7 @@ export default function HiringPipelineView({
             aria-labelledby="protocol-configuration-title"
             className={`${panelClass} space-y-5`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F242D] pb-3 sm:gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-3 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <Settings2
                   aria-hidden="true"
@@ -519,7 +539,7 @@ export default function HiringPipelineView({
                   Technical Interview Protocol Configuration
                 </h2>
               </div>
-              <span className="rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2.5 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
+              <span className="rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] px-2.5 py-1 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 Timezone: Asia/Dhaka (BST, UTC+6)
               </span>
             </div>
@@ -534,15 +554,15 @@ export default function HiringPipelineView({
                     {selectedPanelistCount} Panelists Selected
                   </span>
                 </div>
-                <div className="min-w-0 space-y-2 rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-2.5">
+                <div className="min-w-0 space-y-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-2.5">
                   {data.panelists.length === 0 ? (
-                    <p className="break-words rounded border border-dashed border-[#2C2C32] bg-zinc-50 dark:bg-[#131316] p-3 text-xs text-[#71717A]">
+                    <p className="break-words rounded border border-dashed border-slate-300 dark:border-[#2C2C32] bg-zinc-50 dark:bg-[#131316] p-3 text-xs text-[#71717A]">
                       No interview panelists available.
                     </p>
                   ) : (
                     data.panelists.map((panelist) => (
                       <label
-                        className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#131316] p-2 text-xs"
+                        className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#131316] p-2 text-xs"
                         key={panelist.id}
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -564,7 +584,7 @@ export default function HiringPipelineView({
                             </span>
                           </span>
                         </span>
-                        <span className="rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-950 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]">
+                        <span className="rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-950 dark:border-slate-300 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#A1A1AA]">
                           {panelist.assignment}
                         </span>
                       </label>
@@ -577,7 +597,7 @@ export default function HiringPipelineView({
                 <h3 className="text-xs font-medium text-zinc-950 dark:text-white">
                   Verification Protocol &amp; Scope
                 </h3>
-                <div className="min-w-0 space-y-2 rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-2.5 text-xs">
+                <div className="min-w-0 space-y-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-2.5 text-xs">
                   {VERIFICATION_PROTOCOLS.map((protocol) => (
                     <label
                       className="flex min-w-0 cursor-pointer items-start gap-2.5 p-1"
@@ -607,7 +627,7 @@ export default function HiringPipelineView({
             <div className="grid min-w-0 grid-cols-1 gap-3 pt-2 md:grid-cols-3">
               <label className="min-w-0 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Target Assessment Window
-                <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-zinc-950 dark:text-white">
+                <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-zinc-950 dark:text-white">
                   <CalendarDays
                     aria-hidden="true"
                     className="size-4 shrink-0 text-[#71717A]"
@@ -626,7 +646,7 @@ export default function HiringPipelineView({
               </label>
               <label className="min-w-0 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Slot Duration
-                <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-zinc-950 dark:text-white">
+                <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-zinc-950 dark:text-white">
                   <Clock3
                     aria-hidden="true"
                     className="size-4 shrink-0 text-[#71717A]"
@@ -649,7 +669,7 @@ export default function HiringPipelineView({
               </label>
               <label className="min-w-0 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Execution Pipeline
-                <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-[#F97316]">
+                <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-[#F97316]">
                   <Workflow
                     aria-hidden="true"
                     className="size-4 shrink-0 text-[#F97316]"
@@ -670,7 +690,7 @@ export default function HiringPipelineView({
               </label>
             </div>
 
-            <div className="min-w-0 space-y-2 rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3.5">
+            <div className="min-w-0 space-y-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-950 dark:text-white">
                   <Mail
@@ -693,7 +713,7 @@ export default function HiringPipelineView({
                 <span className="font-semibold text-zinc-950 dark:text-white">[Target Role]</span>.
                 Please select your {slotDuration}-minute live review slot...&quot;
               </p>
-              <div className="flex flex-wrap items-start gap-2 rounded border border-[#44301B] bg-amber-100 dark:bg-[#2C2114] p-2 text-xs text-[#E5933A]">
+              <div className="flex flex-wrap items-start gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-800 dark:text-[#E5933A]">
                 <Info
                   aria-hidden="true"
                   className="mt-0.5 size-[15px] shrink-0"
@@ -713,7 +733,7 @@ export default function HiringPipelineView({
             aria-labelledby="transition-verification-title"
             className={`${panelClass} space-y-4`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F242D] pb-2 sm:gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-2 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <CheckCircle2
                   aria-hidden="true"
@@ -726,7 +746,7 @@ export default function HiringPipelineView({
                   Stage Transition Verification
                 </h2>
               </div>
-              <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-bold uppercase text-emerald-700 dark:text-[#4ADE80]">
+              <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs font-bold uppercase text-emerald-700 dark:text-[#4ADE80]">
                 {satisfiedGateCount} / 4 SATISFIED
               </span>
             </div>
@@ -736,8 +756,8 @@ export default function HiringPipelineView({
                   <span
                     className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
                       gate.satisfied
-                        ? "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]"
-                        : "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#71717A]"
+                        ? "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-300 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]"
+                        : "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-slate-300 dark:border-[#2C2C32] dark:bg-[#1C1C20] dark:text-[#71717A]"
                     }`}
                   >
                     {gate.satisfied ? (
@@ -763,7 +783,7 @@ export default function HiringPipelineView({
             aria-labelledby="rag-prompts-title"
             className={`${panelClass} space-y-4`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F242D] pb-2 sm:gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-2 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <BrainCircuit
                   aria-hidden="true"
@@ -776,7 +796,7 @@ export default function HiringPipelineView({
                   RAG Ground-Truth Interview Prompts
                 </h2>
               </div>
-              <span className="rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-1.5 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
+              <span className="rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] px-1.5 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 Code-Sourced
               </span>
             </div>
@@ -785,7 +805,7 @@ export default function HiringPipelineView({
               validated GitHub AST syntax nodes:
             </p>
             {data.prompts.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-[#2C2C32] bg-zinc-100 dark:bg-[#17171B] px-3 py-8 text-center">
+              <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 dark:border-[#2C2C32] bg-zinc-100 dark:bg-[#17171B] px-3 py-8 text-center">
                 <FileCode2
                   aria-hidden="true"
                   className="size-6 text-[#71717A]"
@@ -802,7 +822,7 @@ export default function HiringPipelineView({
               <div className="space-y-3">
                 {data.prompts.map((prompt, index) => (
                   <article
-                    className="min-w-0 space-y-1.5 rounded-lg border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3"
+                    className="min-w-0 space-y-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3"
                     key={prompt.id}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -834,7 +854,7 @@ export default function HiringPipelineView({
                 {copyError && (
                   <p
                     aria-live="polite"
-                    className="break-words text-xs text-[#E5933A]"
+                    className="break-words text-xs text-amber-800 dark:text-[#E5933A]"
                   >
                     {copyError}
                   </p>
@@ -855,7 +875,7 @@ export default function HiringPipelineView({
             </h2>
             <div className="space-y-2.5">
               <button
-                className="flex w-full flex-wrap items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 py-2.5 text-sm font-semibold text-zinc-950 dark:text-white shadow-sm transition-colors hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full flex-wrap items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-4 py-2.5 text-sm font-semibold text-[#18181B] shadow-sm transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735] disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={!canAdvance}
                 onClick={() =>
                   onAdvanceCandidates?.(
@@ -869,7 +889,7 @@ export default function HiringPipelineView({
                 Technical Stage
               </button>
               <button
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202026]"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202026]"
                 onClick={() => setDraftSaved(true)}
                 type="button"
               >
@@ -880,7 +900,7 @@ export default function HiringPipelineView({
                 {draftSaved ? "Draft Protocol Saved" : "Save as Draft Protocol"}
               </button>
             </div>
-            <div className="border-t border-[#1F242D] pt-3">
+            <div className="border-t border-slate-200 dark:border-white/[0.08] pt-3">
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#71717A]">
                 <span>Cryptographic Ledger Commit:</span>
                 <span className="flex items-center gap-1 text-emerald-700 dark:text-[#4ADE80]">
@@ -907,7 +927,7 @@ export default function HiringPipelineView({
         </aside>
       </section>
 
-      <footer className="mt-auto border-t border-[#1F242D] bg-zinc-50 dark:bg-[#101013] px-4 py-4 sm:px-8">
+      <footer className="mt-auto border-t border-slate-200 px-1 py-4 dark:border-white/[0.08]">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#71717A] sm:gap-3">
           <div className="flex flex-wrap items-center gap-2 font-mono">
             <span className="size-2 rounded-full bg-[#F97316]" />
@@ -948,9 +968,9 @@ function StageCard({
 }: StageCardProps) {
   const styles = {
     complete:
-      "border-emerald-300 bg-zinc-50 text-emerald-800 dark:border-[#1F242D] dark:bg-[#121417] dark:text-[#4ADE80] opacity-90",
-    active: "border-2 border-[#F97316] bg-orange-100 dark:bg-[#251811] text-zinc-950 dark:text-white shadow-sm",
-    pending: "border-[#2C2C32] bg-zinc-50/60 dark:bg-[#121417]/60 text-[#71717A]",
+      "border-emerald-300 bg-zinc-50 text-emerald-800 dark:border-slate-200 dark:border-white/[0.08] dark:bg-[#121417] dark:text-[#4ADE80] opacity-90",
+    active: "border-2 border-[#F97316] bg-orange-50 dark:bg-[#251811] text-[#090D16] dark:text-white shadow-sm",
+    pending: "border-slate-200 bg-[#F8FAFC] dark:border-slate-300 dark:border-[#2C2C32] dark:bg-[#121417]/60 text-slate-600 dark:text-[#71717A]",
   }[tone];
 
   return (
@@ -960,10 +980,10 @@ function StageCard({
       <span
         className={`flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold ${
           tone === "complete"
-            ? "border-emerald-300 bg-emerald-100 dark:border-[#1A3D2C] dark:bg-[#13281E]"
+            ? "border-emerald-300 bg-emerald-100 dark:border-emerald-300 dark:border-[#1A3D2C] dark:bg-[#13281E]"
             : tone === "active"
               ? "border-[#F97316] bg-[#F97316]"
-              : "border-zinc-300 bg-zinc-100 dark:border-[#2C2C32] dark:bg-[#1C1C20]"
+              : "border-zinc-300 bg-zinc-100 dark:border-slate-300 dark:border-[#2C2C32] dark:bg-[#1C1C20]"
         }`}
       >
         {tone === "complete" ? (
@@ -980,10 +1000,10 @@ function StageCard({
           <span
             className={`rounded px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
               tone === "active"
-                ? "bg-[#F97316] font-bold text-zinc-950 dark:text-white"
+                ? "bg-[#F97316] font-bold text-[#18181B]"
                 : tone === "complete"
                   ? "text-emerald-700 dark:text-[#4ADE80]"
-                  : "text-zinc-700 dark:text-[#71717A]"
+                  : "text-slate-600 dark:text-[#71717A]"
             }`}
           >
             {status}
@@ -991,7 +1011,7 @@ function StageCard({
         </div>
         <p
           className={`mt-0.5 break-words text-xs ${
-            tone === "active" ? "font-medium text-[#F97316]" : "text-zinc-600 dark:text-[#A1A1AA]"
+            tone === "active" ? "font-medium text-[#B94F0B] dark:text-[#FB923C]" : "text-slate-600 dark:text-[#A1A1AA]"
           }`}
         >
           {description}
@@ -1013,11 +1033,11 @@ function CandidateDossierCard({
   onToggle,
 }: CandidateDossierCardProps) {
   return (
-    <article className="relative min-w-0 rounded-xl border border-[#1F242D] bg-zinc-50 dark:bg-[#121417] p-5 transition-colors hover:border-[#3A3A42]">
+    <article className="relative min-w-0 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-5 transition-colors hover:border-[#3A3A42]">
       <div className="absolute left-0 right-0 top-0 h-0.5 bg-gradient-to-r from-[#F97316] via-[#ffb691] to-transparent opacity-80" />
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3.5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#2F2F36] bg-white dark:bg-[#1F1F24] font-mono text-sm font-bold text-zinc-950 dark:text-white">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 dark:border-[#2F2F36] bg-white dark:bg-[#1F1F24] font-mono text-sm font-bold text-zinc-950 dark:text-white">
             {candidateInitials(candidate.name)}
           </span>
           <div className="min-w-0">
@@ -1025,7 +1045,7 @@ function CandidateDossierCard({
               <h3 className="break-words text-base font-bold text-zinc-950 dark:text-white">
                 {candidate.name}
               </h3>
-              <span className="break-all rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
+              <span className="break-all rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] px-2 py-0.5 font-mono text-xs text-zinc-600 dark:text-[#A1A1AA]">
                 {candidate.handle}
               </span>
               <span className="rounded border border-[#F97316]/40 bg-orange-100 dark:bg-[#251811] px-2 py-0.5 font-mono text-xs font-semibold text-[#F97316]">
@@ -1038,7 +1058,7 @@ function CandidateDossierCard({
           </div>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:justify-start">
-          <span className="flex flex-wrap items-center gap-1.5 rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2.5 py-1">
+          <span className="flex flex-wrap items-center gap-1.5 rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2.5 py-1">
             <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-[#4ADE80]">
               {candidate.score.toFixed(2)} / 100
             </span>
@@ -1051,7 +1071,7 @@ function CandidateDossierCard({
         </div>
       </div>
 
-      <div className="mt-4 min-w-0 rounded-lg border border-[#27272C] bg-zinc-100/70 dark:bg-[#17171B]/70 p-3">
+      <div className="mt-4 min-w-0 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100/70 dark:bg-[#17171B]/70 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-600 dark:text-[#A1A1AA]">
             <Terminal
@@ -1065,7 +1085,7 @@ function CandidateDossierCard({
           </span>
         </div>
         <div className="flex min-w-0 flex-wrap gap-2 text-xs">
-          <span className="flex min-w-0 flex-wrap items-center gap-1.5 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#0B0C0E] px-2.5 py-1 font-mono text-zinc-700 dark:text-[#D4D4D8]">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0E] px-2.5 py-1 font-mono text-zinc-700 dark:text-[#D4D4D8]">
             <span className="text-[#71717A]">Repo:</span>
             <span className="break-all font-medium text-zinc-950 dark:text-white">
               {candidate.repository}
@@ -1074,13 +1094,13 @@ function CandidateDossierCard({
               {candidate.sourceRange}
             </span>
           </span>
-          <span className="flex min-w-0 flex-wrap items-center gap-1.5 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#0B0C0E] px-2.5 py-1 font-mono text-zinc-700 dark:text-[#D4D4D8]">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0E] px-2.5 py-1 font-mono text-zinc-700 dark:text-[#D4D4D8]">
             <span className="text-[#71717A]">AST Coverage:</span>
             <span className="break-words text-emerald-700 dark:text-[#4ADE80]">
               {candidate.astCoverage} {candidate.artifactSummary}
             </span>
           </span>
-          <span className="flex min-w-0 flex-wrap items-center gap-1.5 rounded border border-[#27272C] bg-zinc-50 dark:bg-[#0B0C0E] px-2.5 py-1 font-mono text-zinc-700 dark:text-[#D4D4D8]">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#0B0C0E] px-2.5 py-1 font-mono text-zinc-700 dark:text-[#D4D4D8]">
             <GitCommitHorizontal
               aria-hidden="true"
               className="size-3.5 text-[#71717A]"
@@ -1091,8 +1111,8 @@ function CandidateDossierCard({
             </span>
           </span>
         </div>
-        <div className="mt-3 rounded-md border border-[#3E2517] bg-orange-100 dark:bg-[#1F1713] p-2.5">
-          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#F97316]">
+        <div className="mt-3 rounded-md border border-orange-200 bg-orange-50 p-2.5 dark:border-[#3E2517] dark:bg-[#1F1713]">
+          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#B94F0B] dark:text-[#FB923C]">
             <Flag aria-hidden="true" className="size-[15px]" />
             Deterministic Interview Focus Areas (Proofline Gaps &amp; Edge Cases)
           </div>

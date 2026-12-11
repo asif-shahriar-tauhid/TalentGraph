@@ -10,12 +10,11 @@ import {
   FileText,
   Search,
   ShieldAlert,
-  Sun,
   WalletCards,
   Zap,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useTheme } from "@/providers/themeProvider";
 
 type ThroughputRange = "7D" | "30D" | "90D";
 
@@ -82,7 +81,6 @@ export default function AdminDashboardPage() {
   const [range, setRange] = useState<ThroughputRange>("7D");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const { toggleTheme } = useTheme();
 
   const chartData = throughput[range];
   const filteredEvents = useMemo(
@@ -112,30 +110,28 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="flex min-h-screen overflow-x-clip bg-zinc-50 text-zinc-950 dark:bg-[#0D0D0F] dark:text-[#A1A1AA]">
-      <main
-        className="min-h-screen min-w-0 flex-1 overflow-y-auto bg-zinc-50 dark:bg-[#0D0D0F] px-5 py-6 sm:px-8 sm:py-7"
-        id="operational-queue"
-      >
-      <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 border-b border-zinc-200 dark:border-[#222226] pb-6 sm:flex-row sm:items-center">
+    <div
+      className="min-w-0 space-y-6 overflow-x-clip text-[#090D16] dark:text-[#A1A1AA]"
+      id="operational-queue"
+    >
+      <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 dark:border-white/[0.08] sm:flex-row sm:items-center">
         <div>
-          <div className="mb-1 flex items-center gap-2 font-mono text-xs tracking-wider text-[#71717A]">
+          <div className="mb-1 flex items-center gap-2 font-mono text-xs tracking-wider text-slate-500 dark:text-[#71717A]">
             <span>ADMIN</span>
             <span>/</span>
-            <span className="font-semibold text-zinc-600 dark:text-[#A1A1AA]">OVERVIEW</span>
+            <span className="font-semibold text-[#D4621A]">OVERVIEW</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
             Operational governance
           </h1>
         </div>
         <div className="flex items-center gap-2">
           {searchOpen && (
-            <label className="flex h-9 items-center gap-2 rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-3">
-              <Search aria-hidden="true" className="size-4 text-[#71717A]" />
+            <label className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 dark:border-white/[0.08] dark:bg-[#161619]">
+              <Search aria-hidden="true" className="size-4 text-slate-500 dark:text-[#71717A]" />
               <input
                 autoFocus
-                className="w-40 bg-transparent text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] sm:w-52"
+                className="w-40 bg-transparent text-xs text-[#090D16] outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-[#71717A] sm:w-52"
                 onChange={(event) => setSearchTerm(event.target.value)}
                 placeholder="Search audit events"
                 value={searchTerm}
@@ -144,7 +140,7 @@ export default function AdminDashboardPage() {
           )}
           <button
             aria-label={searchOpen ? "Close audit search" : "Search audit events"}
-            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
             onClick={() => {
               setSearchOpen((open) => !open);
               setSearchTerm("");
@@ -155,21 +151,12 @@ export default function AdminDashboardPage() {
           </button>
           <button
             aria-label="Export audit events"
-            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-[#A1A1AA] transition hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
             onClick={exportAuditEvents}
             title="Export audit events"
             type="button"
           >
-            <ArrowDownToLine aria-hidden="true" className="size-3.5" />
-          </button>
-          <button
-            aria-label="Toggle display theme"
-            className="flex size-8 items-center justify-center rounded-lg border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-600 dark:text-zinc-400 transition hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
-            onClick={toggleTheme}
-            title="Toggle display theme"
-            type="button"
-          >
-            <Sun aria-hidden="true" className="size-4" />
+            <ArrowDownToLine aria-hidden="true" className="size-4" />
           </button>
         </div>
       </header>
@@ -184,79 +171,84 @@ export default function AdminDashboardPage() {
             value: "0",
             detail: "No pending approvals",
             status: "Queue empty",
+            href: "/admin/company-verification",
             icon: FileText,
-            statusClass: "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
+            statusClass: "border-slate-200 bg-slate-100 text-slate-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
           },
           {
             label: "Integrity flags",
             value: "0",
             detail: "No active flagged cases",
             status: "No flags",
+            href: "/admin/integrity-cases",
             icon: ShieldAlert,
-            statusClass: "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
+            statusClass: "border-slate-200 bg-slate-100 text-slate-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
           },
           {
             label: "Background ingestion",
             value: "0",
             detail: "0 active jobs / 0 retries",
             status: "Idle",
+            href: "/admin/worker-telemetry",
             icon: Zap,
-            statusClass: "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
+            statusClass: "border-slate-200 bg-slate-100 text-slate-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
           },
           {
             label: "Webhook revenue",
             value: "৳0",
             detail: "No verified BDT recorded",
             status: "No revenue",
+            href: "/admin/bdt-subscriptions",
             icon: CreditCard,
-            statusClass: "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
+            statusClass: "border-slate-200 bg-slate-100 text-slate-700 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-zinc-300",
           },
         ].map((metric) => {
           const Icon = metric.icon;
           return (
-            <article
-              className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-4"
+            <Link
+              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-[#F97316]/60 dark:border-white/[0.08] dark:bg-[#121417]"
+              href={metric.href}
               key={metric.label}
             >
               <div className="flex items-start justify-between">
-                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
                   {metric.label}
                 </span>
-                <div className="flex size-7 items-center justify-center rounded-lg border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-600 dark:text-zinc-400">
+                <div className="flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-slate-600 dark:border-white/[0.08] dark:bg-[#1F1F24] dark:text-zinc-400">
                   <Icon aria-hidden="true" className="size-3.5" />
                 </div>
               </div>
-              <div className="my-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+              <div className="my-2 text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
                 {metric.value}
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-zinc-200 dark:border-[#222227] pt-2">
-                <span className="text-xs text-zinc-600 dark:text-zinc-400">{metric.detail}</span>
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200 pt-2 dark:border-white/[0.08]">
+                <span className="text-xs text-slate-600 dark:text-zinc-400">{metric.detail}</span>
                 <span
                   className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${metric.statusClass}`}
                 >
                   {metric.status}
                 </span>
               </div>
-            </article>
+            </Link>
           );
         })}
       </section>
 
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <article className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-8">
+        <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#121417] xl:col-span-8">
           <div>
             <div className="mb-2 flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
+                <h2 className="text-sm font-semibold tracking-tight text-[#090D16] dark:text-white">
                   Review throughput
                 </h2>
-                <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-zinc-400">
                   Approvals and integrity flags processed by day
                 </p>
               </div>
               <div
                 aria-label="Throughput date range"
-                className="flex items-center gap-1 rounded-lg border border-zinc-300 bg-zinc-100 p-1 dark:border-[#2c2c32] dark:bg-[#1c1c20]"
+                className="flex items-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFC] p-1 dark:border-[#2c2c32] dark:bg-[#1c1c20]"
                 role="group"
               >
                 {(["7D", "30D", "90D"] as const).map((option) => (
@@ -264,8 +256,8 @@ export default function AdminDashboardPage() {
                     aria-pressed={range === option}
                     className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                       range === option
-                        ? "bg-orange-500 font-semibold text-white shadow-sm dark:bg-[#D4621A]"
-                        : "text-zinc-700 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
+                        ? "bg-[#D4621A] font-semibold text-[#18181B] shadow-sm"
+                        : "text-slate-700 hover:text-[#090D16] dark:text-zinc-400 dark:hover:text-white"
                     }`}
                     key={option}
                     onClick={() => setRange(option)}
@@ -279,22 +271,22 @@ export default function AdminDashboardPage() {
 
             <div className="mt-6">
               <div className="relative pl-9">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex flex-col justify-between pb-1 font-mono text-xs text-zinc-500">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex flex-col justify-between pb-1 font-mono text-xs text-slate-500 dark:text-zinc-500">
                   {[60, 45, 30, 15, 0].map((tick) => (
                     <span key={tick}>{tick}</span>
                   ))}
                 </div>
                 <svg
                   aria-label={`Review throughput for the last ${range}`}
-                  className="h-44 w-full overflow-visible"
-                  preserveAspectRatio="none"
+                  className="h-44 w-full overflow-visible text-slate-200 dark:text-[#25252a]"
+                  preserveAspectRatio="xMidYMid meet"
                   role="img"
                   viewBox="0 0 700 160"
                 >
                   {[12, 45, 78, 111, 144].map((y, index) => (
                     <line
                       key={y}
-                      stroke={index === 4 ? "#2a2a30" : "#25252a"}
+                      stroke="currentColor"
                       strokeDasharray={index === 4 ? undefined : "4 5"}
                       strokeWidth="1"
                       x1="26"
@@ -324,9 +316,9 @@ export default function AdminDashboardPage() {
                     const y = 12 + ((60 - value) / 60) * 132;
                     return (
                       <circle
+                        className="fill-white dark:fill-[#121417]"
                         cx={x}
                         cy={y}
-                        fill="#151518"
                         key={`${range}-approved-${index}`}
                         r="3"
                         stroke="#E56218"
@@ -367,7 +359,7 @@ export default function AdminDashboardPage() {
           </div>
         </article>
 
-        <article className="flex flex-col rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-4">
+        <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#121417] xl:col-span-4">
           <div>
             <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white">
               Queue composition
@@ -413,7 +405,7 @@ export default function AdminDashboardPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <article className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-7">
+        <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#121417] xl:col-span-7">
           <div>
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -455,7 +447,7 @@ export default function AdminDashboardPage() {
         </article>
 
         <article
-          className="flex flex-col justify-between rounded-xl border border-[#25252A] bg-zinc-50 dark:bg-[#151518] p-5 xl:col-span-5"
+          className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#121417] xl:col-span-5"
           id="audit-events"
         >
           <div>
@@ -475,9 +467,9 @@ export default function AdminDashboardPage() {
               filteredEvents.map((event) => {
                 const Icon = event.icon;
                 const toneClasses = {
-                  success: "border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-emerald-400",
-                  danger: "border-[#482026] bg-rose-100 dark:bg-[#2E181D] text-rose-700 dark:text-rose-400",
-                  warning: "border-[#442B1A] bg-orange-100 dark:bg-[#2B1D14] text-[#E5933A]",
+                  success: "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-400",
+                  danger: "border-rose-300 bg-rose-50 text-rose-800 dark:border-[#482026] dark:bg-[#2E181D] dark:text-rose-400",
+                  warning: "border-amber-300 bg-amber-50 text-amber-800 dark:border-[#442B1A] dark:bg-[#2B1D14] dark:text-[#E5933A]",
                 }[event.tone];
                 return (
                   <a
@@ -492,7 +484,7 @@ export default function AdminDashboardPage() {
                         <Icon aria-hidden="true" className="size-3.5" />
                       </div>
                       <div>
-                        <div className="text-xs font-medium text-zinc-950 dark:text-white transition group-hover:text-[#E5933A]">
+                        <div className="text-xs font-medium text-zinc-950 dark:text-white transition group-hover:text-[#B94F0B] dark:group-hover:text-[#E5933A]">
                           {event.title}
                         </div>
                         <div className="text-xs text-zinc-500">
@@ -516,7 +508,7 @@ export default function AdminDashboardPage() {
         </article>
       </section>
 
-      <footer className="flex flex-col items-center justify-between gap-2 border-t border-[#1C1C20] pt-4 text-xs text-zinc-500 sm:flex-row">
+      <footer className="flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-zinc-500 sm:flex-row">
         <div className="flex items-center gap-1.5">
           <span>TalentGraph governance shell</span>
           <span>•</span>
@@ -528,8 +520,6 @@ export default function AdminDashboardPage() {
           <BadgeCheck aria-hidden="true" className="ml-1 size-3.5" />
         </div>
       </footer>
-      </div>
-      </main>
     </div>
   );
 }

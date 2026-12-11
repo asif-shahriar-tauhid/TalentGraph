@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowRight, Bell, LogOut, Menu, Moon, Sun } from "lucide-react";
+import { ArrowRight, LogOut, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import Logo from "@/asset/svg/Logo";
 import { UserAvatar } from "@/components/common/UserAvatar";
-import { useGithubSyncStatus } from "@/hooks";
 import { getRoleDashboardUrl } from "@/lib/authUtils";
 import { useAuth } from "@/providers/authProvider";
 import { useTheme } from "@/providers/themeProvider";
@@ -20,58 +20,61 @@ const navigationLinks = [
 
 export function GlobalHeader() {
   const pathname = usePathname();
+  const isDashboardRoute =
+    pathname === "/recruiter" ||
+    pathname?.startsWith("/recruiter/") ||
+    pathname === "/admin" ||
+    pathname?.startsWith("/admin/") ||
+    pathname === "/candidate" ||
+    pathname?.startsWith("/candidate/");
+
+  if (isDashboardRoute) {
+    return null;
+  }
+
+  return <GlobalHeaderContent pathname={pathname} />;
+}
+
+function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
   const { isAuthenticated, role, user, logout, logoutPending } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
-  const isRecruiter = pathname?.startsWith("/recruiter") ?? false;
-  const isCandidate = pathname?.startsWith("/candidate") ?? false;
-  const showSidebarToggle = isRecruiter || isCandidate;
-  const {
-    data: syncStatusRes,
-    isError: isSyncStatusError,
-    isLoading: isSyncStatusLoading,
-  } = useGithubSyncStatus(isCandidate && isAuthenticated);
-  const syncQuota = syncStatusRes?.data?.quotaDetails;
-  const syncQuotaLabel = isSyncStatusError
-    ? "Sync quota unavailable"
-    : isSyncStatusLoading
-      ? "Loading sync quota"
-      : `Sync Repos ${syncQuota?.used ?? 0}/${syncQuota?.total ?? 3} Used`;
+  const [openedForPath, setOpenedForPath] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuOpen = openedForPath !== null && openedForPath === pathname;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpenedForPath(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenedForPath(null);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
+
   const dashboardUrl = getRoleDashboardUrl(role);
   const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
-  const primaryHref = isAuthenticated
-    ? isRecruiter
-      ? "/recruiter/jobs/new"
-      : dashboardUrl
-    : "/register";
-  const primaryLabel = isAuthenticated
-    ? isRecruiter
-      ? "New job"
-      : "Workspace"
-    : "Get started";
-  const profileHref = isCandidate
-    ? "/candidate/profile"
-    : isRecruiter
+  const primaryHref = isAuthenticated ? dashboardUrl : "/register";
+  const primaryLabel = isAuthenticated ? "Workspace" : "Get started";
+  const profileHref =
+    role === "RECRUITER" || role === "SUB_RECRUITER"
       ? "/recruiter/settings"
-      : dashboardUrl;
-
-  const toggleSidebar = () => {
-    window.dispatchEvent(new Event("talentgraph:toggle-dashboard-sidebar"));
-  };
+      : role === "ADMIN" || role === "SYSTEM_ADMIN"
+        ? "/admin/settings"
+        : "/candidate/profile";
 
   return (
     <header className="sticky top-0 left-0 right-0 z-50 w-full border-b border-zinc-200 bg-white/95 text-zinc-900 backdrop-blur transition-colors duration-200 dark:border-white/10 dark:bg-[#08090A]/95 dark:text-white">
       <div className="mx-auto flex min-h-14 w-full max-w-[1440px] min-w-0 items-center justify-between gap-3 px-3 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
-          {showSidebarToggle && (
-            <button
-              aria-label="Open dashboard navigation"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white lg:hidden"
-              onClick={toggleSidebar}
-              type="button"
-            >
-              <Menu aria-hidden="true" className="size-4" />
-            </button>
-          )}
           <Link
             aria-label="TalentGraph home"
             className="shrink-0"
@@ -97,16 +100,6 @@ export function GlobalHeader() {
         </nav>
 
         <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
-          {isCandidate && (
-            <Link
-              aria-label="Notifications"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white"
-              href="/candidate/notifications"
-              title="Notifications"
-            >
-              <Bell aria-hidden="true" className="size-4" />
-            </Link>
-          )}
           <button
             aria-label={`Switch to ${nextTheme} mode`}
             aria-pressed={resolvedTheme === "light"}
@@ -124,8 +117,18 @@ export function GlobalHeader() {
 
           {isAuthenticated ? (
             <>
-              <details className="relative">
-                <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-full border border-zinc-300 bg-white py-1 pl-1 pr-3 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10">
+              <div className="relative" ref={menuRef}>
+                <button
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                  className="flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-zinc-300 bg-white py-1 pl-1 pr-3 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
+                  onClick={() =>
+                    setOpenedForPath((prev) =>
+                      prev === pathname ? null : (pathname ?? ""),
+                    )
+                  }
+                  type="button"
+                >
                   <UserAvatar
                     name={user?.name}
                     imageUrl={user?.imageUrl}
@@ -134,41 +137,46 @@ export function GlobalHeader() {
                   <span className="hidden max-w-28 truncate sm:inline">
                     {user?.name || "Profile"}
                   </span>
-                </summary>
-                <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-zinc-200 bg-white p-1.5 text-sm shadow-xl dark:border-white/10 dark:bg-[#141518]">
-                  <Link
-                    className="block rounded-lg px-3 py-2 text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10"
-                    href={profileHref}
+                </button>
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-zinc-200 bg-white p-1.5 text-sm shadow-xl dark:border-white/10 dark:bg-[#141518]"
                   >
-                    Profile &amp; settings
-                  </Link>
-                  <Link
-                    className="block rounded-lg px-3 py-2 text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10"
-                    href={dashboardUrl}
-                  >
-                    Open workspace
-                  </Link>
-                  {isCandidate && (
-                    <p
-                      aria-live="polite"
-                      className="px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400"
+                    <Link
+                      className="block rounded-lg px-3 py-2 text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10"
+                      href={profileHref}
+                      onClick={() => setOpenedForPath(null)}
+                      role="menuitem"
                     >
-                      {syncQuotaLabel}
-                    </p>
-                  )}
-                  <button
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/10"
-                    disabled={logoutPending}
-                    onClick={() => logout()}
-                    type="button"
-                  >
-                    <LogOut aria-hidden="true" className="size-4" />
-                    Sign out
-                  </button>
-                </div>
-              </details>
+                      Profile &amp; settings
+                    </Link>
+                    <Link
+                      className="block rounded-lg px-3 py-2 text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10"
+                      href={dashboardUrl}
+                      onClick={() => setOpenedForPath(null)}
+                      role="menuitem"
+                    >
+                      Open workspace
+                    </Link>
+                    <button
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/10"
+                      disabled={logoutPending}
+                      onClick={() => {
+                        setOpenedForPath(null);
+                        logout();
+                      }}
+                      role="menuitem"
+                      type="button"
+                    >
+                      <LogOut aria-hidden="true" className="size-4" />
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
               <Link
-                className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F97316] px-2 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-[#FB923C] dark:text-white sm:px-4 sm:text-sm"
+                className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F97316] px-2 py-2 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#FB923C] sm:px-4 sm:text-sm"
                 href={primaryHref}
               >
                 <span className="hidden sm:inline">{primaryLabel}</span>
@@ -185,7 +193,7 @@ export function GlobalHeader() {
                 Sign in
               </Link>
               <Link
-                className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F97316] px-3 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-[#FB923C] dark:text-white sm:px-4"
+                className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F97316] px-3 py-2 text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#FB923C] sm:px-4"
                 href={primaryHref}
               >
                 <span className="hidden sm:inline">{primaryLabel}</span>

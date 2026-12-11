@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/providers/authProvider";
 
 interface WeightSkill {
   id: string;
@@ -81,6 +82,9 @@ function formatWeight(value: number) {
 export default function JobEditWeightsView({
   jobId,
 }: JobEditWeightsViewProps) {
+  const { user } = useAuth();
+  const displayJobId = jobId ? `#${jobId}` : "#UNASSIGNED";
+  const accountLabel = user?.name?.trim() || "Recruiter Account";
   const storageKey = `${STORAGE_PREFIX}${encodeURIComponent(jobId)}`;
   const [skills, setSkills] = useState<WeightSkill[]>([]);
   const [reviewed, setReviewed] = useState(false);
@@ -201,8 +205,8 @@ export default function JobEditWeightsView({
   }
 
   return (
-    <div className="w-full min-w-0 overflow-x-clip bg-slate-50 text-[#090D16] dark:bg-[#0B0C0E] dark:text-[#D4D4D8]">
-      <div className="mx-auto w-full max-w-[1440px] space-y-3.5 px-3 py-3.5 sm:space-y-4 sm:px-6 sm:py-5">
+    <div className="w-full min-w-0 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
+      <div className="mx-auto w-full max-w-[1440px] space-y-4">
         <section className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <nav
@@ -213,18 +217,18 @@ export default function JobEditWeightsView({
               <span aria-hidden="true">/</span>
               <span>Jobs</span>
               <span aria-hidden="true">/</span>
-              <span>#JOB-TG-906</span>
+              <span>{displayJobId}</span>
               <span aria-hidden="true">/</span>
               <span className="font-semibold text-slate-700 dark:text-zinc-300">
                 Weights
               </span>
             </nav>
             <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
                 Job edit mode
               </h1>
               <span className="break-words text-xs text-slate-600 dark:text-zinc-400">
-                #JOB-TG-906 · Role Title Unassigned
+                {displayJobId} · Role Title Unassigned
               </span>
             </div>
           </div>
@@ -245,7 +249,7 @@ export default function JobEditWeightsView({
             <button
               type="button"
               onClick={saveDraft}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 py-1.5 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#E85D04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 py-1.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
             >
               <Save aria-hidden="true" className="size-3.5" />
               Save draft
@@ -285,7 +289,7 @@ export default function JobEditWeightsView({
             </p>
           </div>
           <span className="hidden shrink-0 font-mono text-xs text-slate-500 dark:text-zinc-500 sm:block">
-            #JOB-TG-906
+            {displayJobId}
           </span>
         </section>
 
@@ -338,7 +342,7 @@ export default function JobEditWeightsView({
           <ArrowRight aria-hidden="true" className="my-auto size-3 shrink-0 text-slate-600 dark:text-zinc-600" />
           <span
             aria-current="step"
-            className="flex shrink-0 items-center gap-2 rounded bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-zinc-950 dark:text-white sm:px-3"
+            className="flex shrink-0 items-center gap-2 rounded bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-[#18181B] sm:px-3"
           >
             <span className="flex size-4 items-center justify-center rounded-full bg-white font-mono text-[9px] font-bold text-orange-700">
               3
@@ -624,13 +628,13 @@ export default function JobEditWeightsView({
                     <span className="font-mono text-slate-700 dark:text-zinc-300">
                       Job:
                     </span>{" "}
-                    #JOB-TG-906
+                    {displayJobId}
                   </p>
                   <p className="mt-0.5">
                     <span className="font-mono text-slate-700 dark:text-zinc-300">
                       Account:
                     </span>{" "}
-                    Recruiter Account
+                    {accountLabel}
                   </p>
                 </div>
                 <div className="flex min-w-0 flex-wrap gap-2">
@@ -644,7 +648,7 @@ export default function JobEditWeightsView({
                   <button
                     type="button"
                     onClick={saveDraft}
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 text-xs font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#E85D04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
                   >
                     <Save aria-hidden="true" className="size-3.5" />
                     Save draft
@@ -740,7 +744,7 @@ export default function JobEditWeightsView({
                 </span>{" "}
                 Unassigned
               </span>
-              <span>Recruiter Account</span>
+              <span>{accountLabel}</span>
             </section>
           </aside>
         </div>

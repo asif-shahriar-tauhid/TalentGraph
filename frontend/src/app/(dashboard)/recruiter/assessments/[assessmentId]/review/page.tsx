@@ -6,5 +6,5 @@ export default async function AssessmentReviewPage({
   params: Promise<{ assessmentId: string }>;
 }) {
   const { assessmentId } = await params;
-  return <AssessmentReviewView key={assessmentId} />;
+  return <AssessmentReviewView assessmentId={assessmentId} key={assessmentId} />;
 }

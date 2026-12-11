@@ -6,5 +6,5 @@ export default async function JobApplicantsPage({
   params: Promise<{ jobId: string }>;
 }) {
   const { jobId } = await params;
-  return <ApplicantsRankingsView key={jobId} />;
+  return <ApplicantsRankingsView jobId={jobId} key={jobId} />;
 }

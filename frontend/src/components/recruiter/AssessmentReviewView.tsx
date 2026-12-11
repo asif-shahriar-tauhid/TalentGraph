@@ -80,6 +80,7 @@ export interface AssessmentDecisionSubmission {
 }
 
 interface AssessmentReviewViewProps {
+  assessmentId?: string;
   data?: AssessmentReviewData;
   onConfirmDecision?: (submission: AssessmentDecisionSubmission) => void;
   onSaveDraft?: (submission: AssessmentDecisionSubmission) => void;
@@ -117,7 +118,7 @@ export const INITIAL_ASSESSMENT_REVIEW_DATA: AssessmentReviewData = {
 };
 
 const panelClass =
-  "min-w-0 rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-5";
+  "min-w-0 rounded-[12px] border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#121417] p-5";
 
 function formatDuration(seconds: number | null) {
   if (seconds === null) return "0m 00s";
@@ -173,6 +174,7 @@ function exportAssessmentCsv(data: AssessmentReviewData) {
 }
 
 export default function AssessmentReviewView({
+  assessmentId,
   data = INITIAL_ASSESSMENT_REVIEW_DATA,
   onConfirmDecision,
   onSaveDraft,
@@ -180,6 +182,8 @@ export default function AssessmentReviewView({
   const [query, setQuery] = useState("");
   const [decision, setDecision] = useState<HumanIntegrityDecision | null>(null);
   const [reviewerNotes, setReviewerNotes] = useState("");
+  const [showPolicyNote, setShowPolicyNote] = useState(false);
+  const effectiveAssessmentId = data.assessmentId ?? assessmentId ?? null;
   const isAssessmentActive = data.assessmentId !== null;
   const capturedFrames = data.frames.filter(
     (frame) => frame.status !== "awaiting",
@@ -212,37 +216,44 @@ export default function AssessmentReviewView({
       : null;
 
   return (
-    <div className="min-w-0 w-full bg-zinc-50 dark:bg-[#0B0C0E] text-zinc-700 dark:text-[#D4D4D8]">
-      <header className="sticky top-0 z-20 border-b border-zinc-200 dark:border-[#222226] bg-zinc-50/95 dark:bg-[#121417]/95 px-4 py-4 backdrop-blur sm:px-8">
+    <div className="min-w-0 w-full text-slate-700 dark:text-[#D4D4D8]">
+      <header className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-[#71717A]"
+              className="flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]"
             >
               <span>Recruiter</span>
               <span aria-hidden="true">/</span>
               <span>Assessments</span>
+              {effectiveAssessmentId && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="text-[#090D16] dark:text-white">
+                    #{effectiveAssessmentId}
+                  </span>
+                </>
+              )}
               <span aria-hidden="true">/</span>
-              <span className="text-[#F97316]">Review</span>
-              <span className="text-[#3F3F46]">•</span>
+              <span className="font-semibold text-[#D4621A]">Review</span>
             </nav>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
-              Assessment Review &amp; Biometric Audit
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
+              Assessment Review &amp; Snapshot Audit
             </h1>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-[#A1A1AA]">
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-[#A1A1AA]">
               Human-in-the-loop integrity review for candidate responses and
               proctored sandbox submissions.
             </p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             <label className="relative w-full min-w-0 sm:w-64">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#71717A]">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-[#71717A]">
                 <Activity aria-hidden="true" className="size-4" />
               </span>
               <input
                 aria-label="Filter telemetry or query"
-                className="min-h-9 w-full rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] py-1.5 pl-9 pr-3 text-xs text-zinc-950 dark:text-white placeholder:text-[#71717A] transition-colors focus:border-[#F97316] focus:outline-none"
+                className="min-h-9 w-full rounded-[8px] border border-slate-200 bg-[#F8FAFC] py-1.5 pl-9 pr-3 text-xs text-[#090D16] placeholder:text-slate-500 transition-colors focus:border-[#F97316] focus:outline-none dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:placeholder:text-[#71717A]"
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Filter telemetry or query..."
                 type="search"
@@ -251,7 +262,7 @@ export default function AssessmentReviewView({
             </label>
             <button
               aria-label="Export assessment review"
-              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-950 dark:text-white transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024]"
+              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-slate-200 bg-white text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:hover:bg-[#202024]"
               onClick={() => exportAssessmentCsv(data)}
               title="Export assessment review"
               type="button"
@@ -259,23 +270,32 @@ export default function AssessmentReviewView({
               <Download aria-hidden="true" className="size-4" />
             </button>
             <button
-              aria-label="Review settings"
-              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] text-zinc-950 dark:text-white transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024]"
-              title="Review settings"
+              aria-expanded={showPolicyNote}
+              aria-label="Review policy details"
+              className="inline-flex size-9 items-center justify-center rounded-[8px] border border-slate-200 bg-white text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:hover:bg-[#202024]"
+              onClick={() => setShowPolicyNote((prev) => !prev)}
+              title="Review policy details"
               type="button"
             >
               <Settings aria-hidden="true" className="size-4" />
             </button>
           </div>
         </div>
+        {showPolicyNote && (
+          <p className="mt-3 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-slate-700 dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-300">
+            Policy: Timed 5-minute mobile sandbox captures 5 periodic front-camera
+            snapshots for manual human review only. Automated face-recognition
+            verdicts or automatic AI bans are disabled by platform policy.
+          </p>
+        )}
       </header>
 
-      <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-6">
         <section
           aria-label="Assessment summary"
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
         >
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               <h2 className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Assessment Score
@@ -298,12 +318,12 @@ export default function AssessmentReviewView({
             </div>
           </article>
 
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               <h2 className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Sandbox Time
               </h2>
-              <span className="flex size-8 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#95CCFF]">
+              <span className="flex size-8 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-sky-700 dark:text-[#95CCFF]">
                 <Timer aria-hidden="true" className="size-[18px]" />
               </span>
             </div>
@@ -320,12 +340,12 @@ export default function AssessmentReviewView({
             </div>
           </article>
 
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               <h2 className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
-                Biometric Snapshots
+                Camera Snapshots
               </h2>
-              <span className="flex size-8 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#E5933A]">
+              <span className="flex size-8 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-amber-800 dark:text-[#E5933A]">
                 <Camera aria-hidden="true" className="size-[18px]" />
               </span>
             </div>
@@ -342,17 +362,17 @@ export default function AssessmentReviewView({
                   : data.biometricIntervals}
               </span>
               <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 font-medium text-zinc-600 dark:text-[#A1A1AA]">
-                {allFramesMatched ? "Face Verified" : "Pending"}
+                {allFramesMatched ? "Manual Review Ready" : "Pending"}
               </span>
             </div>
           </article>
 
-          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-[#25252A] bg-zinc-50 dark:bg-[#121417] p-4">
+          <article className="flex min-w-0 flex-col justify-between rounded-[12px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#121417] p-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               <h2 className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Integrity Verdict
               </h2>
-              <span className="flex size-8 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#E5933A]">
+              <span className="flex size-8 items-center justify-center rounded-[8px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-amber-800 dark:text-[#E5933A]">
                 <ShieldCheck aria-hidden="true" className="size-[18px]" />
               </span>
             </div>
@@ -396,7 +416,7 @@ export default function AssessmentReviewView({
                       <span className="font-mono text-xs text-[#71717A]">
                         {data.candidateHandle}
                       </span>
-                      <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-[#4ADE80]">
+                      <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-[#4ADE80]">
                         Candidate
                       </span>
                     </div>
@@ -405,7 +425,7 @@ export default function AssessmentReviewView({
                     </p>
                   </div>
                 </div>
-                <span className="rounded border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-2 py-1 font-mono text-xs text-[#71717A]">
+                <span className="rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] px-2 py-1 font-mono text-xs text-[#71717A]">
                   {data.sandboxVersion}
                 </span>
               </div>
@@ -442,9 +462,9 @@ export default function AssessmentReviewView({
                     className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-white"
                     id="biometric-validation-title"
                   >
-                    Biometric Presence Validation
+                    Front-Camera Snapshot Trail
                   </h2>
-                  <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 font-mono text-xs text-[#B3B3B3]">
+                  <span className="rounded border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] px-1.5 py-0.5 font-mono text-xs text-slate-600 dark:text-[#B3B3B3]">
                     {capturedFrames} Captures
                   </span>
                 </div>
@@ -460,13 +480,13 @@ export default function AssessmentReviewView({
                       className="size-[13px] text-[#71717A]"
                     />
                   )}
-                  {allFramesMatched ? "All 5 Match Preflight Face" : "Awaiting Captures"}
+                  {allFramesMatched ? "5 Snapshots Ready for Manual Review" : "Awaiting Captures"}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 pt-4">
                 {data.frames.map((frame) => (
                   <article
-                    className="flex min-w-0 flex-col rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-2"
+                    className="flex min-w-0 flex-col rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-2"
                     key={frame.frameNumber}
                   >
                     <div className="mb-2 flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] p-2 text-center">
@@ -489,14 +509,14 @@ export default function AssessmentReviewView({
                       </span>
                     </div>
                     <p className="mt-1 break-words text-xs text-[#71717A]">
-                      {frame.poseLabel ?? "Awaiting pose"}
+                      {frame.poseLabel ?? "Awaiting capture"}
                     </p>
                     <span
                       className={`mt-1 rounded py-0.5 text-center font-mono text-[9px] ${
                         frame.status === "matched"
                           ? "bg-emerald-100 dark:bg-[#13281E] text-emerald-700 dark:text-[#4ADE80]"
                           : frame.status === "review"
-                            ? "bg-amber-100 dark:bg-[#2C2114] text-[#E5933A]"
+                            ? "bg-amber-100 dark:bg-[#2C2114] text-amber-800 dark:text-[#E5933A]"
                             : "bg-white dark:bg-[#1F1F24] text-zinc-600 dark:text-[#A1A1AA]"
                       }`}
                     >
@@ -505,7 +525,7 @@ export default function AssessmentReviewView({
                   </article>
                 ))}
               </div>
-              <div className="mt-4 flex flex-wrap items-start gap-2.5 rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA] sm:gap-3">
+              <div className="mt-4 flex flex-wrap items-start gap-2.5 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-2.5 text-xs text-zinc-600 dark:text-[#A1A1AA] sm:gap-3">
                 <ShieldCheck
                   aria-hidden="true"
                   className="mt-0.5 size-[18px] shrink-0 text-emerald-700 dark:text-[#4ADE80]"
@@ -534,13 +554,13 @@ export default function AssessmentReviewView({
                     compiler/rubric validation outcomes.
                   </p>
                 </div>
-                <span className="rounded border border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
+                <span className="rounded border border-emerald-300 dark:border-[#1A3D2C] bg-emerald-100 dark:bg-[#13281E] px-2 py-0.5 font-mono text-xs text-emerald-700 dark:text-[#4ADE80]">
                   {data.totalPoints} / {data.totalPossiblePoints} Total Points
                 </span>
               </div>
               <div className="flex flex-col gap-4 pt-4">
                 {questions.length === 0 ? (
-                  <div className="rounded-[8px] border border-dashed border-[#27272C] bg-zinc-100 dark:bg-[#17171B] px-4 py-8 text-center">
+                  <div className="rounded-[8px] border border-dashed border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] px-4 py-8 text-center">
                     <FileCode2
                       aria-hidden="true"
                       className="mx-auto size-6 text-[#71717A]"
@@ -554,7 +574,7 @@ export default function AssessmentReviewView({
                 ) : (
                   questions.map((question, index) => (
                     <article
-                      className="flex min-w-0 flex-col gap-2 rounded-[8px] border border-[#27272C] bg-zinc-100 dark:bg-[#17171B] p-3.5"
+                      className="flex min-w-0 flex-col gap-2 rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3.5"
                       key={question.id}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -586,7 +606,7 @@ export default function AssessmentReviewView({
                           {question.status === "partial" ? (
                             <AlertTriangle
                               aria-hidden="true"
-                              className="mt-0.5 size-[13px] shrink-0 text-[#E5933A]"
+                              className="mt-0.5 size-[13px] shrink-0 text-amber-800 dark:text-[#E5933A]"
                             />
                           ) : (
                             <Check
@@ -657,7 +677,7 @@ export default function AssessmentReviewView({
                     className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-[8px] border p-3 transition-colors ${
                       decision === option.value
                         ? "border-[#F97316] bg-zinc-100 dark:bg-[#17171B]"
-                        : "border-[#27272C] bg-zinc-100 dark:bg-[#17171B] hover:border-[#3A3A40]"
+                        : "border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] hover:border-[#3A3A40]"
                     }`}
                     key={option.value}
                   >
@@ -673,7 +693,7 @@ export default function AssessmentReviewView({
                       <span
                         className={`text-xs font-semibold ${
                           option.value === "cheating-violation"
-                            ? "text-[#F87171]"
+                            ? "text-red-700 dark:text-[#F87171]"
                             : "text-zinc-950 dark:text-white"
                         }`}
                       >
@@ -697,7 +717,7 @@ export default function AssessmentReviewView({
                   </span>
                 </label>
                 <textarea
-                  className="w-full resize-y rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] p-2.5 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8] placeholder:text-[#71717A] transition-colors focus:border-[#F97316] focus:outline-none"
+                  className="w-full resize-y rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] p-2.5 text-xs leading-relaxed text-zinc-700 dark:text-[#D4D4D8] placeholder:text-[#71717A] transition-colors focus:border-[#F97316] focus:outline-none"
                   id="reviewer-notes"
                   onChange={(event) => setReviewerNotes(event.target.value)}
                   placeholder="Document the evidence and reasoning behind your decision."
@@ -708,7 +728,7 @@ export default function AssessmentReviewView({
               </div>
               <div className="mt-4 flex flex-col gap-2 border-t border-zinc-200 dark:border-[#222227] pt-4">
                 <button
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-[#F97316] px-4 py-2.5 text-xs font-semibold text-zinc-950 dark:text-white shadow-sm transition-colors hover:bg-[#EA580C] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-[#D4621A] px-4 py-2.5 text-xs font-semibold text-[#18181B] shadow-sm transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735] disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={
                     !isAssessmentActive ||
                     !submission ||
@@ -724,7 +744,7 @@ export default function AssessmentReviewView({
                   Confirm Decision &amp; Ratify Score
                 </button>
                 <button
-                  className="w-full rounded-[8px] border border-[#27272C] bg-zinc-50 dark:bg-[#161619] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={!isAssessmentActive || !submission || !onSaveDraft}
                   onClick={() => {
                     if (submission) onSaveDraft?.(submission);
@@ -770,12 +790,12 @@ export default function AssessmentReviewView({
                   </p>
                 </div>
               ) : (
-                <ol className="relative ml-2 flex min-w-0 flex-col gap-4 border-l border-[#27272C] pl-4 pt-4">
+                <ol className="relative ml-2 flex min-w-0 flex-col gap-4 border-l border-slate-200 dark:border-white/[0.08] pl-4 pt-4">
                   {events.map((event) => (
                     <li className="relative flex min-w-0 flex-col gap-0.5" key={event.id}>
                       <span
                         aria-hidden="true"
-                        className={`absolute -left-[21px] top-1 size-2.5 rounded-full border border-[#121417] ${
+                        className={`absolute -left-[21px] top-1 size-2.5 rounded-full border border-white dark:border-[#121417] ${
                           event.status === "verified"
                             ? "bg-[#4ADE80]"
                             : event.status === "action"
@@ -803,7 +823,7 @@ export default function AssessmentReviewView({
         </section>
       </div>
 
-      <footer className="border-t border-[#1C1C20] bg-zinc-50 dark:bg-[#0B0C0E] px-4 py-4 text-xs text-[#71717A] sm:px-8">
+      <footer className="mt-6 border-t border-slate-200 px-1 py-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A]">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="size-1.5 rounded-full bg-[#4ADE80]" />
