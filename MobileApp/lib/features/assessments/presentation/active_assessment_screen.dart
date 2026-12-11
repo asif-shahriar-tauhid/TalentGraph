@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:camera/camera.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
 import 'package:talentgraph/features/assessments/data/proctoring_capture_service.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
+import 'package:talentgraph/features/assessments/domain/proctoring_schedule.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_preflight_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_submitted_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
@@ -34,7 +37,7 @@ class ActiveAssessmentQuestionData {
     required this.isVoiceRecordingActive,
     required this.currentQuestionNumber,
     required this.totalQuestions,
-    required this.points,
+    this.maxMarks,
     required this.topicLabel,
     required this.questionTitle,
     required this.scenarioPrompt,
@@ -48,7 +51,7 @@ class ActiveAssessmentQuestionData {
   final bool isVoiceRecordingActive;
   final int currentQuestionNumber;
   final int totalQuestions;
-  final int points;
+  final double? maxMarks;
   final String topicLabel;
   final String questionTitle;
   final String scenarioPrompt;
@@ -65,7 +68,7 @@ abstract final class TalentGraphActiveAssessmentSampleData {
     isVoiceRecordingActive: true,
     currentQuestionNumber: 3,
     totalQuestions: 7,
-    points: 20,
+    maxMarks: 20,
     topicLabel: 'Distributed Consensus & Raft Log Replication',
     questionTitle: 'State Resolution Post-Partition in Raft Majority Quorum',
     scenarioPrompt:
@@ -120,6 +123,10 @@ class ActiveAssessmentScreen extends ConsumerStatefulWidget {
 
 class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     with WidgetsBindingObserver {
+  static const MethodChannel _lifecycleChannel = MethodChannel(
+    'com.groupf.talentgraph/app_lifecycle',
+  );
+
   late DateTime _questionEndsAt;
   late DateTime _assessmentEndsAt;
   late DateTime _questionStartedAt;
@@ -137,6 +144,10 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
   bool _isDialogOpen = false;
   bool _isSubmittingAction = false;
   bool _hasSubmitted = false;
+  bool _isWindowLocked = false;
+  bool _isAwaitingLockTaskPrompt = false;
+  bool _lockTaskDialogSeen = false;
+  DateTime? _lockTaskPromptGuardUntil;
 
   bool get _isLiveSession =>
       widget.session != null && widget.session!.questions.isNotEmpty;
@@ -173,6 +184,10 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
       0,
           (prev, o) => (o.marks ?? 0) > prev ? o.marks! : prev,
     );
+    final double? resolvedMaxMarks =
+        (apiQ.maxMarks != null && apiQ.maxMarks!.isFinite && apiQ.maxMarks! > 0)
+            ? apiQ.maxMarks
+            : (maxOptMarks > 0 ? maxOptMarks : null);
 
     return ActiveAssessmentQuestionData(
       assessmentCode: 'ID: #${_shortCode(sess.attemptId, 6)}',
@@ -182,7 +197,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
       isVoiceRecordingActive: widget.data?.isMicrophoneReady ?? true,
       currentQuestionNumber: _currentIndex + 1,
       totalQuestions: sess.questions.length,
-      points: maxOptMarks > 0 ? maxOptMarks.round() : 10,
+      maxMarks: resolvedMaxMarks,
       topicLabel: sess.title,
       questionTitle: 'Prompt ${_currentIndex + 1} of ${sess.questions.length}',
       scenarioPrompt: apiQ.text,
@@ -243,6 +258,11 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
           startedAt: sess.startedAt,
         ),
       );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isLiveSession && !_hasSubmitted) {
+          unawaited(_enterAssessmentLock());
+        }
+      });
     } else {
       _assessmentEndsAt = now.add(currentQ.assessmentRemaining);
       _assessmentSecondsLeft = currentQ.assessmentRemaining.inSeconds.clamp(
@@ -254,10 +274,57 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     _startTimers();
   }
 
+  Future<void> _enterAssessmentLock() async {
+    if (!mounted || _hasSubmitted || _isWindowLocked) return;
+    _isWindowLocked = true;
+    _isAwaitingLockTaskPrompt = true;
+    _lockTaskDialogSeen = false;
+    _lockTaskPromptGuardUntil = DateTime.now().add(const Duration(seconds: 8));
+
+    try {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } on MissingPluginException {
+      // Safe no-op in widget tests or unsupported platforms.
+    } catch (_) {}
+
+    try {
+      await _lifecycleChannel.invokeMethod<bool>('startLockTask');
+    } on MissingPluginException {
+      // Safe no-op in widget tests or non-Android platforms.
+    } catch (_) {}
+  }
+
+  Future<void> _exitAssessmentLock() async {
+    final wasLocked = _isWindowLocked;
+    _isWindowLocked = false;
+    _isAwaitingLockTaskPrompt = false;
+    _lockTaskDialogSeen = false;
+    _lockTaskPromptGuardUntil = null;
+    if (!wasLocked) return;
+
+    try {
+      await _lifecycleChannel.invokeMethod<bool>('stopLockTask');
+    } on MissingPluginException {
+      // Safe no-op in widget tests or non-Android platforms.
+    } catch (_) {}
+
+    try {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    } on MissingPluginException {
+      // Safe no-op in widget tests or unsupported platforms.
+    } catch (_) {}
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _isAwaitingLockTaskPrompt = false;
+      _lockTaskDialogSeen = false;
+      _lockTaskPromptGuardUntil = null;
       _syncTimers();
+      if (_isLiveSession && !_hasSubmitted && _proctoringService != null) {
+        unawaited(_proctoringService!.handleAppResumed());
+      }
       return;
     }
 
@@ -267,6 +334,18 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         !_hasSubmitted &&
         !_isDialogOpen) {
       final now = DateTime.now();
+      if (state == AppLifecycleState.inactive && _isAwaitingLockTaskPrompt) {
+        final withinGrace =
+            _lockTaskPromptGuardUntil != null &&
+            now.isBefore(_lockTaskPromptGuardUntil!);
+        if (_lockTaskDialogSeen || withinGrace) {
+          _lockTaskDialogSeen = true;
+          return;
+        }
+        _isAwaitingLockTaskPrompt = false;
+        _lockTaskPromptGuardUntil = null;
+      }
+
       if (_lastBackgroundFlagAt == null ||
           now.difference(_lastBackgroundFlagAt!).inSeconds >= 10) {
         _lastBackgroundFlagAt = now;
@@ -335,6 +414,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    unawaited(_exitAssessmentLock());
     _proctoringSub?.close();
     _proctoringSub = null;
     _proctoringService = null;
@@ -491,7 +571,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
       if (_proctoringService != null) {
         await _proctoringService!.stopAndFlush(
           uploadInProgressAudio: true,
-          flushTimeout: const Duration(seconds: 4),
+          flushTimeout: const Duration(seconds: 8),
         );
       }
 
@@ -510,6 +590,32 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         if (!wasAutoSubmitted && mounted) {
           _hasSubmitted = false;
           _startTimers();
+          final remainingSecs = _remainingSecondsUntil(
+            _assessmentEndsAt,
+            DateTime.now(),
+          );
+          if (_proctoringService != null && remainingSecs > 0) {
+            final remainingPhotos =
+                (ProctoringScheduleGenerator.defaultPhotoCount -
+                        _proctoringService!.attemptUploadedPhotos)
+                    .clamp(0, ProctoringScheduleGenerator.defaultPhotoCount);
+            final remainingAudio =
+                (ProctoringScheduleGenerator.defaultAudioClipCount -
+                        _proctoringService!.attemptUploadedAudioClips)
+                    .clamp(
+                      0,
+                      ProctoringScheduleGenerator.defaultAudioClipCount,
+                    );
+            unawaited(
+              _proctoringService!.startSession(
+                attemptId: sess.attemptId,
+                overallDurationSecs: remainingSecs,
+                startedAt: sess.startedAt,
+                targetPhotoCount: remainingPhotos,
+                targetAudioClipCount: remainingAudio,
+              ),
+            );
+          }
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
@@ -534,6 +640,8 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
 
       ref.invalidate(candidateAssessmentsProvider);
     }
+
+    await _exitAssessmentLock();
 
     if (!mounted) return;
     final submittedData = _buildSubmittedData(
@@ -806,11 +914,20 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     return ValueListenableBuilder<ProctoringCaptureStatus>(
       valueListenable: proctoring.statusNotifier,
       builder: (context, status, _) {
+        final controller = proctoring.cameraController;
+        final showCameraPreview =
+            status.isRunning &&
+            status.isCameraReady &&
+            controller != null &&
+            controller.value.isInitialized &&
+            !controller.value.hasError;
         return _ProctoringStatusBar(
           isCameraEnabled:
           status.isRunning ? status.isCameraReady : q.isCameraEnabled,
           isVoiceRecordingActive:
           status.isRunning ? status.isRecordingAudioNow : false,
+          isCameraReady: showCameraPreview,
+          cameraController: showCameraPreview ? controller : null,
           palette: palette,
         );
       },
@@ -875,7 +992,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
                         _QuestionProgressHeader(
                           currentNumber: q.currentQuestionNumber,
                           totalQuestions: q.totalQuestions,
-                          points: q.points,
+                          maxMarks: q.maxMarks,
                           palette: palette,
                         ),
                         const SizedBox(height: 10),
@@ -1161,15 +1278,58 @@ class _ProctoringStatusBar extends StatelessWidget {
     required this.isCameraEnabled,
     required this.isVoiceRecordingActive,
     required this.palette,
+    this.isCameraReady = false,
+    this.cameraController,
   });
 
   final bool isCameraEnabled;
   final bool isVoiceRecordingActive;
   final TalentGraphPalette palette;
+  final bool isCameraReady;
+  final CameraController? cameraController;
+
+  Widget _buildMiniCameraPreview(CameraController controller) {
+    try {
+      if (!controller.value.isInitialized || controller.value.hasError) {
+        return const SizedBox.shrink();
+      }
+      final rawAspect = controller.value.aspectRatio;
+      final aspectRatio =
+          (rawAspect.isFinite && rawAspect > 0) ? rawAspect : (4 / 3);
+      return Container(
+        width: 32,
+        height: 42,
+        decoration: BoxDecoration(
+          color: palette.surfaceElevated,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: palette.border, width: 1),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: 32,
+              height: 32 * aspectRatio,
+              child: CameraPreview(controller),
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     const liveRecordingRed = Color(0xFFEF4444);
+    final controller = cameraController;
+    final canShowPreview =
+        isCameraReady &&
+        controller != null &&
+        controller.value.isInitialized &&
+        !controller.value.hasError;
 
     return Wrap(
       spacing: 12,
@@ -1180,6 +1340,10 @@ class _ProctoringStatusBar extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (canShowPreview) ...[
+              _buildMiniCameraPreview(controller),
+              const SizedBox(width: 8),
+            ],
             Icon(
               Icons.photo_camera_front_outlined,
               size: 14,
@@ -1232,17 +1396,31 @@ class _QuestionProgressHeader extends StatelessWidget {
   const _QuestionProgressHeader({
     required this.currentNumber,
     required this.totalQuestions,
-    required this.points,
+    required this.maxMarks,
     required this.palette,
   });
 
   final int currentNumber;
   final int totalQuestions;
-  final int points;
+  final double? maxMarks;
   final TalentGraphPalette palette;
+
+  String _formatPointsLabel(double value) {
+    final formatted = value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value
+            .toStringAsFixed(2)
+            .replaceFirst(RegExp(r'0+$'), '')
+            .replaceFirst(RegExp(r'\.$'), '');
+    return formatted == '1' ? '1 Point' : '$formatted Points';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final pointsValue = maxMarks;
+    final showBadge =
+        pointsValue != null && pointsValue.isFinite && pointsValue > 0;
+
     return Row(
       children: [
         Expanded(
@@ -1256,34 +1434,36 @@ class _QuestionProgressHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-          decoration: BoxDecoration(
-            color: palette.surfaceElevated,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: palette.border, width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.stars_outlined,
-                size: 13.5,
-                color: palette.textSecondary,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                '$points Points',
-                style: TextStyle(
+        if (showBadge) ...[
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+            decoration: BoxDecoration(
+              color: palette.surfaceElevated,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: palette.border, width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.stars_outlined,
+                  size: 13.5,
                   color: palette.textSecondary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
                 ),
-              ),
-            ],
+                const SizedBox(width: 5),
+                Text(
+                  _formatPointsLabel(pointsValue),
+                  style: TextStyle(
+                    color: palette.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

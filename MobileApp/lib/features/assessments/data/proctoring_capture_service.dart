@@ -73,6 +73,10 @@ class ProctoringCaptureService {
   final List<Timer> _scheduledTimers = [];
   final Set<Future<void>> _inFlightUploads = {};
 
+  Completer<void>? _sessionCancelCompleter;
+  String? _trackedAttemptId;
+  int _attemptUploadedPhotos = 0;
+  int _attemptUploadedAudioClips = 0;
   String? _attemptId;
   DateTime? _examStartedAt;
   DateTime? _activeAudioStartedAt;
@@ -80,6 +84,7 @@ class ProctoringCaptureService {
   int _sessionToken = 0;
   bool _isTakingPhoto = false;
   bool _isRecordingAudio = false;
+  bool _isReinitializingCamera = false;
   bool _isDisposed = false;
 
   /// অপশনাল: Exam UI-তে ছোট লাইভ ক্যামেরা ইন্ডিকেটর দেখাতে চাইলে ব্যবহার করা যাবে।
@@ -87,12 +92,18 @@ class ProctoringCaptureService {
 
   ProctoringCaptureStatus get status => statusNotifier.value;
 
+  int get attemptUploadedPhotos => _attemptUploadedPhotos;
+
+  int get attemptUploadedAudioClips => _attemptUploadedAudioClips;
+
   /// এক্সাম শুরু হলে কল করুন।
   /// এটি ব্যাকগ্রাউন্ডে ফ্রন্ট ক্যামেরা প্রস্তুত করে এবং র‍্যান্ডম ছবি ও অডিও শিডিউল চালু করে।
   Future<ProctoringSchedule> startSession({
     required String attemptId,
     required int overallDurationSecs,
     DateTime? startedAt,
+    int targetPhotoCount = ProctoringScheduleGenerator.defaultPhotoCount,
+    int targetAudioClipCount = ProctoringScheduleGenerator.defaultAudioClipCount,
   }) async {
     await stopAndFlush(uploadInProgressAudio: false);
 
@@ -100,18 +111,30 @@ class ProctoringCaptureService {
       return ProctoringSchedule.empty;
     }
 
+    if (_trackedAttemptId != attemptId) {
+      _trackedAttemptId = attemptId;
+      _attemptUploadedPhotos = 0;
+      _attemptUploadedAudioClips = 0;
+    }
+
     final token = ++_sessionToken;
+    _sessionCancelCompleter = Completer<void>();
     _attemptId = attemptId;
     _examStartedAt = startedAt ?? DateTime.now();
 
     final schedule = ProctoringScheduleGenerator.generate(
       overallDurationSecs: overallDurationSecs,
+      targetPhotoCount: targetPhotoCount,
+      targetAudioClipCount: targetAudioClipCount,
     );
 
+    final initWatch = Stopwatch()..start();
     final cameraReady = await _initFrontCamera(token);
+    initWatch.stop();
     if (_isSessionStale(token)) {
       return ProctoringSchedule.empty;
     }
+    final initDrift = initWatch.elapsed;
 
     if (!cameraReady) {
       _reportFlagSilently(
@@ -134,8 +157,8 @@ class ProctoringCaptureService {
       ),
     );
 
-    _schedulePhotoEvents(schedule.photos, token);
-    _scheduleAudioEvents(schedule.audioClips, token);
+    _schedulePhotoEvents(schedule.photos, token, initDrift);
+    _scheduleAudioEvents(schedule.audioClips, token, initDrift);
 
     if (kDebugMode) {
       debugPrint(
@@ -161,6 +184,7 @@ class ProctoringCaptureService {
 
     // নতুন কোনো scheduled ইভেন্ট যেন আর ফায়ার না হয়
     _sessionToken++;
+    _completeSessionCancel();
     _cancelAllTimers();
 
     if (_isRecordingAudio) {
@@ -186,6 +210,7 @@ class ProctoringCaptureService {
     _examStartedAt = null;
     _isTakingPhoto = false;
     _isRecordingAudio = false;
+    _isReinitializingCamera = false;
 
     if (!_isDisposed) {
       _updateStatus(ProctoringCaptureStatus.idle);
@@ -200,6 +225,38 @@ class ProctoringCaptureService {
       await _audioRecorder.dispose();
     } catch (_) {}
     statusNotifier.dispose();
+  }
+
+  /// অ্যাপ ব্যাকগ্রাউন্ড থেকে ফোরগ্রাউন্ডে ফিরলে ক্যামেরা ড্রপ হয়ে থাকলে নিরাপদে পুনরায় চালু করে।
+  Future<void> handleAppResumed() async {
+    if (_isDisposed ||
+        !status.isRunning ||
+        _attemptId == null ||
+        _isReinitializingCamera ||
+        _isTakingPhoto) {
+      return;
+    }
+
+    final controller = _cameraController;
+    final isHealthy =
+        controller != null &&
+        controller.value.isInitialized &&
+        !controller.value.hasError;
+    if (isHealthy) return;
+
+    _isReinitializingCamera = true;
+    final token = _sessionToken;
+    try {
+      await _disposeCamera();
+      if (_isSessionStale(token)) return;
+
+      final ready = await _initFrontCamera(token);
+      if (_isSessionStale(token)) return;
+
+      _updateStatus(status.copyWith(isCameraReady: ready));
+    } finally {
+      _isReinitializingCamera = false;
+    }
   }
 
   // ─── Camera Initialization & Snapshot Capture ───────────────────────────────
@@ -246,11 +303,15 @@ class ProctoringCaptureService {
     }
   }
 
-  void _schedulePhotoEvents(List<ScheduledPhotoEvent> events, int token) {
+  void _schedulePhotoEvents(
+    List<ScheduledPhotoEvent> events,
+    int token,
+    Duration initDrift,
+  ) {
     for (final event in events) {
       final timer = Timer(
-        Duration(seconds: event.triggerAtSecs),
-            () => unawaited(_captureAndUploadPhoto(event, token)),
+        _adjustedDelay(event.triggerAtSecs, initDrift),
+        () => unawaited(_captureAndUploadPhoto(event, token)),
       );
       _scheduledTimers.add(timer);
     }
@@ -292,6 +353,19 @@ class ProctoringCaptureService {
       );
       _trackUpload(uploadFuture);
       await uploadFuture;
+    } on CameraException catch (e) {
+      if (kDebugMode) {
+        debugPrint(
+          '[Proctoring] Photo #${event.index} CameraException (${e.code}): ${e.description}',
+        );
+      }
+      await _deleteFileSilently(capturedPath);
+      if (!_isSessionStale(token)) {
+        await _disposeCamera();
+        if (!_isSessionStale(token) && !_isDisposed) {
+          _updateStatus(status.copyWith(isCameraReady: false));
+        }
+      }
     } catch (e) {
       if (kDebugMode) {
         debugPrint('[Proctoring] Photo #${event.index} capture failed: $e');
@@ -309,20 +383,38 @@ class ProctoringCaptureService {
     required int token,
   }) async {
     try {
-      await _repository.uploadCameraSnapshot(
-        attemptId: attemptId,
-        filePath: filePath,
-        elapsedSecs: elapsedSecs,
-      );
-
-      if (!_isSessionStale(token) && !_isDisposed) {
-        _updateStatus(
-          status.copyWith(uploadedPhotos: status.uploadedPhotos + 1),
-        );
+      var uploaded = false;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          await _repository.uploadCameraSnapshot(
+            attemptId: attemptId,
+            filePath: filePath,
+            elapsedSecs: elapsedSecs,
+          );
+          uploaded = true;
+          break;
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint(
+              '[Proctoring] Photo upload attempt ${attempt + 1} failed: $e',
+            );
+          }
+          if (attempt == 0) {
+            final shouldRetry = await _waitForRetryDelay(token);
+            if (!shouldRetry) break;
+          }
+        }
       }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[Proctoring] Photo upload failed: $e');
+
+      if (uploaded) {
+        if (attemptId == _trackedAttemptId) {
+          _attemptUploadedPhotos++;
+        }
+        if (!_isSessionStale(token) && !_isDisposed) {
+          _updateStatus(
+            status.copyWith(uploadedPhotos: status.uploadedPhotos + 1),
+          );
+        }
       }
     } finally {
       await _deleteFileSilently(filePath);
@@ -331,11 +423,15 @@ class ProctoringCaptureService {
 
   // ─── Audio Scheduling, Recording & Upload ───────────────────────────────────
 
-  void _scheduleAudioEvents(List<ScheduledAudioEvent> clips, int token) {
+  void _scheduleAudioEvents(
+    List<ScheduledAudioEvent> clips,
+    int token,
+    Duration initDrift,
+  ) {
     for (final clip in clips) {
       final startTimer = Timer(
-        Duration(seconds: clip.startAtSecs),
-            () => unawaited(_startAudioClip(clip, token)),
+        _adjustedDelay(clip.startAtSecs, initDrift),
+        () => unawaited(_startAudioClip(clip, token)),
       );
       _scheduledTimers.add(startTimer);
     }
@@ -373,8 +469,11 @@ class ProctoringCaptureService {
           bitRate: 128000,
           sampleRate: 44100,
           numChannels: 1,
+          autoGain: true,
+          echoCancel: true,
+          noiseSuppress: true,
           androidConfig: AndroidRecordConfig(
-            audioSource: AndroidAudioSource.mic,
+            audioSource: AndroidAudioSource.voiceRecognition,
           ),
         ),
         path: filePath,
@@ -475,21 +574,39 @@ class ProctoringCaptureService {
     required int token,
   }) async {
     try {
-      await _repository.uploadAudioSnapshot(
-        attemptId: attemptId,
-        filePath: filePath,
-        elapsedSecs: elapsedSecs,
-        durationSecs: durationSecs,
-      );
-
-      if (!_isSessionStale(token) && !_isDisposed) {
-        _updateStatus(
-          status.copyWith(uploadedAudioClips: status.uploadedAudioClips + 1),
-        );
+      var uploaded = false;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          await _repository.uploadAudioSnapshot(
+            attemptId: attemptId,
+            filePath: filePath,
+            elapsedSecs: elapsedSecs,
+            durationSecs: durationSecs,
+          );
+          uploaded = true;
+          break;
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint(
+              '[Proctoring] Audio upload attempt ${attempt + 1} failed: $e',
+            );
+          }
+          if (attempt == 0) {
+            final shouldRetry = await _waitForRetryDelay(token);
+            if (!shouldRetry) break;
+          }
+        }
       }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[Proctoring] Audio upload failed: $e');
+
+      if (uploaded) {
+        if (attemptId == _trackedAttemptId) {
+          _attemptUploadedAudioClips++;
+        }
+        if (!_isSessionStale(token) && !_isDisposed) {
+          _updateStatus(
+            status.copyWith(uploadedAudioClips: status.uploadedAudioClips + 1),
+          );
+        }
       }
     } finally {
       await _deleteFileSilently(filePath);
@@ -497,6 +614,32 @@ class ProctoringCaptureService {
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
+
+  Duration _adjustedDelay(int scheduledSecs, Duration initDrift) {
+    final raw = Duration(seconds: scheduledSecs) - initDrift;
+    return raw.isNegative ? Duration.zero : raw;
+  }
+
+  void _completeSessionCancel() {
+    final completer = _sessionCancelCompleter;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+  }
+
+  Future<bool> _waitForRetryDelay(int token) async {
+    if (_isSessionStale(token)) return false;
+    final cancelCompleter = _sessionCancelCompleter;
+    if (cancelCompleter != null && !cancelCompleter.isCompleted) {
+      await Future.any<void>([
+        Future<void>.delayed(const Duration(milliseconds: 1500)),
+        cancelCompleter.future,
+      ]);
+    } else {
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+    }
+    return !_isSessionStale(token);
+  }
 
   bool _isSessionStale(int token) => _isDisposed || token != _sessionToken;
 
@@ -521,6 +664,9 @@ class ProctoringCaptureService {
   Future<void> _disposeCamera() async {
     final controller = _cameraController;
     _cameraController = null;
+    if (!_isDisposed && status.isCameraReady) {
+      _updateStatus(status.copyWith(isCameraReady: false));
+    }
     if (controller != null) {
       try {
         await controller.dispose();

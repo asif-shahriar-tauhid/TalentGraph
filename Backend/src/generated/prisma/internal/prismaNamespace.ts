@@ -2209,6 +2209,13 @@ export const JobScalarFieldEnum = {
   description: 'description',
   status: 'status',
   assessmentId: 'assessmentId',
+  workArrangement: 'workArrangement',
+  location: 'location',
+  jobType: 'jobType',
+  experienceLevel: 'experienceLevel',
+  responsibilities: 'responsibilities',
+  eligibilityNotes: 'eligibilityNotes',
+  closesAt: 'closesAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2603,6 +2610,48 @@ export type EnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
  * Reference to a field of type 'JobStatus[]'
  */
 export type ListEnumJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'WorkArrangement'
+ */
+export type EnumWorkArrangementFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WorkArrangement'>
+    
+
+
+/**
+ * Reference to a field of type 'WorkArrangement[]'
+ */
+export type ListEnumWorkArrangementFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'WorkArrangement[]'>
+    
+
+
+/**
+ * Reference to a field of type 'JobType'
+ */
+export type EnumJobTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobType'>
+    
+
+
+/**
+ * Reference to a field of type 'JobType[]'
+ */
+export type ListEnumJobTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JobType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ExperienceLevel'
+ */
+export type EnumExperienceLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ExperienceLevel'>
+    
+
+
+/**
+ * Reference to a field of type 'ExperienceLevel[]'
+ */
+export type ListEnumExperienceLevelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ExperienceLevel[]'>
     
 
 

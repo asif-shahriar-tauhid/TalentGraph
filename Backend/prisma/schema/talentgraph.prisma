@@ -107,15 +107,22 @@ model GitHubRepo {
 }
 
 model Job {
-  id           String                @id @default(uuid())
-  companyId    String
-  recruiterId  String
-  title        String
-  description  String
-  status       JobStatus             @default(DRAFT)
-  assessmentId String?
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
+  id               String                @id @default(uuid())
+  companyId        String
+  recruiterId      String
+  title            String
+  description      String
+  status           JobStatus             @default(DRAFT)
+  assessmentId     String?
+  workArrangement  WorkArrangement?
+  location         String?
+  jobType          JobType?
+  experienceLevel  ExperienceLevel?
+  responsibilities String[]              @default([])
+  eligibilityNotes String?
+  closesAt         DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
   company      Company               @relation(fields: [companyId], references: [id])
   recruiter    RecruiterProfile      @relation(fields: [recruiterId], references: [id])
   assessment   AssessmentTemplate?   @relation(fields: [assessmentId], references: [id])

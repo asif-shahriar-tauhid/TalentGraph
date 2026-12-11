@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/domain/tg_enums.dart';
-import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_view_models.dart';
 import 'package:talentgraph/shared/widgets/tg_app_bar.dart';
@@ -47,27 +46,38 @@ class _SkillPercentilesScreenState
   @override
   Widget build(BuildContext context) {
     final palette = TalentGraphPalette.of(context);
-    final repo = ref.watch(applicationsRepositoryProvider);
+    final detailAsync = ref.watch(
+      applicationDetailProvider(widget.applicationId),
+    );
     return Scaffold(
       backgroundColor: palette.background,
       appBar: const TgAppBar(),
-      body: FutureBuilder<ApplicationModel?>(
-        future: repo.getApplication(widget.applicationId),
-        builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return Center(
+      body: detailAsync.when(
+        loading:
+            () => Center(
               child: CircularProgressIndicator(color: palette.accent),
-            );
-          }
-          if (snap.hasError) {
-            return Center(
-              child: Text(
-                'Failed to load',
-                style: TextStyle(color: palette.textMuted),
+            ),
+        error:
+            (_, _) => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Failed to load',
+                    style: TextStyle(color: palette.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed:
+                        () => ref.invalidate(
+                          applicationDetailProvider(widget.applicationId),
+                        ),
+                    child: const Text('Retry'),
+                  ),
+                ],
               ),
-            );
-          }
-          final model = snap.data;
+            ),
+        data: (model) {
           if (model == null) {
             return Center(
               child: Column(

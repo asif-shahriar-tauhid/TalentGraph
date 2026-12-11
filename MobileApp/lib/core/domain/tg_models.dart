@@ -32,10 +32,14 @@ class JobDetailModel extends JobBriefModel {
     required super.skillChips,
     required super.evidenceTrailActive,
     required super.evidenceTrailText,
+    super.allSkills,
+    super.skillCategories,
+    super.createdAt,
+    super.workArrangement,
     required this.missionAndScope,
     required this.responsibilities,
     required this.eligibilityNotes,
-    required this.closesAt,
+    this.closesAt,
     required this.postedAt,
     required this.skillRequirements,
   });
@@ -43,7 +47,7 @@ class JobDetailModel extends JobBriefModel {
   final String missionAndScope;
   final List<String> responsibilities;
   final String eligibilityNotes;
-  final DateTime closesAt;
+  final DateTime? closesAt;
   final DateTime postedAt;
   final List<JobSkillRequirementModel> skillRequirements;
 }

@@ -186,19 +186,26 @@ class ExamQuestionModel {
     required this.text,
     required this.timeLimitSecs,
     required this.options,
+    this.maxMarks,
   });
 
   final String id;
   final String text;
   final int timeLimitSecs;
   final List<ExamOptionModel> options;
+  final double? maxMarks;
 
   factory ExamQuestionModel.fromJson(Map<String, dynamic> json) {
     final rawOpts = json['options'] as List<dynamic>? ?? const [];
+    final rawMaxMarks = json['maxMarks'] ?? json['points'];
+    final double? maxMarks = rawMaxMarks is num
+        ? rawMaxMarks.toDouble()
+        : (rawMaxMarks is String ? double.tryParse(rawMaxMarks.trim()) : null);
     return ExamQuestionModel(
       id: json['id'] as String? ?? '',
       text: json['text'] as String? ?? '',
       timeLimitSecs: (json['timeLimitSecs'] as num?)?.toInt() ?? 60,
+      maxMarks: maxMarks,
       options: rawOpts
           .whereType()
           .map((e) => ExamOptionModel.fromJson(Map<String, dynamic>.from(e)))

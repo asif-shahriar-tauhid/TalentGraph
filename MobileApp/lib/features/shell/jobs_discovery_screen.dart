@@ -1,10 +1,12 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:talentgraph/features/applications/presentation/talent_graph_view_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:talentgraph/app/theme/tg_colors.dart';
+import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/shell/filter_jobs_bottom_sheet.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
+import 'package:talentgraph/features/shell/job_detail_screen.dart';
 
 typedef JobFilters = Map<String, Set<String>>;
 
@@ -38,115 +40,327 @@ class JobsDiscoveryScreen extends ConsumerStatefulWidget {
 }
 
 class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  final Set<String> _activeFilterChips = {};
+  JobFilters _activeFilters = {};
   int _selectedFeedTab = 0; // 0 = All Jobs, 1 = Recommended, 2 = Saved Jobs
-  final Set<String> _bookmarkedJobIds = {};
 
-  List<JobBriefModel> _filteredJobs(BuildContext context) {
-    return kDummyJobs.where((job) {
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  int get _activeFilterCount =>
+      _activeFilters.values.fold<int>(0, (sum, set) => sum + set.length);
+
+  List<String> _extractAvailableCategories(List<JobBriefModel> jobs) {
+    final categories = <String>{};
+    for (final job in jobs) {
+      for (final category in job.skillCategories) {
+        final trimmed = category.trim();
+        if (trimmed.isNotEmpty) {
+          categories.add(trimmed);
+        }
+      }
+    }
+    final sorted = categories.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return sorted;
+  }
+
+  List<JobBriefModel> _filteredJobs(List<JobBriefModel> jobs) {
+    final now = DateTime.now();
+    return jobs.where((job) {
       // Feed tab filter
       if (_selectedFeedTab == 1) {
-        // Recommended: evidence trail active
+        // Recommended: evidence trail / timed assessment active
         if (!job.evidenceTrailActive) return false;
       } else if (_selectedFeedTab == 2) {
         // Saved Jobs: bookmarked
-        if (!_bookmarkedJobIds.contains(job.jobId)) return false;
+        if (!job.isBookmarked) return false;
       }
 
-      // Search filter: match title, company, or skill chips (case-insensitive)
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
+      // Search filter: match title, company, skills, or categories (case-insensitive)
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.trim().toLowerCase();
         final matchesTitle = job.title.toLowerCase().contains(q);
         final matchesCompany = job.company.toLowerCase().contains(q);
-        final matchesSkills = job.skillChips.any(
-          (chip) => chip.toLowerCase().contains(q),
+        final matchesSkills = job.searchableSkills.any(
+          (skill) => skill.toLowerCase().contains(q),
         );
-        if (!matchesTitle && !matchesCompany && !matchesSkills) {
+        final matchesCategories = job.skillCategories.any(
+          (category) => category.toLowerCase().contains(q),
+        );
+        if (!matchesTitle &&
+            !matchesCompany &&
+            !matchesSkills &&
+            !matchesCategories) {
           return false;
         }
       }
 
-      // Filter chips: active filter categories must match job attributes
-      if (_activeFilterChips.isNotEmpty) {
-        final matchesChip = _activeFilterChips.any((chip) {
-          final c = chip.toLowerCase();
-          if (c == 'remote') {
-            return job.location.toLowerCase().contains('remote');
-          }
-          if (c == 'hybrid') {
-            return job.location.toLowerCase().contains('hybrid');
-          }
-          if (c == 'on-site') {
-            return job.location.toLowerCase().contains('on-site');
-          }
-          if (c == 'entry') {
-            return job.level.toLowerCase().contains('entry');
-          }
-          if (c == 'mid-level') {
-            return job.level.toLowerCase().contains('mid');
-          }
-          if (c == 'senior') {
-            return job.level.toLowerCase().contains('senior');
-          }
-          if (c == 'senior & staff') {
-            return job.level.toLowerCase().contains('senior') ||
-                job.level.toLowerCase().contains('staff');
-          }
-          if (c == 'staff & principal') {
-            return job.level.toLowerCase().contains('senior') ||
-                job.level.toLowerCase().contains('staff') ||
-                job.level.toLowerCase().contains('principal');
-          }
-          if (c == 'full-time') {
-            return job.jobType.toLowerCase().contains('full');
-          }
-          if (c == 'contract') {
-            return job.jobType.toLowerCase().contains('contract');
-          }
-          if (c == 'part-time') {
-            return job.jobType.toLowerCase().contains('part');
-          }
-          if (c == 'all companies') return true;
-          if (c == 'verified teams only') return job.isVerified;
-          // Required skills chips: split compound labels on '/'
-          final skillTokens = c.split('/').map((s) => s.trim());
-          if (skillTokens.any(
-            (token) =>
-                job.skillChips.any((s) => s.toLowerCase().contains(token)),
-          )) {
-            return true;
-          }
+      // Work Arrangement filter (OR within category)
+      final arrangements =
+          _activeFilters[JobFilterKeys.workArrangement] ?? const <String>{};
+      if (arrangements.isNotEmpty) {
+        final jobArrangement = job.workArrangement.trim().toLowerCase();
+        final matchesArrangement = arrangements.any(
+          (selected) => selected.trim().toLowerCase() == jobArrangement,
+        );
+        if (!matchesArrangement) return false;
+      }
+
+      // Experience Level filter (OR within category)
+      final levels =
+          _activeFilters[JobFilterKeys.experienceLevel] ?? const <String>{};
+      if (levels.isNotEmpty) {
+        final jobLevel = job.level.trim().toLowerCase();
+        final matchesLevel = levels.any(
+          (selected) => selected.trim().toLowerCase() == jobLevel,
+        );
+        if (!matchesLevel) return false;
+      }
+
+      // Job Type filter (OR within category)
+      final jobTypes =
+          _activeFilters[JobFilterKeys.jobType] ?? const <String>{};
+      if (jobTypes.isNotEmpty) {
+        final jobType = job.jobType.trim().toLowerCase();
+        final matchesType = jobTypes.any(
+          (selected) => selected.trim().toLowerCase() == jobType,
+        );
+        if (!matchesType) return false;
+      }
+
+      // Assessment Format filter
+      final formats =
+          _activeFilters[JobFilterKeys.assessmentFormat] ?? const <String>{};
+      if (formats.isNotEmpty) {
+        final wantsTimed = formats.contains(JobFilterOptions.timedAssessment);
+        final wantsProfileOnly = formats.contains(
+          JobFilterOptions.profileReviewOnly,
+        );
+        if (wantsTimed && !wantsProfileOnly && !job.evidenceTrailActive) {
           return false;
+        }
+        if (wantsProfileOnly && !wantsTimed && job.evidenceTrailActive) {
+          return false;
+        }
+      }
+
+      // Date Posted filter
+      final dateFilters =
+          _activeFilters[JobFilterKeys.datePosted] ?? const <String>{};
+      if (dateFilters.isNotEmpty) {
+        final createdAt = job.createdAt;
+        if (createdAt == null) return false;
+        final age = now.difference(createdAt);
+        final matchesDate = dateFilters.any((option) {
+          return switch (option) {
+            JobFilterOptions.last24Hours => age <= const Duration(hours: 24),
+            JobFilterOptions.last7Days => age <= const Duration(days: 7),
+            JobFilterOptions.last30Days => age <= const Duration(days: 30),
+            _ => true,
+          };
         });
-        if (!matchesChip) return false;
+        if (!matchesDate) return false;
+      }
+
+      // Skill Category filter
+      final selectedCategories =
+          _activeFilters[JobFilterKeys.skillCategory] ?? const <String>{};
+      if (selectedCategories.isNotEmpty) {
+        final jobCategoriesLower =
+            job.skillCategories.map((c) => c.toLowerCase()).toSet();
+        final matchesCategory = selectedCategories.any(
+          (selected) => jobCategoriesLower.contains(selected.toLowerCase()),
+        );
+        if (!matchesCategory) return false;
       }
 
       return true;
     }).toList();
   }
 
-  Widget _buildEmptyState(BuildContext context, TgColors tokens) {
+  JobFilters _cleanFilters(JobFilters source) {
+    final cleaned = <String, Set<String>>{};
+    source.forEach((key, values) {
+      if (values.isNotEmpty) {
+        cleaned[key] = Set<String>.from(values);
+      }
+    });
+    return cleaned;
+  }
+
+  void _toggleFilterOption(
+    String category,
+    String value, {
+    bool singleSelect = false,
+  }) {
+    setState(() {
+      final next = _cleanFilters(_activeFilters);
+      final current = Set<String>.from(next[category] ?? const <String>{});
+      final removed = current.contains(value);
+      if (removed) {
+        current.remove(value);
+      } else {
+        if (singleSelect) {
+          current.clear();
+        }
+        current.add(value);
+      }
+      if (current.isEmpty) {
+        next.remove(category);
+      } else {
+        next[category] = current;
+      }
+      _activeFilters = next;
+      if (removed) {
+        widget.onRemoveFilterChip?.call(value);
+      }
+    });
+    if (_activeFilterCount == 0) {
+      widget.onResetFilters?.call();
+    } else {
+      widget.onApplyFilters?.call(_cleanFilters(_activeFilters));
+    }
+  }
+
+  Future<void> _openFilterSheet(List<JobBriefModel> loadedJobs) async {
+    final availableCategories = _extractAvailableCategories(loadedJobs);
+    final result = await showModalBottomSheet<JobFilters>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder:
+          (context) => FilterJobsBottomSheet(
+            activeFilters: _activeFilters,
+            availableCategories: availableCategories,
+            totalRolesCount: loadedJobs.length,
+            onRemoveFilterChip: widget.onRemoveFilterChip,
+            onApplyFilters: (_) {},
+            onResetFilters: () {},
+          ),
+    );
+    if (result != null && mounted) {
+      final cleaned = _cleanFilters(result);
+      setState(() => _activeFilters = cleaned);
+      if (cleaned.isEmpty) {
+        widget.onResetFilters?.call();
+      } else {
+        widget.onApplyFilters?.call(cleaned);
+      }
+    }
+  }
+
+  String _errorMessage(Object error) {
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+        case DioExceptionType.connectionError:
+          return 'Unable to reach TalentGraph. Check your connection and try again.';
+        case DioExceptionType.badResponse:
+          if (error.response?.statusCode == 401) {
+            return 'Your session expired. Please sign in again.';
+          }
+          return 'Could not load jobs right now.';
+        default:
+          return 'Could not load jobs right now.';
+      }
+    }
+    return 'Could not load jobs right now.';
+  }
+
+  Widget _buildEmptyState(
+    BuildContext context,
+    TgColors tokens, {
+    required bool hasLoadedJobs,
+  }) {
+    final String title;
+    final String subtitle;
+    final IconData icon;
+
+    if (!hasLoadedJobs) {
+      title = 'No open roles right now';
+      subtitle = 'Pull down to refresh for newly published opportunities';
+      icon = Icons.work_outline;
+    } else if (_selectedFeedTab == 2 &&
+        _searchQuery.trim().isEmpty &&
+        _activeFilterCount == 0) {
+      title = 'No saved jobs yet';
+      subtitle = 'Tap the bookmark icon on any role to save it here';
+      icon = Icons.bookmark_border;
+    } else {
+      title = 'No jobs found';
+      subtitle = 'Try adjusting your search or filters';
+      icon = Icons.search_off;
+    }
+
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.search_off, size: 64, color: tokens.textSecondary),
-          const SizedBox(height: 16),
-          Text(
-            'No jobs found',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: tokens.text,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 56, color: tokens.textSecondary),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: tokens.text,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Try adjusting your search or filters',
-            style: TextStyle(fontSize: 14, color: tokens.textSecondary),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: tokens.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(TgColors tokens, Object error) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, size: 48, color: tokens.destructive),
+            const SizedBox(height: 12),
+            Text(
+              'Could not load jobs',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: tokens.text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _errorMessage(error),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.5, color: tokens.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => ref.invalidate(jobsListProvider),
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.brand,
+                foregroundColor: tokens.onPrimary,
+              ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -154,47 +368,89 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<TgColors>()!;
-    final filteredJobs = _filteredJobs(context);
+    final jobsAsync = ref.watch(jobsListProvider);
+    final appliedJobIds = ref.watch(appliedJobIdsProvider);
+    final loadedJobs = jobsAsync.value ?? const <JobBriefModel>[];
+    final filteredJobs = _filteredJobs(loadedJobs);
+    final savedCount = loadedJobs.where((j) => j.isBookmarked).length;
 
     return Scaffold(
       backgroundColor: tokens.canvas,
       body: Column(
         children: [
-          // Scrollable body
           Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                left: _horizontalPadding(context),
-                right: _horizontalPadding(context),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 16),
-                  // Discovery header & controls
-                  _buildDiscoveryHeader(tokens),
-                  const SizedBox(height: 16),
-                  // Search row
-                  _buildSearchRow(context, tokens),
-                  const SizedBox(height: 16),
-                  // Feed view segmented tabs
-                  _buildFeedTabs(context, tokens),
-                  const SizedBox(height: 16),
-                  // Horizontal active filter chips
-                  _buildActiveFilterChips(context, tokens),
-                  const SizedBox(height: 24),
-                  // Role brief cards or empty state
-                  if (filteredJobs.isEmpty) ...[
-                    _buildEmptyState(context, tokens),
+            child: RefreshIndicator(
+              color: tokens.brand,
+              onRefresh:
+                  () => Future.wait([
+                    ref.read(jobsListProvider.notifier).refresh(),
+                    ref.read(applicationsListProvider.notifier).refresh(),
+                  ]),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.only(
+                  left: _horizontalPadding(context),
+                  right: _horizontalPadding(context),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
+                    _buildDiscoveryHeader(
+                      tokens,
+                      jobsAsync,
+                      loadedJobs,
+                      appliedCount: appliedJobIds.length,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildSearchRow(context, tokens, loadedJobs),
+                    const SizedBox(height: 16),
+                    _buildFeedTabs(context, tokens, savedCount),
+                    const SizedBox(height: 16),
+                    _buildActiveFilterChips(context, tokens, loadedJobs),
                     const SizedBox(height: 24),
-                  ] else ...[
-                    ...List.generate(filteredJobs.length, (index) {
-                      final job = filteredJobs[index];
-                      return _buildJobCard(context, tokens, job);
-                    }),
-                    const SizedBox(height: 24),
+                    jobsAsync.when(
+                      loading:
+                          () => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: tokens.brand,
+                              ),
+                            ),
+                          ),
+                      error: (error, _) => _buildErrorState(tokens, error),
+                      data: (jobs) {
+                        if (filteredJobs.isEmpty) {
+                          return Column(
+                            children: [
+                              _buildEmptyState(
+                                context,
+                                tokens,
+                                hasLoadedJobs: jobs.isNotEmpty,
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                          );
+                        }
+                        return Column(
+                          children: [
+                            ...List.generate(filteredJobs.length, (index) {
+                              final job = filteredJobs[index];
+                              return _buildJobCard(
+                                context,
+                                tokens,
+                                job,
+                                isApplied: appliedJobIds.contains(job.jobId),
+                              );
+                            }),
+                            const SizedBox(height: 24),
+                          ],
+                        );
+                      },
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -203,7 +459,23 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     );
   }
 
-  Widget _buildDiscoveryHeader(TgColors tokens) {
+  Widget _buildDiscoveryHeader(
+    TgColors tokens,
+    AsyncValue<List<JobBriefModel>> jobsAsync,
+    List<JobBriefModel> loadedJobs, {
+    required int appliedCount,
+  }) {
+    final String subtitle;
+    if (jobsAsync.isLoading && !jobsAsync.hasValue) {
+      subtitle = 'Loading opportunities...';
+    } else if (jobsAsync.hasError && !jobsAsync.hasValue) {
+      subtitle = 'Unable to load opportunities';
+    } else {
+      final count = loadedJobs.length;
+      final noun = count == 1 ? 'opportunity' : 'opportunities';
+      subtitle = '$count verified $noun';
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -217,7 +489,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          '38 verified opportunities',
+          subtitle,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
@@ -229,9 +501,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
           alignment: Alignment.centerLeft,
           child: ActionChip(
             avatar: const Icon(Icons.assignment_outlined, size: 16),
-            label: Text(
-              'Applied (${TalentGraphSampleData.appliedJobs.length})',
-            ),
+            label: Text('Applied ($appliedCount)'),
             onPressed: () => context.push('/applied-jobs'),
           ),
         ),
@@ -239,11 +509,18 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     );
   }
 
-  Widget _buildSearchRow(BuildContext context, TgColors tokens) {
+  Widget _buildSearchRow(
+    BuildContext context,
+    TgColors tokens,
+    List<JobBriefModel> loadedJobs,
+  ) {
+    final activeCount = _activeFilterCount;
+
     return Row(
       children: [
         Expanded(
           child: TextField(
+            controller: _searchController,
             onChanged: (value) {
               setState(() => _searchQuery = value);
               widget.onSearchChanged?.call(value);
@@ -253,14 +530,21 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
               hintText: 'Search by title, company, or skill...',
               hintStyle: TextStyle(fontSize: 14, color: tokens.textSecondary),
               prefixIcon: const Icon(Icons.search, size: 20),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.cancel, size: 20),
-                onPressed: () {},
-                constraints: const BoxConstraints.tightFor(
-                  width: 32,
-                  height: 32,
-                ),
-              ),
+              suffixIcon:
+                  _searchQuery.isNotEmpty
+                      ? IconButton(
+                        icon: const Icon(Icons.cancel, size: 20),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                          widget.onSearchChanged?.call('');
+                        },
+                        constraints: const BoxConstraints.tightFor(
+                          width: 32,
+                          height: 32,
+                        ),
+                      )
+                      : null,
               filled: true,
               fillColor: tokens.surface,
               contentPadding: const EdgeInsets.symmetric(
@@ -288,38 +572,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
           child: Stack(
             children: [
               FilledButton(
-                onPressed: () async {
-                  final initialFilters = JobFilters();
-                  for (final chip in _activeFilterChips) {
-                    final parts = chip.split(': ');
-                    if (parts.length == 2) {
-                      initialFilters.putIfAbsent(parts[0], () => {});
-                      initialFilters[parts[0]]!.add(parts[1]);
-                    }
-                  }
-                  final result = await showModalBottomSheet<JobFilters>(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder:
-                        (context) => FilterJobsBottomSheet(
-                          activeFilters: initialFilters,
-                          onRemoveFilterChip: (_) {},
-                          onApplyFilters: (filters) {},
-                          onResetFilters: () {},
-                        ),
-                  );
-                  if (result != null && mounted) {
-                    setState(() {
-                      _activeFilterChips.clear();
-                      result.forEach((category, values) {
-                        for (final v in values) {
-                          _activeFilterChips.add('$category: $v');
-                        }
-                      });
-                    });
-                  }
-                },
+                onPressed: () => _openFilterSheet(loadedJobs),
                 style: FilledButton.styleFrom(
                   backgroundColor: tokens.brand,
                   foregroundColor: tokens.onPrimary,
@@ -330,29 +583,30 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                 ),
                 child: const Icon(Icons.tune, size: 20),
               ),
-              Positioned(
-                right: 4,
-                top: 4,
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color: tokens.destructive,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: tokens.canvas, width: 1),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '3',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.onPrimary,
+              if (activeCount > 0)
+                Positioned(
+                  right: 4,
+                  top: 4,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: tokens.destructive,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: tokens.canvas, width: 1),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$activeCount',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.onPrimary,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -360,7 +614,11 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     );
   }
 
-  Widget _buildFeedTabs(BuildContext context, TgColors tokens) {
+  Widget _buildFeedTabs(
+    BuildContext context,
+    TgColors tokens,
+    int savedCount,
+  ) {
     final tabs = const ['All Jobs', 'Recommended', 'Saved Jobs'];
 
     return Column(
@@ -374,7 +632,10 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
             itemBuilder: (context, index) {
               final isActive = index == _selectedFeedTab;
               return GestureDetector(
-                onTap: () => setState(() => _selectedFeedTab = index),
+                onTap: () {
+                  setState(() => _selectedFeedTab = index);
+                  widget.onFeedTabChanged?.call(index);
+                },
                 child: Container(
                   margin: const EdgeInsets.only(right: 10),
                   padding: const EdgeInsets.symmetric(
@@ -406,15 +667,15 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                       if (index == 2) ...[
                         const SizedBox(width: 6),
                         Container(
-                          width: 14,
-                          height: 14,
+                          width: 16,
+                          height: 16,
                           decoration: BoxDecoration(
                             color: tokens.brand,
-                            borderRadius: BorderRadius.circular(7),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Center(
                             child: Text(
-                              '${_bookmarkedJobIds.length}',
+                              '$savedCount',
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w600,
@@ -435,31 +696,168 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     );
   }
 
-  Widget _buildActiveFilterChips(BuildContext context, TgColors tokens) {
-    final activeChips = const ['Remote', 'Senior & Staff', 'TypeScript / Go'];
-    final inactiveChips = const ['Full-time', 'All Filters'];
-    final allChips = <String>[];
-    allChips.addAll(activeChips);
-    allChips.addAll(inactiveChips);
+  Widget _buildActiveFilterChips(
+    BuildContext context,
+    TgColors tokens,
+    List<JobBriefModel> loadedJobs,
+  ) {
+    final arrangements =
+        _activeFilters[JobFilterKeys.workArrangement] ?? const <String>{};
+    final levels =
+        _activeFilters[JobFilterKeys.experienceLevel] ?? const <String>{};
+    final jobTypes = _activeFilters[JobFilterKeys.jobType] ?? const <String>{};
+    final formats =
+        _activeFilters[JobFilterKeys.assessmentFormat] ?? const <String>{};
+    final dates = _activeFilters[JobFilterKeys.datePosted] ?? const <String>{};
+    final categories =
+        _activeFilters[JobFilterKeys.skillCategory] ?? const <String>{};
+
+    const pinnedArrangements = {
+      JobFilterOptions.remote,
+      JobFilterOptions.hybrid,
+    };
+
+    final chips = <Widget>[
+      _buildFilterChip(
+        tokens,
+        label: JobFilterOptions.remote,
+        isActive: arrangements.contains(JobFilterOptions.remote),
+        onTap:
+            () => _toggleFilterOption(
+              JobFilterKeys.workArrangement,
+              JobFilterOptions.remote,
+            ),
+      ),
+      _buildFilterChip(
+        tokens,
+        label: JobFilterOptions.hybrid,
+        isActive: arrangements.contains(JobFilterOptions.hybrid),
+        onTap:
+            () => _toggleFilterOption(
+              JobFilterKeys.workArrangement,
+              JobFilterOptions.hybrid,
+            ),
+      ),
+      _buildFilterChip(
+        tokens,
+        label: JobFilterOptions.fullTime,
+        isActive: jobTypes.contains(JobFilterOptions.fullTime),
+        onTap:
+            () => _toggleFilterOption(
+              JobFilterKeys.jobType,
+              JobFilterOptions.fullTime,
+            ),
+      ),
+      _buildFilterChip(
+        tokens,
+        label: JobFilterOptions.timedAssessment,
+        isActive: formats.contains(JobFilterOptions.timedAssessment),
+        onTap:
+            () => _toggleFilterOption(
+              JobFilterKeys.assessmentFormat,
+              JobFilterOptions.timedAssessment,
+            ),
+      ),
+      for (final arrangement in arrangements)
+        if (!pinnedArrangements.contains(arrangement))
+          _buildFilterChip(
+            tokens,
+            label: arrangement,
+            isActive: true,
+            onTap:
+                () => _toggleFilterOption(
+                  JobFilterKeys.workArrangement,
+                  arrangement,
+                ),
+          ),
+      for (final level in JobFilterOptions.experienceLevelOptions)
+        if (levels.contains(level))
+          _buildFilterChip(
+            tokens,
+            label: level,
+            isActive: true,
+            onTap:
+                () =>
+                    _toggleFilterOption(JobFilterKeys.experienceLevel, level),
+          ),
+      for (final level in levels)
+        if (!JobFilterOptions.experienceLevelOptions.contains(level))
+          _buildFilterChip(
+            tokens,
+            label: level,
+            isActive: true,
+            onTap:
+                () =>
+                    _toggleFilterOption(JobFilterKeys.experienceLevel, level),
+          ),
+      for (final type in JobFilterOptions.jobTypeOptions)
+        if (type != JobFilterOptions.fullTime && jobTypes.contains(type))
+          _buildFilterChip(
+            tokens,
+            label: type,
+            isActive: true,
+            onTap: () => _toggleFilterOption(JobFilterKeys.jobType, type),
+          ),
+      for (final type in jobTypes)
+        if (!JobFilterOptions.jobTypeOptions.contains(type))
+          _buildFilterChip(
+            tokens,
+            label: type,
+            isActive: true,
+            onTap: () => _toggleFilterOption(JobFilterKeys.jobType, type),
+          ),
+      if (formats.contains(JobFilterOptions.profileReviewOnly))
+        _buildFilterChip(
+          tokens,
+          label: JobFilterOptions.profileReviewOnly,
+          isActive: true,
+          onTap:
+              () => _toggleFilterOption(
+                JobFilterKeys.assessmentFormat,
+                JobFilterOptions.profileReviewOnly,
+              ),
+        ),
+      for (final dateOption in JobFilterOptions.datePostedOptions)
+        if (dates.contains(dateOption))
+          _buildFilterChip(
+            tokens,
+            label: dateOption,
+            isActive: true,
+            onTap:
+                () => _toggleFilterOption(
+                  JobFilterKeys.datePosted,
+                  dateOption,
+                  singleSelect: true,
+                ),
+          ),
+      for (final category in categories)
+        _buildFilterChip(
+          tokens,
+          label: category,
+          isActive: true,
+          onTap:
+              () => _toggleFilterOption(JobFilterKeys.skillCategory, category),
+        ),
+      _buildFilterChip(
+        tokens,
+        label: 'All Filters',
+        isActive: _activeFilterCount > 0,
+        onTap: () => _openFilterSheet(loadedJobs),
+      ),
+    ];
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(
-        children:
-            allChips.map((chip) {
-              final isActive = _activeFilterChips.contains(chip);
-              return _buildFilterChip(context, tokens, chip, isActive);
-            }).toList(),
-      ),
+      child: Row(children: chips),
     );
   }
 
   Widget _buildFilterChip(
-    BuildContext context,
-    TgColors tokens,
-    String label,
-    bool isActive,
-  ) {
+    TgColors tokens, {
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
     return Container(
       margin: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
@@ -473,20 +871,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
           ),
         ),
         selected: isActive,
-        onSelected: (_) {
-          setState(() {
-            if (isActive) {
-              _activeFilterChips.remove(label);
-            } else {
-              _activeFilterChips.add(label);
-            }
-          });
-          widget.onApplyFilters?.call(
-            Map.fromEntries(
-              _activeFilterChips.map((chip) => MapEntry(chip, {chip})),
-            ),
-          );
-        },
+        onSelected: (_) => onTap(),
         showCheckmark: false,
         backgroundColor: tokens.surfaceContainer,
         selectedColor: tokens.brand,
@@ -506,8 +891,9 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   Widget _buildJobCard(
     BuildContext context,
     TgColors tokens,
-    JobBriefModel job,
-  ) {
+    JobBriefModel job, {
+    required bool isApplied,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -589,26 +975,61 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                         ],
                       ),
                     ),
+                    if (isApplied) ...[
+                      const SizedBox(width: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.success.withValues(alpha: 0.14),
+                            border: Border.all(
+                              color: tokens.success.withValues(alpha: 0.35),
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                size: 12,
+                                color: tokens.success,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Applied',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: tokens.success,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          if (_bookmarkedJobIds.contains(job.jobId)) {
-                            _bookmarkedJobIds.remove(job.jobId);
-                          } else {
-                            _bookmarkedJobIds.add(job.jobId);
-                          }
-                        });
+                      onTap: () async {
+                        await ref
+                            .read(jobsListProvider.notifier)
+                            .toggleBookmark(job.jobId);
+                        ref.invalidate(jobDetailProvider(job.jobId));
                         widget.onToggleBookmark?.call(job.jobId);
                       },
                       child: SizedBox(
                         width: 48,
                         height: 48,
                         child: Icon(
-                          _bookmarkedJobIds.contains(job.jobId)
+                          job.isBookmarked
                               ? Icons.bookmark
                               : Icons.bookmark_border,
                           color:
-                              _bookmarkedJobIds.contains(job.jobId)
+                              job.isBookmarked
                                   ? tokens.brand
                                   : tokens.textSecondary,
                           size: 24,
@@ -624,62 +1045,92 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.public,
-                          size: 14,
-                          color: tokens.textSecondary,
+                    if (job.location.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.public,
+                            size: 14,
+                            color: tokens.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              job.location,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (job.workArrangement.isNotEmpty &&
+                        !job.location.toLowerCase().contains(
+                          job.workArrangement.toLowerCase(),
+                        ))
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.work_outline,
+                            size: 14,
+                            color: tokens.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            job.workArrangement,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (job.jobType.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.schedule,
+                            size: 14,
+                            color: tokens.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            job.jobType,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (job.level.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          job.location,
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceContainer,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          job.level,
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
                             color: tokens.textSecondary,
                           ),
                         ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.schedule,
-                          size: 14,
-                          color: tokens.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          job.jobType,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: tokens.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
                       ),
-                      decoration: BoxDecoration(
-                        color: tokens.surfaceContainer,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        job.level,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: tokens.textSecondary,
-                        ),
-                      ),
-                    ),
                     Text(
                       job.postedAgo,
                       style: TextStyle(
@@ -701,34 +1152,38 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 12),
-                // Skill chips
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children:
-                      job.skillChips.map((chip) {
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tokens.surfaceContainer,
-                            border: Border.all(color: tokens.border, width: 1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            chip,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: tokens.textSecondary,
+                if (job.skillChips.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children:
+                        job.skillChips.map((chip) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
                             ),
-                          ),
-                        );
-                      }).toList(),
-                ),
+                            decoration: BoxDecoration(
+                              color: tokens.surfaceContainer,
+                              border: Border.all(
+                                color: tokens.border,
+                                width: 1,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              chip,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 // Evidence Trail status
                 Row(
