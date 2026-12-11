@@ -195,6 +195,13 @@ export const JobScalarFieldEnum = {
   description: 'description',
   status: 'status',
   assessmentId: 'assessmentId',
+  workArrangement: 'workArrangement',
+  location: 'location',
+  jobType: 'jobType',
+  experienceLevel: 'experienceLevel',
+  responsibilities: 'responsibilities',
+  eligibilityNotes: 'eligibilityNotes',
+  closesAt: 'closesAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
