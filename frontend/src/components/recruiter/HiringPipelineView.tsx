@@ -441,7 +441,7 @@ export default function HiringPipelineView({
 
       <section>
         <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/[0.08] dark:bg-[#121417]">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <StageCard
               description={`${data.stageCounts.underReview} candidates processed`}
               label="Under Review"
@@ -470,8 +470,8 @@ export default function HiringPipelineView({
         </div>
       </section>
 
-      <section className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+      <section className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-8">
           <section aria-labelledby="advancement-dossier-title">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-2 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2">
@@ -728,7 +728,7 @@ export default function HiringPipelineView({
           </section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-5 lg:col-span-4">
+        <aside className="flex min-w-0 flex-col gap-5 xl:col-span-4">
           <section
             aria-labelledby="transition-verification-title"
             className={`${panelClass} space-y-4`}

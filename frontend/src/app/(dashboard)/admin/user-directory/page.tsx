@@ -301,7 +301,7 @@ export default function UserDirectoryPage() {
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-6">
         {isDirectoryError && (
           <div
             role="alert"
@@ -377,7 +377,7 @@ export default function UserDirectoryPage() {
           </section>
 
           <section aria-label="User directory" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 xl:flex-row xl:items-center xl:justify-between">
               <div
                 aria-label="Filter by account type"
                 className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#101013] p-1"

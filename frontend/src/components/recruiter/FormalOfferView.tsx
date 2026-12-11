@@ -128,7 +128,7 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#121417] md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#121417] sm:grid-cols-2 xl:grid-cols-4">
             {[
               ["1", "1. Under Review", "0 Screened", "Pending"],
               ["2", "2. Shortlisted", "0 Verified", "Pending"],
@@ -174,8 +174,8 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+            <div className="flex min-w-0 flex-col gap-6 xl:col-span-8">
               <section className={`${panel} overflow-hidden p-5 sm:p-6`}>
                 <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] sm:flex-row sm:items-center">
                   <div className="flex items-start gap-3.5">
@@ -534,7 +534,7 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
               </section>
             </div>
 
-            <aside className="flex min-w-0 flex-col gap-6 lg:col-span-4">
+            <aside className="flex min-w-0 flex-col gap-6 xl:col-span-4">
               <section className={`${panel} p-4`}>
                 <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-white/[0.08]">
                   <div>

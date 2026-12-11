@@ -158,10 +158,10 @@ export default function WorkerTelemetryPage() {
             aria-label="Worker queues"
             className="min-w-0 overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417]"
           >
-            <div className="flex flex-col gap-3 border-b border-zinc-200 dark:border-[#222227] p-3 lg:flex-row lg:items-center lg:justify-between lg:p-4">
+            <div className="flex flex-col gap-3 border-b border-zinc-200 dark:border-[#222227] p-3 2xl:flex-row 2xl:items-center 2xl:justify-between lg:p-4">
               <div
                 aria-label="Filter worker queues"
-                className="flex max-w-full gap-2 overflow-x-auto pb-1 lg:pb-0"
+                className="flex max-w-full gap-2 overflow-x-auto pb-1 2xl:pb-0"
                 role="tablist"
               >
                 {queueTabs.map(({ id, label }) => (
@@ -186,7 +186,7 @@ export default function WorkerTelemetryPage() {
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-3 2xl:justify-end">
                 <label className="relative min-w-0 flex-1 sm:w-48 sm:flex-none">
                   <span className="sr-only">Search worker queues</span>
                   <Search
@@ -337,10 +337,10 @@ export default function WorkerTelemetryPage() {
 
           <section
             aria-label="Worker queue inspector"
-            className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3"
+            className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3"
           >
             {!selectedQueue && (
-              <div className="lg:col-span-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] px-4 py-4 text-center">
+              <div className="xl:col-span-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] px-4 py-4 text-center">
                 <p className="text-sm text-zinc-600 dark:text-[#A1A1AA]">
                   Select a worker queue from the table above to inspect queue dossier and run telemetry controls
                 </p>
@@ -484,7 +484,7 @@ export default function WorkerTelemetryPage() {
                     value={justification}
                   />
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                   <button
                     className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-zinc-50 px-2 text-xs font-medium text-zinc-900 disabled:cursor-not-allowed disabled:opacity-75 dark:border-[#34343B] dark:bg-[#161619] dark:text-[#A1A1AA]"
                     disabled={!selectedQueue || !justification.trim()}

@@ -8,7 +8,7 @@ export function CallToAction() {
       className="scroll-mt-24 bg-[#F1F5F9] px-4 pt-4 pb-5 transition-colors duration-200 dark:bg-[#0B0C0E] sm:px-6 lg:px-8 lg:pt-5 lg:pb-6 w-full min-h-[46vh] flex flex-col justify-center mt-24"
       id="cta-section"
     >
-      <div className="relative isolate mx-auto min-w-0 max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200 bg-white py-12 px-5 transition-colors duration-200 dark:border-white/10 dark:bg-[#090A0C] sm:p-12 lg:p-16">
+      <div className="relative isolate mx-auto w-full min-w-0 max-w-[1440px] overflow-hidden rounded-2xl border border-slate-200 bg-white py-12 px-5 transition-colors duration-200 dark:border-white/10 dark:bg-[#090A0C] sm:p-12 lg:p-16">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 -z-10 flex items-stretch gap-2 overflow-hidden sm:gap-4"

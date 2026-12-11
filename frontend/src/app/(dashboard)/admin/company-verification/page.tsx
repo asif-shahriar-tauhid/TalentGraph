@@ -161,7 +161,7 @@ export default function CompanyVerificationPage() {
                 <input
                   aria-label="Search verification queue"
                   autoFocus
-                  className="w-44 bg-transparent text-xs text-[#090D16] outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-[#71717A]"
+                  className="w-36 bg-transparent text-xs text-[#090D16] outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-[#71717A] sm:w-44"
                   onChange={(event) => setSearchTerm(event.target.value)}
                   placeholder="Search company or domain..."
                   value={searchTerm}

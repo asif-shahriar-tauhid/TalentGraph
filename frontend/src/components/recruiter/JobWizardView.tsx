@@ -422,7 +422,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
 
       <div className="mx-auto w-full max-w-[1440px] space-y-5 pb-4">
         <section className={`${cardClass} p-3 sm:p-4`} aria-label="Wizard steps">
-          <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-5">
+          <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3 xl:grid-cols-5">
             {stepNames.map((_, index) => {
               const step = index + 1;
               return (

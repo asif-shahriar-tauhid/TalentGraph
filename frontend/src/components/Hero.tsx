@@ -8,7 +8,7 @@ const proofCards = [
     initials: "AR",
     avatar: "bg-[#F97316]",
     quote: "Where is the commit proof for high-throughput concurrency?",
-    position: "top-[6%] left-[3%] xl:left-[6%]",
+    position: "top-[6%] left-[1.5%] 2xl:left-[4%]",
   },
   {
     name: "Sarah Jenkins",
@@ -16,7 +16,7 @@ const proofCards = [
     initials: "SJ",
     avatar: "bg-[#818CF8]",
     quote: "How do custom deterministic skill weights total 100%?",
-    position: "top-[6%] right-[3%] xl:right-[6%]",
+    position: "top-[6%] right-[1.5%] 2xl:right-[4%]",
   },
   {
     name: "Nusrat Jahan",
@@ -24,7 +24,7 @@ const proofCards = [
     initials: "NJ",
     avatar: "bg-[#EC4899]",
     quote: "Verified AST syntax analysis & zero black-box scoring.",
-    position: "top-[38%] left-[1.5%] xl:left-[3%]",
+    position: "top-[38%] left-[1%] 2xl:left-[2.5%]",
   },
   {
     name: "Zack Kass",
@@ -32,7 +32,7 @@ const proofCards = [
     initials: "ZK",
     avatar: "bg-[#A855F7]",
     quote: "Show exact commit permalinks and AST line ranges.",
-    position: "top-[38%] right-[1.5%] xl:right-[3%]",
+    position: "top-[38%] right-[1%] 2xl:right-[2.5%]",
   },
   {
     name: "Tanvir Hasan",
@@ -40,7 +40,7 @@ const proofCards = [
     initials: "TH",
     avatar: "bg-[#14B8A6]",
     quote: "Which PyTorch repo benchmarks match the senior job weight?",
-    position: "bottom-[12%] left-[4%] xl:left-[7%]",
+    position: "bottom-[12%] left-[1.5%] 2xl:left-[4.5%]",
   },
   {
     name: "Dr. Elisa Song",
@@ -48,7 +48,7 @@ const proofCards = [
     initials: "ES",
     avatar: "bg-[#3B82F6]",
     quote: "How do mobile proctoring snapshots ensure human integrity?",
-    position: "bottom-[12%] right-[4%] xl:right-[7%]",
+    position: "bottom-[12%] right-[1.5%] 2xl:right-[4.5%]",
   },
 ] as const;
 
@@ -103,7 +103,7 @@ export function Hero() {
       />
 
       <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center">
-        <div className="relative z-20 mx-auto flex w-full max-w-[520px] flex-col items-center px-4 text-center xl:max-w-[580px]">
+        <div className="relative z-20 mx-auto flex w-full max-w-[520px] flex-col items-center px-0 text-center sm:px-4 xl:max-w-[540px] 2xl:max-w-[580px]">
           <p className="mb-5 inline-flex max-w-full items-center rounded-full border border-[#F97316]/30 bg-[#F97316]/10 px-4 py-2 text-xs font-semibold tracking-wide text-orange-800 dark:text-[#FDBA74]">
             Evidence-based technical recruitment
           </p>
@@ -123,7 +123,7 @@ export function Hero() {
           </p>
           <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
             <Link
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-zinc-950 dark:text-white shadow-lg shadow-[#F97316]/20 transition-colors hover:bg-[#FB923C]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-[#18181B] shadow-lg shadow-[#F97316]/20 transition-colors hover:bg-[#FB923C]"
               href="/register"
             >
               Get Started
@@ -136,19 +136,20 @@ export function Hero() {
               See How It Works
             </Link>
           </div>
-          <div
-            aria-label="Verified proof conversations"
-            className="grid grid-cols-1 gap-4 mt-10 sm:grid-cols-2 lg:hidden"
-          >
-            {proofCards.map((card) => (
-              <ProofCard card={card} key={card.name} />
-            ))}
-          </div>
         </div>
 
         <div
           aria-label="Verified proof conversations"
-          className="pointer-events-none absolute inset-0 hidden lg:block"
+          className="relative z-20 mx-auto mt-10 grid w-full max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:hidden"
+        >
+          {proofCards.map((card) => (
+            <ProofCard card={card} key={card.name} />
+          ))}
+        </div>
+
+        <div
+          aria-label="Verified proof conversations"
+          className="pointer-events-none absolute inset-0 hidden xl:block"
         >
           <div
             aria-hidden="true"
@@ -164,7 +165,7 @@ export function Hero() {
           />
           {proofCards.map((card) => (
             <div
-              className={`absolute w-[225px] xl:w-[255px] ${card.position}`}
+              className={`absolute w-[235px] 2xl:w-[255px] ${card.position}`}
               key={card.name}
             >
               <ProofCard card={card} />
@@ -174,7 +175,7 @@ export function Hero() {
       </div>
 
       <Link
-        className="mx-auto inline-flex shrink-0 items-center gap-2 pt-6 text-xs font-semibold tracking-[0.18em] text-slate-600 transition-colors hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white lg:pt-0"
+        className="mx-auto inline-flex shrink-0 items-center gap-2 pt-6 text-xs font-semibold tracking-[0.18em] text-slate-600 transition-colors hover:text-slate-950 dark:text-zinc-400 dark:hover:text-white xl:pt-0"
         href="#evidence"
       >
         EXPLORE PROVENANCE METHODOLOGY

@@ -22,19 +22,19 @@ const approvedPlans = [
   },
   {
     name: "Candidate Premium",
-    price: "৳399",
+    price: "৳299",
     cadence: "/ month",
     scope: "Extended analytics and priority processing (never alters job match rank)",
   },
   {
     name: "Recruiter Starter",
-    price: "৳4,000",
+    price: "৳2,000",
     cadence: "/ month",
     scope: "Entry corporate hiring tier for verified companies",
   },
   {
     name: "Recruiter Growth",
-    price: "৳12,000",
+    price: "৳5,000",
     cadence: "/ month",
     scope: "Expanded hiring desk capacity and multi-recruiter workflows",
   },

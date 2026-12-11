@@ -44,7 +44,7 @@ function PreviewStepper() {
   return (
     <nav
       aria-label="Job wizard steps"
-      className={`${panelClass} grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5`}
+      className={`${panelClass} grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5`}
     >
       {previousSteps.map((step, index) => (
         <Link

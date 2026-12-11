@@ -224,9 +224,9 @@ export default function CandidateEvaluationView({
 
         <section
           aria-label="Candidate dossier"
-          className={`${panelClass} grid grid-cols-1 items-start gap-5 p-4 sm:p-5 lg:grid-cols-12`}
+          className={`${panelClass} grid grid-cols-1 items-start gap-5 p-4 sm:p-5 xl:grid-cols-12`}
         >
-          <div className="min-w-0 lg:col-span-7">
+          <div className="min-w-0 xl:col-span-7">
             <div className="flex min-w-0 items-start gap-3 sm:gap-4">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-slate-300 dark:border-[#303640] bg-white dark:bg-[#1F242D] text-base font-bold text-zinc-700 dark:text-[#D4D4D8]">
                 --
@@ -270,7 +270,7 @@ export default function CandidateEvaluationView({
             </div>
           </div>
 
-          <div className="min-w-0 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3 lg:col-span-5">
+          <div className="min-w-0 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#171A1F] p-3 xl:col-span-5">
             <button
               className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-4 py-2.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
               onClick={() =>

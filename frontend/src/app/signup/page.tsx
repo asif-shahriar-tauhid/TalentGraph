@@ -179,7 +179,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
+    <div className="flex min-h-0 flex-1 flex-col overflow-x-clip bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
       <section
         aria-label="Simulation State Control (Playbook B3)"
         className="mx-auto mt-4 flex w-full max-w-[1440px] flex-col gap-3 px-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8"
@@ -221,7 +221,7 @@ export default function SignupPage() {
       {simulationMessage && (
         <p
           aria-live="polite"
-          className="mx-3 mt-3 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs text-orange-200 sm:mx-6 lg:mx-auto lg:w-full lg:max-w-[1376px]"
+          className="mx-3 mt-3 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs text-orange-950 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-200 sm:mx-6 lg:mx-auto lg:w-full lg:max-w-[1376px]"
         >
           {simulationMessage}
         </p>
@@ -264,7 +264,7 @@ export default function SignupPage() {
               <button
                 aria-controls="candidate-panel"
                 aria-selected={role === "CANDIDATE"}
-                className={`flex-1 border-b-2 px-2 pb-3 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] ${
+                className={`flex-1 border-b-2 px-1.5 pb-3 text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] sm:px-2 sm:text-sm ${
                   role === "CANDIDATE"
                     ? "border-[#D4621A] text-[#18181B] dark:text-[#F5F5F5]"
                     : "border-transparent text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
@@ -279,7 +279,7 @@ export default function SignupPage() {
               <button
                 aria-controls="recruiter-panel"
                 aria-selected={role === "RECRUITER"}
-                className={`flex-1 border-b-2 px-2 pb-3 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] ${
+                className={`flex-1 border-b-2 px-1.5 pb-3 text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] sm:px-2 sm:text-sm ${
                   role === "RECRUITER"
                     ? "border-[#D4621A] text-[#18181B] dark:text-[#F5F5F5]"
                     : "border-transparent text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
@@ -666,7 +666,7 @@ export default function SignupPage() {
                   </div>
 
                   <button
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={isPending || isSimulatedLoading}
                     type="submit"
                   >

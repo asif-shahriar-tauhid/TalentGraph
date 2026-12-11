@@ -225,7 +225,7 @@ export default function JobsModerationPage() {
           </section>
 
           <section aria-label="Moderation queue" className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 xl:flex-row xl:items-center xl:justify-between">
               <div
                 aria-label="Filter moderation queue"
                 className="flex max-w-full flex-wrap items-center gap-1"

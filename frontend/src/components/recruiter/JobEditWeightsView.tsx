@@ -358,8 +358,8 @@ export default function JobEditWeightsView({
           </span>
         </nav>
 
-        <div className="grid min-w-0 grid-cols-1 items-start gap-3.5 lg:grid-cols-12 lg:gap-4">
-          <div className="flex min-w-0 flex-col gap-3.5 lg:col-span-8 lg:gap-4">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3.5 xl:grid-cols-12 xl:gap-4">
+          <div className="flex min-w-0 flex-col gap-3.5 xl:col-span-8 xl:gap-4">
             <section className={`${panelClass} space-y-3`} aria-labelledby="weights-heading">
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -453,7 +453,7 @@ export default function JobEditWeightsView({
                             updateSkill(skill.id, { name: event.target.value })
                           }
                           placeholder="Enter a skill or competency"
-                          className="h-8 min-w-[160px] flex-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-[#090D16] outline-none placeholder:text-slate-600 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-white/[0.1] dark:bg-[#111316] dark:text-white dark:placeholder:text-zinc-500"
+                          className="h-8 min-w-[min(100%,140px)] flex-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-[#090D16] outline-none placeholder:text-slate-600 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 dark:border-white/[0.1] dark:bg-[#111316] dark:text-white dark:placeholder:text-zinc-500"
                         />
                         <label className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 dark:border-white/[0.1] dark:bg-[#111316] dark:text-zinc-300">
                           <input
@@ -664,7 +664,7 @@ export default function JobEditWeightsView({
             </section>
           </div>
 
-          <aside className="flex min-w-0 flex-col gap-3.5 lg:col-span-4 lg:gap-4">
+          <aside className="flex min-w-0 flex-col gap-3.5 xl:col-span-4 xl:gap-4">
             <section className={`${panelClass} space-y-3`} aria-labelledby="sandbox-heading">
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
