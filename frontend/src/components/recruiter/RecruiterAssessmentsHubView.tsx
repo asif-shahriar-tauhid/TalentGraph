@@ -39,6 +39,7 @@ import {
   formatAssessmentDuration,
   formatAssessmentWindow,
 } from "./jobWizardDraft";
+import { CandidateIntegrityBadge } from "./CandidateIntegrityComponents";
 
 type AttemptFilter = "ALL" | "PENDING_REVIEW" | "FLAGGED" | "REVIEWED";
 
@@ -751,9 +752,15 @@ function AttemptRow({
   return (
     <tr className="transition-colors hover:bg-slate-50/80 dark:hover:bg-[#161619]/70">
       <td className="px-4 py-3.5 align-top">
-        <p className="font-semibold text-[#090D16] dark:text-white">
-          {attempt.candidate.name}
-        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <p className="font-semibold text-[#090D16] dark:text-white">
+            {attempt.candidate.name}
+          </p>
+          <CandidateIntegrityBadge
+            context="other-exams"
+            summary={attempt.priorIntegrity}
+          />
+        </div>
         <p className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-zinc-400">
           {attempt.candidate.email}
         </p>

@@ -87,6 +87,57 @@ export type IntegrityReviewVerdict =
   | "NO_VIOLATION"
   | "CONFIRMED_VIOLATION";
 
+export interface CandidateIntegritySummary {
+  totalFlags: number;
+  confirmedViolations: number;
+  flaggedAttemptsCount: number;
+}
+
+export interface CandidateIntegrityIncidentFlag {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: string;
+  snapshotId: string | null;
+  audioSnapshotId: string | null;
+  snapshot: {
+    id: string;
+    imageUrl: string;
+    elapsedSecs: number;
+    timestamp: string;
+  } | null;
+  audioSnapshot: {
+    id: string;
+    audioUrl: string;
+    durationSecs: number;
+    elapsedSecs: number;
+    timestamp: string;
+  } | null;
+  flaggedBy: {
+    recruiterProfileId: string;
+    name: string;
+  } | null;
+}
+
+export interface CandidateIntegrityIncident {
+  attemptId: string;
+  assessmentTitle: string;
+  jobTitle: string;
+  companyName: string;
+  isSameCompany: boolean;
+  startedAt: string;
+  completedAt: string | null;
+  reviewVerdict: IntegrityReviewVerdict;
+  reviewReason: string | null;
+  reviewedAt: string | null;
+  flags: CandidateIntegrityIncidentFlag[];
+}
+
+export interface CandidateIntegrityHistory {
+  summary: CandidateIntegritySummary;
+  incidents: CandidateIntegrityIncident[];
+}
+
 export interface RecruiterAttemptCandidate {
   candidateProfileId: string;
   userId: string;
@@ -117,6 +168,7 @@ export interface RecruiterAttemptSummary {
     audioSnapshots: number;
     integrityFlags: number;
   };
+  priorIntegrity?: CandidateIntegritySummary;
 }
 
 export interface RecruiterTemplateAttemptsResponse {
@@ -203,6 +255,7 @@ export interface RecruiterAttemptDetail {
     audioSnapshots: RecruiterAttemptAudioSnapshot[];
     integrityFlags: RecruiterIntegrityFlagItem[];
   };
+  crossAssessmentIntegrity?: CandidateIntegrityHistory;
 }
 
 export interface CreateRecruiterIntegrityFlagPayload {

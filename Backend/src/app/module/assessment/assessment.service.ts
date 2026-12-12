@@ -28,6 +28,11 @@ import type {
   ISubmitAnswerPayload,
   IUpdateTemplatePayload,
 } from "./assessment.interface";
+import {
+  getCandidateIntegrityHistory,
+  getCandidateIntegritySummaryMap,
+  summarizeCandidateIntegrity,
+} from "./candidateIntegrity.helper";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -261,6 +266,9 @@ const getRecruiterOwnedAttemptOrThrow = async (userId: string, attemptId: string
         include: {
           job: { select: { companyId: true } },
         },
+      },
+      _count: {
+        select: { integrityFlags: true },
       },
     },
   });
@@ -1100,6 +1108,10 @@ const listTemplateAttempts = async (userId: string, templateId: string) => {
           orderBy: { startedAt: "desc" },
         });
 
+  const integritySummaryMap = await getCandidateIntegritySummaryMap(
+    attempts.map((a) => a.application.candidate.id),
+  );
+
   return {
     template: {
       id: template.id,
@@ -1142,6 +1154,10 @@ const listTemplateAttempts = async (userId: string, templateId: string) => {
           audioSnapshots: a._count.audioSnapshots,
           integrityFlags: a._count.integrityFlags,
         },
+        priorIntegrity: summarizeCandidateIntegrity(
+          integritySummaryMap.get(a.application.candidate.id),
+          a.id,
+        ),
       };
     }),
   };
@@ -1198,6 +1214,10 @@ const listJobAttempts = async (userId: string, jobId: string) => {
     orderBy: { startedAt: "desc" },
   });
 
+  const integritySummaryMap = await getCandidateIntegritySummaryMap(
+    attempts.map((a) => a.application.candidate.id),
+  );
+
   return attempts.map((a) => {
     const snapshot = parseConfigSnapshot(a.configSnapshot);
     return {
@@ -1228,6 +1248,10 @@ const listJobAttempts = async (userId: string, jobId: string) => {
         audioSnapshots: a._count.audioSnapshots,
         integrityFlags: a._count.integrityFlags,
       },
+      priorIntegrity: summarizeCandidateIntegrity(
+        integritySummaryMap.get(a.application.candidate.id),
+        a.id,
+      ),
     };
   });
 };
@@ -1307,6 +1331,14 @@ const getRecruiterAttemptDetail = async (userId: string, attemptId: string) => {
   const snapshot = parseConfigSnapshot(attempt.configSnapshot);
   const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a]));
 
+  const crossAssessmentIntegrity = await getCandidateIntegrityHistory(
+    attempt.application.candidate.id,
+    {
+      viewerCompanyId: recruiter.companyId,
+      excludeAttemptId: attempt.id,
+    },
+  );
+
   return {
     attemptId: attempt.id,
     applicationId: attempt.applicationId,
@@ -1365,6 +1397,7 @@ const getRecruiterAttemptDetail = async (userId: string, attemptId: string) => {
       })),
       integrityFlags: attempt.integrityFlags.map(formatIntegrityFlag),
     },
+    crossAssessmentIntegrity,
   };
 };
 
@@ -1449,7 +1482,7 @@ const deleteRecruiterIntegrityFlag = async (
   attemptId: string,
   flagId: string,
 ) => {
-  await getRecruiterOwnedAttemptOrThrow(userId, attemptId);
+  const { attempt } = await getRecruiterOwnedAttemptOrThrow(userId, attemptId);
 
   const flag = await prisma.integrityFlag.findFirst({
     where: {
@@ -1470,6 +1503,16 @@ const deleteRecruiterIntegrityFlag = async (
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Only recruiter-raised integrity flags can be deleted.",
+    );
+  }
+
+  if (
+    attempt.reviewVerdict === "CONFIRMED_VIOLATION" &&
+    (attempt._count?.integrityFlags ?? 0) <= 1
+  ) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Cannot remove the last integrity flag while this attempt has a Confirmed Violation verdict. Update the review verdict first.",
     );
   }
 
@@ -1499,6 +1542,9 @@ const reviewAttemptIntegrity = async (
           job: { select: { companyId: true } },
         },
       },
+      _count: {
+        select: { integrityFlags: true },
+      },
     },
   });
 
@@ -1510,6 +1556,16 @@ const reviewAttemptIntegrity = async (
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "Cannot submit an integrity review while the assessment is still in progress.",
+    );
+  }
+
+  if (
+    payload.reviewVerdict === "CONFIRMED_VIOLATION" &&
+    attempt._count.integrityFlags === 0
+  ) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Raise at least one integrity flag with evidence before confirming a violation.",
     );
   }
 

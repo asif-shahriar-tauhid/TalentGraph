@@ -47,6 +47,10 @@ import type {
   RecruiterIntegrityFlagItem,
   RecruiterQuestionBreakdownItem,
 } from "@/types";
+import {
+  CandidateIntegrityBadge,
+  CandidateIntegrityHistoryPanel,
+} from "./CandidateIntegrityComponents";
 
 interface AssessmentReviewViewProps {
   attemptId?: string;
@@ -442,11 +446,6 @@ export default function AssessmentReviewView({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lightboxSnapshot, flagModalOpen, createFlagMutation.isPending]);
 
-  const savedVerdict: ReviewVerdictChoice | null =
-    detail && detail.reviewVerdict !== "PENDING" ? detail.reviewVerdict : null;
-  const selectedVerdict = draftVerdict ?? savedVerdict;
-  const reviewerNotes = draftNotes ?? detail?.reviewReason ?? "";
-
   const snapshots = useMemo(
     () => detail?.proctoring.snapshots ?? [],
     [detail?.proctoring.snapshots],
@@ -459,6 +458,16 @@ export default function AssessmentReviewView({
     () => detail?.proctoring.integrityFlags ?? [],
     [detail?.proctoring.integrityFlags],
   );
+
+  const hasCurrentAttemptFlags = integrityFlags.length > 0;
+  const savedVerdict: ReviewVerdictChoice | null =
+    detail && detail.reviewVerdict !== "PENDING" ? detail.reviewVerdict : null;
+  const rawSelectedVerdict = draftVerdict ?? savedVerdict;
+  const selectedVerdict: ReviewVerdictChoice | null =
+    rawSelectedVerdict === "CONFIRMED_VIOLATION" && !hasCurrentAttemptFlags
+      ? null
+      : rawSelectedVerdict;
+  const reviewerNotes = draftNotes ?? detail?.reviewReason ?? "";
 
   const flagCountBySnapshotId = useMemo(() => {
     const map = new Map<string, number>();
@@ -587,10 +596,25 @@ export default function AssessmentReviewView({
 
   const handleDeleteFlag = (flag: RecruiterIntegrityFlagItem) => {
     if (!detail || !flag.flaggedBy) return;
+    if (
+      detail.reviewVerdict === "CONFIRMED_VIOLATION" &&
+      integrityFlags.length <= 1
+    ) {
+      return;
+    }
+    const remainingFlagsAfterDelete = integrityFlags.length - 1;
     setDeletingFlagId(flag.id);
     deleteFlagMutation.mutate(
       { attemptId: detail.attemptId, flagId: flag.id },
       {
+        onSuccess: () => {
+          if (
+            remainingFlagsAfterDelete <= 0 &&
+            draftVerdict === "CONFIRMED_VIOLATION"
+          ) {
+            setDraftVerdict(null);
+          }
+        },
         onSettled: () => {
           setDeletingFlagId((current) => (current === flag.id ? null : current));
         },
@@ -600,6 +624,12 @@ export default function AssessmentReviewView({
 
   const handleSubmitReview = () => {
     if (!detail || !selectedVerdict) return;
+    if (
+      selectedVerdict === "CONFIRMED_VIOLATION" &&
+      !hasCurrentAttemptFlags
+    ) {
+      return;
+    }
     const trimmedNotes = reviewerNotes.trim();
     if (trimmedNotes.length < 2 || detail.status === "STARTED") return;
 
@@ -768,6 +798,14 @@ export default function AssessmentReviewView({
 
   const verdictBadge = VERDICT_BADGES[detail.reviewVerdict];
   const isAttemptInProgress = detail.status === "STARTED";
+  const crossIntegrity = detail.crossAssessmentIntegrity;
+  const crossSummary = crossIntegrity?.summary;
+  const hasCrossAssessmentAlert = Boolean(
+    crossSummary &&
+      (crossSummary.totalFlags > 0 || crossSummary.confirmedViolations > 0),
+  );
+  const hasConfirmedCrossViolation =
+    (crossSummary?.confirmedViolations ?? 0) > 0;
 
   return (
     <div className="min-w-0 w-full overflow-x-clip text-slate-700 dark:text-[#D4D4D8]">
@@ -858,6 +896,72 @@ export default function AssessmentReviewView({
       </header>
 
       <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-6">
+        {hasCrossAssessmentAlert && crossSummary && (
+          <div
+            role="alert"
+            className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+              hasConfirmedCrossViolation
+                ? "border-red-300 bg-red-50 text-red-900 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-200"
+                : "border-amber-300/80 bg-amber-50 text-amber-900 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-100"
+            }`}
+          >
+            <div className="flex min-w-0 items-start gap-3">
+              {hasConfirmedCrossViolation ? (
+                <ShieldAlert
+                  aria-hidden="true"
+                  className="mt-0.5 size-5 shrink-0 text-red-600 dark:text-red-400"
+                />
+              ) : (
+                <AlertTriangle
+                  aria-hidden="true"
+                  className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-300"
+                />
+              )}
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-semibold sm:text-sm">
+                    Prior Integrity Record Found Across Other Assessments
+                  </p>
+                  <CandidateIntegrityBadge
+                    context="other-exams"
+                    summary={crossSummary}
+                  />
+                </div>
+                <p className="text-xs opacity-90">
+                  This candidate has {crossSummary.confirmedViolations}{" "}
+                  confirmed{" "}
+                  {crossSummary.confirmedViolations === 1
+                    ? "violation"
+                    : "violations"}{" "}
+                  and {crossSummary.totalFlags}{" "}
+                  {crossSummary.totalFlags === 1 ? "flag" : "flags"} across{" "}
+                  {crossSummary.flaggedAttemptsCount} other{" "}
+                  {crossSummary.flaggedAttemptsCount === 1
+                    ? "assessment"
+                    : "assessments"}{" "}
+                  on TalentGraph.
+                </p>
+              </div>
+            </div>
+
+            <button
+              className={`inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                hasConfirmedCrossViolation
+                  ? "border-red-300 bg-white text-red-800 hover:bg-red-100 dark:border-red-500/40 dark:bg-[#121417] dark:text-red-200 dark:hover:bg-red-950/60"
+                  : "border-amber-300 bg-white text-amber-900 hover:bg-amber-100 dark:border-[#44301B] dark:bg-[#121417] dark:text-amber-100 dark:hover:bg-[#1E1A14]"
+              }`}
+              onClick={() => {
+                document
+                  .getElementById("cross-assessment-integrity")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              type="button"
+            >
+              Jump to Prior Evidence
+            </button>
+          </div>
+        )}
+
         <section
           aria-label="Assessment summary"
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -1432,29 +1536,42 @@ export default function AssessmentReviewView({
                             {flag.description}
                           </p>
 
-                          {flag.flaggedBy !== null && (
-                            <div>
-                              <button
-                                className="inline-flex min-h-7 items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#121417] dark:text-red-300 dark:hover:border-red-500/40 dark:hover:bg-red-950/40"
-                                disabled={isDeleting}
-                                onClick={() => handleDeleteFlag(flag)}
-                                type="button"
-                              >
-                                {isDeleting ? (
-                                  <LoaderCircle
-                                    aria-hidden="true"
-                                    className="size-3 animate-spin"
-                                  />
-                                ) : (
-                                  <Trash2
-                                    aria-hidden="true"
-                                    className="size-3"
-                                  />
-                                )}
-                                Remove Flag
-                              </button>
-                            </div>
-                          )}
+                          {flag.flaggedBy !== null && (() => {
+                            const isLastFlagOfConfirmedViolation =
+                              detail.reviewVerdict === "CONFIRMED_VIOLATION" &&
+                              integrityFlags.length <= 1;
+
+                            return (
+                              <div>
+                                <button
+                                  className="inline-flex min-h-7 items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#121417] dark:text-red-300 dark:hover:border-red-500/40 dark:hover:bg-red-950/40"
+                                  disabled={
+                                    isDeleting || isLastFlagOfConfirmedViolation
+                                  }
+                                  onClick={() => handleDeleteFlag(flag)}
+                                  title={
+                                    isLastFlagOfConfirmedViolation
+                                      ? "Cannot remove the last flag while verdict is Confirmed Violation. Update the verdict first."
+                                      : undefined
+                                  }
+                                  type="button"
+                                >
+                                  {isDeleting ? (
+                                    <LoaderCircle
+                                      aria-hidden="true"
+                                      className="size-3 animate-spin"
+                                    />
+                                  ) : (
+                                    <Trash2
+                                      aria-hidden="true"
+                                      className="size-3"
+                                    />
+                                  )}
+                                  Remove Flag
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         {(flag.snapshot || flag.audioSnapshot) && (
@@ -1531,6 +1648,15 @@ export default function AssessmentReviewView({
                 )}
               </div>
             </section>
+
+            {/* Cross-Assessment Integrity History Panel */}
+            <CandidateIntegrityHistoryPanel
+              emptyMessage="No prior integrity flags or violations found in this candidate's other assessments."
+              history={detail.crossAssessmentIntegrity}
+              sectionId="cross-assessment-integrity"
+              subtitle="Platform-wide flags, confirmed violations, and attached evidence from this candidate's other exams"
+              title="Cross-Assessment Integrity History"
+            />
 
             {/* Real Question Breakdown */}
             <section
@@ -1707,39 +1833,58 @@ export default function AssessmentReviewView({
                         "Mark attempt as confirmed integrity violation with audit trail.",
                     },
                   ] as const
-                ).map((option) => (
-                  <label
-                    className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-[8px] border p-3 transition-colors ${
-                      selectedVerdict === option.value
-                        ? "border-[#F97316] bg-orange-50/40 dark:bg-[#17171B]"
-                        : "border-slate-200 bg-[#F8FAFC] hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#17171B] dark:hover:border-[#3A3A40]"
-                    }`}
-                    key={option.value}
-                  >
-                    <input
-                      checked={selectedVerdict === option.value}
-                      className="mt-0.5 shrink-0 border-zinc-300 bg-white text-[#F97316] focus:ring-0 focus:ring-offset-0 dark:border-[#3F3F46] dark:bg-[#0B0C0E]"
-                      name="assessment-verdict"
-                      onChange={() => setDraftVerdict(option.value)}
-                      type="radio"
-                      value={option.value}
-                    />
-                    <span className="flex min-w-0 flex-col">
-                      <span
-                        className={`text-xs font-semibold ${
-                          option.value === "CONFIRMED_VIOLATION"
-                            ? "text-red-700 dark:text-[#F87171]"
-                            : "text-[#090D16] dark:text-white"
-                        }`}
-                      >
-                        {option.title}
+                ).map((option) => {
+                  const isOptionDisabled =
+                    option.value === "CONFIRMED_VIOLATION" &&
+                    !hasCurrentAttemptFlags;
+
+                  return (
+                    <label
+                      className={`flex min-w-0 items-start gap-3 rounded-[8px] border p-3 transition-colors ${
+                        isOptionDisabled
+                          ? "cursor-not-allowed border-slate-200 bg-[#F8FAFC] opacity-60 dark:border-white/[0.08] dark:bg-[#17171B]"
+                          : selectedVerdict === option.value
+                            ? "cursor-pointer border-[#F97316] bg-orange-50/40 dark:bg-[#17171B]"
+                            : "cursor-pointer border-slate-200 bg-[#F8FAFC] hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#17171B] dark:hover:border-[#3A3A40]"
+                      }`}
+                      key={option.value}
+                    >
+                      <input
+                        checked={selectedVerdict === option.value}
+                        className="mt-0.5 shrink-0 border-zinc-300 bg-white text-[#F97316] focus:ring-0 focus:ring-offset-0 disabled:cursor-not-allowed dark:border-[#3F3F46] dark:bg-[#0B0C0E]"
+                        disabled={isOptionDisabled}
+                        name="assessment-verdict"
+                        onChange={() => {
+                          if (!isOptionDisabled) {
+                            setDraftVerdict(option.value);
+                          }
+                        }}
+                        type="radio"
+                        value={option.value}
+                      />
+                      <span className="flex min-w-0 flex-col">
+                        <span
+                          className={`text-xs font-semibold ${
+                            option.value === "CONFIRMED_VIOLATION"
+                              ? "text-red-700 dark:text-[#F87171]"
+                              : "text-[#090D16] dark:text-white"
+                          }`}
+                        >
+                          {option.title}
+                        </span>
+                        <span className="mt-0.5 break-words text-xs text-zinc-600 dark:text-[#A1A1AA]">
+                          {option.detail}
+                        </span>
+                        {isOptionDisabled && (
+                          <span className="mt-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                            Raise at least 1 integrity flag with evidence above
+                            before confirming a violation.
+                          </span>
+                        )}
                       </span>
-                      <span className="mt-0.5 break-words text-xs text-zinc-600 dark:text-[#A1A1AA]">
-                        {option.detail}
-                      </span>
-                    </span>
-                  </label>
-                ))}
+                    </label>
+                  );
+                })}
               </fieldset>
 
               <div className="mt-4 flex min-w-0 flex-col gap-1.5">
@@ -1776,6 +1921,8 @@ export default function AssessmentReviewView({
                   disabled={
                     isAttemptInProgress ||
                     !selectedVerdict ||
+                    (selectedVerdict === "CONFIRMED_VIOLATION" &&
+                      !hasCurrentAttemptFlags) ||
                     reviewerNotes.trim().length < 2 ||
                     reviewMutation.isPending
                   }

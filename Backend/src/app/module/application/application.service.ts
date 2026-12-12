@@ -10,6 +10,11 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { NotificationService } from "../notification/notification.service";
 import {
+  getCandidateIntegrityHistory,
+  getCandidateIntegritySummaryMap,
+  summarizeCandidateIntegrity,
+} from "../assessment/candidateIntegrity.helper";
+import {
   MIN_COHORT_REQUIRED,
   computeAnonymizedPercentile,
 } from "../skill/skill.helpers";
@@ -666,9 +671,16 @@ const getJobApplicantsForRecruiter = async (
     prisma.application.count({ where }),
   ]);
 
+  const integritySummaryMap = await getCandidateIntegritySummaryMap(
+    applicants.map((app) => app.candidateId),
+  );
+
   const rankedApplicants = applicants.map((app, index) => ({
     rank: skip + index + 1,
     ...app,
+    integritySummary: summarizeCandidateIntegrity(
+      integritySummaryMap.get(app.candidateId),
+    ),
   }));
 
   return {
@@ -762,7 +774,15 @@ const getRecruiterApplicationById = async (
     );
   }
 
-  return application;
+  const integrityHistory = await getCandidateIntegrityHistory(
+    application.candidate.id,
+    { viewerCompanyId: recruiter.companyId },
+  );
+
+  return {
+    ...application,
+    integrityHistory,
+  };
 };
 
 const updateApplicationStatus = async (

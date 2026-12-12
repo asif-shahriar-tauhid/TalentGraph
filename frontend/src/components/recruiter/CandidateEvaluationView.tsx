@@ -22,6 +22,10 @@ import {
 import { getApiErrorMessage } from "@/hooks/hookUtils";
 import { useAuth } from "@/providers/authProvider";
 import type { RecruiterPipelineStatus } from "@/types";
+import {
+  CandidateIntegrityBadge,
+  CandidateIntegrityHistoryPanel,
+} from "./CandidateIntegrityComponents";
 
 interface CandidateEvaluationViewProps {
   jobId?: string;
@@ -47,6 +51,8 @@ export default function CandidateEvaluationView({
 
   const detail = appRes?.data;
   const effectiveJobId = jobId || detail?.jobId;
+  const hasIntegrityIncidents =
+    (detail?.integrityHistory?.incidents.length ?? 0) > 0;
 
   const handleCvAction = async (mode: "preview" | "download") => {
     if (!detail) return;
@@ -121,9 +127,15 @@ export default function CandidateEvaluationView({
             <ArrowLeft className="size-3.5" />
             Back to Ranked Applicants
           </Link>
-          <h1 className="mt-1 text-2xl font-bold text-[#090D16] dark:text-white">
-            {detail.candidate.name}
-          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold text-[#090D16] dark:text-white">
+              {detail.candidate.name}
+            </h1>
+            <CandidateIntegrityBadge
+              context="platform"
+              summary={detail.integrityHistory?.summary}
+            />
+          </div>
           <p className="text-sm text-slate-600 dark:text-zinc-400">
             {detail.candidate.headline || detail.candidate.user.email} ·{" "}
             {detail.job.title}
@@ -215,6 +227,15 @@ export default function CandidateEvaluationView({
         </article>
       </section>
 
+      {hasIntegrityIncidents && (
+        <CandidateIntegrityHistoryPanel
+          emptyMessage="No assessment integrity flags or violations on record for this candidate."
+          history={detail.integrityHistory}
+          subtitle="Flags, confirmed violations, and proctoring evidence across all assessments on TalentGraph"
+          title="Platform-Wide Assessment Integrity History"
+        />
+      )}
+
       <section className={`${panelClass} space-y-3`}>
         <h2 className="text-base font-bold">Per-Skill Weighted Breakdown</h2>
         <div className="space-y-2.5">
@@ -242,6 +263,15 @@ export default function CandidateEvaluationView({
           ))}
         </div>
       </section>
+
+      {!hasIntegrityIncidents && (
+        <CandidateIntegrityHistoryPanel
+          emptyMessage="No assessment integrity flags or violations on record for this candidate."
+          history={detail.integrityHistory}
+          subtitle="Flags, confirmed violations, and proctoring evidence across all assessments on TalentGraph"
+          title="Platform-Wide Assessment Integrity History"
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className={`${panelClass} space-y-3`}>
