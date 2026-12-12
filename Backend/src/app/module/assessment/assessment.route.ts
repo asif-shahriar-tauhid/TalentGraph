@@ -16,6 +16,10 @@ recruiterRouter.post(
   AssessmentController.createTemplate,
 );
 recruiterRouter.get("/templates", AssessmentController.listCompanyTemplates);
+recruiterRouter.get(
+  "/templates/:templateId/attempts",
+  AssessmentController.listTemplateAttempts,
+);
 recruiterRouter.get("/templates/:templateId", AssessmentController.getTemplateById);
 recruiterRouter.patch(
   "/templates/:templateId",
@@ -32,6 +36,15 @@ recruiterRouter.patch(
 );
 
 recruiterRouter.get("/attempts/:attemptId", AssessmentController.getRecruiterAttemptDetail);
+recruiterRouter.post(
+  "/attempts/:attemptId/flags",
+  validateRequest(AssessmentValidation.createRecruiterIntegrityFlagZodSchema),
+  AssessmentController.createRecruiterIntegrityFlag,
+);
+recruiterRouter.delete(
+  "/attempts/:attemptId/flags/:flagId",
+  AssessmentController.deleteRecruiterIntegrityFlag,
+);
 recruiterRouter.patch(
   "/attempts/:attemptId/review",
   validateRequest(AssessmentValidation.reviewAttemptZodSchema),

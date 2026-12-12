@@ -5,7 +5,7 @@ import {
   BarChart3,
   Bolt,
   Check,
-  ExternalLink,
+  Download,
   FileText,
   LoaderCircle,
   PartyPopper,
@@ -19,11 +19,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { downloadApplicationCv, openApplicationCv } from "@/api/application.api";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useApplicationPercentiles,
   useCandidateApplicationById,
   useCandidateApplications,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
 import { useAuth } from "@/providers/authProvider";
 import type { ApplicationStatus, CandidateApplicationItem } from "@/types";
 
@@ -79,9 +82,28 @@ function ApplicationDetailModal({
   const { data: detailRes, isLoading } =
     useCandidateApplicationById(applicationId);
   const { data: percentilesRes } = useApplicationPercentiles(applicationId);
+  const [cvAction, setCvAction] = useState<"preview" | "download" | null>(null);
 
   const detail = detailRes?.data;
   const percentiles = percentilesRes?.data?.percentiles ?? detail?.percentiles ?? [];
+
+  const handleCvAction = async (mode: "preview" | "download") => {
+    if (!detail) return;
+    setCvAction(mode);
+    try {
+      if (mode === "preview") {
+        await openApplicationCv("candidate", detail.id);
+      } else {
+        await downloadApplicationCv("candidate", detail.id);
+      }
+    } catch (error) {
+      gooeyToast.error("CV Access Failed", {
+        description: getApiErrorMessage(error, "Could not load CV snapshot."),
+      });
+    } finally {
+      setCvAction(null);
+    }
+  };
 
   return (
     <div
@@ -145,15 +167,40 @@ function ApplicationDetailModal({
                 <p className="text-xs text-slate-600 dark:text-zinc-400">
                   CV Snapshot
                 </p>
-                <a
-                  href={detail.cvSnapshotUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#B94F0B] hover:underline dark:text-orange-300"
-                >
-                  Open Snapshot
-                  <ExternalLink className="size-3" />
-                </a>
+                {detail.cvSnapshotUrl ? (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={cvAction !== null}
+                      onClick={() => handleCvAction("preview")}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-[#141414] dark:text-white dark:hover:bg-[#1B1E22]"
+                    >
+                      {cvAction === "preview" ? (
+                        <LoaderCircle className="size-3 animate-spin" />
+                      ) : (
+                        <FileText className="size-3 text-[#F97316]" />
+                      )}
+                      Preview CV
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cvAction !== null}
+                      onClick={() => handleCvAction("download")}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-md bg-[#F97316] px-2.5 py-1 text-xs font-bold text-[#090D16] transition-colors hover:bg-[#E85D04] disabled:opacity-50"
+                    >
+                      {cvAction === "download" ? (
+                        <LoaderCircle className="size-3 animate-spin" />
+                      ) : (
+                        <Download className="size-3" />
+                      )}
+                      Download CV
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+                    No CV snapshot attached
+                  </p>
+                )}
               </div>
             </div>
 
@@ -172,8 +219,8 @@ function ApplicationDetailModal({
                         {item.skillName}
                       </span>
                       <span className="ml-2 text-slate-600 dark:text-zinc-400">
-                        Score {Math.round(item.candidateScore)} / Min{" "}
-                        {item.minThreshold}
+                        Weight {item.weight}% · Score{" "}
+                        {Math.round(item.candidateScore)}
                       </span>
                     </div>
                     <span className="font-mono font-bold text-[#E85D04] dark:text-[#F97316]">
@@ -228,6 +275,30 @@ export function CandidateApplicationsView() {
   const [selectedApplicationId, setSelectedApplicationId] = useState<
     string | null
   >(null);
+  const [cvLoadingState, setCvLoadingState] = useState<{
+    id: string;
+    mode: "preview" | "download";
+  } | null>(null);
+
+  const handleCardCvAction = async (
+    applicationId: string,
+    mode: "preview" | "download",
+  ) => {
+    setCvLoadingState({ id: applicationId, mode });
+    try {
+      if (mode === "preview") {
+        await openApplicationCv("candidate", applicationId);
+      } else {
+        await downloadApplicationCv("candidate", applicationId);
+      }
+    } catch (error) {
+      gooeyToast.error("CV Access Failed", {
+        description: getApiErrorMessage(error, "Could not load CV snapshot."),
+      });
+    } finally {
+      setCvLoadingState(null);
+    }
+  };
 
   const { data, isLoading, isError } = useCandidateApplications(
     { limit: 50 },
@@ -390,15 +461,42 @@ export function CandidateApplicationsView() {
                           <BarChart3 className="size-3.5" />
                           Breakdown &amp; Percentiles
                         </button>
-                        <a
-                          href={app.cvSnapshotUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-200"
-                        >
-                          <FileText className="size-3.5" />
-                          CV Snapshot
-                        </a>
+                        {app.cvSnapshotUrl && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={cvLoadingState !== null}
+                              onClick={() =>
+                                handleCardCvAction(app.id, "preview")
+                              }
+                              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-200 dark:hover:bg-white/10"
+                            >
+                              {cvLoadingState?.id === app.id &&
+                              cvLoadingState.mode === "preview" ? (
+                                <LoaderCircle className="size-3.5 animate-spin" />
+                              ) : (
+                                <FileText className="size-3.5" />
+                              )}
+                              Preview CV
+                            </button>
+                            <button
+                              type="button"
+                              disabled={cvLoadingState !== null}
+                              onClick={() =>
+                                handleCardCvAction(app.id, "download")
+                              }
+                              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-200 dark:hover:bg-white/10"
+                            >
+                              {cvLoadingState?.id === app.id &&
+                              cvLoadingState.mode === "download" ? (
+                                <LoaderCircle className="size-3.5 animate-spin" />
+                              ) : (
+                                <Download className="size-3.5" />
+                              )}
+                              Download CV
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
 

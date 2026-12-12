@@ -42,14 +42,15 @@ model Company {
 }
 
 model RecruiterProfile {
-  id                  String               @id @default(uuid())
-  userId              String               @unique
-  companyId           String
-  name                String
-  user                User                 @relation(fields: [userId], references: [id])
-  company             Company              @relation(fields: [companyId], references: [id])
-  jobs                Job[]
-  assessmentTemplates AssessmentTemplate[]
+  id                   String               @id @default(uuid())
+  userId               String               @unique
+  companyId            String
+  name                 String
+  user                 User                 @relation(fields: [userId], references: [id])
+  company              Company              @relation(fields: [companyId], references: [id])
+  jobs                 Job[]
+  assessmentTemplates  AssessmentTemplate[]
+  raisedIntegrityFlags IntegrityFlag[]
 
   @@index([companyId])
 }
@@ -175,6 +176,8 @@ model AssessmentTemplate {
   title               String
   description         String
   overallDurationSecs Int              @default(300)
+  startsAt            DateTime?
+  endsAt              DateTime?
   company             Company          @relation(fields: [companyId], references: [id])
   createdBy           RecruiterProfile @relation(fields: [createdById], references: [id])
   jobs                Job[]
@@ -243,6 +246,7 @@ model AssessmentSnapshot {
   elapsedSecs Int               @default(0) // <-- add (exam start theke koto second-e capture)
   timestamp   DateTime          @default(now())
   attempt     AssessmentAttempt @relation(fields: [attemptId], references: [id])
+  flags       IntegrityFlag[]
 
   @@index([attemptId])
 }
@@ -264,16 +268,21 @@ model AssessmentAudioSnapshot {
 }
 
 model IntegrityFlag {
-  id              String                   @id @default(uuid())
-  attemptId       String
-  audioSnapshotId String?
-  type            String
-  description     String
-  timestamp       DateTime
-  attempt         AssessmentAttempt        @relation(fields: [attemptId], references: [id])
-  audioSnapshot   AssessmentAudioSnapshot? @relation(fields: [audioSnapshotId], references: [id])
+  id                   String                   @id @default(uuid())
+  attemptId            String
+  snapshotId           String?
+  audioSnapshotId      String?
+  flaggedByRecruiterId String?
+  type                 String
+  description          String
+  timestamp            DateTime
+  attempt              AssessmentAttempt        @relation(fields: [attemptId], references: [id])
+  snapshot             AssessmentSnapshot?      @relation(fields: [snapshotId], references: [id])
+  audioSnapshot        AssessmentAudioSnapshot? @relation(fields: [audioSnapshotId], references: [id])
+  flaggedByRecruiter   RecruiterProfile?        @relation(fields: [flaggedByRecruiterId], references: [id])
 
   @@index([attemptId])
+  @@index([snapshotId])
 }
 
 model Subscription {

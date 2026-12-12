@@ -4,6 +4,9 @@ import {
   ArrowLeft,
   BadgeCheck,
   BriefcaseBusiness,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
   LoaderCircle,
   Rocket,
   Save,
@@ -12,11 +15,17 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useCreateJob, useMyCompany } from "@/hooks";
+import {
+  useAssessmentTemplateById,
+  useCreateJob,
+  useMyCompany,
+} from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import {
   clearJobWizardDraft,
   EMPTY_JOB_WIZARD_DRAFT,
+  formatAssessmentDuration,
+  formatAssessmentWindow,
   loadJobWizardDraft,
   type JobWizardDraft,
 } from "./jobWizardDraft";
@@ -32,6 +41,32 @@ export default function JobPreviewView() {
   const [draft] = useState<JobWizardDraft>(
     () => loadJobWizardDraft() ?? EMPTY_JOB_WIZARD_DRAFT,
   );
+  const { data: templateRes } = useAssessmentTemplateById(
+    draft.assessmentId,
+    Boolean(draft.assessmentId) && !draft.assessmentTitle,
+  );
+  const resolvedTemplate = templateRes?.data;
+
+  const assessmentTitle =
+    draft.assessmentTitle ?? resolvedTemplate?.title ?? null;
+  const assessmentQuestionCount =
+    draft.assessmentQuestionCount ??
+    resolvedTemplate?.questions?.length ??
+    resolvedTemplate?.questionCount ??
+    resolvedTemplate?._count?.questions ??
+    null;
+  const assessmentDurationSecs =
+    draft.assessmentDurationSecs ??
+    resolvedTemplate?.overallDurationSecs ??
+    null;
+  const assessmentStartsAt =
+    draft.assessmentStartsAt ?? resolvedTemplate?.startsAt ?? null;
+  const assessmentEndsAt =
+    draft.assessmentEndsAt ?? resolvedTemplate?.endsAt ?? null;
+  const assessmentWindowLabel = formatAssessmentWindow(
+    assessmentStartsAt,
+    assessmentEndsAt,
+  );
 
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isVerified = company?.verificationStatus === "VERIFIED";
@@ -44,6 +79,7 @@ export default function JobPreviewView() {
       {
         title: draft.title.trim(),
         description: draft.description.trim(),
+        assessmentId: draft.assessmentId || null,
         status,
         workArrangement: draft.workArrangement || null,
         location: draft.location.trim() || null,
@@ -55,7 +91,7 @@ export default function JobPreviewView() {
         requirements: draft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,
-          minThreshold: s.minimum,
+          minThreshold: 0,
           isPreferred: s.isPreferred,
         })),
       },
@@ -172,6 +208,56 @@ export default function JobPreviewView() {
 
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Assessment Protocol
+          </h3>
+          {draft.assessmentId ? (
+            <div className="mt-2 space-y-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3.5 text-xs text-emerald-950 dark:border-emerald-500/40 dark:bg-emerald-950/30 dark:text-emerald-100">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                  <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                  {assessmentTitle || "Scheduled Assessment Attached"}
+                </span>
+                <span className="rounded border border-emerald-400/50 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-[#0B0C0E] dark:text-emerald-300">
+                  Scheduled Window
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-emerald-900 dark:text-emerald-200">
+                {typeof assessmentQuestionCount === "number" && (
+                  <span>
+                    <strong>{assessmentQuestionCount}</strong>{" "}
+                    {assessmentQuestionCount === 1 ? "question" : "questions"}
+                  </span>
+                )}
+                {typeof assessmentDurationSecs === "number" && (
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="size-3.5 shrink-0" />
+                    {formatAssessmentDuration(assessmentDurationSecs)} total
+                  </span>
+                )}
+                {assessmentWindowLabel && (
+                  <span className="inline-flex items-center gap-1 font-medium">
+                    <CalendarClock className="size-3.5 shrink-0" />
+                    {assessmentWindowLabel}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
+                Hard auto-close applies at window end. Candidates cannot start
+                or submit answers past the deadline.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 dark:border-white/10 dark:bg-[#171A1F] dark:text-zinc-300">
+              <ShieldCheck className="size-4 shrink-0 text-[#F97316]" />
+              <span className="font-semibold text-[#090D16] dark:text-white">
+                SkillGraph Only — No Assessment
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Weighted Skill Requirements
           </h3>
           {draft.skills.length === 0 ? (
@@ -193,9 +279,7 @@ export default function JobPreviewView() {
                       </span>
                     )}
                   </span>
-                  <span className="font-mono">
-                    {s.weight}% · Min {s.minimum}
-                  </span>
+                  <span className="font-mono">{s.weight}%</span>
                 </div>
               ))}
             </div>

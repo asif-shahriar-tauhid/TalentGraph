@@ -5,7 +5,7 @@ import {
   syncClientAuthCookie,
 } from "./authUtils";
 
-const getBaseUrl = (): string => {
+export const getBaseUrl = (): string => {
   const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
 
   if (typeof window !== "undefined") {
@@ -33,7 +33,7 @@ const getBaseUrl = (): string => {
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function attemptTokenRefresh(): Promise<string | null> {
+export async function attemptTokenRefresh(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {

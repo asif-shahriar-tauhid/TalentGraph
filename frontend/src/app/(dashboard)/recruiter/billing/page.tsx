@@ -45,7 +45,7 @@ const plans: Plan[] = [
     features: [
       "2 active concurrent job openings",
       "Deterministic candidate ranking",
-      "Skill weights & thresholds",
+      "Skill weights",
       "Evidence-linked AI explanations",
       "Basic hiring dashboard",
       "One assessment workflow",
