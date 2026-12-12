@@ -541,7 +541,7 @@ export default function RecruiterJobsPage() {
         </section>
 
         <section className={`${panelClass} space-y-4`}>
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div
               aria-label="Filter jobs by status"
               className="flex min-w-0 gap-1 overflow-x-auto pb-1"

@@ -239,7 +239,7 @@ export default function ApplicantsRankingsView({
   return (
     <div className="min-w-0 w-full text-slate-700 dark:text-[#D4D4D8]">
       <header className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <nav
               aria-label="Breadcrumb"

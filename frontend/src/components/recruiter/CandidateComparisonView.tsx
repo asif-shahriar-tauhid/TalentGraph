@@ -179,7 +179,7 @@ export default function CandidateComparisonView({
     <div className="min-w-0 w-full overflow-x-clip bg-[#F8FAFC] font-sans text-[#090D16] dark:bg-[#0B0C0E] dark:text-white">
       <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-[1280px] min-w-0 flex-col overflow-x-clip rounded-none border-0 bg-white shadow-none dark:bg-[#121417] sm:rounded-xl sm:border sm:border-slate-200 sm:shadow-2xl sm:dark:border-white/[0.08]">
         <header className="flex shrink-0 flex-col gap-3 border-b border-slate-200 bg-white px-2.5 py-3.5 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6 sm:py-4">
-          <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-col justify-between gap-3 xl:flex-row xl:items-center">
             <div className="flex min-w-0 flex-col">
               <div className={`flex min-w-0 flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-wider ${secondaryTextClass}`}>
                 <span>Recruiter</span>
@@ -201,7 +201,7 @@ export default function CandidateComparisonView({
                 </span>
               </h1>
             </div>
-            <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:shrink-0">
+            <div className="flex w-full flex-wrap items-center justify-end gap-2 xl:w-auto xl:shrink-0">
               <button
                 className="inline-flex h-9 w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-medium text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:hover:bg-[#2a2a2c] sm:w-auto"
                 onClick={exportMatrix}
@@ -281,7 +281,7 @@ export default function CandidateComparisonView({
               </div>
             </div>
             <div className="overflow-x-auto">
-              <div className="min-w-[640px]">
+              <div className="min-w-[760px]">
                 <div className="grid grid-cols-12 items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 font-mono text-xs uppercase tracking-wider text-slate-600 dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-400 sm:px-5">
                   <div className="col-span-3">Criterion &amp; Weighting</div>
                   <div className="col-span-4 flex items-center justify-between gap-2 lg:pr-4">

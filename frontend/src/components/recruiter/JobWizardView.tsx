@@ -422,7 +422,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
 
       <div className="mx-auto w-full max-w-[1440px] space-y-5 pb-4">
         <section className={`${cardClass} p-3 sm:p-4`} aria-label="Wizard steps">
-          <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 xl:grid-cols-3 2xl:grid-cols-5">
             {stepNames.map((_, index) => {
               const step = index + 1;
               return (
@@ -963,7 +963,7 @@ export default function JobWizardView({ jobId }: JobWizardViewProps) {
       </div>
 
       <div className="sticky bottom-0 z-20 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur dark:border-white/[0.08] dark:bg-[#121417]/95 sm:px-6">
-        <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
             <span className="text-xs font-semibold text-[#090D16] dark:text-white">
               Step {activeStep} of 5 • {activeStep === 3 ? "Skill Weights & Assessment Protocol" : stepNames[activeStep - 1]}

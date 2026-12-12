@@ -95,7 +95,7 @@ export default function WorkerTelemetryPage() {
 
   return (
     <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
           <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
             <span>Admin</span>
@@ -337,10 +337,10 @@ export default function WorkerTelemetryPage() {
 
           <section
             aria-label="Worker queue inspector"
-            className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3"
+            className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-3"
           >
             {!selectedQueue && (
-              <div className="xl:col-span-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] px-4 py-4 text-center">
+              <div className="2xl:col-span-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] px-4 py-4 text-center">
                 <p className="text-sm text-zinc-600 dark:text-[#A1A1AA]">
                   Select a worker queue from the table above to inspect queue dossier and run telemetry controls
                 </p>
@@ -431,7 +431,7 @@ export default function WorkerTelemetryPage() {
                   Hourly ingestion histograms appear once BullMQ workers stream metrics.
                 </p>
               </div>
-              <div className="grid grid-cols-1 gap-2 border-y border-slate-200 py-3 text-center dark:border-[#222227] sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 border-y border-slate-200 py-3 text-center dark:border-[#222227] sm:grid-cols-3 2xl:grid-cols-1">
                 {[
                   ["Active Jobs", selectedQueue ? String(selectedQueue.active) : "0"],
                   ["Median Latency", selectedQueue ? `${selectedQueue.latency}ms` : "0ms"],

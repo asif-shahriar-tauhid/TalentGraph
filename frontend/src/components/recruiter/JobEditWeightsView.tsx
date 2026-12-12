@@ -207,7 +207,7 @@ export default function JobEditWeightsView({
   return (
     <div className="w-full min-w-0 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
       <div className="mx-auto w-full max-w-[1440px] space-y-4">
-        <section className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <section className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"

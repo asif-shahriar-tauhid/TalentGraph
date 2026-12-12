@@ -114,7 +114,7 @@ export default function AdminDashboardPage() {
       className="min-w-0 space-y-6 overflow-x-clip text-[#090D16] dark:text-[#A1A1AA]"
       id="operational-queue"
     >
-      <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 dark:border-white/[0.08] sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 dark:border-white/[0.08] xl:flex-row xl:items-center">
         <div>
           <div className="mb-1 flex items-center gap-2 font-mono text-xs tracking-wider text-slate-500 dark:text-[#71717A]">
             <span>ADMIN</span>
@@ -125,13 +125,13 @@ export default function AdminDashboardPage() {
             Operational governance
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {searchOpen && (
-            <label className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 dark:border-white/[0.08] dark:bg-[#161619]">
-              <Search aria-hidden="true" className="size-4 text-slate-500 dark:text-[#71717A]" />
+            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 dark:border-white/[0.08] dark:bg-[#161619] sm:flex-none">
+              <Search aria-hidden="true" className="size-4 shrink-0 text-slate-500 dark:text-[#71717A]" />
               <input
                 autoFocus
-                className="w-40 bg-transparent text-xs text-[#090D16] outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-[#71717A] sm:w-52"
+                className="w-full min-w-0 bg-transparent text-xs text-[#090D16] outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-[#71717A] sm:w-52"
                 onChange={(event) => setSearchTerm(event.target.value)}
                 placeholder="Search audit events"
                 value={searchTerm}
@@ -420,7 +420,7 @@ export default function AdminDashboardPage() {
                 No active workers
               </span>
             </div>
-            <div className="mt-6 mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
               {[
                 { value: "0", label: "Active jobs" },
                 { value: "0ms", label: "Median latency" },

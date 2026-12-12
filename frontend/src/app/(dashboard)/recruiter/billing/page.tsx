@@ -369,7 +369,7 @@ export default function RecruiterBillingPage() {
                 </div>
               </div>
 
-              <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
+              <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                 {visiblePlans.map((plan) => {
                   const isSelected = selectedPlan === plan.id;
                   const isGrowthPlan = plan.id === "growth";

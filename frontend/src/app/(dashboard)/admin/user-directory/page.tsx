@@ -252,7 +252,7 @@ export default function UserDirectoryPage() {
 
   return (
     <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
@@ -746,7 +746,7 @@ export default function UserDirectoryPage() {
                     <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
                       Governance &amp; Security Status
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                       <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-100 dark:bg-[#17171B] p-3">
                         <p className="text-xs text-[#71717A]">
                           Account state

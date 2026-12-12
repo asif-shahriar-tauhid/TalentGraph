@@ -73,7 +73,7 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
 
   return (
     <header className="sticky top-0 left-0 right-0 z-50 w-full overflow-x-clip border-b border-zinc-200 bg-white/95 text-zinc-900 backdrop-blur transition-colors duration-200 dark:border-white/10 dark:bg-[#08090A]/95 dark:text-white">
-      <div className="mx-auto flex min-h-14 w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-2.5 sm:gap-3 sm:px-6 lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4 lg:px-8 xl:grid-cols-[1fr_auto_1fr] xl:gap-6">
+      <div className="mx-auto flex min-h-14 w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-2.5 sm:gap-3 sm:px-6 lg:gap-4 lg:px-8 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-6">
         <div className="flex min-w-0 items-center gap-2">
           <Link
             aria-label="TalentGraph home"
@@ -89,7 +89,7 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
 
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center justify-center gap-4 whitespace-nowrap text-sm font-medium lg:flex xl:gap-5"
+          className="hidden items-center justify-center gap-3 whitespace-nowrap text-[13px] font-medium lg:flex xl:gap-5 xl:text-sm"
         >
           {navigationLinks.map(({ label, href }) => (
             <Link
@@ -137,7 +137,7 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
                     imageUrl={user?.imageUrl}
                     size="sm"
                   />
-                  <span className="hidden max-w-28 truncate sm:inline">
+                  <span className="hidden max-w-20 truncate sm:inline xl:max-w-28">
                     {user?.name || "Profile"}
                   </span>
                 </button>
@@ -179,7 +179,7 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
                 )}
               </div>
               <Link
-                className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#FB923C] sm:min-h-9 sm:gap-1.5 sm:px-4 sm:py-2 sm:text-sm"
+                className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#FB923C] sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm xl:px-4"
                 href={primaryHref}
               >
                 <span className="hidden sm:inline">{primaryLabel}</span>
@@ -196,7 +196,7 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
                 Sign in
               </Link>
               <Link
-                className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#FB923C] sm:min-h-9 sm:gap-1.5 sm:px-4 sm:py-2 sm:text-sm"
+                className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#F97316] px-2.5 py-1.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#FB923C] sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm xl:px-4"
                 href={primaryHref}
               >
                 <span className="hidden sm:inline">{primaryLabel}</span>

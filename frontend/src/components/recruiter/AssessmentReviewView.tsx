@@ -218,7 +218,7 @@ export default function AssessmentReviewView({
   return (
     <div className="min-w-0 w-full text-slate-700 dark:text-[#D4D4D8]">
       <header className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"
@@ -429,7 +429,7 @@ export default function AssessmentReviewView({
                   {data.sandboxVersion}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3 pt-4 text-xs">
                 {[
                   ["Started Time", data.startedTime],
                   ["Completed Time", data.completedTime],
@@ -483,7 +483,7 @@ export default function AssessmentReviewView({
                   {allFramesMatched ? "5 Snapshots Ready for Manual Review" : "Awaiting Captures"}
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-5 gap-3 pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-5 gap-3 pt-4">
                 {data.frames.map((frame) => (
                   <article
                     className="flex min-w-0 flex-col rounded-[8px] border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-2"

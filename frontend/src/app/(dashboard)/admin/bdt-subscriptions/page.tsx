@@ -151,7 +151,7 @@ export default function BdtSubscriptionsPage() {
 
   return (
     <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
-      <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 dark:border-white/[0.08] xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
           <div className="mb-1 flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
             <span>Admin</span>
@@ -172,7 +172,7 @@ export default function BdtSubscriptionsPage() {
         </div>
         <div className="flex items-center gap-2">
           {searchOpen && (
-            <label className="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
+            <label className="relative min-w-0 flex-1 xl:w-56 xl:flex-none">
               <span className="sr-only">Search payment transactions</span>
               <Search
                 aria-hidden="true"

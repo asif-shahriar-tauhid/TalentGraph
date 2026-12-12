@@ -324,7 +324,7 @@ export default function HiringPipelineView({
   return (
     <div className="flex min-h-full w-full min-w-0 flex-col space-y-6 text-slate-700 dark:text-[#D4D4D8]">
       <header className="rounded-xl border border-slate-200 bg-white px-4 py-4 dark:border-white/[0.08] dark:bg-[#121417] sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
           <div className="min-w-0">
             <nav
               aria-label="Breadcrumb"
@@ -624,7 +624,7 @@ export default function HiringPipelineView({
               </section>
             </div>
 
-            <div className="grid min-w-0 grid-cols-1 gap-3 pt-2 md:grid-cols-3">
+            <div className="grid min-w-0 grid-cols-1 gap-3 pt-2 sm:grid-cols-2 2xl:grid-cols-3">
               <label className="min-w-0 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
                 Target Assessment Window
                 <span className="mt-1 flex min-h-9 min-w-0 items-center gap-2 rounded border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 py-2 text-xs text-zinc-950 dark:text-white">

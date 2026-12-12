@@ -44,7 +44,7 @@ function PreviewStepper() {
   return (
     <nav
       aria-label="Job wizard steps"
-      className={`${panelClass} grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5`}
+      className={`${panelClass} grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5`}
     >
       {previousSteps.map((step, index) => (
         <Link
@@ -728,7 +728,7 @@ export default function JobPreviewView() {
         aria-label="Publish action bar"
         className="sticky bottom-0 z-30 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur dark:border-white/[0.08] dark:bg-[#121417]/95 sm:px-6"
       >
-        <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-[1440px] min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <BadgeCheck className="size-4" />
@@ -746,7 +746,7 @@ export default function JobPreviewView() {
               </p>
             </div>
           </div>
-          <div className="grid w-full grid-cols-1 items-center gap-2.5 sm:flex sm:flex-wrap lg:w-auto">
+          <div className="grid w-full grid-cols-1 items-center gap-2.5 sm:flex sm:flex-wrap xl:w-auto">
             <Link
               href="/recruiter/jobs/new"
               className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#30343C] bg-white dark:bg-[#191C21] px-3 text-xs font-semibold text-zinc-700 dark:text-[#D4D4D8] hover:bg-zinc-100 dark:hover:bg-[#242830]"

@@ -139,7 +139,7 @@ export default function CompanyVerificationPage() {
   return (
     <div className="min-w-0 w-full space-y-6 overflow-x-clip font-sans text-[#090D16] dark:text-[#D4D4D8]">
       <div className="mx-auto w-full max-w-[1440px] min-w-0 space-y-6">
-        <header className="flex min-w-0 flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+        <header className="flex min-w-0 flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-col gap-1.5">
             <span className="font-mono text-xs font-medium tracking-wider text-slate-500 dark:text-[#71717A]">
               ADMIN /{" "}

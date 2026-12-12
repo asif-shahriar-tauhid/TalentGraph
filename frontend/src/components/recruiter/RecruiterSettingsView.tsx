@@ -226,14 +226,14 @@ function SectionTab({
       type="button"
       onClick={() => onSelect(id)}
       aria-current={active ? "location" : undefined}
-      className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-md border-b-2 px-2 py-3 text-left text-xs font-semibold transition-colors lg:w-auto lg:justify-start lg:px-3 ${
+      className={`flex w-full min-w-0 items-center justify-start gap-2 rounded-md border-b-2 px-2.5 py-2 text-left text-xs font-semibold transition-colors lg:w-auto lg:px-3 ${
         active
           ? "border-[#F97316] bg-white dark:bg-[#191A1E] text-zinc-950 dark:text-white"
           : "border-transparent text-zinc-600 dark:text-[#A1A1AA] hover:border-[#3B4049] hover:text-zinc-950 dark:hover:text-white"
       }`}
     >
       <Icon className="size-4 shrink-0 text-[#F97316]" />
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="min-w-0 flex-1 truncate lg:flex-none">{label}</span>
       {badge && (
         <span className="shrink-0 whitespace-nowrap rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-950 dark:border-slate-300 dark:border-[#30343C] dark:bg-[#20242B] dark:text-[#B3B7BF]">
           {badge}
@@ -740,7 +740,7 @@ export default function RecruiterSettingsView() {
                 </Link>
               </div>
 
-              <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                 {[
                   {
                     title: "RECRUITER RELATIONSHIP",
@@ -815,7 +815,7 @@ export default function RecruiterSettingsView() {
                 <h3 className="text-sm font-medium text-zinc-950 dark:text-white">
                   Change Master Password
                 </h3>
-                <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
+                <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                   <Field label="Current Password">
                     <input
                       type="password"
@@ -1060,7 +1060,7 @@ export default function RecruiterSettingsView() {
                     Not provisioned
                   </span>
                 </div>
-                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                   <div className={`${insetClass} flex min-w-0 flex-col gap-1`}>
                     <span className="break-words font-mono text-xs uppercase tracking-wider text-[#858A94]">
                       OFFERS SEALED

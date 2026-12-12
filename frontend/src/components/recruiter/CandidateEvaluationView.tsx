@@ -284,7 +284,7 @@ export default function CandidateEvaluationView({
               <span className="break-words">Advance to Offer Stage</span>
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </button>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               <button
                 className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 dark:border-[#303640] bg-zinc-50 dark:bg-[#121417] px-2.5 py-2 text-xs font-medium text-zinc-700 dark:text-[#D4D4D8] hover:bg-white dark:hover:bg-[#1A1E24]"
                 onClick={() =>
