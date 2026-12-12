@@ -85,10 +85,15 @@ function ComparisonSlot({
                 key={skill.skillId}
                 className="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs dark:border-white/10"
               >
-                <span className="font-medium">{skill.skillName}</span>
+                <span className="font-medium">
+                  {skill.skillName}{" "}
+                  <span className="text-slate-500 dark:text-zinc-400">
+                    ({skill.weight}%)
+                  </span>
+                </span>
                 <span className="font-mono">
-                  {Math.round(skill.candidateScore)} / {skill.minThreshold} min
-                  (+{skill.contribution.toFixed(1)})
+                  Score {Math.round(skill.candidateScore)} (+
+                  {skill.contribution.toFixed(1)})
                 </span>
               </div>
             ))}

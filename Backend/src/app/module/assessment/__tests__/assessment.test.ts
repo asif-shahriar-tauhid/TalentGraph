@@ -115,6 +115,36 @@ describe("AssessmentValidation", () => {
       assert.equal("endsAt" in validUpdate.data, false);
     }
   });
+
+  it("validates createRecruiterIntegrityFlagZodSchema with optional evidence UUIDs", () => {
+    const validWithEvidence = AssessmentValidation.createRecruiterIntegrityFlagZodSchema.safeParse({
+      type: "SUSPICIOUS_SNAPSHOT",
+      description: "Second person visible in frame.",
+      snapshotId: "11111111-1111-4111-8111-111111111111",
+      audioSnapshotId: "22222222-2222-4111-8111-222222222222",
+    });
+    assert.equal(validWithEvidence.success, true);
+
+    const validMinimal = AssessmentValidation.createRecruiterIntegrityFlagZodSchema.safeParse({
+      type: "LOOKING_AWAY",
+      description: "Repeatedly looking off-screen.",
+    });
+    assert.equal(validMinimal.success, true);
+
+    const invalidSnapshotUuid =
+      AssessmentValidation.createRecruiterIntegrityFlagZodSchema.safeParse({
+        type: "SUSPICIOUS_SNAPSHOT",
+        description: "Invalid UUID check",
+        snapshotId: "not-a-uuid",
+      });
+    assert.equal(invalidSnapshotUuid.success, false);
+
+    const shortDesc = AssessmentValidation.createRecruiterIntegrityFlagZodSchema.safeParse({
+      type: "OTHER",
+      description: "x",
+    });
+    assert.equal(shortDesc.success, false);
+  });
 });
 
 describe("Assessment duration & exact window helpers", () => {
@@ -238,6 +268,12 @@ describe("AssessmentService schedule window enforcement", () => {
   const origCandidateFind = prisma.candidateProfile.findUnique;
   const origApplicationFindUnique = prisma.application.findUnique;
   const origAttemptFindUnique = prisma.assessmentAttempt.findUnique;
+  const origAttemptFindMany = prisma.assessmentAttempt.findMany;
+  const origSnapshotFindFirst = prisma.assessmentSnapshot.findFirst;
+  const origAudioFindFirst = prisma.assessmentAudioSnapshot.findFirst;
+  const origFlagCreate = prisma.integrityFlag.create;
+  const origFlagFindFirst = prisma.integrityFlag.findFirst;
+  const origFlagDelete = prisma.integrityFlag.delete;
   const origAnswerFindUnique = prisma.assessmentAnswer.findUnique;
   const origAnswerCreate = prisma.assessmentAnswer.create;
   const origTransaction = prisma.$transaction;
@@ -250,6 +286,12 @@ describe("AssessmentService schedule window enforcement", () => {
     (prisma.candidateProfile as any).findUnique = origCandidateFind;
     (prisma.application as any).findUnique = origApplicationFindUnique;
     (prisma.assessmentAttempt as any).findUnique = origAttemptFindUnique;
+    (prisma.assessmentAttempt as any).findMany = origAttemptFindMany;
+    (prisma.assessmentSnapshot as any).findFirst = origSnapshotFindFirst;
+    (prisma.assessmentAudioSnapshot as any).findFirst = origAudioFindFirst;
+    (prisma.integrityFlag as any).create = origFlagCreate;
+    (prisma.integrityFlag as any).findFirst = origFlagFindFirst;
+    (prisma.integrityFlag as any).delete = origFlagDelete;
     (prisma.assessmentAnswer as any).findUnique = origAnswerFindUnique;
     (prisma.assessmentAnswer as any).create = origAnswerCreate;
     (prisma as any).$transaction = origTransaction;
@@ -348,7 +390,7 @@ describe("AssessmentService schedule window enforcement", () => {
     assert.equal(updated.endsAt?.toISOString(), "2026-12-21T10:02:00.000Z");
   });
 
-  it("listCompanyTemplates exposes startsAt and endsAt", async () => {
+  it("listCompanyTemplates exposes startsAt, endsAt, jobs, and review counts", async () => {
     const startsAt = new Date("2026-12-20T10:00:00.000Z");
     const endsAt = new Date("2026-12-20T10:02:00.000Z");
 
@@ -365,6 +407,41 @@ describe("AssessmentService schedule window enforcement", () => {
         startsAt,
         endsAt,
         questions: [{ id: "q1", points: 5, timeLimitSecs: 120 }],
+        jobs: [
+          {
+            id: "job-1",
+            title: "Backend Engineer",
+            status: "ACTIVE",
+            applications: [
+              {
+                assessmentAttempts: [
+                  {
+                    id: "att-1",
+                    status: "COMPLETED",
+                    reviewVerdict: "PENDING",
+                    _count: { integrityFlags: 2, snapshots: 4 },
+                  },
+                  {
+                    id: "att-2",
+                    status: "STARTED",
+                    reviewVerdict: "PENDING",
+                    _count: { integrityFlags: 0, snapshots: 1 },
+                  },
+                ],
+              },
+              {
+                assessmentAttempts: [
+                  {
+                    id: "att-3",
+                    status: "REVIEWED",
+                    reviewVerdict: "NO_VIOLATION",
+                    _count: { integrityFlags: 1, snapshots: 3 },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
         _count: { jobs: 1, questions: 1 },
       },
     ];
@@ -373,6 +450,13 @@ describe("AssessmentService schedule window enforcement", () => {
     assert.equal(list.length, 1);
     assert.equal(list[0]?.startsAt?.toISOString(), startsAt.toISOString());
     assert.equal(list[0]?.endsAt?.toISOString(), endsAt.toISOString());
+    assert.deepEqual(list[0]?.jobs, [
+      { id: "job-1", title: "Backend Engineer", status: "ACTIVE" },
+    ]);
+    assert.equal(list[0]?.attemptCount, 3);
+    assert.equal(list[0]?.pendingReviewCount, 1);
+    assert.equal(list[0]?.flagCount, 3);
+    assert.equal(list[0]?.snapshotCount, 8);
   });
 
   it("startAssessment enforces schedule window, stores startsAt/endsAt in configSnapshot, and returns countdown metadata", async () => {
@@ -528,5 +612,270 @@ describe("AssessmentService schedule window enforcement", () => {
     const submitted = await AssessmentService.submitAssessment("user-cand-1", "att-1");
     assert.equal(submitted.status, "COMPLETED");
     assert.equal(submitted.applicationStatus, "UNDER_REVIEW");
+  });
+
+  it("listTemplateAttempts returns template metadata and attempts across attached jobs", async () => {
+    const startsAt = new Date("2026-12-20T10:00:00.000Z");
+    const endsAt = new Date("2026-12-20T10:05:00.000Z");
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+      name: "Alice Recruiter",
+    });
+    (prisma.assessmentTemplate as any).findFirst = async () => ({
+      id: "tpl-1",
+      title: "Backend Exam",
+      description: "Core skills",
+      overallDurationSecs: 300,
+      startsAt,
+      endsAt,
+      questions: [
+        { id: "q1", points: 10 },
+        { id: "q2", points: 5 },
+      ],
+      jobs: [{ id: "job-1", title: "Backend Engineer", status: "ACTIVE" }],
+    });
+    (prisma.assessmentAttempt as any).findMany = async () => [
+      {
+        id: "att-1",
+        applicationId: "app-1",
+        status: "COMPLETED",
+        totalScore: 12,
+        isScorePublished: false,
+        reviewVerdict: "PENDING",
+        startedAt: new Date("2026-12-20T10:00:05.000Z"),
+        completedAt: new Date("2026-12-20T10:04:00.000Z"),
+        configSnapshot: { maxPossibleScore: 15, questions: [] },
+        application: {
+          id: "app-1",
+          status: "UNDER_REVIEW",
+          job: { id: "job-1", title: "Backend Engineer" },
+          candidate: {
+            id: "cand-1",
+            name: "Bob Candidate",
+            headline: "Node.js Dev",
+            user: { id: "user-cand-1", email: "bob@example.com" },
+          },
+        },
+        _count: {
+          answers: 2,
+          snapshots: 5,
+          audioSnapshots: 2,
+          integrityFlags: 1,
+        },
+      },
+    ];
+
+    const res = await AssessmentService.listTemplateAttempts("user-rec-1", "tpl-1");
+    assert.equal(res.template.id, "tpl-1");
+    assert.equal(res.template.questionCount, 2);
+    assert.equal(res.template.maxPossibleScore, 15);
+    assert.equal(res.attempts.length, 1);
+    assert.equal(res.attempts[0]?.attemptId, "att-1");
+    assert.equal(res.attempts[0]?.job.title, "Backend Engineer");
+    assert.equal(res.attempts[0]?.candidate.email, "bob@example.com");
+    assert.equal(res.attempts[0]?.counts.snapshots, 5);
+  });
+
+  it("createRecruiterIntegrityFlag validates snapshot/audio ownership and returns linked evidence", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+      name: "Alice Recruiter",
+    });
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      application: { job: { companyId: "comp-1" } },
+    });
+
+    (prisma.assessmentSnapshot as any).findFirst = async () => null;
+    await assert.rejects(
+      AssessmentService.createRecruiterIntegrityFlag("user-rec-1", "att-1", {
+        type: "SUSPICIOUS_SNAPSHOT",
+        description: "Mismatched snapshot",
+        snapshotId: "11111111-1111-4111-8111-111111111111",
+      }),
+      (err: AppError) => err.statusCode === 400,
+    );
+
+    (prisma.assessmentSnapshot as any).findFirst = async () => ({ id: "snap-1" });
+    (prisma.assessmentAudioSnapshot as any).findFirst = async () => null;
+    await assert.rejects(
+      AssessmentService.createRecruiterIntegrityFlag("user-rec-1", "att-1", {
+        type: "SUSPICIOUS_AUDIO",
+        description: "Mismatched audio",
+        snapshotId: "11111111-1111-4111-8111-111111111111",
+        audioSnapshotId: "22222222-2222-4111-8111-222222222222",
+      }),
+      (err: AppError) => err.statusCode === 400,
+    );
+
+    const now = new Date();
+    (prisma.assessmentAudioSnapshot as any).findFirst = async () => ({ id: "audio-1" });
+    (prisma.integrityFlag as any).create = async ({ data }: any) => ({
+      id: "flag-1",
+      type: data.type,
+      description: data.description,
+      timestamp: now,
+      snapshotId: data.snapshotId,
+      audioSnapshotId: data.audioSnapshotId,
+      snapshot: {
+        id: "snap-1",
+        imageUrl: "https://res.cloudinary.com/demo/image/upload/v1/snap.jpg",
+        elapsedSecs: 45,
+        timestamp: now,
+      },
+      audioSnapshot: {
+        id: "audio-1",
+        audioUrl: "https://res.cloudinary.com/demo/video/upload/v1/clip.m4a",
+        durationSecs: 30,
+        elapsedSecs: 60,
+        timestamp: now,
+      },
+      flaggedByRecruiter: {
+        id: "rec-1",
+        name: "Alice Recruiter",
+      },
+    });
+
+    const created = await AssessmentService.createRecruiterIntegrityFlag("user-rec-1", "att-1", {
+      type: "MULTIPLE_FACES",
+      description: "Two faces visible during question 2.",
+      snapshotId: "11111111-1111-4111-8111-111111111111",
+      audioSnapshotId: "22222222-2222-4111-8111-222222222222",
+    });
+
+    assert.equal(created.id, "flag-1");
+    assert.equal(created.snapshot?.id, "snap-1");
+    assert.equal(created.audioSnapshot?.id, "audio-1");
+    assert.deepEqual(created.flaggedBy, {
+      recruiterProfileId: "rec-1",
+      name: "Alice Recruiter",
+    });
+  });
+
+  it("deleteRecruiterIntegrityFlag deletes recruiter flags and forbids deleting candidate/system flags", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+      name: "Alice Recruiter",
+    });
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      application: { job: { companyId: "comp-1" } },
+    });
+
+    (prisma.integrityFlag as any).findFirst = async () => ({
+      id: "flag-sys",
+      flaggedByRecruiterId: null,
+    });
+    await assert.rejects(
+      AssessmentService.deleteRecruiterIntegrityFlag("user-rec-1", "att-1", "flag-sys"),
+      (err: AppError) => err.statusCode === 403,
+    );
+
+    let deletedId = "";
+    (prisma.integrityFlag as any).findFirst = async () => ({
+      id: "flag-rec",
+      flaggedByRecruiterId: "rec-1",
+    });
+    (prisma.integrityFlag as any).delete = async ({ where }: any) => {
+      deletedId = where.id;
+      return { id: where.id };
+    };
+
+    const res = await AssessmentService.deleteRecruiterIntegrityFlag(
+      "user-rec-1",
+      "att-1",
+      "flag-rec",
+    );
+    assert.equal(deletedId, "flag-rec");
+    assert.deepEqual(res, { deleted: true, id: "flag-rec", attemptId: "att-1" });
+  });
+
+  it("getRecruiterAttemptDetail returns evidence-linked snapshot, audioSnapshot, and flaggedBy", async () => {
+    const now = new Date("2026-12-20T10:01:00.000Z");
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+    });
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      applicationId: "app-1",
+      status: "COMPLETED",
+      totalScore: 10,
+      isScorePublished: false,
+      scorePublishedAt: null,
+      reviewVerdict: "PENDING",
+      reviewerId: null,
+      reviewReason: null,
+      reviewedAt: null,
+      startedAt: now,
+      completedAt: now,
+      configSnapshot: { maxPossibleScore: 10, questions: [] },
+      application: {
+        status: "UNDER_REVIEW",
+        job: { id: "job-1", title: "Backend Engineer", companyId: "comp-1" },
+        candidate: {
+          id: "cand-1",
+          name: "Bob",
+          headline: "Dev",
+          user: { id: "u-1", email: "bob@example.com" },
+        },
+      },
+      answers: [],
+      snapshots: [{ id: "snap-1", imageUrl: "https://img/1.jpg", elapsedSecs: 15, timestamp: now }],
+      audioSnapshots: [
+        {
+          id: "audio-1",
+          audioUrl: "https://aud/1.m4a",
+          durationSecs: 30,
+          elapsedSecs: 30,
+          timestamp: now,
+        },
+      ],
+      integrityFlags: [
+        {
+          id: "flag-sys",
+          type: "TAB_SWITCH",
+          description: "Left window",
+          timestamp: now,
+          snapshotId: null,
+          audioSnapshotId: null,
+          snapshot: null,
+          audioSnapshot: null,
+          flaggedByRecruiter: null,
+        },
+        {
+          id: "flag-rec",
+          type: "SUSPICIOUS_SNAPSHOT",
+          description: "Extra person",
+          timestamp: now,
+          snapshotId: "snap-1",
+          audioSnapshotId: "audio-1",
+          snapshot: { id: "snap-1", imageUrl: "https://img/1.jpg", elapsedSecs: 15, timestamp: now },
+          audioSnapshot: {
+            id: "audio-1",
+            audioUrl: "https://aud/1.m4a",
+            durationSecs: 30,
+            elapsedSecs: 30,
+            timestamp: now,
+          },
+          flaggedByRecruiter: { id: "rec-1", name: "Alice Recruiter" },
+        },
+      ],
+    });
+
+    const detail = await AssessmentService.getRecruiterAttemptDetail("user-rec-1", "att-1");
+    assert.equal(detail.proctoring.integrityFlags.length, 2);
+    assert.equal(detail.proctoring.integrityFlags[0]?.flaggedBy, null);
+    assert.equal(detail.proctoring.integrityFlags[0]?.snapshot, null);
+    assert.equal(detail.proctoring.integrityFlags[1]?.snapshot?.id, "snap-1");
+    assert.equal(detail.proctoring.integrityFlags[1]?.audioSnapshot?.id, "audio-1");
+    assert.deepEqual(detail.proctoring.integrityFlags[1]?.flaggedBy, {
+      recruiterProfileId: "rec-1",
+      name: "Alice Recruiter",
+    });
   });
 });

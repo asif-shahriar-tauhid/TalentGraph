@@ -1,7 +1,10 @@
 import { randomUUID } from "crypto";
 import httpStatus from "http-status";
 import type { ApplicationStatus, Prisma } from "../../../generated/prisma/client";
-import { uploadToCloudinary } from "../../lib/cloudinary";
+import {
+  downloadCloudinaryOrRemoteFile,
+  uploadToCloudinary,
+} from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
@@ -808,6 +811,69 @@ const updateApplicationStatus = async (
   return updated;
 };
 
+const fetchApplicationCvOrThrow = async (cvSnapshotUrl: string | null | undefined) => {
+  const trimmedUrl = cvSnapshotUrl?.trim() || "";
+  if (!trimmedUrl) {
+    throw new AppError(httpStatus.NOT_FOUND, "Candidate CV document not found.");
+  }
+
+  try {
+    return await downloadCloudinaryOrRemoteFile(trimmedUrl);
+  } catch {
+    throw new AppError(
+      httpStatus.BAD_GATEWAY,
+      "Failed to retrieve candidate CV document.",
+    );
+  }
+};
+
+const getRecruiterApplicationCv = async (userId: string, applicationId: string) => {
+  const recruiter = await getRecruiterCompanyId(userId);
+
+  const application = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      job: { companyId: recruiter.companyId },
+    },
+    select: {
+      id: true,
+      cvSnapshotUrl: true,
+      candidate: { select: { name: true } },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Application not found in your company.",
+    );
+  }
+
+  return fetchApplicationCvOrThrow(application.cvSnapshotUrl);
+};
+
+const getCandidateApplicationCv = async (userId: string, applicationId: string) => {
+  const profile = await getCandidateProfileOrCreate(userId);
+
+  const application = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      candidateId: profile.id,
+    },
+    select: {
+      id: true,
+      cvSnapshotUrl: true,
+      candidate: { select: { name: true } },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(httpStatus.NOT_FOUND, "Application not found.");
+  }
+
+  return fetchApplicationCvOrThrow(application.cvSnapshotUrl);
+};
+
 export const ApplicationService = {
   applyToJob,
   getCandidateApplications,
@@ -816,4 +882,6 @@ export const ApplicationService = {
   getJobApplicantsForRecruiter,
   getRecruiterApplicationById,
   updateApplicationStatus,
+  getRecruiterApplicationCv,
+  getCandidateApplicationCv,
 };

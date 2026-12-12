@@ -67,6 +67,13 @@ export interface ICreateIntegrityFlagPayload {
   timestamp?: string;
 }
 
+export interface ICreateRecruiterIntegrityFlagPayload {
+  type: string;
+  description: string;
+  snapshotId?: string;
+  audioSnapshotId?: string;
+}
+
 export interface IExitAttemptPayload {
   reason?: string;
   flagType?: string;

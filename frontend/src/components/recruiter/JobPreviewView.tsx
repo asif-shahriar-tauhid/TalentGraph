@@ -91,7 +91,7 @@ export default function JobPreviewView() {
         requirements: draft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,
-          minThreshold: s.minimum,
+          minThreshold: 0,
           isPreferred: s.isPreferred,
         })),
       },
@@ -279,9 +279,7 @@ export default function JobPreviewView() {
                       </span>
                     )}
                   </span>
-                  <span className="font-mono">
-                    {s.weight}% · Min {s.minimum}
-                  </span>
+                  <span className="font-mono">{s.weight}%</span>
                 </div>
               ))}
             </div>

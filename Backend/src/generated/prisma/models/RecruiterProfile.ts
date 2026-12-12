@@ -178,6 +178,7 @@ export type RecruiterProfileWhereInput = {
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
   jobs?: Prisma.JobListRelationFilter
   assessmentTemplates?: Prisma.AssessmentTemplateListRelationFilter
+  raisedIntegrityFlags?: Prisma.IntegrityFlagListRelationFilter
 }
 
 export type RecruiterProfileOrderByWithRelationInput = {
@@ -189,6 +190,7 @@ export type RecruiterProfileOrderByWithRelationInput = {
   company?: Prisma.CompanyOrderByWithRelationInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
   assessmentTemplates?: Prisma.AssessmentTemplateOrderByRelationAggregateInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagOrderByRelationAggregateInput
 }
 
 export type RecruiterProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -203,6 +205,7 @@ export type RecruiterProfileWhereUniqueInput = Prisma.AtLeast<{
   company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
   jobs?: Prisma.JobListRelationFilter
   assessmentTemplates?: Prisma.AssessmentTemplateListRelationFilter
+  raisedIntegrityFlags?: Prisma.IntegrityFlagListRelationFilter
 }, "id" | "userId">
 
 export type RecruiterProfileOrderByWithAggregationInput = {
@@ -232,6 +235,7 @@ export type RecruiterProfileCreateInput = {
   company: Prisma.CompanyCreateNestedOneWithoutRecruitersInput
   jobs?: Prisma.JobCreateNestedManyWithoutRecruiterInput
   assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileUncheckedCreateInput = {
@@ -241,6 +245,7 @@ export type RecruiterProfileUncheckedCreateInput = {
   name: string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutRecruiterInput
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileUpdateInput = {
@@ -250,6 +255,7 @@ export type RecruiterProfileUpdateInput = {
   company?: Prisma.CompanyUpdateOneRequiredWithoutRecruitersNestedInput
   jobs?: Prisma.JobUpdateManyWithoutRecruiterNestedInput
   assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileUncheckedUpdateInput = {
@@ -259,6 +265,7 @@ export type RecruiterProfileUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   jobs?: Prisma.JobUncheckedUpdateManyWithoutRecruiterNestedInput
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileCreateManyInput = {
@@ -391,6 +398,22 @@ export type RecruiterProfileUpdateOneRequiredWithoutAssessmentTemplatesNestedInp
   update?: Prisma.XOR<Prisma.XOR<Prisma.RecruiterProfileUpdateToOneWithWhereWithoutAssessmentTemplatesInput, Prisma.RecruiterProfileUpdateWithoutAssessmentTemplatesInput>, Prisma.RecruiterProfileUncheckedUpdateWithoutAssessmentTemplatesInput>
 }
 
+export type RecruiterProfileCreateNestedOneWithoutRaisedIntegrityFlagsInput = {
+  create?: Prisma.XOR<Prisma.RecruiterProfileCreateWithoutRaisedIntegrityFlagsInput, Prisma.RecruiterProfileUncheckedCreateWithoutRaisedIntegrityFlagsInput>
+  connectOrCreate?: Prisma.RecruiterProfileCreateOrConnectWithoutRaisedIntegrityFlagsInput
+  connect?: Prisma.RecruiterProfileWhereUniqueInput
+}
+
+export type RecruiterProfileUpdateOneWithoutRaisedIntegrityFlagsNestedInput = {
+  create?: Prisma.XOR<Prisma.RecruiterProfileCreateWithoutRaisedIntegrityFlagsInput, Prisma.RecruiterProfileUncheckedCreateWithoutRaisedIntegrityFlagsInput>
+  connectOrCreate?: Prisma.RecruiterProfileCreateOrConnectWithoutRaisedIntegrityFlagsInput
+  upsert?: Prisma.RecruiterProfileUpsertWithoutRaisedIntegrityFlagsInput
+  disconnect?: Prisma.RecruiterProfileWhereInput | boolean
+  delete?: Prisma.RecruiterProfileWhereInput | boolean
+  connect?: Prisma.RecruiterProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RecruiterProfileUpdateToOneWithWhereWithoutRaisedIntegrityFlagsInput, Prisma.RecruiterProfileUpdateWithoutRaisedIntegrityFlagsInput>, Prisma.RecruiterProfileUncheckedUpdateWithoutRaisedIntegrityFlagsInput>
+}
+
 export type RecruiterProfileCreateNestedOneWithoutUserInput = {
   create?: Prisma.XOR<Prisma.RecruiterProfileCreateWithoutUserInput, Prisma.RecruiterProfileUncheckedCreateWithoutUserInput>
   connectOrCreate?: Prisma.RecruiterProfileCreateOrConnectWithoutUserInput
@@ -429,6 +452,7 @@ export type RecruiterProfileCreateWithoutCompanyInput = {
   user: Prisma.UserCreateNestedOneWithoutRecruiterProfileInput
   jobs?: Prisma.JobCreateNestedManyWithoutRecruiterInput
   assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileUncheckedCreateWithoutCompanyInput = {
@@ -437,6 +461,7 @@ export type RecruiterProfileUncheckedCreateWithoutCompanyInput = {
   name: string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutRecruiterInput
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileCreateOrConnectWithoutCompanyInput = {
@@ -481,6 +506,7 @@ export type RecruiterProfileCreateWithoutJobsInput = {
   user: Prisma.UserCreateNestedOneWithoutRecruiterProfileInput
   company: Prisma.CompanyCreateNestedOneWithoutRecruitersInput
   assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileUncheckedCreateWithoutJobsInput = {
@@ -489,6 +515,7 @@ export type RecruiterProfileUncheckedCreateWithoutJobsInput = {
   companyId: string
   name: string
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileCreateOrConnectWithoutJobsInput = {
@@ -513,6 +540,7 @@ export type RecruiterProfileUpdateWithoutJobsInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutRecruiterProfileNestedInput
   company?: Prisma.CompanyUpdateOneRequiredWithoutRecruitersNestedInput
   assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileUncheckedUpdateWithoutJobsInput = {
@@ -521,6 +549,7 @@ export type RecruiterProfileUncheckedUpdateWithoutJobsInput = {
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileCreateWithoutAssessmentTemplatesInput = {
@@ -529,6 +558,7 @@ export type RecruiterProfileCreateWithoutAssessmentTemplatesInput = {
   user: Prisma.UserCreateNestedOneWithoutRecruiterProfileInput
   company: Prisma.CompanyCreateNestedOneWithoutRecruitersInput
   jobs?: Prisma.JobCreateNestedManyWithoutRecruiterInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileUncheckedCreateWithoutAssessmentTemplatesInput = {
@@ -537,6 +567,7 @@ export type RecruiterProfileUncheckedCreateWithoutAssessmentTemplatesInput = {
   companyId: string
   name: string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutRecruiterInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileCreateOrConnectWithoutAssessmentTemplatesInput = {
@@ -561,6 +592,7 @@ export type RecruiterProfileUpdateWithoutAssessmentTemplatesInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutRecruiterProfileNestedInput
   company?: Prisma.CompanyUpdateOneRequiredWithoutRecruitersNestedInput
   jobs?: Prisma.JobUpdateManyWithoutRecruiterNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileUncheckedUpdateWithoutAssessmentTemplatesInput = {
@@ -569,6 +601,59 @@ export type RecruiterProfileUncheckedUpdateWithoutAssessmentTemplatesInput = {
   companyId?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   jobs?: Prisma.JobUncheckedUpdateManyWithoutRecruiterNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterNestedInput
+}
+
+export type RecruiterProfileCreateWithoutRaisedIntegrityFlagsInput = {
+  id?: string
+  name: string
+  user: Prisma.UserCreateNestedOneWithoutRecruiterProfileInput
+  company: Prisma.CompanyCreateNestedOneWithoutRecruitersInput
+  jobs?: Prisma.JobCreateNestedManyWithoutRecruiterInput
+  assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCreatedByInput
+}
+
+export type RecruiterProfileUncheckedCreateWithoutRaisedIntegrityFlagsInput = {
+  id?: string
+  userId: string
+  companyId: string
+  name: string
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutRecruiterInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type RecruiterProfileCreateOrConnectWithoutRaisedIntegrityFlagsInput = {
+  where: Prisma.RecruiterProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.RecruiterProfileCreateWithoutRaisedIntegrityFlagsInput, Prisma.RecruiterProfileUncheckedCreateWithoutRaisedIntegrityFlagsInput>
+}
+
+export type RecruiterProfileUpsertWithoutRaisedIntegrityFlagsInput = {
+  update: Prisma.XOR<Prisma.RecruiterProfileUpdateWithoutRaisedIntegrityFlagsInput, Prisma.RecruiterProfileUncheckedUpdateWithoutRaisedIntegrityFlagsInput>
+  create: Prisma.XOR<Prisma.RecruiterProfileCreateWithoutRaisedIntegrityFlagsInput, Prisma.RecruiterProfileUncheckedCreateWithoutRaisedIntegrityFlagsInput>
+  where?: Prisma.RecruiterProfileWhereInput
+}
+
+export type RecruiterProfileUpdateToOneWithWhereWithoutRaisedIntegrityFlagsInput = {
+  where?: Prisma.RecruiterProfileWhereInput
+  data: Prisma.XOR<Prisma.RecruiterProfileUpdateWithoutRaisedIntegrityFlagsInput, Prisma.RecruiterProfileUncheckedUpdateWithoutRaisedIntegrityFlagsInput>
+}
+
+export type RecruiterProfileUpdateWithoutRaisedIntegrityFlagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  user?: Prisma.UserUpdateOneRequiredWithoutRecruiterProfileNestedInput
+  company?: Prisma.CompanyUpdateOneRequiredWithoutRecruitersNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutRecruiterNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCreatedByNestedInput
+}
+
+export type RecruiterProfileUncheckedUpdateWithoutRaisedIntegrityFlagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutRecruiterNestedInput
+  assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type RecruiterProfileCreateWithoutUserInput = {
@@ -577,6 +662,7 @@ export type RecruiterProfileCreateWithoutUserInput = {
   company: Prisma.CompanyCreateNestedOneWithoutRecruitersInput
   jobs?: Prisma.JobCreateNestedManyWithoutRecruiterInput
   assessmentTemplates?: Prisma.AssessmentTemplateCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileUncheckedCreateWithoutUserInput = {
@@ -585,6 +671,7 @@ export type RecruiterProfileUncheckedCreateWithoutUserInput = {
   name: string
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutRecruiterInput
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedCreateNestedManyWithoutCreatedByInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutFlaggedByRecruiterInput
 }
 
 export type RecruiterProfileCreateOrConnectWithoutUserInput = {
@@ -609,6 +696,7 @@ export type RecruiterProfileUpdateWithoutUserInput = {
   company?: Prisma.CompanyUpdateOneRequiredWithoutRecruitersNestedInput
   jobs?: Prisma.JobUpdateManyWithoutRecruiterNestedInput
   assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileUncheckedUpdateWithoutUserInput = {
@@ -617,6 +705,7 @@ export type RecruiterProfileUncheckedUpdateWithoutUserInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   jobs?: Prisma.JobUncheckedUpdateManyWithoutRecruiterNestedInput
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileCreateManyCompanyInput = {
@@ -631,6 +720,7 @@ export type RecruiterProfileUpdateWithoutCompanyInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutRecruiterProfileNestedInput
   jobs?: Prisma.JobUpdateManyWithoutRecruiterNestedInput
   assessmentTemplates?: Prisma.AssessmentTemplateUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileUncheckedUpdateWithoutCompanyInput = {
@@ -639,6 +729,7 @@ export type RecruiterProfileUncheckedUpdateWithoutCompanyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   jobs?: Prisma.JobUncheckedUpdateManyWithoutRecruiterNestedInput
   assessmentTemplates?: Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCreatedByNestedInput
+  raisedIntegrityFlags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterNestedInput
 }
 
 export type RecruiterProfileUncheckedUpdateManyWithoutCompanyInput = {
@@ -655,11 +746,13 @@ export type RecruiterProfileUncheckedUpdateManyWithoutCompanyInput = {
 export type RecruiterProfileCountOutputType = {
   jobs: number
   assessmentTemplates: number
+  raisedIntegrityFlags: number
 }
 
 export type RecruiterProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   jobs?: boolean | RecruiterProfileCountOutputTypeCountJobsArgs
   assessmentTemplates?: boolean | RecruiterProfileCountOutputTypeCountAssessmentTemplatesArgs
+  raisedIntegrityFlags?: boolean | RecruiterProfileCountOutputTypeCountRaisedIntegrityFlagsArgs
 }
 
 /**
@@ -686,6 +779,13 @@ export type RecruiterProfileCountOutputTypeCountAssessmentTemplatesArgs<ExtArgs 
   where?: Prisma.AssessmentTemplateWhereInput
 }
 
+/**
+ * RecruiterProfileCountOutputType without action
+ */
+export type RecruiterProfileCountOutputTypeCountRaisedIntegrityFlagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IntegrityFlagWhereInput
+}
+
 
 export type RecruiterProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -696,6 +796,7 @@ export type RecruiterProfileSelect<ExtArgs extends runtime.Types.Extensions.Inte
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   jobs?: boolean | Prisma.RecruiterProfile$jobsArgs<ExtArgs>
   assessmentTemplates?: boolean | Prisma.RecruiterProfile$assessmentTemplatesArgs<ExtArgs>
+  raisedIntegrityFlags?: boolean | Prisma.RecruiterProfile$raisedIntegrityFlagsArgs<ExtArgs>
   _count?: boolean | Prisma.RecruiterProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["recruiterProfile"]>
 
@@ -730,6 +831,7 @@ export type RecruiterProfileInclude<ExtArgs extends runtime.Types.Extensions.Int
   company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
   jobs?: boolean | Prisma.RecruiterProfile$jobsArgs<ExtArgs>
   assessmentTemplates?: boolean | Prisma.RecruiterProfile$assessmentTemplatesArgs<ExtArgs>
+  raisedIntegrityFlags?: boolean | Prisma.RecruiterProfile$raisedIntegrityFlagsArgs<ExtArgs>
   _count?: boolean | Prisma.RecruiterProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RecruiterProfileIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -748,6 +850,7 @@ export type $RecruiterProfilePayload<ExtArgs extends runtime.Types.Extensions.In
     company: Prisma.$CompanyPayload<ExtArgs>
     jobs: Prisma.$JobPayload<ExtArgs>[]
     assessmentTemplates: Prisma.$AssessmentTemplatePayload<ExtArgs>[]
+    raisedIntegrityFlags: Prisma.$IntegrityFlagPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1152,6 +1255,7 @@ export interface Prisma__RecruiterProfileClient<T, Null = never, ExtArgs extends
   company<T extends Prisma.CompanyDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CompanyDefaultArgs<ExtArgs>>): Prisma.Prisma__CompanyClient<runtime.Types.Result.GetResult<Prisma.$CompanyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   jobs<T extends Prisma.RecruiterProfile$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecruiterProfile$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   assessmentTemplates<T extends Prisma.RecruiterProfile$assessmentTemplatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecruiterProfile$assessmentTemplatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssessmentTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  raisedIntegrityFlags<T extends Prisma.RecruiterProfile$raisedIntegrityFlagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecruiterProfile$raisedIntegrityFlagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IntegrityFlagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1631,6 +1735,30 @@ export type RecruiterProfile$assessmentTemplatesArgs<ExtArgs extends runtime.Typ
   take?: number
   skip?: number
   distinct?: Prisma.AssessmentTemplateScalarFieldEnum | Prisma.AssessmentTemplateScalarFieldEnum[]
+}
+
+/**
+ * RecruiterProfile.raisedIntegrityFlags
+ */
+export type RecruiterProfile$raisedIntegrityFlagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IntegrityFlag
+   */
+  select?: Prisma.IntegrityFlagSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IntegrityFlag
+   */
+  omit?: Prisma.IntegrityFlagOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IntegrityFlagInclude<ExtArgs> | null
+  where?: Prisma.IntegrityFlagWhereInput
+  orderBy?: Prisma.IntegrityFlagOrderByWithRelationInput | Prisma.IntegrityFlagOrderByWithRelationInput[]
+  cursor?: Prisma.IntegrityFlagWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IntegrityFlagScalarFieldEnum | Prisma.IntegrityFlagScalarFieldEnum[]
 }
 
 /**

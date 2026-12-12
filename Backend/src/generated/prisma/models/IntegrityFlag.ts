@@ -27,7 +27,9 @@ export type AggregateIntegrityFlag = {
 export type IntegrityFlagMinAggregateOutputType = {
   id: string | null
   attemptId: string | null
+  snapshotId: string | null
   audioSnapshotId: string | null
+  flaggedByRecruiterId: string | null
   type: string | null
   description: string | null
   timestamp: Date | null
@@ -36,7 +38,9 @@ export type IntegrityFlagMinAggregateOutputType = {
 export type IntegrityFlagMaxAggregateOutputType = {
   id: string | null
   attemptId: string | null
+  snapshotId: string | null
   audioSnapshotId: string | null
+  flaggedByRecruiterId: string | null
   type: string | null
   description: string | null
   timestamp: Date | null
@@ -45,7 +49,9 @@ export type IntegrityFlagMaxAggregateOutputType = {
 export type IntegrityFlagCountAggregateOutputType = {
   id: number
   attemptId: number
+  snapshotId: number
   audioSnapshotId: number
+  flaggedByRecruiterId: number
   type: number
   description: number
   timestamp: number
@@ -56,7 +62,9 @@ export type IntegrityFlagCountAggregateOutputType = {
 export type IntegrityFlagMinAggregateInputType = {
   id?: true
   attemptId?: true
+  snapshotId?: true
   audioSnapshotId?: true
+  flaggedByRecruiterId?: true
   type?: true
   description?: true
   timestamp?: true
@@ -65,7 +73,9 @@ export type IntegrityFlagMinAggregateInputType = {
 export type IntegrityFlagMaxAggregateInputType = {
   id?: true
   attemptId?: true
+  snapshotId?: true
   audioSnapshotId?: true
+  flaggedByRecruiterId?: true
   type?: true
   description?: true
   timestamp?: true
@@ -74,7 +84,9 @@ export type IntegrityFlagMaxAggregateInputType = {
 export type IntegrityFlagCountAggregateInputType = {
   id?: true
   attemptId?: true
+  snapshotId?: true
   audioSnapshotId?: true
+  flaggedByRecruiterId?: true
   type?: true
   description?: true
   timestamp?: true
@@ -156,7 +168,9 @@ export type IntegrityFlagGroupByArgs<ExtArgs extends runtime.Types.Extensions.In
 export type IntegrityFlagGroupByOutputType = {
   id: string
   attemptId: string
+  snapshotId: string | null
   audioSnapshotId: string | null
+  flaggedByRecruiterId: string | null
   type: string
   description: string
   timestamp: Date
@@ -186,23 +200,31 @@ export type IntegrityFlagWhereInput = {
   NOT?: Prisma.IntegrityFlagWhereInput | Prisma.IntegrityFlagWhereInput[]
   id?: Prisma.StringFilter<"IntegrityFlag"> | string
   attemptId?: Prisma.StringFilter<"IntegrityFlag"> | string
+  snapshotId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
   audioSnapshotId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
+  flaggedByRecruiterId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
   type?: Prisma.StringFilter<"IntegrityFlag"> | string
   description?: Prisma.StringFilter<"IntegrityFlag"> | string
   timestamp?: Prisma.DateTimeFilter<"IntegrityFlag"> | Date | string
   attempt?: Prisma.XOR<Prisma.AssessmentAttemptScalarRelationFilter, Prisma.AssessmentAttemptWhereInput>
+  snapshot?: Prisma.XOR<Prisma.AssessmentSnapshotNullableScalarRelationFilter, Prisma.AssessmentSnapshotWhereInput> | null
   audioSnapshot?: Prisma.XOR<Prisma.AssessmentAudioSnapshotNullableScalarRelationFilter, Prisma.AssessmentAudioSnapshotWhereInput> | null
+  flaggedByRecruiter?: Prisma.XOR<Prisma.RecruiterProfileNullableScalarRelationFilter, Prisma.RecruiterProfileWhereInput> | null
 }
 
 export type IntegrityFlagOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   attemptId?: Prisma.SortOrder
+  snapshotId?: Prisma.SortOrderInput | Prisma.SortOrder
   audioSnapshotId?: Prisma.SortOrderInput | Prisma.SortOrder
+  flaggedByRecruiterId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   description?: Prisma.SortOrder
   timestamp?: Prisma.SortOrder
   attempt?: Prisma.AssessmentAttemptOrderByWithRelationInput
+  snapshot?: Prisma.AssessmentSnapshotOrderByWithRelationInput
   audioSnapshot?: Prisma.AssessmentAudioSnapshotOrderByWithRelationInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileOrderByWithRelationInput
 }
 
 export type IntegrityFlagWhereUniqueInput = Prisma.AtLeast<{
@@ -211,18 +233,24 @@ export type IntegrityFlagWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.IntegrityFlagWhereInput[]
   NOT?: Prisma.IntegrityFlagWhereInput | Prisma.IntegrityFlagWhereInput[]
   attemptId?: Prisma.StringFilter<"IntegrityFlag"> | string
+  snapshotId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
   audioSnapshotId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
+  flaggedByRecruiterId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
   type?: Prisma.StringFilter<"IntegrityFlag"> | string
   description?: Prisma.StringFilter<"IntegrityFlag"> | string
   timestamp?: Prisma.DateTimeFilter<"IntegrityFlag"> | Date | string
   attempt?: Prisma.XOR<Prisma.AssessmentAttemptScalarRelationFilter, Prisma.AssessmentAttemptWhereInput>
+  snapshot?: Prisma.XOR<Prisma.AssessmentSnapshotNullableScalarRelationFilter, Prisma.AssessmentSnapshotWhereInput> | null
   audioSnapshot?: Prisma.XOR<Prisma.AssessmentAudioSnapshotNullableScalarRelationFilter, Prisma.AssessmentAudioSnapshotWhereInput> | null
+  flaggedByRecruiter?: Prisma.XOR<Prisma.RecruiterProfileNullableScalarRelationFilter, Prisma.RecruiterProfileWhereInput> | null
 }, "id">
 
 export type IntegrityFlagOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   attemptId?: Prisma.SortOrder
+  snapshotId?: Prisma.SortOrderInput | Prisma.SortOrder
   audioSnapshotId?: Prisma.SortOrderInput | Prisma.SortOrder
+  flaggedByRecruiterId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   description?: Prisma.SortOrder
   timestamp?: Prisma.SortOrder
@@ -237,7 +265,9 @@ export type IntegrityFlagScalarWhereWithAggregatesInput = {
   NOT?: Prisma.IntegrityFlagScalarWhereWithAggregatesInput | Prisma.IntegrityFlagScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"IntegrityFlag"> | string
   attemptId?: Prisma.StringWithAggregatesFilter<"IntegrityFlag"> | string
+  snapshotId?: Prisma.StringNullableWithAggregatesFilter<"IntegrityFlag"> | string | null
   audioSnapshotId?: Prisma.StringNullableWithAggregatesFilter<"IntegrityFlag"> | string | null
+  flaggedByRecruiterId?: Prisma.StringNullableWithAggregatesFilter<"IntegrityFlag"> | string | null
   type?: Prisma.StringWithAggregatesFilter<"IntegrityFlag"> | string
   description?: Prisma.StringWithAggregatesFilter<"IntegrityFlag"> | string
   timestamp?: Prisma.DateTimeWithAggregatesFilter<"IntegrityFlag"> | Date | string
@@ -249,13 +279,17 @@ export type IntegrityFlagCreateInput = {
   description: string
   timestamp: Date | string
   attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutIntegrityFlagsInput
+  snapshot?: Prisma.AssessmentSnapshotCreateNestedOneWithoutFlagsInput
   audioSnapshot?: Prisma.AssessmentAudioSnapshotCreateNestedOneWithoutFlagsInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileCreateNestedOneWithoutRaisedIntegrityFlagsInput
 }
 
 export type IntegrityFlagUncheckedCreateInput = {
   id?: string
   attemptId: string
+  snapshotId?: string | null
   audioSnapshotId?: string | null
+  flaggedByRecruiterId?: string | null
   type: string
   description: string
   timestamp: Date | string
@@ -267,13 +301,17 @@ export type IntegrityFlagUpdateInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attempt?: Prisma.AssessmentAttemptUpdateOneRequiredWithoutIntegrityFlagsNestedInput
+  snapshot?: Prisma.AssessmentSnapshotUpdateOneWithoutFlagsNestedInput
   audioSnapshot?: Prisma.AssessmentAudioSnapshotUpdateOneWithoutFlagsNestedInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileUpdateOneWithoutRaisedIntegrityFlagsNestedInput
 }
 
 export type IntegrityFlagUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -282,7 +320,9 @@ export type IntegrityFlagUncheckedUpdateInput = {
 export type IntegrityFlagCreateManyInput = {
   id?: string
   attemptId: string
+  snapshotId?: string | null
   audioSnapshotId?: string | null
+  flaggedByRecruiterId?: string | null
   type: string
   description: string
   timestamp: Date | string
@@ -298,7 +338,9 @@ export type IntegrityFlagUpdateManyMutationInput = {
 export type IntegrityFlagUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -317,7 +359,9 @@ export type IntegrityFlagOrderByRelationAggregateInput = {
 export type IntegrityFlagCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   attemptId?: Prisma.SortOrder
+  snapshotId?: Prisma.SortOrder
   audioSnapshotId?: Prisma.SortOrder
+  flaggedByRecruiterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   description?: Prisma.SortOrder
   timestamp?: Prisma.SortOrder
@@ -326,7 +370,9 @@ export type IntegrityFlagCountOrderByAggregateInput = {
 export type IntegrityFlagMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   attemptId?: Prisma.SortOrder
+  snapshotId?: Prisma.SortOrder
   audioSnapshotId?: Prisma.SortOrder
+  flaggedByRecruiterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   description?: Prisma.SortOrder
   timestamp?: Prisma.SortOrder
@@ -335,10 +381,54 @@ export type IntegrityFlagMaxOrderByAggregateInput = {
 export type IntegrityFlagMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   attemptId?: Prisma.SortOrder
+  snapshotId?: Prisma.SortOrder
   audioSnapshotId?: Prisma.SortOrder
+  flaggedByRecruiterId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   description?: Prisma.SortOrder
   timestamp?: Prisma.SortOrder
+}
+
+export type IntegrityFlagCreateNestedManyWithoutFlaggedByRecruiterInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput> | Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput[]
+  createMany?: Prisma.IntegrityFlagCreateManyFlaggedByRecruiterInputEnvelope
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+}
+
+export type IntegrityFlagUncheckedCreateNestedManyWithoutFlaggedByRecruiterInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput> | Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput[]
+  createMany?: Prisma.IntegrityFlagCreateManyFlaggedByRecruiterInputEnvelope
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+}
+
+export type IntegrityFlagUpdateManyWithoutFlaggedByRecruiterNestedInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput> | Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput[]
+  upsert?: Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutFlaggedByRecruiterInput[]
+  createMany?: Prisma.IntegrityFlagCreateManyFlaggedByRecruiterInputEnvelope
+  set?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  disconnect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  delete?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  update?: Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutFlaggedByRecruiterInput[]
+  updateMany?: Prisma.IntegrityFlagUpdateManyWithWhereWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagUpdateManyWithWhereWithoutFlaggedByRecruiterInput[]
+  deleteMany?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
+}
+
+export type IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterNestedInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput> | Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput[]
+  upsert?: Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutFlaggedByRecruiterInput[]
+  createMany?: Prisma.IntegrityFlagCreateManyFlaggedByRecruiterInputEnvelope
+  set?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  disconnect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  delete?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  update?: Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutFlaggedByRecruiterInput[]
+  updateMany?: Prisma.IntegrityFlagUpdateManyWithWhereWithoutFlaggedByRecruiterInput | Prisma.IntegrityFlagUpdateManyWithWhereWithoutFlaggedByRecruiterInput[]
+  deleteMany?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
 }
 
 export type IntegrityFlagCreateNestedManyWithoutAttemptInput = {
@@ -380,6 +470,48 @@ export type IntegrityFlagUncheckedUpdateManyWithoutAttemptNestedInput = {
   connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
   update?: Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutAttemptInput | Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutAttemptInput[]
   updateMany?: Prisma.IntegrityFlagUpdateManyWithWhereWithoutAttemptInput | Prisma.IntegrityFlagUpdateManyWithWhereWithoutAttemptInput[]
+  deleteMany?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
+}
+
+export type IntegrityFlagCreateNestedManyWithoutSnapshotInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput> | Prisma.IntegrityFlagCreateWithoutSnapshotInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput | Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput[]
+  createMany?: Prisma.IntegrityFlagCreateManySnapshotInputEnvelope
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+}
+
+export type IntegrityFlagUncheckedCreateNestedManyWithoutSnapshotInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput> | Prisma.IntegrityFlagCreateWithoutSnapshotInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput | Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput[]
+  createMany?: Prisma.IntegrityFlagCreateManySnapshotInputEnvelope
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+}
+
+export type IntegrityFlagUpdateManyWithoutSnapshotNestedInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput> | Prisma.IntegrityFlagCreateWithoutSnapshotInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput | Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput[]
+  upsert?: Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutSnapshotInput | Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutSnapshotInput[]
+  createMany?: Prisma.IntegrityFlagCreateManySnapshotInputEnvelope
+  set?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  disconnect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  delete?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  update?: Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutSnapshotInput | Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutSnapshotInput[]
+  updateMany?: Prisma.IntegrityFlagUpdateManyWithWhereWithoutSnapshotInput | Prisma.IntegrityFlagUpdateManyWithWhereWithoutSnapshotInput[]
+  deleteMany?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
+}
+
+export type IntegrityFlagUncheckedUpdateManyWithoutSnapshotNestedInput = {
+  create?: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput> | Prisma.IntegrityFlagCreateWithoutSnapshotInput[] | Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput[]
+  connectOrCreate?: Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput | Prisma.IntegrityFlagCreateOrConnectWithoutSnapshotInput[]
+  upsert?: Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutSnapshotInput | Prisma.IntegrityFlagUpsertWithWhereUniqueWithoutSnapshotInput[]
+  createMany?: Prisma.IntegrityFlagCreateManySnapshotInputEnvelope
+  set?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  disconnect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  delete?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  connect?: Prisma.IntegrityFlagWhereUniqueInput | Prisma.IntegrityFlagWhereUniqueInput[]
+  update?: Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutSnapshotInput | Prisma.IntegrityFlagUpdateWithWhereUniqueWithoutSnapshotInput[]
+  updateMany?: Prisma.IntegrityFlagUpdateManyWithWhereWithoutSnapshotInput | Prisma.IntegrityFlagUpdateManyWithWhereWithoutSnapshotInput[]
   deleteMany?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
 }
 
@@ -425,17 +557,81 @@ export type IntegrityFlagUncheckedUpdateManyWithoutAudioSnapshotNestedInput = {
   deleteMany?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
 }
 
+export type IntegrityFlagCreateWithoutFlaggedByRecruiterInput = {
+  id?: string
+  type: string
+  description: string
+  timestamp: Date | string
+  attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutIntegrityFlagsInput
+  snapshot?: Prisma.AssessmentSnapshotCreateNestedOneWithoutFlagsInput
+  audioSnapshot?: Prisma.AssessmentAudioSnapshotCreateNestedOneWithoutFlagsInput
+}
+
+export type IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput = {
+  id?: string
+  attemptId: string
+  snapshotId?: string | null
+  audioSnapshotId?: string | null
+  type: string
+  description: string
+  timestamp: Date | string
+}
+
+export type IntegrityFlagCreateOrConnectWithoutFlaggedByRecruiterInput = {
+  where: Prisma.IntegrityFlagWhereUniqueInput
+  create: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput>
+}
+
+export type IntegrityFlagCreateManyFlaggedByRecruiterInputEnvelope = {
+  data: Prisma.IntegrityFlagCreateManyFlaggedByRecruiterInput | Prisma.IntegrityFlagCreateManyFlaggedByRecruiterInput[]
+  skipDuplicates?: boolean
+}
+
+export type IntegrityFlagUpsertWithWhereUniqueWithoutFlaggedByRecruiterInput = {
+  where: Prisma.IntegrityFlagWhereUniqueInput
+  update: Prisma.XOR<Prisma.IntegrityFlagUpdateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedUpdateWithoutFlaggedByRecruiterInput>
+  create: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedCreateWithoutFlaggedByRecruiterInput>
+}
+
+export type IntegrityFlagUpdateWithWhereUniqueWithoutFlaggedByRecruiterInput = {
+  where: Prisma.IntegrityFlagWhereUniqueInput
+  data: Prisma.XOR<Prisma.IntegrityFlagUpdateWithoutFlaggedByRecruiterInput, Prisma.IntegrityFlagUncheckedUpdateWithoutFlaggedByRecruiterInput>
+}
+
+export type IntegrityFlagUpdateManyWithWhereWithoutFlaggedByRecruiterInput = {
+  where: Prisma.IntegrityFlagScalarWhereInput
+  data: Prisma.XOR<Prisma.IntegrityFlagUpdateManyMutationInput, Prisma.IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterInput>
+}
+
+export type IntegrityFlagScalarWhereInput = {
+  AND?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
+  OR?: Prisma.IntegrityFlagScalarWhereInput[]
+  NOT?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
+  id?: Prisma.StringFilter<"IntegrityFlag"> | string
+  attemptId?: Prisma.StringFilter<"IntegrityFlag"> | string
+  snapshotId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
+  audioSnapshotId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
+  flaggedByRecruiterId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
+  type?: Prisma.StringFilter<"IntegrityFlag"> | string
+  description?: Prisma.StringFilter<"IntegrityFlag"> | string
+  timestamp?: Prisma.DateTimeFilter<"IntegrityFlag"> | Date | string
+}
+
 export type IntegrityFlagCreateWithoutAttemptInput = {
   id?: string
   type: string
   description: string
   timestamp: Date | string
+  snapshot?: Prisma.AssessmentSnapshotCreateNestedOneWithoutFlagsInput
   audioSnapshot?: Prisma.AssessmentAudioSnapshotCreateNestedOneWithoutFlagsInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileCreateNestedOneWithoutRaisedIntegrityFlagsInput
 }
 
 export type IntegrityFlagUncheckedCreateWithoutAttemptInput = {
   id?: string
+  snapshotId?: string | null
   audioSnapshotId?: string | null
+  flaggedByRecruiterId?: string | null
   type: string
   description: string
   timestamp: Date | string
@@ -467,16 +663,50 @@ export type IntegrityFlagUpdateManyWithWhereWithoutAttemptInput = {
   data: Prisma.XOR<Prisma.IntegrityFlagUpdateManyMutationInput, Prisma.IntegrityFlagUncheckedUpdateManyWithoutAttemptInput>
 }
 
-export type IntegrityFlagScalarWhereInput = {
-  AND?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
-  OR?: Prisma.IntegrityFlagScalarWhereInput[]
-  NOT?: Prisma.IntegrityFlagScalarWhereInput | Prisma.IntegrityFlagScalarWhereInput[]
-  id?: Prisma.StringFilter<"IntegrityFlag"> | string
-  attemptId?: Prisma.StringFilter<"IntegrityFlag"> | string
-  audioSnapshotId?: Prisma.StringNullableFilter<"IntegrityFlag"> | string | null
-  type?: Prisma.StringFilter<"IntegrityFlag"> | string
-  description?: Prisma.StringFilter<"IntegrityFlag"> | string
-  timestamp?: Prisma.DateTimeFilter<"IntegrityFlag"> | Date | string
+export type IntegrityFlagCreateWithoutSnapshotInput = {
+  id?: string
+  type: string
+  description: string
+  timestamp: Date | string
+  attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutIntegrityFlagsInput
+  audioSnapshot?: Prisma.AssessmentAudioSnapshotCreateNestedOneWithoutFlagsInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileCreateNestedOneWithoutRaisedIntegrityFlagsInput
+}
+
+export type IntegrityFlagUncheckedCreateWithoutSnapshotInput = {
+  id?: string
+  attemptId: string
+  audioSnapshotId?: string | null
+  flaggedByRecruiterId?: string | null
+  type: string
+  description: string
+  timestamp: Date | string
+}
+
+export type IntegrityFlagCreateOrConnectWithoutSnapshotInput = {
+  where: Prisma.IntegrityFlagWhereUniqueInput
+  create: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput>
+}
+
+export type IntegrityFlagCreateManySnapshotInputEnvelope = {
+  data: Prisma.IntegrityFlagCreateManySnapshotInput | Prisma.IntegrityFlagCreateManySnapshotInput[]
+  skipDuplicates?: boolean
+}
+
+export type IntegrityFlagUpsertWithWhereUniqueWithoutSnapshotInput = {
+  where: Prisma.IntegrityFlagWhereUniqueInput
+  update: Prisma.XOR<Prisma.IntegrityFlagUpdateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedUpdateWithoutSnapshotInput>
+  create: Prisma.XOR<Prisma.IntegrityFlagCreateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedCreateWithoutSnapshotInput>
+}
+
+export type IntegrityFlagUpdateWithWhereUniqueWithoutSnapshotInput = {
+  where: Prisma.IntegrityFlagWhereUniqueInput
+  data: Prisma.XOR<Prisma.IntegrityFlagUpdateWithoutSnapshotInput, Prisma.IntegrityFlagUncheckedUpdateWithoutSnapshotInput>
+}
+
+export type IntegrityFlagUpdateManyWithWhereWithoutSnapshotInput = {
+  where: Prisma.IntegrityFlagScalarWhereInput
+  data: Prisma.XOR<Prisma.IntegrityFlagUpdateManyMutationInput, Prisma.IntegrityFlagUncheckedUpdateManyWithoutSnapshotInput>
 }
 
 export type IntegrityFlagCreateWithoutAudioSnapshotInput = {
@@ -485,11 +715,15 @@ export type IntegrityFlagCreateWithoutAudioSnapshotInput = {
   description: string
   timestamp: Date | string
   attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutIntegrityFlagsInput
+  snapshot?: Prisma.AssessmentSnapshotCreateNestedOneWithoutFlagsInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileCreateNestedOneWithoutRaisedIntegrityFlagsInput
 }
 
 export type IntegrityFlagUncheckedCreateWithoutAudioSnapshotInput = {
   id?: string
   attemptId: string
+  snapshotId?: string | null
+  flaggedByRecruiterId?: string | null
   type: string
   description: string
   timestamp: Date | string
@@ -521,9 +755,51 @@ export type IntegrityFlagUpdateManyWithWhereWithoutAudioSnapshotInput = {
   data: Prisma.XOR<Prisma.IntegrityFlagUpdateManyMutationInput, Prisma.IntegrityFlagUncheckedUpdateManyWithoutAudioSnapshotInput>
 }
 
+export type IntegrityFlagCreateManyFlaggedByRecruiterInput = {
+  id?: string
+  attemptId: string
+  snapshotId?: string | null
+  audioSnapshotId?: string | null
+  type: string
+  description: string
+  timestamp: Date | string
+}
+
+export type IntegrityFlagUpdateWithoutFlaggedByRecruiterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attempt?: Prisma.AssessmentAttemptUpdateOneRequiredWithoutIntegrityFlagsNestedInput
+  snapshot?: Prisma.AssessmentSnapshotUpdateOneWithoutFlagsNestedInput
+  audioSnapshot?: Prisma.AssessmentAudioSnapshotUpdateOneWithoutFlagsNestedInput
+}
+
+export type IntegrityFlagUncheckedUpdateWithoutFlaggedByRecruiterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type IntegrityFlagUncheckedUpdateManyWithoutFlaggedByRecruiterInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type IntegrityFlagCreateManyAttemptInput = {
   id?: string
+  snapshotId?: string | null
   audioSnapshotId?: string | null
+  flaggedByRecruiterId?: string | null
   type: string
   description: string
   timestamp: Date | string
@@ -534,12 +810,16 @@ export type IntegrityFlagUpdateWithoutAttemptInput = {
   type?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  snapshot?: Prisma.AssessmentSnapshotUpdateOneWithoutFlagsNestedInput
   audioSnapshot?: Prisma.AssessmentAudioSnapshotUpdateOneWithoutFlagsNestedInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileUpdateOneWithoutRaisedIntegrityFlagsNestedInput
 }
 
 export type IntegrityFlagUncheckedUpdateWithoutAttemptInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -547,7 +827,49 @@ export type IntegrityFlagUncheckedUpdateWithoutAttemptInput = {
 
 export type IntegrityFlagUncheckedUpdateManyWithoutAttemptInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type IntegrityFlagCreateManySnapshotInput = {
+  id?: string
+  attemptId: string
+  audioSnapshotId?: string | null
+  flaggedByRecruiterId?: string | null
+  type: string
+  description: string
+  timestamp: Date | string
+}
+
+export type IntegrityFlagUpdateWithoutSnapshotInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attempt?: Prisma.AssessmentAttemptUpdateOneRequiredWithoutIntegrityFlagsNestedInput
+  audioSnapshot?: Prisma.AssessmentAudioSnapshotUpdateOneWithoutFlagsNestedInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileUpdateOneWithoutRaisedIntegrityFlagsNestedInput
+}
+
+export type IntegrityFlagUncheckedUpdateWithoutSnapshotInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type IntegrityFlagUncheckedUpdateManyWithoutSnapshotInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  audioSnapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -556,6 +878,8 @@ export type IntegrityFlagUncheckedUpdateManyWithoutAttemptInput = {
 export type IntegrityFlagCreateManyAudioSnapshotInput = {
   id?: string
   attemptId: string
+  snapshotId?: string | null
+  flaggedByRecruiterId?: string | null
   type: string
   description: string
   timestamp: Date | string
@@ -567,11 +891,15 @@ export type IntegrityFlagUpdateWithoutAudioSnapshotInput = {
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attempt?: Prisma.AssessmentAttemptUpdateOneRequiredWithoutIntegrityFlagsNestedInput
+  snapshot?: Prisma.AssessmentSnapshotUpdateOneWithoutFlagsNestedInput
+  flaggedByRecruiter?: Prisma.RecruiterProfileUpdateOneWithoutRaisedIntegrityFlagsNestedInput
 }
 
 export type IntegrityFlagUncheckedUpdateWithoutAudioSnapshotInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -580,6 +908,8 @@ export type IntegrityFlagUncheckedUpdateWithoutAudioSnapshotInput = {
 export type IntegrityFlagUncheckedUpdateManyWithoutAudioSnapshotInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  snapshotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flaggedByRecruiterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -590,69 +920,93 @@ export type IntegrityFlagUncheckedUpdateManyWithoutAudioSnapshotInput = {
 export type IntegrityFlagSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   attemptId?: boolean
+  snapshotId?: boolean
   audioSnapshotId?: boolean
+  flaggedByRecruiterId?: boolean
   type?: boolean
   description?: boolean
   timestamp?: boolean
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  snapshot?: boolean | Prisma.IntegrityFlag$snapshotArgs<ExtArgs>
   audioSnapshot?: boolean | Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs>
+  flaggedByRecruiter?: boolean | Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs>
 }, ExtArgs["result"]["integrityFlag"]>
 
 export type IntegrityFlagSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   attemptId?: boolean
+  snapshotId?: boolean
   audioSnapshotId?: boolean
+  flaggedByRecruiterId?: boolean
   type?: boolean
   description?: boolean
   timestamp?: boolean
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  snapshot?: boolean | Prisma.IntegrityFlag$snapshotArgs<ExtArgs>
   audioSnapshot?: boolean | Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs>
+  flaggedByRecruiter?: boolean | Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs>
 }, ExtArgs["result"]["integrityFlag"]>
 
 export type IntegrityFlagSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   attemptId?: boolean
+  snapshotId?: boolean
   audioSnapshotId?: boolean
+  flaggedByRecruiterId?: boolean
   type?: boolean
   description?: boolean
   timestamp?: boolean
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  snapshot?: boolean | Prisma.IntegrityFlag$snapshotArgs<ExtArgs>
   audioSnapshot?: boolean | Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs>
+  flaggedByRecruiter?: boolean | Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs>
 }, ExtArgs["result"]["integrityFlag"]>
 
 export type IntegrityFlagSelectScalar = {
   id?: boolean
   attemptId?: boolean
+  snapshotId?: boolean
   audioSnapshotId?: boolean
+  flaggedByRecruiterId?: boolean
   type?: boolean
   description?: boolean
   timestamp?: boolean
 }
 
-export type IntegrityFlagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "attemptId" | "audioSnapshotId" | "type" | "description" | "timestamp", ExtArgs["result"]["integrityFlag"]>
+export type IntegrityFlagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "attemptId" | "snapshotId" | "audioSnapshotId" | "flaggedByRecruiterId" | "type" | "description" | "timestamp", ExtArgs["result"]["integrityFlag"]>
 export type IntegrityFlagInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  snapshot?: boolean | Prisma.IntegrityFlag$snapshotArgs<ExtArgs>
   audioSnapshot?: boolean | Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs>
+  flaggedByRecruiter?: boolean | Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs>
 }
 export type IntegrityFlagIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  snapshot?: boolean | Prisma.IntegrityFlag$snapshotArgs<ExtArgs>
   audioSnapshot?: boolean | Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs>
+  flaggedByRecruiter?: boolean | Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs>
 }
 export type IntegrityFlagIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  snapshot?: boolean | Prisma.IntegrityFlag$snapshotArgs<ExtArgs>
   audioSnapshot?: boolean | Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs>
+  flaggedByRecruiter?: boolean | Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs>
 }
 
 export type $IntegrityFlagPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "IntegrityFlag"
   objects: {
     attempt: Prisma.$AssessmentAttemptPayload<ExtArgs>
+    snapshot: Prisma.$AssessmentSnapshotPayload<ExtArgs> | null
     audioSnapshot: Prisma.$AssessmentAudioSnapshotPayload<ExtArgs> | null
+    flaggedByRecruiter: Prisma.$RecruiterProfilePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     attemptId: string
+    snapshotId: string | null
     audioSnapshotId: string | null
+    flaggedByRecruiterId: string | null
     type: string
     description: string
     timestamp: Date
@@ -1051,7 +1405,9 @@ readonly fields: IntegrityFlagFieldRefs;
 export interface Prisma__IntegrityFlagClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   attempt<T extends Prisma.AssessmentAttemptDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssessmentAttemptDefaultArgs<ExtArgs>>): Prisma.Prisma__AssessmentAttemptClient<runtime.Types.Result.GetResult<Prisma.$AssessmentAttemptPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  snapshot<T extends Prisma.IntegrityFlag$snapshotArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IntegrityFlag$snapshotArgs<ExtArgs>>): Prisma.Prisma__AssessmentSnapshotClient<runtime.Types.Result.GetResult<Prisma.$AssessmentSnapshotPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   audioSnapshot<T extends Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IntegrityFlag$audioSnapshotArgs<ExtArgs>>): Prisma.Prisma__AssessmentAudioSnapshotClient<runtime.Types.Result.GetResult<Prisma.$AssessmentAudioSnapshotPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  flaggedByRecruiter<T extends Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IntegrityFlag$flaggedByRecruiterArgs<ExtArgs>>): Prisma.Prisma__RecruiterProfileClient<runtime.Types.Result.GetResult<Prisma.$RecruiterProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1083,7 +1439,9 @@ export interface Prisma__IntegrityFlagClient<T, Null = never, ExtArgs extends ru
 export interface IntegrityFlagFieldRefs {
   readonly id: Prisma.FieldRef<"IntegrityFlag", 'String'>
   readonly attemptId: Prisma.FieldRef<"IntegrityFlag", 'String'>
+  readonly snapshotId: Prisma.FieldRef<"IntegrityFlag", 'String'>
   readonly audioSnapshotId: Prisma.FieldRef<"IntegrityFlag", 'String'>
+  readonly flaggedByRecruiterId: Prisma.FieldRef<"IntegrityFlag", 'String'>
   readonly type: Prisma.FieldRef<"IntegrityFlag", 'String'>
   readonly description: Prisma.FieldRef<"IntegrityFlag", 'String'>
   readonly timestamp: Prisma.FieldRef<"IntegrityFlag", 'DateTime'>
@@ -1488,6 +1846,25 @@ export type IntegrityFlagDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
 }
 
 /**
+ * IntegrityFlag.snapshot
+ */
+export type IntegrityFlag$snapshotArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AssessmentSnapshot
+   */
+  select?: Prisma.AssessmentSnapshotSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AssessmentSnapshot
+   */
+  omit?: Prisma.AssessmentSnapshotOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AssessmentSnapshotInclude<ExtArgs> | null
+  where?: Prisma.AssessmentSnapshotWhereInput
+}
+
+/**
  * IntegrityFlag.audioSnapshot
  */
 export type IntegrityFlag$audioSnapshotArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1504,6 +1881,25 @@ export type IntegrityFlag$audioSnapshotArgs<ExtArgs extends runtime.Types.Extens
    */
   include?: Prisma.AssessmentAudioSnapshotInclude<ExtArgs> | null
   where?: Prisma.AssessmentAudioSnapshotWhereInput
+}
+
+/**
+ * IntegrityFlag.flaggedByRecruiter
+ */
+export type IntegrityFlag$flaggedByRecruiterArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RecruiterProfile
+   */
+  select?: Prisma.RecruiterProfileSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RecruiterProfile
+   */
+  omit?: Prisma.RecruiterProfileOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecruiterProfileInclude<ExtArgs> | null
+  where?: Prisma.RecruiterProfileWhereInput
 }
 
 /**

@@ -592,7 +592,7 @@ export default function AssessmentProtocolStep({
           <p className="mt-1 leading-relaxed">
             No assessment template will be attached (`assessmentId: null`).
             Applicants are scored exclusively using your deterministic Step 3
-            skill weights and thresholds against their verified GitHub and CV
+            skill weights against their verified GitHub and CV
             evidence.
           </p>
         </div>

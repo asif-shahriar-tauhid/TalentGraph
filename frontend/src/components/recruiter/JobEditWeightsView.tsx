@@ -36,7 +36,6 @@ interface EditableSkillRow {
   skillId: string;
   name: string;
   weight: number;
-  minThreshold: number;
   isPreferred: boolean;
 }
 
@@ -115,7 +114,6 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
         skillId: r.skillId,
         name: r.skill.name,
         weight: r.weight,
-        minThreshold: r.minThreshold,
         isPreferred: r.isPreferred,
       })),
     [skillsOverride, job?.requirements],
@@ -155,7 +153,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
           requirements: skills.map((s) => ({
             skillId: s.skillId,
             weight: s.weight,
-            minThreshold: s.minThreshold,
+            minThreshold: 0,
             isPreferred: s.isPreferred,
           })),
         },
@@ -174,7 +172,6 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
         skillId: skill.id,
         name: skill.name,
         weight: 20,
-        minThreshold: 60,
         isPreferred: false,
       },
     ]);
@@ -413,7 +410,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
           {skills.map((skill) => (
             <div
               key={skill.skillId}
-              className="grid grid-cols-1 items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#171A1F] sm:grid-cols-4"
+              className="grid grid-cols-1 items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#171A1F] sm:grid-cols-3"
             >
               <div>
                 <p className="text-sm font-bold">{skill.name}</p>
@@ -453,33 +450,6 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
                               weight: Math.max(
                                 1,
                                 Math.min(100, Number(e.target.value) || 1),
-                              ),
-                            }
-                          : s,
-                      ),
-                    )
-                  }
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">
-                  Min Threshold (0–100)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  className={inputClass}
-                  value={skill.minThreshold}
-                  onChange={(e) =>
-                    setSkillsOverride(
-                      skills.map((s) =>
-                        s.skillId === skill.skillId
-                          ? {
-                              ...s,
-                              minThreshold: Math.max(
-                                0,
-                                Math.min(100, Number(e.target.value) || 0),
                               ),
                             }
                           : s,

@@ -105,7 +105,7 @@ export default function JobWizardView() {
             category: req.category,
             isPreferred: req.isPreferred,
             weight: req.suggestedWeight,
-            minimum: req.suggestedMinThreshold,
+            minimum: 0,
           }));
           const validExp = ["ENTRY", "MID", "SENIOR", "STAFF"].includes(
             result.experienceLevel,
@@ -138,7 +138,7 @@ export default function JobWizardView() {
           category: skill.category,
           isPreferred: false,
           weight: 20,
-          minimum: 60,
+          minimum: 0,
         },
       ],
     });
@@ -192,7 +192,7 @@ export default function JobWizardView() {
         requirements: draft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,
-          minThreshold: s.minimum,
+          minThreshold: 0,
           isPreferred: s.isPreferred,
         })),
       },
@@ -594,7 +594,7 @@ export default function JobWizardView() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
             <div>
               <h2 className="text-base font-bold">
-                Step 3: Deterministic Weights &amp; Thresholds
+                Step 3: Deterministic Skill Weights
               </h2>
               <p className="text-xs text-slate-600 dark:text-zinc-400">
                 Current total weight: <strong>{weightSum}</strong> (weights are
@@ -630,7 +630,7 @@ export default function JobWizardView() {
               {draft.skills.map((skill) => (
                 <div
                   key={skill.skillId}
-                  className="grid grid-cols-1 items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#0B0C0E] sm:grid-cols-4"
+                  className="grid grid-cols-1 items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#0B0C0E] sm:grid-cols-3"
                 >
                   <div>
                     <p className="text-sm font-bold">{skill.name}</p>
@@ -670,33 +670,6 @@ export default function JobWizardView() {
                                   weight: Math.max(
                                     1,
                                     Math.min(100, Number(e.target.value) || 1),
-                                  ),
-                                }
-                              : s,
-                          ),
-                        })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium">
-                      Min Threshold (0–100)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      className={inputClass}
-                      value={skill.minimum}
-                      onChange={(e) =>
-                        updateDraft({
-                          skills: draft.skills.map((s) =>
-                            s.skillId === skill.skillId
-                              ? {
-                                  ...s,
-                                  minimum: Math.max(
-                                    0,
-                                    Math.min(100, Number(e.target.value) || 0),
                                   ),
                                 }
                               : s,

@@ -59,6 +59,13 @@ const createIntegrityFlagZodSchema = z.object({
   timestamp: z.string().datetime().optional(),
 });
 
+const createRecruiterIntegrityFlagZodSchema = z.object({
+  type: z.string().trim().min(2, "Flag type is required").max(100),
+  description: z.string().trim().min(2, "Flag description is required").max(1000),
+  snapshotId: z.string().uuid("Invalid snapshotId").optional(),
+  audioSnapshotId: z.string().uuid("Invalid audioSnapshotId").optional(),
+});
+
 const exitAttemptZodSchema = z.object({
   flagType: z.string().trim().min(2).max(100).optional(),
   reason: z.string().trim().min(2).max(1000).optional(),
@@ -78,6 +85,7 @@ export const AssessmentValidation = {
   updateTemplateZodSchema,
   submitAnswerZodSchema,
   createIntegrityFlagZodSchema,
+  createRecruiterIntegrityFlagZodSchema,
   exitAttemptZodSchema,
   reviewAttemptZodSchema,
   publishScoreZodSchema,

@@ -2340,7 +2340,9 @@ export type AssessmentAudioSnapshotScalarFieldEnum = (typeof AssessmentAudioSnap
 export const IntegrityFlagScalarFieldEnum = {
   id: 'id',
   attemptId: 'attemptId',
+  snapshotId: 'snapshotId',
   audioSnapshotId: 'audioSnapshotId',
+  flaggedByRecruiterId: 'flaggedByRecruiterId',
   type: 'type',
   description: 'description',
   timestamp: 'timestamp'

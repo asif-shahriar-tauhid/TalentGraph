@@ -199,6 +199,18 @@ const getCandidateAttemptResult = catchAsync(async (req: Request, res: Response)
 
 // ─── Recruiter Review & Publishing ────────────────────────────────────────────
 
+const listTemplateAttempts = catchAsync(async (req: Request, res: Response) => {
+  const templateId = getParam(req.params.templateId, "templateId");
+  const result = await AssessmentService.listTemplateAttempts(req.user!.userId, templateId);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Template assessment attempts fetched successfully.",
+    data: result,
+  });
+});
+
 const listJobAttempts = catchAsync(async (req: Request, res: Response) => {
   const jobId = getParam(req.params.jobId, "jobId");
   const result = await AssessmentService.listJobAttempts(req.user!.userId, jobId);
@@ -219,6 +231,39 @@ const getRecruiterAttemptDetail = catchAsync(async (req: Request, res: Response)
     success: true,
     statusCode: httpStatus.OK,
     message: "Assessment attempt details fetched successfully.",
+    data: result,
+  });
+});
+
+const createRecruiterIntegrityFlag = catchAsync(async (req: Request, res: Response) => {
+  const attemptId = getParam(req.params.attemptId, "attemptId");
+  const result = await AssessmentService.createRecruiterIntegrityFlag(
+    req.user!.userId,
+    attemptId,
+    req.body,
+  );
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.CREATED,
+    message: "Evidence-linked integrity flag created successfully.",
+    data: result,
+  });
+});
+
+const deleteRecruiterIntegrityFlag = catchAsync(async (req: Request, res: Response) => {
+  const attemptId = getParam(req.params.attemptId, "attemptId");
+  const flagId = getParam(req.params.flagId, "flagId");
+  const result = await AssessmentService.deleteRecruiterIntegrityFlag(
+    req.user!.userId,
+    attemptId,
+    flagId,
+  );
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "Recruiter integrity flag deleted successfully.",
     data: result,
   });
 });
@@ -285,8 +330,11 @@ export const AssessmentController = {
   submitAssessment,
   exitAssessment,
   getCandidateAttemptResult,
+  listTemplateAttempts,
   listJobAttempts,
   getRecruiterAttemptDetail,
+  createRecruiterIntegrityFlag,
+  deleteRecruiterIntegrityFlag,
   reviewAttemptIntegrity,
   publishAttemptScore,
   publishJobScores,
