@@ -5,6 +5,14 @@ import { uploadToCloudinary } from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
+import {
+  assertAnswerSubmitWindow,
+  assertAssessmentStartWindow,
+  computeAssessmentEndsAt,
+  computeAssessmentWindow,
+  computeOverallDurationSecs,
+  parseScheduleDateOrThrow,
+} from "./assessment.helpers";
 import type {
   IAttemptConfigSnapshot,
   ICreateIntegrityFlagPayload,
@@ -155,8 +163,10 @@ const createTemplate = async (userId: string, payload: ICreateTemplatePayload) =
   const recruiter = await getRecruiterProfileOrThrow(userId);
   const normalized = normalizeQuestions(payload.questions);
 
-  const totalQuestionSecs = normalized.reduce((sum, q) => sum + q.timeLimitSecs, 0);
-  const overallDurationSecs = payload.overallDurationSecs ?? totalQuestionSecs;
+  const { startsAt, endsAt, overallDurationSecs } = computeAssessmentWindow(
+    payload.startsAt,
+    normalized,
+  );
 
   return prisma.assessmentTemplate.create({
     data: {
@@ -165,6 +175,8 @@ const createTemplate = async (userId: string, payload: ICreateTemplatePayload) =
       title: payload.title,
       description: payload.description,
       overallDurationSecs,
+      startsAt,
+      endsAt,
       questions: {
         create: normalized.map((q) => ({
           text: q.text,
@@ -210,6 +222,8 @@ const listCompanyTemplates = async (userId: string) => {
     title: t.title,
     description: t.description,
     overallDurationSecs: t.overallDurationSecs,
+    startsAt: t.startsAt,
+    endsAt: t.endsAt,
     questionCount: t._count.questions,
     attachedJobCount: t._count.jobs,
     maxPossibleScore: t.questions.reduce((sum, q) => sum + q.points, 0),
@@ -264,7 +278,7 @@ const updateTemplate = async (
     },
     include: {
       questions: {
-        select: { id: true },
+        select: { id: true, timeLimitSecs: true },
       },
     },
   });
@@ -274,7 +288,10 @@ const updateTemplate = async (
   }
 
   return prisma.$transaction(async (tx) => {
-    let nextOverallDuration = payload.overallDurationSecs ?? existing.overallDurationSecs;
+    let nextOverallDuration =
+      existing.questions.length > 0
+        ? computeOverallDurationSecs(existing.questions)
+        : existing.overallDurationSecs;
 
     if (payload.questions) {
       const existingQuestionIds = existing.questions.map((q) => q.id);
@@ -291,9 +308,7 @@ const updateTemplate = async (
       }
 
       const normalized = normalizeQuestions(payload.questions);
-      if (payload.overallDurationSecs === undefined) {
-        nextOverallDuration = normalized.reduce((sum, q) => sum + q.timeLimitSecs, 0);
-      }
+      nextOverallDuration = computeOverallDurationSecs(normalized);
 
       await tx.question.deleteMany({ where: { templateId } });
       await tx.question.createMany({
@@ -309,12 +324,28 @@ const updateTemplate = async (
       });
     }
 
+    const nextStartsAt =
+      payload.startsAt !== undefined
+        ? parseScheduleDateOrThrow(payload.startsAt, "startsAt")
+        : existing.startsAt;
+
+    if (!nextStartsAt) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "A scheduled startsAt datetime is required for assessment templates.",
+      );
+    }
+
+    const nextEndsAt = computeAssessmentEndsAt(nextStartsAt, nextOverallDuration);
+
     return tx.assessmentTemplate.update({
       where: { id: templateId },
       data: {
         title: payload.title ?? existing.title,
         description: payload.description ?? existing.description,
         overallDurationSecs: nextOverallDuration,
+        startsAt: nextStartsAt,
+        endsAt: nextEndsAt,
       },
       include: {
         questions: true,
@@ -426,6 +457,8 @@ const startAssessment = async (userId: string, applicationId: string) => {
     );
   }
 
+  const windowState = assertAssessmentStartWindow(template, new Date());
+
   const snapshotQuestions: ISnapshotQuestion[] = template.questions.map((q) => {
     const options = parseMcqOptions(q.options);
     const optionMaxMarks =
@@ -445,6 +478,8 @@ const startAssessment = async (userId: string, applicationId: string) => {
     title: template.title,
     description: template.description,
     overallDurationSecs: template.overallDurationSecs,
+    startsAt: windowState.startsAt.toISOString(),
+    endsAt: windowState.endsAt.toISOString(),
     maxPossibleScore: snapshotQuestions.reduce((sum, q) => sum + q.maxMarks, 0),
     questions: snapshotQuestions,
   };
@@ -473,6 +508,10 @@ const startAssessment = async (userId: string, applicationId: string) => {
     applicationId: attempt.applicationId,
     status: attempt.status,
     startedAt: attempt.startedAt,
+    startsAt: windowState.startsAt.toISOString(),
+    endsAt: windowState.endsAt.toISOString(),
+    serverNow: windowState.serverNow,
+    remainingWindowSecs: windowState.remainingWindowSecs,
     title: template.title,
     description: template.description,
     overallDurationSecs: template.overallDurationSecs,
@@ -495,6 +534,8 @@ const submitAnswer = async (
   const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
 
   const snapshot = parseConfigSnapshot(attempt.configSnapshot);
+  assertAnswerSubmitWindow(snapshot?.endsAt, new Date());
+
   const question = snapshot?.questions.find((q) => q.id === payload.questionId);
 
   if (!question) {

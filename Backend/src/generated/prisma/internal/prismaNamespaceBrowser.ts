@@ -243,7 +243,9 @@ export const AssessmentTemplateScalarFieldEnum = {
   createdById: 'createdById',
   title: 'title',
   description: 'description',
-  overallDurationSecs: 'overallDurationSecs'
+  overallDurationSecs: 'overallDurationSecs',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt'
 } as const
 
 export type AssessmentTemplateScalarFieldEnum = (typeof AssessmentTemplateScalarFieldEnum)[keyof typeof AssessmentTemplateScalarFieldEnum]

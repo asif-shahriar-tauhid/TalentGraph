@@ -77,6 +77,8 @@ const JOB_DETAIL_INCLUDE = {
       title: true,
       description: true,
       overallDurationSecs: true,
+      startsAt: true,
+      endsAt: true,
       _count: { select: { questions: true } },
     },
   },

@@ -1,5 +1,6 @@
 export * from "./admin.types";
 export * from "./application.types";
+export * from "./assessment.types";
 export * from "./auth.types";
 export * from "./candidate.types";
 export * from "./company.types";

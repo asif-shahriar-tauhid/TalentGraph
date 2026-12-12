@@ -175,6 +175,8 @@ model AssessmentTemplate {
   title               String
   description         String
   overallDurationSecs Int              @default(300)
+  startsAt            DateTime?
+  endsAt              DateTime?
   company             Company          @relation(fields: [companyId], references: [id])
   createdBy           RecruiterProfile @relation(fields: [createdById], references: [id])
   jobs                Job[]

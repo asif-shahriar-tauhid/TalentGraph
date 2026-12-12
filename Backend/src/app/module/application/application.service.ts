@@ -256,6 +256,19 @@ const applyToJob = async (
           title: true,
           status: true,
           assessmentId: true,
+          assessment: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              overallDurationSecs: true,
+              startsAt: true,
+              endsAt: true,
+              questions: {
+                select: { points: true },
+              },
+            },
+          },
           company: {
             select: { id: true, name: true, logoUrl: true, verificationStatus: true },
           },
@@ -330,6 +343,8 @@ const getCandidateApplications = async (
                 title: true,
                 description: true,
                 overallDurationSecs: true,
+                startsAt: true,
+                endsAt: true,
                 questions: {
                   select: { points: true },
                 },
@@ -362,6 +377,8 @@ const getCandidateApplications = async (
     prisma.application.count({ where }),
   ]);
 
+  const serverNow = new Date().toISOString();
+
   const formattedApplications = applications.map((app) => {
     const questions = app.job.assessment?.questions ?? [];
     const maxPossibleScore = questions.reduce((sum, q) => sum + q.points, 0);
@@ -376,6 +393,9 @@ const getCandidateApplications = async (
               title: app.job.assessment.title,
               description: app.job.assessment.description,
               overallDurationSecs: app.job.assessment.overallDurationSecs,
+              startsAt: app.job.assessment.startsAt,
+              endsAt: app.job.assessment.endsAt,
+              serverNow,
               questionCount: questions.length,
               maxPossibleScore,
             }
@@ -390,11 +410,13 @@ const getCandidateApplications = async (
 
   return {
     applications: formattedApplications,
+    serverNow,
     meta: {
       page,
       limit,
       total,
       totalPages: Math.ceil(total / limit),
+      serverNow,
     },
   };
 };
@@ -421,6 +443,19 @@ const getCandidateApplicationById = async (
           workArrangement: true,
           jobType: true,
           assessmentId: true,
+          assessment: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              overallDurationSecs: true,
+              startsAt: true,
+              endsAt: true,
+              questions: {
+                select: { points: true },
+              },
+            },
+          },
           company: {
             select: {
               id: true,
@@ -465,8 +500,29 @@ const getCandidateApplicationById = async (
     totalScore: attempt.isScorePublished ? attempt.totalScore : null,
   }));
 
+  const serverNow = new Date().toISOString();
+  const assessmentQuestions = application.job.assessment?.questions ?? [];
+  const maxPossibleScore = assessmentQuestions.reduce((sum, q) => sum + q.points, 0);
+
   return {
     ...application,
+    job: {
+      ...application.job,
+      assessment: application.job.assessment
+        ? {
+            id: application.job.assessment.id,
+            title: application.job.assessment.title,
+            description: application.job.assessment.description,
+            overallDurationSecs: application.job.assessment.overallDurationSecs,
+            startsAt: application.job.assessment.startsAt,
+            endsAt: application.job.assessment.endsAt,
+            serverNow,
+            questionCount: assessmentQuestions.length,
+            maxPossibleScore,
+          }
+        : null,
+    },
+    serverNow,
     assessmentAttempts: sanitizedAttempts,
     ...percentileSummary,
   };

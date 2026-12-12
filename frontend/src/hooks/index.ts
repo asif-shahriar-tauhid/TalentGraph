@@ -1,5 +1,6 @@
 export * from "./admin.hooks";
 export * from "./application.hooks";
+export * from "./assessment.hooks";
 export * from "./auth.hooks";
 export * from "./candidate.hooks";
 export * from "./company.hooks";

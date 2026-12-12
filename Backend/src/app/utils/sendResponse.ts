@@ -5,6 +5,7 @@ export type TMeta = {
   limit: number;
   total: number;
   totalPages: number;
+  serverNow?: string;
 };
 
 export type TResponseData<T> = {

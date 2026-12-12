@@ -4,11 +4,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Info,
   LoaderCircle,
-  LockKeyhole,
   Plus,
-  Rocket,
   Save,
   Search,
   Sparkles,
@@ -31,6 +28,7 @@ import type {
   JobType,
   WorkArrangement,
 } from "@/types";
+import AssessmentProtocolStep from "./AssessmentProtocolStep";
 import {
   clearJobWizardDraft,
   EMPTY_JOB_WIZARD_DRAFT,
@@ -182,6 +180,7 @@ export default function JobWizardView() {
       {
         title: draft.title.trim(),
         description: draft.description.trim(),
+        assessmentId: draft.assessmentId || null,
         status: targetStatus,
         workArrangement: draft.workArrangement || null,
         location: draft.location.trim() || null,
@@ -730,54 +729,16 @@ export default function JobWizardView() {
       )}
 
       {activeStep === 4 && (
-        <section className={`${cardClass} space-y-4`}>
-          <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
-            <LockKeyhole className="size-5 text-amber-500" />
-            <h2 className="text-base font-bold">
-              Step 4: Assessment Protocol (Unavailable)
-            </h2>
-          </div>
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-300/60 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
-            <Info className="mt-0.5 size-4 shrink-0" />
-            <p>
-              Assessment template creation endpoints are not yet exposed on the
-              Backend API. Jobs created here omit `assessmentId` and evaluate
-              candidates deterministically via SkillGraph evidence.
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-between gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setActiveStep(3)}
-              className={quietButtonClass}
-            >
-              <ArrowLeft className="size-3.5" />
-              Back to Weights
-            </button>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={isCreatingJob}
-                onClick={() => handleCreate("DRAFT")}
-                className={quietButtonClass}
-              >
-                <Save className="size-3.5" />
-                Save as Draft
-              </button>
-              <button
-                type="button"
-                disabled={isCreatingJob || !isCompanyVerified}
-                onClick={() => handleCreate("ACTIVE")}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold text-[#18181B] disabled:opacity-50"
-              >
-                <Rocket className="size-3.5" />
-                {isCompanyVerified
-                  ? "Publish Job Now"
-                  : "Verification Required to Publish"}
-              </button>
-            </div>
-          </div>
-        </section>
+        <AssessmentProtocolStep
+          draft={draft}
+          onUpdateDraft={updateDraft}
+          isCompanyVerified={isCompanyVerified}
+          isCreatingJob={isCreatingJob}
+          onBack={() => setActiveStep(3)}
+          onSaveDraft={() => handleCreate("DRAFT")}
+          onPublish={() => handleCreate("ACTIVE")}
+          onPreview={goToPreview}
+        />
       )}
     </div>
   );

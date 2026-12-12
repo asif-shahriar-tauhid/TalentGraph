@@ -19,10 +19,20 @@ const questionSchema = z.object({
     .max(10, "Maximum 10 options allowed per MCQ"),
 });
 
+const startsAtSchema = z
+  .union([
+    z.string().datetime({
+      offset: true,
+      message: "startsAt must be a valid ISO 8601 datetime string with timezone",
+    }),
+    z.date().refine((d) => !Number.isNaN(d.getTime()), "startsAt must be a valid Date"),
+  ])
+  .transform((val) => (val instanceof Date ? val : new Date(val)));
+
 const createTemplateZodSchema = z.object({
   title: z.string().trim().min(2, "Title is required").max(200),
   description: z.string().trim().max(2000).default(""),
-  overallDurationSecs: z.number().int().min(10).max(14400).optional(),
+  startsAt: startsAtSchema,
   questions: z
     .array(questionSchema)
     .min(1, "Template must contain at least 1 question")
@@ -32,7 +42,7 @@ const createTemplateZodSchema = z.object({
 const updateTemplateZodSchema = z.object({
   title: z.string().trim().min(2).max(200).optional(),
   description: z.string().trim().max(2000).optional(),
-  overallDurationSecs: z.number().int().min(10).max(14400).optional(),
+  startsAt: startsAtSchema.optional(),
   questions: z.array(questionSchema).min(1).max(100).optional(),
 });
 

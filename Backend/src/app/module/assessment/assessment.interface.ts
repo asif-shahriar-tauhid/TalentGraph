@@ -24,14 +24,14 @@ export interface IQuestionInput {
 export interface ICreateTemplatePayload {
   title: string;
   description: string;
-  overallDurationSecs?: number;
+  startsAt: string | Date;
   questions: IQuestionInput[];
 }
 
 export interface IUpdateTemplatePayload {
   title?: string;
   description?: string;
-  overallDurationSecs?: number;
+  startsAt?: string | Date;
   questions?: IQuestionInput[];
 }
 
@@ -48,6 +48,8 @@ export interface IAttemptConfigSnapshot {
   title: string;
   description: string;
   overallDurationSecs: number;
+  startsAt?: string;
+  endsAt?: string;
   maxPossibleScore: number;
   questions: ISnapshotQuestion[];
 }

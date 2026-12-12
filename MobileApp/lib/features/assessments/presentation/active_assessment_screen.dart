@@ -121,6 +121,39 @@ class ActiveAssessmentScreen extends ConsumerStatefulWidget {
       _ActiveAssessmentScreenState();
 }
 
+int computeInitialRemainingWindowSecs(
+  StartedAssessmentSession sess, {
+  DateTime? now,
+}) {
+  final referenceNow = now ?? DateTime.now();
+  final maxDur =
+      sess.overallDurationSecs > 0 ? sess.overallDurationSecs : 359999;
+
+  if (sess.remainingWindowSecs != null && sess.remainingWindowSecs! > 0) {
+    final rem = sess.remainingWindowSecs!;
+    return (rem > maxDur ? maxDur : rem).clamp(0, 359999);
+  }
+
+  if (sess.endsAt != null) {
+    final serverClockNow = sess.serverNow ?? referenceNow;
+    final diffSecs = sess.endsAt!.difference(serverClockNow).inSeconds;
+    if (diffSecs <= 0) return 0;
+    return (diffSecs > maxDur ? maxDur : diffSecs).clamp(0, 359999);
+  }
+
+  if (sess.remainingWindowSecs != null && sess.remainingWindowSecs! <= 0) {
+    return 0;
+  }
+
+  final elapsedSinceServerStart = referenceNow.difference(sess.startedAt).inSeconds;
+  final fallback =
+      (elapsedSinceServerStart >= 0 &&
+              elapsedSinceServerStart < sess.overallDurationSecs)
+          ? sess.overallDurationSecs - elapsedSinceServerStart
+          : sess.overallDurationSecs;
+  return fallback.clamp(0, 359999);
+}
+
 class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     with WidgetsBindingObserver {
   static const MethodChannel _lifecycleChannel = MethodChannel(
@@ -227,22 +260,33 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     _questionStartedAt = now;
 
     final currentQ = _currentQuestionData;
-    _questionEndsAt = now.add(currentQ.questionRemaining);
-    _questionSecondsLeft = currentQ.questionRemaining.inSeconds.clamp(
-      0,
-      359999,
-    );
 
     if (_isLiveSession) {
       final sess = widget.session!;
-      final elapsedSinceServerStart = now.difference(sess.startedAt).inSeconds;
-      final remainingSecs =
-      (elapsedSinceServerStart >= 0 &&
-          elapsedSinceServerStart < sess.overallDurationSecs)
-          ? sess.overallDurationSecs - elapsedSinceServerStart
-          : sess.overallDurationSecs;
+      final remainingSecs = computeInitialRemainingWindowSecs(sess, now: now);
       _assessmentEndsAt = now.add(Duration(seconds: remainingSecs));
       _assessmentSecondsLeft = remainingSecs.clamp(0, 359999);
+
+      final rawQuestionEndsAt = now.add(currentQ.questionRemaining);
+      _questionEndsAt =
+          rawQuestionEndsAt.isAfter(_assessmentEndsAt)
+              ? _assessmentEndsAt
+              : rawQuestionEndsAt;
+      _questionSecondsLeft = _remainingSecondsUntil(_questionEndsAt, now);
+
+      if (_assessmentSecondsLeft <= 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_hasSubmitted) {
+            unawaited(
+              _finalizeAndNavigate(
+                wasEarlyExit: false,
+                wasAutoSubmitted: true,
+              ),
+            );
+          }
+        });
+        return;
+      }
 
       _proctoringSub = ref.listenManual<ProctoringCaptureService>(
         proctoringCaptureServiceProvider,
@@ -269,6 +313,12 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         0,
         359999,
       );
+      final rawQuestionEndsAt = now.add(currentQ.questionRemaining);
+      _questionEndsAt =
+          rawQuestionEndsAt.isAfter(_assessmentEndsAt)
+              ? _assessmentEndsAt
+              : rawQuestionEndsAt;
+      _questionSecondsLeft = _remainingSecondsUntil(_questionEndsAt, now);
     }
 
     _startTimers();
@@ -385,7 +435,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
 
     final now = DateTime.now();
     final nextAssessment = _remainingSecondsUntil(_assessmentEndsAt, now);
-    final nextQuestion = _remainingSecondsUntil(_questionEndsAt, now);
+    final rawNextQuestion = _remainingSecondsUntil(_questionEndsAt, now);
+    final nextQuestion =
+        rawNextQuestion > nextAssessment ? nextAssessment : rawNextQuestion;
 
     if (nextAssessment <= 0) {
       _timer?.cancel();
@@ -476,6 +528,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
   AssessmentSubmittedData _buildSubmittedData({
     FinalizedAssessmentSummary? summary,
     required bool wasEarlyExit,
+    bool wasAutoSubmitted = false,
   }) {
     if (summary == null) {
       return TalentGraphSubmittedSampleData.sample;
@@ -489,11 +542,17 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     return AssessmentSubmittedData(
       assessmentId: summary.attemptId,
       bannerTitle:
-      wasEarlyExit ? 'Assessment Ended Early' : 'Assessment Submitted',
+          wasEarlyExit
+              ? 'Assessment Ended Early'
+              : wasAutoSubmitted
+                  ? 'Assessment Auto-Submitted'
+                  : 'Assessment Submitted',
       bannerSubtitle:
-      wasEarlyExit
-          ? 'Your early exit was recorded and your answered prompts were sealed.'
-          : 'Your assessment submission has been successfully received.',
+          wasEarlyExit
+              ? 'Your early exit was recorded and your answered prompts were sealed.'
+              : wasAutoSubmitted
+                  ? 'The scheduled assessment window closed and your saved responses were submitted automatically.'
+                  : 'Your assessment submission has been successfully received.',
       companyName: widget.data?.companyName ?? 'TalentGraph Organization',
       isCompanyVerified: widget.data?.isVerifiedOrg ?? true,
       roleTitle:
@@ -543,7 +602,12 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         ),
         SubmissionReceiptDetail(
           label: 'Submission Mode',
-          value: wasEarlyExit ? 'Early Exit (Sealed)' : 'Standard Completion',
+          value:
+              wasEarlyExit
+                  ? 'Early Exit (Sealed)'
+                  : wasAutoSubmitted
+                      ? 'Auto-Submitted (Window Closed)'
+                      : 'Standard Completion',
         ),
       ],
     );
@@ -587,7 +651,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
             ? await repo.exitAssessment(sess.attemptId)
             : await repo.submitAssessment(sess.attemptId);
       } catch (e) {
-        if (!wasAutoSubmitted && mounted) {
+        final isForbiddenWindowClosed =
+            e is DioException && e.response?.statusCode == 403;
+        if (!wasAutoSubmitted && !isForbiddenWindowClosed && mounted) {
           _hasSubmitted = false;
           _startTimers();
           final remainingSecs = _remainingSecondsUntil(
@@ -647,6 +713,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     final submittedData = _buildSubmittedData(
       summary: summary,
       wasEarlyExit: wasEarlyExit,
+      wasAutoSubmitted: wasAutoSubmitted,
     );
 
     await Navigator.of(context).pushReplacement(
@@ -792,12 +859,33 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
           _selectedOptionId = null;
           _questionStartedAt = now;
           final nextQ = _currentQuestionData;
-          _questionEndsAt = now.add(nextQ.questionRemaining);
-          _questionSecondsLeft = nextQ.questionRemaining.inSeconds.clamp(
-            0,
-            359999,
-          );
+          final rawNextEnd = now.add(nextQ.questionRemaining);
+          _questionEndsAt =
+              rawNextEnd.isAfter(_assessmentEndsAt)
+                  ? _assessmentEndsAt
+                  : rawNextEnd;
+          _questionSecondsLeft = _remainingSecondsUntil(_questionEndsAt, now);
         });
+      } on DioException catch (e) {
+        if (!mounted) return;
+        if (e.response?.statusCode == 403) {
+          setState(() => _isSubmittingAction = false);
+          await _finalizeAndNavigate(
+            wasEarlyExit: false,
+            wasAutoSubmitted: true,
+          );
+          return;
+        }
+        setState(() => _isSubmittingAction = false);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                'Failed to save answer: ${_extractErrorMessage(e)}',
+              ),
+            ),
+          );
       } catch (e) {
         if (!mounted) return;
         setState(() => _isSubmittingAction = false);
