@@ -1,11 +1,8 @@
+import type { IntegrityReviewVerdict } from "./assessment.types";
 import type { CompanyVerificationStatus, SubscriptionTier, UserRole } from "./auth.types";
 import type { AffiliationProof, StoredVerificationDocument } from "./company.types";
 
 export type BackgroundJobStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
-export type IntegrityReviewVerdict =
-  | "PENDING"
-  | "NO_VIOLATION"
-  | "CONFIRMED_VIOLATION";
 
 export interface AdminCompanyVerificationItem {
   id: string;

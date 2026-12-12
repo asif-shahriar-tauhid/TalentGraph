@@ -1,14 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createAssessmentTemplate,
+  createRecruiterIntegrityFlag,
   deleteAssessmentTemplate,
+  deleteRecruiterIntegrityFlag,
   getAssessmentTemplateById,
+  getRecruiterAttemptDetail,
+  getTemplateAttempts,
   listAssessmentTemplates,
+  publishAttemptScore,
+  reviewAttemptIntegrity,
   updateAssessmentTemplate,
 } from "@/api/assessment.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import type {
   CreateAssessmentTemplatePayload,
+  CreateRecruiterIntegrityFlagPayload,
+  PublishAttemptScorePayload,
+  ReviewAttemptIntegrityPayload,
   UpdateAssessmentTemplatePayload,
 } from "@/types";
 import { getApiErrorMessage } from "./hookUtils";
@@ -116,6 +125,183 @@ export const useDeleteAssessmentTemplate = () => {
         description: getApiErrorMessage(
           error,
           "Could not delete assessment template.",
+        ),
+      });
+    },
+  });
+};
+
+export const useTemplateAttempts = (
+  templateId?: string | null,
+  enabled = true,
+) => {
+  return useQuery({
+    queryKey: ["recruiter-assessment-template-attempts", templateId],
+    queryFn: () => getTemplateAttempts(templateId!),
+    enabled: Boolean(templateId) && enabled,
+    retry: false,
+  });
+};
+
+export const useRecruiterAttemptDetail = (
+  attemptId?: string | null,
+  enabled = true,
+) => {
+  return useQuery({
+    queryKey: ["recruiter-assessment-attempt", attemptId],
+    queryFn: () => getRecruiterAttemptDetail(attemptId!),
+    enabled: Boolean(attemptId) && enabled,
+    retry: false,
+  });
+};
+
+export const useCreateRecruiterIntegrityFlag = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      attemptId,
+      payload,
+    }: {
+      attemptId: string;
+      payload: CreateRecruiterIntegrityFlagPayload;
+    }) => createRecruiterIntegrityFlag(attemptId, payload),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-attempt", variables.attemptId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template-attempts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      gooeyToast.success("Integrity Flag Added", {
+        description:
+          response.message || "Integrity flag attached to candidate attempt.",
+      });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Flag Creation Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not add integrity flag.",
+        ),
+      });
+    },
+  });
+};
+
+export const useDeleteRecruiterIntegrityFlag = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      attemptId,
+      flagId,
+    }: {
+      attemptId: string;
+      flagId: string;
+    }) => deleteRecruiterIntegrityFlag(attemptId, flagId),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-attempt", variables.attemptId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template-attempts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      gooeyToast.success("Integrity Flag Removed", {
+        description:
+          response.message || "Integrity flag removed successfully.",
+      });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Delete Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not remove integrity flag.",
+        ),
+      });
+    },
+  });
+};
+
+export const useReviewAttemptIntegrity = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      attemptId,
+      payload,
+    }: {
+      attemptId: string;
+      payload: ReviewAttemptIntegrityPayload;
+    }) => reviewAttemptIntegrity(attemptId, payload),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-attempt", variables.attemptId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template-attempts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      gooeyToast.success("Review Submitted", {
+        description: response.message || "Integrity review verdict saved.",
+      });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Review Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not submit integrity review.",
+        ),
+      });
+    },
+  });
+};
+
+export const usePublishAttemptScore = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      attemptId,
+      payload,
+    }: {
+      attemptId: string;
+      payload: PublishAttemptScorePayload;
+    }) => publishAttemptScore(attemptId, payload),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-attempt", variables.attemptId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template-attempts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      gooeyToast.success(
+        variables.payload.publish ? "Score Published" : "Score Hidden",
+        {
+          description:
+            response.message ||
+            (variables.payload.publish
+              ? "Candidate score is now visible."
+              : "Candidate score is now hidden."),
+        },
+      );
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Score Update Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not update score visibility.",
         ),
       });
     },

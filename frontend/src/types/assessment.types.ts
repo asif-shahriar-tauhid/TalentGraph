@@ -42,6 +42,12 @@ export interface UpdateAssessmentTemplatePayload {
   questions?: AssessmentQuestionInput[];
 }
 
+export interface AssessmentTemplateJobSummary {
+  id: string;
+  title: string;
+  status: string;
+}
+
 export interface AssessmentTemplateSummary {
   id: string;
   title: string;
@@ -52,6 +58,11 @@ export interface AssessmentTemplateSummary {
   questionCount?: number;
   attachedJobCount?: number;
   maxPossibleScore?: number;
+  jobs?: AssessmentTemplateJobSummary[];
+  attemptCount?: number;
+  pendingReviewCount?: number;
+  flagCount?: number;
+  snapshotCount?: number;
   _count?: {
     questions?: number;
     jobs?: number;
@@ -67,4 +78,167 @@ export interface AssessmentTemplateItem extends AssessmentTemplateSummary {
 export interface DeleteAssessmentTemplateResponse {
   id: string;
   deleted: boolean;
+}
+
+export type AttemptStatus = "STARTED" | "COMPLETED" | "REVIEWED";
+
+export type IntegrityReviewVerdict =
+  | "PENDING"
+  | "NO_VIOLATION"
+  | "CONFIRMED_VIOLATION";
+
+export interface RecruiterAttemptCandidate {
+  candidateProfileId: string;
+  userId: string;
+  name: string;
+  email: string;
+  headline: string;
+}
+
+export interface RecruiterAttemptSummary {
+  attemptId: string;
+  applicationId: string;
+  applicationStatus: string;
+  job: {
+    id: string;
+    title: string;
+  };
+  candidate: RecruiterAttemptCandidate;
+  status: AttemptStatus;
+  totalScore: number;
+  maxPossibleScore: number;
+  isScorePublished: boolean;
+  reviewVerdict: IntegrityReviewVerdict;
+  startedAt: string;
+  completedAt: string | null;
+  counts: {
+    answers: number;
+    snapshots: number;
+    audioSnapshots: number;
+    integrityFlags: number;
+  };
+}
+
+export interface RecruiterTemplateAttemptsResponse {
+  template: {
+    id: string;
+    title: string;
+    description: string;
+    overallDurationSecs: number;
+    startsAt: string | null;
+    endsAt: string | null;
+    questionCount: number;
+    maxPossibleScore: number;
+    jobs: AssessmentTemplateJobSummary[];
+  };
+  attempts: RecruiterAttemptSummary[];
+}
+
+export interface RecruiterAttemptSnapshot {
+  id: string;
+  imageUrl: string;
+  elapsedSecs: number;
+  timestamp: string;
+}
+
+export interface RecruiterAttemptAudioSnapshot {
+  id: string;
+  audioUrl: string;
+  durationSecs: number;
+  elapsedSecs: number;
+  timestamp: string;
+}
+
+export interface RecruiterIntegrityFlagItem {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: string;
+  snapshotId: string | null;
+  audioSnapshotId: string | null;
+  snapshot: RecruiterAttemptSnapshot | null;
+  audioSnapshot: RecruiterAttemptAudioSnapshot | null;
+  flaggedBy: {
+    recruiterProfileId: string;
+    name: string;
+  } | null;
+}
+
+export interface RecruiterQuestionBreakdownItem {
+  questionId: string;
+  text: string;
+  timeLimitSecs: number;
+  maxMarks: number;
+  options: AssessmentMcqOption[];
+  answered: boolean;
+  selectedOptionId: string | null;
+  selectedOptionText: string | null;
+  score: number;
+  timeTakenSecs: number | null;
+}
+
+export interface RecruiterAttemptDetail {
+  attemptId: string;
+  applicationId: string;
+  applicationStatus: string;
+  job: {
+    id: string;
+    title: string;
+  };
+  candidate: RecruiterAttemptCandidate;
+  status: AttemptStatus;
+  totalScore: number;
+  maxPossibleScore: number;
+  isScorePublished: boolean;
+  scorePublishedAt: string | null;
+  reviewVerdict: IntegrityReviewVerdict;
+  reviewerId: string | null;
+  reviewReason: string | null;
+  reviewedAt: string | null;
+  startedAt: string;
+  completedAt: string | null;
+  questionBreakdown: RecruiterQuestionBreakdownItem[];
+  proctoring: {
+    snapshots: RecruiterAttemptSnapshot[];
+    audioSnapshots: RecruiterAttemptAudioSnapshot[];
+    integrityFlags: RecruiterIntegrityFlagItem[];
+  };
+}
+
+export interface CreateRecruiterIntegrityFlagPayload {
+  type: string;
+  description: string;
+  snapshotId?: string;
+  audioSnapshotId?: string;
+}
+
+export interface DeleteRecruiterIntegrityFlagResponse {
+  deleted: boolean;
+  id: string;
+  attemptId: string;
+}
+
+export interface ReviewAttemptIntegrityPayload {
+  reviewVerdict: Exclude<IntegrityReviewVerdict, "PENDING">;
+  reviewReason: string;
+}
+
+export interface ReviewAttemptIntegrityResponse {
+  id: string;
+  status: AttemptStatus;
+  reviewVerdict: IntegrityReviewVerdict;
+  reviewReason: string | null;
+  reviewerId: string | null;
+  reviewedAt: string | null;
+}
+
+export interface PublishAttemptScorePayload {
+  publish: boolean;
+}
+
+export interface PublishAttemptScoreResponse {
+  id: string;
+  totalScore: number;
+  isScorePublished: boolean;
+  scorePublishedAt: string | null;
 }
