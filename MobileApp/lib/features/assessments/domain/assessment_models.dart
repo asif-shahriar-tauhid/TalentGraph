@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 enum CandidateAssessmentStage {
+  upcoming,
   readyToStart,
+  windowExpired,
   decisionPending,
   resultPublished,
   sessionClosed,
@@ -24,6 +26,10 @@ class CandidateAssessmentOverview {
     this.overallDurationSecs = 0,
     this.questionCount = 0,
     this.maxPossibleScore,
+    this.startsAt,
+    this.endsAt,
+    this.serverNow,
+    this.fetchedAt,
     this.attemptId,
     this.attemptStatus,
     this.totalScore,
@@ -48,6 +54,10 @@ class CandidateAssessmentOverview {
   final int overallDurationSecs;
   final int questionCount;
   final double? maxPossibleScore;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final DateTime? serverNow;
+  final DateTime? fetchedAt;
 
   final String? attemptId;
   final String? attemptStatus;
@@ -60,6 +70,14 @@ class CandidateAssessmentOverview {
   bool get hasAssessment =>
       (assessmentId != null && assessmentId!.isNotEmpty) || attemptId != null;
 
+  bool get hasScheduleWindow => startsAt != null && endsAt != null;
+
+  Duration get serverClockOffset => (serverNow != null && fetchedAt != null)
+      ? serverNow!.difference(fetchedAt!)
+      : Duration.zero;
+
+  DateTime get effectiveNow => DateTime.now().add(serverClockOffset);
+
   String get referenceCode {
     final clean = applicationId.replaceAll('-', '').toUpperCase();
     final suffix = clean.length >= 4 ? clean.substring(0, 4) : clean;
@@ -69,7 +87,9 @@ class CandidateAssessmentOverview {
   int get durationMinutes =>
       overallDurationSecs > 0 ? (overallDurationSecs / 60).ceil() : 0;
 
-  CandidateAssessmentStage get stage {
+  CandidateAssessmentStage get stage => stageAt(effectiveNow);
+
+  CandidateAssessmentStage stageAt(DateTime now) {
     if (attemptId != null) {
       if (isScorePublished) {
         return CandidateAssessmentStage.resultPublished;
@@ -85,6 +105,15 @@ class CandidateAssessmentOverview {
         (applicationStatus == 'ASSESSMENT_PENDING' ||
             applicationStatus == 'APPLIED') &&
         assessmentId != null) {
+      if (startsAt == null || endsAt == null) {
+        return CandidateAssessmentStage.sessionClosed;
+      }
+      if (now.isBefore(startsAt!)) {
+        return CandidateAssessmentStage.upcoming;
+      }
+      if (!now.isBefore(endsAt!)) {
+        return CandidateAssessmentStage.windowExpired;
+      }
       return CandidateAssessmentStage.readyToStart;
     }
 
@@ -124,6 +153,7 @@ class CandidateAssessmentOverview {
 
     DateTime? parseDate(dynamic raw) =>
         raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
+    final fetchedAt = DateTime.now();
 
     return CandidateAssessmentOverview(
       applicationId: json['id'] as String? ?? '',
@@ -136,7 +166,7 @@ class CandidateAssessmentOverview {
       isVerifiedCompany:
       (company['verificationStatus'] as String? ?? '').toUpperCase() ==
           'VERIFIED',
-      appliedAt: parseDate(json['createdAt']) ?? DateTime.now(),
+      appliedAt: parseDate(json['createdAt']) ?? fetchedAt,
       assessmentId:
       assessment?['id'] as String? ?? job['assessmentId'] as String?,
       assessmentTitle: assessment?['title'] as String?,
@@ -146,6 +176,10 @@ class CandidateAssessmentOverview {
       questionCount: (assessment?['questionCount'] as num?)?.toInt() ?? 0,
       maxPossibleScore:
       (assessment?['maxPossibleScore'] as num?)?.toDouble(),
+      startsAt: parseDate(assessment?['startsAt']),
+      endsAt: parseDate(assessment?['endsAt']),
+      serverNow: parseDate(assessment?['serverNow']),
+      fetchedAt: fetchedAt,
       attemptId: latestAttempt?['id'] as String?,
       attemptStatus:
       (latestAttempt?['status'] as String?)?.toUpperCase(),
@@ -226,6 +260,10 @@ class StartedAssessmentSession {
     required this.overallDurationSecs,
     required this.totalQuestions,
     required this.questions,
+    this.startsAt,
+    this.endsAt,
+    this.serverNow,
+    this.remainingWindowSecs,
   });
 
   final String attemptId;
@@ -237,26 +275,34 @@ class StartedAssessmentSession {
   final int overallDurationSecs;
   final int totalQuestions;
   final List<ExamQuestionModel> questions;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final DateTime? serverNow;
+  final int? remainingWindowSecs;
 
   factory StartedAssessmentSession.fromJson(Map<String, dynamic> json) {
     final rawQs = json['questions'] as List<dynamic>? ?? const [];
+    DateTime? parseDate(dynamic raw) =>
+        raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
     return StartedAssessmentSession(
       attemptId: json['attemptId'] as String? ?? '',
       applicationId: json['applicationId'] as String? ?? '',
       status: (json['status'] as String? ?? 'STARTED').toUpperCase(),
-      startedAt:
-      DateTime.tryParse(json['startedAt'] as String? ?? '')?.toLocal() ??
-          DateTime.now(),
+      startedAt: parseDate(json['startedAt']) ?? DateTime.now(),
       title: json['title'] as String? ?? 'Technical Assessment',
       description: json['description'] as String? ?? '',
       overallDurationSecs:
-      (json['overallDurationSecs'] as num?)?.toInt() ?? 300,
+          (json['overallDurationSecs'] as num?)?.toInt() ?? 300,
       totalQuestions:
-      (json['totalQuestions'] as num?)?.toInt() ?? rawQs.length,
+          (json['totalQuestions'] as num?)?.toInt() ?? rawQs.length,
       questions: rawQs
           .whereType()
           .map((e) => ExamQuestionModel.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
+      startsAt: parseDate(json['startsAt']),
+      endsAt: parseDate(json['endsAt']),
+      serverNow: parseDate(json['serverNow']),
+      remainingWindowSecs: (json['remainingWindowSecs'] as num?)?.toInt(),
     );
   }
 }
@@ -412,4 +458,111 @@ class CandidateAttemptDetailModel {
           .toList(),
     );
   }
+}
+
+const List<String> _monthShortNames = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const List<String> _weekdayNames = <String>[
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+String formatLocalTimezoneLabel(DateTime dt) {
+  final offset = dt.toLocal().timeZoneOffset;
+  final totalMinutes = offset.inMinutes;
+  final sign = totalMinutes >= 0 ? '+' : '-';
+  final absMinutes = totalMinutes.abs();
+  final hours = (absMinutes ~/ 60).toString().padLeft(2, '0');
+  final mins = absMinutes % 60;
+  if (mins == 0) {
+    return 'UTC$sign$hours';
+  }
+  return 'UTC$sign$hours:${mins.toString().padLeft(2, '0')}';
+}
+
+String formatLocalTimeHm(DateTime dt) {
+  final local = dt.toLocal();
+  final h = local.hour.toString().padLeft(2, '0');
+  final m = local.minute.toString().padLeft(2, '0');
+  return '$h:$m';
+}
+
+String formatLocalDateShort(DateTime dt) {
+  final local = dt.toLocal();
+  final month = _monthShortNames[local.month - 1];
+  return '$month ${local.day}, ${local.year}';
+}
+
+String formatLocalDateLong(DateTime dt) {
+  final local = dt.toLocal();
+  final weekday = _weekdayNames[local.weekday - 1];
+  final month = _monthShortNames[local.month - 1];
+  return '$weekday, $month ${local.day}, ${local.year}';
+}
+
+String formatLocalWindowRange(DateTime start, DateTime end) {
+  final s = start.toLocal();
+  final e = end.toLocal();
+  final sameDay = s.year == e.year && s.month == e.month && s.day == e.day;
+  if (sameDay) {
+    return '${formatLocalDateShort(s)} · ${formatLocalTimeHm(s)}–${formatLocalTimeHm(e)}';
+  }
+  return '${formatLocalDateShort(s)} ${formatLocalTimeHm(s)} – ${formatLocalDateShort(e)} ${formatLocalTimeHm(e)}';
+}
+
+String formatLocalTimeRangeWithTz(DateTime start, DateTime end) {
+  final s = start.toLocal();
+  final e = end.toLocal();
+  final tz = formatLocalTimezoneLabel(s);
+  final sameDay = s.year == e.year && s.month == e.month && s.day == e.day;
+  if (sameDay) {
+    return '${formatLocalTimeHm(s)} – ${formatLocalTimeHm(e)} $tz';
+  }
+  final sMonth = _monthShortNames[s.month - 1];
+  final eMonth = _monthShortNames[e.month - 1];
+  return '$sMonth ${s.day} ${formatLocalTimeHm(s)} – $eMonth ${e.day} ${formatLocalTimeHm(e)} $tz';
+}
+
+String formatAssessmentCountdownShort(Duration d) {
+  final totalSecs = d.inSeconds < 0 ? 0 : d.inSeconds;
+  final days = totalSecs ~/ 86400;
+  final hours = (totalSecs % 86400) ~/ 3600;
+  final mins = (totalSecs % 3600) ~/ 60;
+  final secs = totalSecs % 60;
+  if (days > 0) {
+    return '${days}d ${hours.toString().padLeft(2, '0')}h ${mins.toString().padLeft(2, '0')}m';
+  }
+  if (hours > 0) {
+    return '${hours.toString().padLeft(2, '0')}h ${mins.toString().padLeft(2, '0')}m ${secs.toString().padLeft(2, '0')}s';
+  }
+  return '${mins.toString().padLeft(2, '0')}m ${secs.toString().padLeft(2, '0')}s';
+}
+
+String formatAssessmentCountdownClock(Duration d) {
+  final totalSecs = d.inSeconds < 0 ? 0 : d.inSeconds;
+  final hours = totalSecs ~/ 3600;
+  final mins = (totalSecs % 3600) ~/ 60;
+  final secs = totalSecs % 60;
+  if (hours > 0) {
+    return '${hours.toString().padLeft(2, '0')}:${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+  }
+  return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
 }

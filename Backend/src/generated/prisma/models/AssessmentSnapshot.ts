@@ -217,6 +217,7 @@ export type AssessmentSnapshotWhereInput = {
   elapsedSecs?: Prisma.IntFilter<"AssessmentSnapshot"> | number
   timestamp?: Prisma.DateTimeFilter<"AssessmentSnapshot"> | Date | string
   attempt?: Prisma.XOR<Prisma.AssessmentAttemptScalarRelationFilter, Prisma.AssessmentAttemptWhereInput>
+  flags?: Prisma.IntegrityFlagListRelationFilter
 }
 
 export type AssessmentSnapshotOrderByWithRelationInput = {
@@ -226,6 +227,7 @@ export type AssessmentSnapshotOrderByWithRelationInput = {
   elapsedSecs?: Prisma.SortOrder
   timestamp?: Prisma.SortOrder
   attempt?: Prisma.AssessmentAttemptOrderByWithRelationInput
+  flags?: Prisma.IntegrityFlagOrderByRelationAggregateInput
 }
 
 export type AssessmentSnapshotWhereUniqueInput = Prisma.AtLeast<{
@@ -238,6 +240,7 @@ export type AssessmentSnapshotWhereUniqueInput = Prisma.AtLeast<{
   elapsedSecs?: Prisma.IntFilter<"AssessmentSnapshot"> | number
   timestamp?: Prisma.DateTimeFilter<"AssessmentSnapshot"> | Date | string
   attempt?: Prisma.XOR<Prisma.AssessmentAttemptScalarRelationFilter, Prisma.AssessmentAttemptWhereInput>
+  flags?: Prisma.IntegrityFlagListRelationFilter
 }, "id">
 
 export type AssessmentSnapshotOrderByWithAggregationInput = {
@@ -270,6 +273,7 @@ export type AssessmentSnapshotCreateInput = {
   elapsedSecs?: number
   timestamp?: Date | string
   attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutSnapshotsInput
+  flags?: Prisma.IntegrityFlagCreateNestedManyWithoutSnapshotInput
 }
 
 export type AssessmentSnapshotUncheckedCreateInput = {
@@ -278,6 +282,7 @@ export type AssessmentSnapshotUncheckedCreateInput = {
   imageUrl: string
   elapsedSecs?: number
   timestamp?: Date | string
+  flags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutSnapshotInput
 }
 
 export type AssessmentSnapshotUpdateInput = {
@@ -286,6 +291,7 @@ export type AssessmentSnapshotUpdateInput = {
   elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attempt?: Prisma.AssessmentAttemptUpdateOneRequiredWithoutSnapshotsNestedInput
+  flags?: Prisma.IntegrityFlagUpdateManyWithoutSnapshotNestedInput
 }
 
 export type AssessmentSnapshotUncheckedUpdateInput = {
@@ -294,6 +300,7 @@ export type AssessmentSnapshotUncheckedUpdateInput = {
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  flags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutSnapshotNestedInput
 }
 
 export type AssessmentSnapshotCreateManyInput = {
@@ -361,6 +368,11 @@ export type AssessmentSnapshotSumOrderByAggregateInput = {
   elapsedSecs?: Prisma.SortOrder
 }
 
+export type AssessmentSnapshotNullableScalarRelationFilter = {
+  is?: Prisma.AssessmentSnapshotWhereInput | null
+  isNot?: Prisma.AssessmentSnapshotWhereInput | null
+}
+
 export type AssessmentSnapshotCreateNestedManyWithoutAttemptInput = {
   create?: Prisma.XOR<Prisma.AssessmentSnapshotCreateWithoutAttemptInput, Prisma.AssessmentSnapshotUncheckedCreateWithoutAttemptInput> | Prisma.AssessmentSnapshotCreateWithoutAttemptInput[] | Prisma.AssessmentSnapshotUncheckedCreateWithoutAttemptInput[]
   connectOrCreate?: Prisma.AssessmentSnapshotCreateOrConnectWithoutAttemptInput | Prisma.AssessmentSnapshotCreateOrConnectWithoutAttemptInput[]
@@ -403,11 +415,28 @@ export type AssessmentSnapshotUncheckedUpdateManyWithoutAttemptNestedInput = {
   deleteMany?: Prisma.AssessmentSnapshotScalarWhereInput | Prisma.AssessmentSnapshotScalarWhereInput[]
 }
 
+export type AssessmentSnapshotCreateNestedOneWithoutFlagsInput = {
+  create?: Prisma.XOR<Prisma.AssessmentSnapshotCreateWithoutFlagsInput, Prisma.AssessmentSnapshotUncheckedCreateWithoutFlagsInput>
+  connectOrCreate?: Prisma.AssessmentSnapshotCreateOrConnectWithoutFlagsInput
+  connect?: Prisma.AssessmentSnapshotWhereUniqueInput
+}
+
+export type AssessmentSnapshotUpdateOneWithoutFlagsNestedInput = {
+  create?: Prisma.XOR<Prisma.AssessmentSnapshotCreateWithoutFlagsInput, Prisma.AssessmentSnapshotUncheckedCreateWithoutFlagsInput>
+  connectOrCreate?: Prisma.AssessmentSnapshotCreateOrConnectWithoutFlagsInput
+  upsert?: Prisma.AssessmentSnapshotUpsertWithoutFlagsInput
+  disconnect?: Prisma.AssessmentSnapshotWhereInput | boolean
+  delete?: Prisma.AssessmentSnapshotWhereInput | boolean
+  connect?: Prisma.AssessmentSnapshotWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssessmentSnapshotUpdateToOneWithWhereWithoutFlagsInput, Prisma.AssessmentSnapshotUpdateWithoutFlagsInput>, Prisma.AssessmentSnapshotUncheckedUpdateWithoutFlagsInput>
+}
+
 export type AssessmentSnapshotCreateWithoutAttemptInput = {
   id?: string
   imageUrl: string
   elapsedSecs?: number
   timestamp?: Date | string
+  flags?: Prisma.IntegrityFlagCreateNestedManyWithoutSnapshotInput
 }
 
 export type AssessmentSnapshotUncheckedCreateWithoutAttemptInput = {
@@ -415,6 +444,7 @@ export type AssessmentSnapshotUncheckedCreateWithoutAttemptInput = {
   imageUrl: string
   elapsedSecs?: number
   timestamp?: Date | string
+  flags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutSnapshotInput
 }
 
 export type AssessmentSnapshotCreateOrConnectWithoutAttemptInput = {
@@ -454,6 +484,54 @@ export type AssessmentSnapshotScalarWhereInput = {
   timestamp?: Prisma.DateTimeFilter<"AssessmentSnapshot"> | Date | string
 }
 
+export type AssessmentSnapshotCreateWithoutFlagsInput = {
+  id?: string
+  imageUrl: string
+  elapsedSecs?: number
+  timestamp?: Date | string
+  attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutSnapshotsInput
+}
+
+export type AssessmentSnapshotUncheckedCreateWithoutFlagsInput = {
+  id?: string
+  attemptId: string
+  imageUrl: string
+  elapsedSecs?: number
+  timestamp?: Date | string
+}
+
+export type AssessmentSnapshotCreateOrConnectWithoutFlagsInput = {
+  where: Prisma.AssessmentSnapshotWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssessmentSnapshotCreateWithoutFlagsInput, Prisma.AssessmentSnapshotUncheckedCreateWithoutFlagsInput>
+}
+
+export type AssessmentSnapshotUpsertWithoutFlagsInput = {
+  update: Prisma.XOR<Prisma.AssessmentSnapshotUpdateWithoutFlagsInput, Prisma.AssessmentSnapshotUncheckedUpdateWithoutFlagsInput>
+  create: Prisma.XOR<Prisma.AssessmentSnapshotCreateWithoutFlagsInput, Prisma.AssessmentSnapshotUncheckedCreateWithoutFlagsInput>
+  where?: Prisma.AssessmentSnapshotWhereInput
+}
+
+export type AssessmentSnapshotUpdateToOneWithWhereWithoutFlagsInput = {
+  where?: Prisma.AssessmentSnapshotWhereInput
+  data: Prisma.XOR<Prisma.AssessmentSnapshotUpdateWithoutFlagsInput, Prisma.AssessmentSnapshotUncheckedUpdateWithoutFlagsInput>
+}
+
+export type AssessmentSnapshotUpdateWithoutFlagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attempt?: Prisma.AssessmentAttemptUpdateOneRequiredWithoutSnapshotsNestedInput
+}
+
+export type AssessmentSnapshotUncheckedUpdateWithoutFlagsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  attemptId?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type AssessmentSnapshotCreateManyAttemptInput = {
   id?: string
   imageUrl: string
@@ -466,6 +544,7 @@ export type AssessmentSnapshotUpdateWithoutAttemptInput = {
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  flags?: Prisma.IntegrityFlagUpdateManyWithoutSnapshotNestedInput
 }
 
 export type AssessmentSnapshotUncheckedUpdateWithoutAttemptInput = {
@@ -473,6 +552,7 @@ export type AssessmentSnapshotUncheckedUpdateWithoutAttemptInput = {
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   timestamp?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  flags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutSnapshotNestedInput
 }
 
 export type AssessmentSnapshotUncheckedUpdateManyWithoutAttemptInput = {
@@ -483,6 +563,35 @@ export type AssessmentSnapshotUncheckedUpdateManyWithoutAttemptInput = {
 }
 
 
+/**
+ * Count Type AssessmentSnapshotCountOutputType
+ */
+
+export type AssessmentSnapshotCountOutputType = {
+  flags: number
+}
+
+export type AssessmentSnapshotCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  flags?: boolean | AssessmentSnapshotCountOutputTypeCountFlagsArgs
+}
+
+/**
+ * AssessmentSnapshotCountOutputType without action
+ */
+export type AssessmentSnapshotCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AssessmentSnapshotCountOutputType
+   */
+  select?: Prisma.AssessmentSnapshotCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * AssessmentSnapshotCountOutputType without action
+ */
+export type AssessmentSnapshotCountOutputTypeCountFlagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IntegrityFlagWhereInput
+}
+
 
 export type AssessmentSnapshotSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -491,6 +600,8 @@ export type AssessmentSnapshotSelect<ExtArgs extends runtime.Types.Extensions.In
   elapsedSecs?: boolean
   timestamp?: boolean
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  flags?: boolean | Prisma.AssessmentSnapshot$flagsArgs<ExtArgs>
+  _count?: boolean | Prisma.AssessmentSnapshotCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["assessmentSnapshot"]>
 
 export type AssessmentSnapshotSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -522,6 +633,8 @@ export type AssessmentSnapshotSelectScalar = {
 export type AssessmentSnapshotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "attemptId" | "imageUrl" | "elapsedSecs" | "timestamp", ExtArgs["result"]["assessmentSnapshot"]>
 export type AssessmentSnapshotInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
+  flags?: boolean | Prisma.AssessmentSnapshot$flagsArgs<ExtArgs>
+  _count?: boolean | Prisma.AssessmentSnapshotCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type AssessmentSnapshotIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
@@ -534,6 +647,7 @@ export type $AssessmentSnapshotPayload<ExtArgs extends runtime.Types.Extensions.
   name: "AssessmentSnapshot"
   objects: {
     attempt: Prisma.$AssessmentAttemptPayload<ExtArgs>
+    flags: Prisma.$IntegrityFlagPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -936,6 +1050,7 @@ readonly fields: AssessmentSnapshotFieldRefs;
 export interface Prisma__AssessmentSnapshotClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   attempt<T extends Prisma.AssessmentAttemptDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssessmentAttemptDefaultArgs<ExtArgs>>): Prisma.Prisma__AssessmentAttemptClient<runtime.Types.Result.GetResult<Prisma.$AssessmentAttemptPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  flags<T extends Prisma.AssessmentSnapshot$flagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssessmentSnapshot$flagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IntegrityFlagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1368,6 +1483,30 @@ export type AssessmentSnapshotDeleteManyArgs<ExtArgs extends runtime.Types.Exten
    * Limit how many AssessmentSnapshots to delete.
    */
   limit?: number
+}
+
+/**
+ * AssessmentSnapshot.flags
+ */
+export type AssessmentSnapshot$flagsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IntegrityFlag
+   */
+  select?: Prisma.IntegrityFlagSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IntegrityFlag
+   */
+  omit?: Prisma.IntegrityFlagOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IntegrityFlagInclude<ExtArgs> | null
+  where?: Prisma.IntegrityFlagWhereInput
+  orderBy?: Prisma.IntegrityFlagOrderByWithRelationInput | Prisma.IntegrityFlagOrderByWithRelationInput[]
+  cursor?: Prisma.IntegrityFlagWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IntegrityFlagScalarFieldEnum | Prisma.IntegrityFlagScalarFieldEnum[]
 }
 
 /**

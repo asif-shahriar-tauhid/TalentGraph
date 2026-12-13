@@ -300,11 +300,18 @@ export function CandidateSkillGraphView() {
             100,
         )
       : 0;
-  const requirementMatchPct =
-    gapData && gapData.summary.totalRequirements > 0
+  const verifiedRequirementsCount = gapData
+    ? gapData.summary.totalRequirements - gapData.summary.missingEvidenceCount
+    : 0;
+  const totalGapWeight =
+    gapData?.gaps.reduce((sum, g) => sum + g.weight, 0) ?? 0;
+  const weightedSkillScorePct =
+    gapData && totalGapWeight > 0
       ? Math.round(
-          (gapData.summary.metRequirements / gapData.summary.totalRequirements) *
-            100,
+          gapData.gaps.reduce(
+            (sum, g) => sum + (g.isVerified ? g.candidateScore : 0) * g.weight,
+            0,
+          ) / totalGapWeight,
         )
       : 0;
 
@@ -513,7 +520,7 @@ export function CandidateSkillGraphView() {
           <div className="mt-5 space-y-4">
             {[
               { label: "Evidence coverage", value: evidenceCoveragePct },
-              { label: "Requirement thresholds met", value: requirementMatchPct },
+              { label: "Weighted skill score", value: weightedSkillScorePct },
             ].map((item) => (
               <div key={item.label}>
                 <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
@@ -550,7 +557,7 @@ export function CandidateSkillGraphView() {
             {isGapsLoading
               ? "Computing skill gap analysis..."
               : gapData
-                ? `${gapData.summary.metRequirements} of ${gapData.summary.totalRequirements} requirements met for ${gapData.job.title} at ${gapData.job.companyName}.`
+                ? `${verifiedRequirementsCount} of ${gapData.summary.totalRequirements} role skills backed by verified evidence for ${gapData.job.title} at ${gapData.job.companyName}.`
                 : "Select a live job above to view skill gaps and anonymized percentiles."}
           </p>
         </article>
@@ -825,7 +832,7 @@ export function CandidateSkillGraphView() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-start gap-2">
-                    {gap.metThreshold ? (
+                    {gap.isVerified ? (
                       <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
                     ) : (
                       <TrendingUp className="mt-0.5 size-4 shrink-0 text-amber-500" />
@@ -836,21 +843,21 @@ export function CandidateSkillGraphView() {
                   </div>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      gap.metThreshold
+                      gap.isVerified
                         ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                         : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
                     }`}
                   >
-                    {gap.metThreshold
-                      ? "Threshold Met"
-                      : gap.isVerified
-                        ? `Gap: ${gap.gap}`
-                        : "Missing Evidence"}
+                    {gap.isVerified
+                      ? "Verified Evidence"
+                      : "No Verified Evidence"}
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-slate-600 dark:text-zinc-400">
-                  Your Score: {Math.round(gap.candidateScore)} / Threshold:{" "}
-                  {gap.minThreshold} ·{" "}
+                  {gap.isVerified
+                    ? `Verified Score: ${Math.round(gap.candidateScore)} / 100`
+                    : "Verified Score: --"}{" "}
+                  ·{" "}
                   {gap.percentile.isAvailable &&
                   gap.percentile.percentile !== null
                     ? `${gap.percentile.percentile}th percentile`

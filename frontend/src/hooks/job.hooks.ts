@@ -162,8 +162,7 @@ export const useSetJobRequirements = () => {
         queryKey: ["job-requirements", variables.jobId],
       });
       gooeyToast.success("Requirements Saved", {
-        description:
-          response.message || "Skill weights and thresholds saved.",
+        description: response.message || "Skill weights saved.",
       });
     },
     onError: (error: unknown) => {

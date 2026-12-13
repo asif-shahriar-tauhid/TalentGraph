@@ -307,12 +307,6 @@ export function JobDetailsApplicationView({
                   Deterministic scoring weights set by the hiring team
                 </p>
               </div>
-              {gapRes?.data && (
-                <span className="rounded bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 dark:bg-[#0B0C0E] dark:text-zinc-200">
-                  {gapRes.data.summary.metRequirements} /{" "}
-                  {gapRes.data.summary.totalRequirements} thresholds met
-                </span>
-              )}
             </div>
 
             {requirements.length === 0 ? (
@@ -334,7 +328,7 @@ export function JobDetailsApplicationView({
                             {req.skill.name}
                           </span>
                           <span className="rounded bg-white px-2 py-0.5 text-xs font-mono font-semibold text-slate-700 dark:bg-[#141414] dark:text-zinc-300">
-                            Weight: {req.weight}% · Min: {req.minThreshold}
+                            Weight: {req.weight}%
                           </span>
                           {req.isPreferred && (
                             <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
@@ -345,18 +339,14 @@ export function JobDetailsApplicationView({
                         {gap && (
                           <span
                             className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                              gap.metThreshold
+                              gap.isVerified
                                 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                                : gap.isVerified
-                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
-                                  : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-zinc-300"
+                                : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-zinc-300"
                             }`}
                           >
-                            {gap.metThreshold
-                              ? `Met (${Math.round(gap.candidateScore)})`
-                              : gap.isVerified
-                                ? `Score ${Math.round(gap.candidateScore)} (Gap ${gap.gap})`
-                                : "No verified evidence yet"}
+                            {gap.isVerified
+                              ? `Verified (${Math.round(gap.candidateScore)})`
+                              : "No verified evidence yet"}
                           </span>
                         )}
                       </div>

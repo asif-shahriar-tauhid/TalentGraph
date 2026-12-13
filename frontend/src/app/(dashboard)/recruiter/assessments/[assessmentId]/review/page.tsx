@@ -2,9 +2,18 @@ import AssessmentReviewView from "@/components/recruiter/AssessmentReviewView";
 
 export default async function AssessmentReviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ assessmentId: string }>;
+  searchParams: Promise<{ templateId?: string }>;
 }) {
   const { assessmentId } = await params;
-  return <AssessmentReviewView assessmentId={assessmentId} key={assessmentId} />;
+  const { templateId } = await searchParams;
+  return (
+    <AssessmentReviewView
+      attemptId={assessmentId}
+      key={assessmentId}
+      templateId={templateId}
+    />
+  );
 }

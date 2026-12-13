@@ -1,4 +1,5 @@
-import apiClient from "@/lib/apiClient";
+import apiClient, { attemptTokenRefresh, getBaseUrl } from "@/lib/apiClient";
+import { getClientAuthToken } from "@/lib/authUtils";
 import type {
   ApiResponse,
   ApplicationPercentilesResponse,
@@ -11,6 +12,165 @@ import type {
   RecruiterPipelineStatus,
 } from "@/types";
 import { buildQueryParams } from "./queryUtils";
+
+export type ApplicationCvRole = "recruiter" | "candidate";
+
+export interface ApplicationCvBlobResult {
+  blob: Blob;
+  filename: string;
+  contentType: string;
+}
+
+function extractFilenameFromContentDisposition(
+  header: string | null,
+  contentType: string,
+): string {
+  const defaultFilename =
+    contentType.includes("wordprocessingml") || contentType.includes("msword")
+      ? "candidate-cv.docx"
+      : "candidate-cv.pdf";
+
+  if (!header) return defaultFilename;
+
+  const utf8Match = header.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;]+)/i);
+  let rawName = "";
+
+  if (utf8Match?.[1]) {
+    const candidate = utf8Match[1].trim().replace(/^["']|["']$/g, "");
+    try {
+      rawName = decodeURIComponent(candidate);
+    } catch {
+      rawName = candidate;
+    }
+  } else {
+    const quotedMatch = header.match(/filename\s*=\s*"([^"]+)"/i);
+    const plainMatch = header.match(/filename\s*=\s*([^;]+)/i);
+    rawName = (quotedMatch?.[1] ?? plainMatch?.[1] ?? "")
+      .trim()
+      .replace(/^["']|["']$/g, "");
+  }
+
+  const sanitized = rawName.replace(/[/\\]/g, "").trim();
+  return sanitized || defaultFilename;
+}
+
+export const fetchApplicationCvBlob = async (
+  role: ApplicationCvRole,
+  applicationId: string,
+  download = false,
+): Promise<ApplicationCvBlobResult> => {
+  const baseUrl = getBaseUrl();
+  const encodedId = encodeURIComponent(applicationId);
+  const path =
+    role === "recruiter"
+      ? `/recruiter/applications/${encodedId}/cv`
+      : `/candidate/applications/${encodedId}/cv`;
+  const url = `${baseUrl}${path}${download ? "?download=1" : ""}`;
+
+  const doFetch = async (tokenOverride?: string | null) => {
+    const headers = new Headers();
+    const token = tokenOverride ?? getClientAuthToken();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return fetch(url, {
+      method: "GET",
+      credentials: "include",
+      headers,
+    });
+  };
+
+  let response = await doFetch();
+
+  if (response.status === 401 && typeof window !== "undefined") {
+    const newAccessToken = await attemptTokenRefresh();
+    if (newAccessToken) {
+      response = await doFetch(newAccessToken);
+    }
+  }
+
+  if (!response.ok) {
+    let message = "";
+    try {
+      const parsed = (await response.json()) as { message?: string };
+      if (parsed?.message) message = parsed.message;
+    } catch {
+      // Ignore non-JSON error responses
+    }
+    throw new Error(message || `Failed to load CV (HTTP ${response.status})`);
+  }
+
+  const contentType =
+    response.headers.get("content-type") || "application/pdf";
+  const filename = extractFilenameFromContentDisposition(
+    response.headers.get("content-disposition"),
+    contentType,
+  );
+  const blob = await response.blob();
+
+  return { blob, filename, contentType };
+};
+
+export const openApplicationCv = async (
+  role: ApplicationCvRole,
+  applicationId: string,
+): Promise<void> => {
+  const previewWindow =
+    typeof window !== "undefined" ? window.open("", "_blank") : null;
+
+  try {
+    const { blob } = await fetchApplicationCvBlob(role, applicationId, false);
+    const objectUrl = URL.createObjectURL(blob);
+
+    if (previewWindow) {
+      previewWindow.opener = null;
+      previewWindow.location.href = objectUrl;
+    } else {
+      const fallbackWindow = window.open(
+        objectUrl,
+        "_blank",
+        "noopener,noreferrer",
+      );
+      if (!fallbackWindow) {
+        URL.revokeObjectURL(objectUrl);
+        throw new Error(
+          "Popup blocked by your browser. Please allow popups or use Download CV.",
+        );
+      }
+    }
+
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  } catch (error) {
+    if (previewWindow && !previewWindow.closed) {
+      previewWindow.close();
+    }
+    throw error;
+  }
+};
+
+export const downloadApplicationCv = async (
+  role: ApplicationCvRole,
+  applicationId: string,
+): Promise<void> => {
+  const { blob, filename } = await fetchApplicationCvBlob(
+    role,
+    applicationId,
+    true,
+  );
+  const objectUrl = URL.createObjectURL(blob);
+
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    anchor.rel = "noopener noreferrer";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
+  }
+};
 
 export const applyToJob = async (payload: {
   jobId: string;

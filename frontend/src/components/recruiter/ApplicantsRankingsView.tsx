@@ -18,6 +18,7 @@ import {
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import type { ApplicationStatus, RecruiterPipelineStatus } from "@/types";
+import { CandidateIntegrityBadge } from "./CandidateIntegrityComponents";
 
 export interface ApplicantsRankingsViewProps {
   jobId?: string;
@@ -94,13 +95,24 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
 
   const exportCsv = () => {
     downloadCsv(`applicants-${activeJobId || "export"}.csv`, [
-      ["Rank", "Candidate", "Email", "Match Score", "Status", "Application ID"],
+      [
+        "Rank",
+        "Candidate",
+        "Email",
+        "Match Score",
+        "Status",
+        "Integrity Flags",
+        "Confirmed Violations",
+        "Application ID",
+      ],
       ...applicants.map((a) => [
         String(a.rank),
         a.candidate.name,
         a.candidate.user.email,
         `${Math.round(a.matchScore)}%`,
         a.status,
+        String(a.integritySummary?.totalFlags ?? 0),
+        String(a.integritySummary?.confirmedViolations ?? 0),
         a.id,
       ]),
     ]);
@@ -254,9 +266,15 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                       #{applicant.rank}
                     </td>
                     <td className="px-4 py-3.5">
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        {applicant.candidate.name}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          {applicant.candidate.name}
+                        </p>
+                        <CandidateIntegrityBadge
+                          context="platform"
+                          summary={applicant.integritySummary}
+                        />
+                      </div>
                       <p className="text-slate-600 dark:text-zinc-400">
                         {applicant.candidate.user.email}
                       </p>

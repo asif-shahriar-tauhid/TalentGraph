@@ -1,11 +1,19 @@
 import { randomUUID } from "crypto";
 import httpStatus from "http-status";
 import type { ApplicationStatus, Prisma } from "../../../generated/prisma/client";
-import { uploadToCloudinary } from "../../lib/cloudinary";
+import {
+  downloadCloudinaryOrRemoteFile,
+  uploadToCloudinary,
+} from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { NotificationService } from "../notification/notification.service";
+import {
+  getCandidateIntegrityHistory,
+  getCandidateIntegritySummaryMap,
+  summarizeCandidateIntegrity,
+} from "../assessment/candidateIntegrity.helper";
 import {
   MIN_COHORT_REQUIRED,
   computeAnonymizedPercentile,
@@ -256,6 +264,19 @@ const applyToJob = async (
           title: true,
           status: true,
           assessmentId: true,
+          assessment: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              overallDurationSecs: true,
+              startsAt: true,
+              endsAt: true,
+              questions: {
+                select: { points: true },
+              },
+            },
+          },
           company: {
             select: { id: true, name: true, logoUrl: true, verificationStatus: true },
           },
@@ -330,6 +351,8 @@ const getCandidateApplications = async (
                 title: true,
                 description: true,
                 overallDurationSecs: true,
+                startsAt: true,
+                endsAt: true,
                 questions: {
                   select: { points: true },
                 },
@@ -362,6 +385,8 @@ const getCandidateApplications = async (
     prisma.application.count({ where }),
   ]);
 
+  const serverNow = new Date().toISOString();
+
   const formattedApplications = applications.map((app) => {
     const questions = app.job.assessment?.questions ?? [];
     const maxPossibleScore = questions.reduce((sum, q) => sum + q.points, 0);
@@ -376,6 +401,9 @@ const getCandidateApplications = async (
               title: app.job.assessment.title,
               description: app.job.assessment.description,
               overallDurationSecs: app.job.assessment.overallDurationSecs,
+              startsAt: app.job.assessment.startsAt,
+              endsAt: app.job.assessment.endsAt,
+              serverNow,
               questionCount: questions.length,
               maxPossibleScore,
             }
@@ -390,11 +418,13 @@ const getCandidateApplications = async (
 
   return {
     applications: formattedApplications,
+    serverNow,
     meta: {
       page,
       limit,
       total,
       totalPages: Math.ceil(total / limit),
+      serverNow,
     },
   };
 };
@@ -421,6 +451,19 @@ const getCandidateApplicationById = async (
           workArrangement: true,
           jobType: true,
           assessmentId: true,
+          assessment: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              overallDurationSecs: true,
+              startsAt: true,
+              endsAt: true,
+              questions: {
+                select: { points: true },
+              },
+            },
+          },
           company: {
             select: {
               id: true,
@@ -465,8 +508,29 @@ const getCandidateApplicationById = async (
     totalScore: attempt.isScorePublished ? attempt.totalScore : null,
   }));
 
+  const serverNow = new Date().toISOString();
+  const assessmentQuestions = application.job.assessment?.questions ?? [];
+  const maxPossibleScore = assessmentQuestions.reduce((sum, q) => sum + q.points, 0);
+
   return {
     ...application,
+    job: {
+      ...application.job,
+      assessment: application.job.assessment
+        ? {
+            id: application.job.assessment.id,
+            title: application.job.assessment.title,
+            description: application.job.assessment.description,
+            overallDurationSecs: application.job.assessment.overallDurationSecs,
+            startsAt: application.job.assessment.startsAt,
+            endsAt: application.job.assessment.endsAt,
+            serverNow,
+            questionCount: assessmentQuestions.length,
+            maxPossibleScore,
+          }
+        : null,
+    },
+    serverNow,
     assessmentAttempts: sanitizedAttempts,
     ...percentileSummary,
   };
@@ -607,9 +671,16 @@ const getJobApplicantsForRecruiter = async (
     prisma.application.count({ where }),
   ]);
 
+  const integritySummaryMap = await getCandidateIntegritySummaryMap(
+    applicants.map((app) => app.candidateId),
+  );
+
   const rankedApplicants = applicants.map((app, index) => ({
     rank: skip + index + 1,
     ...app,
+    integritySummary: summarizeCandidateIntegrity(
+      integritySummaryMap.get(app.candidateId),
+    ),
   }));
 
   return {
@@ -703,7 +774,15 @@ const getRecruiterApplicationById = async (
     );
   }
 
-  return application;
+  const integrityHistory = await getCandidateIntegrityHistory(
+    application.candidate.id,
+    { viewerCompanyId: recruiter.companyId },
+  );
+
+  return {
+    ...application,
+    integrityHistory,
+  };
 };
 
 const updateApplicationStatus = async (
@@ -752,6 +831,69 @@ const updateApplicationStatus = async (
   return updated;
 };
 
+const fetchApplicationCvOrThrow = async (cvSnapshotUrl: string | null | undefined) => {
+  const trimmedUrl = cvSnapshotUrl?.trim() || "";
+  if (!trimmedUrl) {
+    throw new AppError(httpStatus.NOT_FOUND, "Candidate CV document not found.");
+  }
+
+  try {
+    return await downloadCloudinaryOrRemoteFile(trimmedUrl);
+  } catch {
+    throw new AppError(
+      httpStatus.BAD_GATEWAY,
+      "Failed to retrieve candidate CV document.",
+    );
+  }
+};
+
+const getRecruiterApplicationCv = async (userId: string, applicationId: string) => {
+  const recruiter = await getRecruiterCompanyId(userId);
+
+  const application = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      job: { companyId: recruiter.companyId },
+    },
+    select: {
+      id: true,
+      cvSnapshotUrl: true,
+      candidate: { select: { name: true } },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Application not found in your company.",
+    );
+  }
+
+  return fetchApplicationCvOrThrow(application.cvSnapshotUrl);
+};
+
+const getCandidateApplicationCv = async (userId: string, applicationId: string) => {
+  const profile = await getCandidateProfileOrCreate(userId);
+
+  const application = await prisma.application.findFirst({
+    where: {
+      id: applicationId,
+      candidateId: profile.id,
+    },
+    select: {
+      id: true,
+      cvSnapshotUrl: true,
+      candidate: { select: { name: true } },
+    },
+  });
+
+  if (!application) {
+    throw new AppError(httpStatus.NOT_FOUND, "Application not found.");
+  }
+
+  return fetchApplicationCvOrThrow(application.cvSnapshotUrl);
+};
+
 export const ApplicationService = {
   applyToJob,
   getCandidateApplications,
@@ -760,4 +902,6 @@ export const ApplicationService = {
   getJobApplicantsForRecruiter,
   getRecruiterApplicationById,
   updateApplicationStatus,
+  getRecruiterApplicationCv,
+  getCandidateApplicationCv,
 };

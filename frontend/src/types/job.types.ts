@@ -42,6 +42,8 @@ export interface JobAssessmentSummary {
   title: string;
   description: string;
   overallDurationSecs: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
   _count?: {
     questions: number;
   };

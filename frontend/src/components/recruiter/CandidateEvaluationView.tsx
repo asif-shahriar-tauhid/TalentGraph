@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   Calculator,
+  Download,
   ExternalLink,
   FileText,
   GitBranch,
@@ -11,12 +12,20 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { downloadApplicationCv, openApplicationCv } from "@/api/application.api";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useRecruiterApplicationById,
   useUpdateApplicationStatus,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
 import { useAuth } from "@/providers/authProvider";
 import type { RecruiterPipelineStatus } from "@/types";
+import {
+  CandidateIntegrityBadge,
+  CandidateIntegrityHistoryPanel,
+} from "./CandidateIntegrityComponents";
 
 interface CandidateEvaluationViewProps {
   jobId?: string;
@@ -38,9 +47,30 @@ export default function CandidateEvaluationView({
   );
   const { mutate: updateStatus, isPending: isUpdating } =
     useUpdateApplicationStatus();
+  const [cvAction, setCvAction] = useState<"preview" | "download" | null>(null);
 
   const detail = appRes?.data;
   const effectiveJobId = jobId || detail?.jobId;
+  const hasIntegrityIncidents =
+    (detail?.integrityHistory?.incidents.length ?? 0) > 0;
+
+  const handleCvAction = async (mode: "preview" | "download") => {
+    if (!detail) return;
+    setCvAction(mode);
+    try {
+      if (mode === "preview") {
+        await openApplicationCv("recruiter", detail.id);
+      } else {
+        await downloadApplicationCv("recruiter", detail.id);
+      }
+    } catch (error) {
+      gooeyToast.error("CV Access Failed", {
+        description: getApiErrorMessage(error, "Could not load submitted CV."),
+      });
+    } finally {
+      setCvAction(null);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -97,9 +127,15 @@ export default function CandidateEvaluationView({
             <ArrowLeft className="size-3.5" />
             Back to Ranked Applicants
           </Link>
-          <h1 className="mt-1 text-2xl font-bold text-[#090D16] dark:text-white">
-            {detail.candidate.name}
-          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold text-[#090D16] dark:text-white">
+              {detail.candidate.name}
+            </h1>
+            <CandidateIntegrityBadge
+              context="platform"
+              summary={detail.integrityHistory?.summary}
+            />
+          </div>
           <p className="text-sm text-slate-600 dark:text-zinc-400">
             {detail.candidate.headline || detail.candidate.user.email} ·{" "}
             {detail.job.title}
@@ -154,19 +190,51 @@ export default function CandidateEvaluationView({
             <span>Immutable CV Snapshot</span>
             <FileText className="size-4 text-sky-500" />
           </div>
-          <div className="mt-3">
-            <a
-              href={detail.cvSnapshotUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F97316] hover:underline"
-            >
-              Open Submitted CV
-              <ExternalLink className="size-4" />
-            </a>
-          </div>
+          {detail.cvSnapshotUrl ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={cvAction !== null}
+                onClick={() => handleCvAction("preview")}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#1F242D]"
+              >
+                {cvAction === "preview" ? (
+                  <LoaderCircle className="size-3.5 animate-spin" />
+                ) : (
+                  <FileText className="size-3.5 text-[#F97316]" />
+                )}
+                Preview CV
+              </button>
+              <button
+                type="button"
+                disabled={cvAction !== null}
+                onClick={() => handleCvAction("download")}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-bold text-[#18181B] transition-colors hover:bg-[#EA580C] disabled:opacity-50"
+              >
+                {cvAction === "download" ? (
+                  <LoaderCircle className="size-3.5 animate-spin" />
+                ) : (
+                  <Download className="size-3.5" />
+                )}
+                Download CV
+              </button>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400">
+              No CV snapshot attached
+            </p>
+          )}
         </article>
       </section>
+
+      {hasIntegrityIncidents && (
+        <CandidateIntegrityHistoryPanel
+          emptyMessage="No assessment integrity flags or violations on record for this candidate."
+          history={detail.integrityHistory}
+          subtitle="Flags, confirmed violations, and proctoring evidence across all assessments on TalentGraph"
+          title="Platform-Wide Assessment Integrity History"
+        />
+      )}
 
       <section className={`${panelClass} space-y-3`}>
         <h2 className="text-base font-bold">Per-Skill Weighted Breakdown</h2>
@@ -178,12 +246,13 @@ export default function CandidateEvaluationView({
             >
               <div>
                 <p className="font-bold text-slate-900 dark:text-white">
-                  {item.skillName} ({item.weight}% weight · min{" "}
-                  {item.minThreshold})
+                  {item.skillName} ({item.weight}% weight)
                 </p>
                 <p className="text-slate-600 dark:text-zinc-400">
-                  Score: {Math.round(item.candidateScore)} ·{" "}
-                  {item.evidenceCount} evidence items · Status: {item.status}
+                  Score: {Math.round(item.candidateScore)} / 100 ·{" "}
+                  {item.evidenceCount}{" "}
+                  {item.evidenceCount === 1 ? "evidence item" : "evidence items"}{" "}
+                  · {item.status === "UNVERIFIED" ? "Unverified" : "Verified"}
                 </p>
               </div>
               <span className="font-mono font-bold text-[#F97316]">
@@ -194,6 +263,15 @@ export default function CandidateEvaluationView({
           ))}
         </div>
       </section>
+
+      {!hasIntegrityIncidents && (
+        <CandidateIntegrityHistoryPanel
+          emptyMessage="No assessment integrity flags or violations on record for this candidate."
+          history={detail.integrityHistory}
+          subtitle="Flags, confirmed violations, and proctoring evidence across all assessments on TalentGraph"
+          title="Platform-Wide Assessment Integrity History"
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className={`${panelClass} space-y-3`}>

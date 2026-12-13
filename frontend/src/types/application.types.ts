@@ -1,3 +1,7 @@
+import type {
+  CandidateIntegrityHistory,
+  CandidateIntegritySummary,
+} from "./assessment.types";
 import type { CompanyVerificationStatus } from "./auth.types";
 import type { JobStatus, JobType, WorkArrangement } from "./job.types";
 import type { EvidenceType, SkillPercentileResult } from "./skill.types";
@@ -152,6 +156,7 @@ export interface RecruiterApplicantItem {
   _count: {
     assessmentAttempts: number;
   };
+  integritySummary?: CandidateIntegritySummary;
 }
 
 export interface RecruiterJobApplicantsResponse {
@@ -242,6 +247,7 @@ export interface RecruiterApplicationDetail {
     startedAt: string;
     completedAt: string | null;
   }>;
+  integrityHistory?: CandidateIntegrityHistory;
 }
 
 export interface CandidateApplicationFilter {

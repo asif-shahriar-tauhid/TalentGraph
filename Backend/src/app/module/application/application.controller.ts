@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import httpStatus from "http-status";
+import type { DownloadedFileResult } from "../../lib/cloudinary";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { ApplicationService } from "./application.service";
@@ -120,6 +121,40 @@ const updateApplicationStatus = catchAsync(
   },
 );
 
+const streamCvResponse = (req: Request, res: Response, file: DownloadedFileResult) => {
+  const downloadParam = req.query.download;
+  const isAttachment = downloadParam === "1" || downloadParam === "true";
+
+  res.setHeader("Content-Type", file.contentType);
+  res.setHeader(
+    "Content-Disposition",
+    `${isAttachment ? "attachment" : "inline"}; filename="${file.filename}"`,
+  );
+  res.setHeader("Cache-Control", "private, max-age=60");
+  res.setHeader("Content-Length", String(file.buffer.length));
+  res.status(httpStatus.OK).send(file.buffer);
+};
+
+const downloadRecruiterApplicationCv = catchAsync(
+  async (req: Request, res: Response) => {
+    const file = await ApplicationService.getRecruiterApplicationCv(
+      req.user!.userId,
+      req.params.applicationId as string,
+    );
+    streamCvResponse(req, res, file);
+  },
+);
+
+const downloadCandidateApplicationCv = catchAsync(
+  async (req: Request, res: Response) => {
+    const file = await ApplicationService.getCandidateApplicationCv(
+      req.user!.userId,
+      req.params.applicationId as string,
+    );
+    streamCvResponse(req, res, file);
+  },
+);
+
 export const ApplicationController = {
   applyToJob,
   getCandidateApplications,
@@ -128,4 +163,6 @@ export const ApplicationController = {
   getJobApplicantsForRecruiter,
   getRecruiterApplicationById,
   updateApplicationStatus,
+  downloadRecruiterApplicationCv,
+  downloadCandidateApplicationCv,
 };

@@ -37,6 +37,12 @@ candidateApplicationRouter.get(
 );
 
 candidateApplicationRouter.get(
+  "/:applicationId/cv",
+  auth("CANDIDATE"),
+  ApplicationController.downloadCandidateApplicationCv,
+);
+
+candidateApplicationRouter.get(
   "/:id",
   auth("CANDIDATE"),
   ApplicationController.getCandidateApplicationById,
@@ -48,6 +54,12 @@ recruiterApplicationRouter.get(
   "/jobs/:jobId/applicants",
   auth("RECRUITER", "SUB_RECRUITER"),
   ApplicationController.getJobApplicantsForRecruiter,
+);
+
+recruiterApplicationRouter.get(
+  "/applications/:applicationId/cv",
+  auth("RECRUITER", "SUB_RECRUITER"),
+  ApplicationController.downloadRecruiterApplicationCv,
 );
 
 recruiterApplicationRouter.get(
