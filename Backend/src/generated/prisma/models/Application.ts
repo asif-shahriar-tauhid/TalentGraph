@@ -254,7 +254,7 @@ export type ApplicationWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Application"> | Date | string
   job?: Prisma.XOR<Prisma.JobScalarRelationFilter, Prisma.JobWhereInput>
   candidate?: Prisma.XOR<Prisma.CandidateProfileScalarRelationFilter, Prisma.CandidateProfileWhereInput>
-  assessmentAttempts?: Prisma.AssessmentAttemptListRelationFilter
+  assessmentAttempt?: Prisma.XOR<Prisma.AssessmentAttemptNullableScalarRelationFilter, Prisma.AssessmentAttemptWhereInput> | null
 }
 
 export type ApplicationOrderByWithRelationInput = {
@@ -270,7 +270,7 @@ export type ApplicationOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   job?: Prisma.JobOrderByWithRelationInput
   candidate?: Prisma.CandidateProfileOrderByWithRelationInput
-  assessmentAttempts?: Prisma.AssessmentAttemptOrderByRelationAggregateInput
+  assessmentAttempt?: Prisma.AssessmentAttemptOrderByWithRelationInput
 }
 
 export type ApplicationWhereUniqueInput = Prisma.AtLeast<{
@@ -290,7 +290,7 @@ export type ApplicationWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Application"> | Date | string
   job?: Prisma.XOR<Prisma.JobScalarRelationFilter, Prisma.JobWhereInput>
   candidate?: Prisma.XOR<Prisma.CandidateProfileScalarRelationFilter, Prisma.CandidateProfileWhereInput>
-  assessmentAttempts?: Prisma.AssessmentAttemptListRelationFilter
+  assessmentAttempt?: Prisma.XOR<Prisma.AssessmentAttemptNullableScalarRelationFilter, Prisma.AssessmentAttemptWhereInput> | null
 }, "id" | "jobId_candidateId">
 
 export type ApplicationOrderByWithAggregationInput = {
@@ -338,7 +338,7 @@ export type ApplicationCreateInput = {
   updatedAt?: Date | string
   job: Prisma.JobCreateNestedOneWithoutApplicationsInput
   candidate: Prisma.CandidateProfileCreateNestedOneWithoutApplicationsInput
-  assessmentAttempts?: Prisma.AssessmentAttemptCreateNestedManyWithoutApplicationInput
+  assessmentAttempt?: Prisma.AssessmentAttemptCreateNestedOneWithoutApplicationInput
 }
 
 export type ApplicationUncheckedCreateInput = {
@@ -352,7 +352,7 @@ export type ApplicationUncheckedCreateInput = {
   matchExplanation?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  assessmentAttempts?: Prisma.AssessmentAttemptUncheckedCreateNestedManyWithoutApplicationInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUncheckedCreateNestedOneWithoutApplicationInput
 }
 
 export type ApplicationUpdateInput = {
@@ -366,7 +366,7 @@ export type ApplicationUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   job?: Prisma.JobUpdateOneRequiredWithoutApplicationsNestedInput
   candidate?: Prisma.CandidateProfileUpdateOneRequiredWithoutApplicationsNestedInput
-  assessmentAttempts?: Prisma.AssessmentAttemptUpdateManyWithoutApplicationNestedInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUpdateOneWithoutApplicationNestedInput
 }
 
 export type ApplicationUncheckedUpdateInput = {
@@ -380,7 +380,7 @@ export type ApplicationUncheckedUpdateInput = {
   matchExplanation?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  assessmentAttempts?: Prisma.AssessmentAttemptUncheckedUpdateManyWithoutApplicationNestedInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUncheckedUpdateOneWithoutApplicationNestedInput
 }
 
 export type ApplicationCreateManyInput = {
@@ -573,18 +573,18 @@ export type EnumApplicationStatusFieldUpdateOperationsInput = {
   set?: $Enums.ApplicationStatus
 }
 
-export type ApplicationCreateNestedOneWithoutAssessmentAttemptsInput = {
-  create?: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptsInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptsInput>
-  connectOrCreate?: Prisma.ApplicationCreateOrConnectWithoutAssessmentAttemptsInput
+export type ApplicationCreateNestedOneWithoutAssessmentAttemptInput = {
+  create?: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptInput>
+  connectOrCreate?: Prisma.ApplicationCreateOrConnectWithoutAssessmentAttemptInput
   connect?: Prisma.ApplicationWhereUniqueInput
 }
 
-export type ApplicationUpdateOneRequiredWithoutAssessmentAttemptsNestedInput = {
-  create?: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptsInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptsInput>
-  connectOrCreate?: Prisma.ApplicationCreateOrConnectWithoutAssessmentAttemptsInput
-  upsert?: Prisma.ApplicationUpsertWithoutAssessmentAttemptsInput
+export type ApplicationUpdateOneRequiredWithoutAssessmentAttemptNestedInput = {
+  create?: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptInput>
+  connectOrCreate?: Prisma.ApplicationCreateOrConnectWithoutAssessmentAttemptInput
+  upsert?: Prisma.ApplicationUpsertWithoutAssessmentAttemptInput
   connect?: Prisma.ApplicationWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.ApplicationUpdateToOneWithWhereWithoutAssessmentAttemptsInput, Prisma.ApplicationUpdateWithoutAssessmentAttemptsInput>, Prisma.ApplicationUncheckedUpdateWithoutAssessmentAttemptsInput>
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ApplicationUpdateToOneWithWhereWithoutAssessmentAttemptInput, Prisma.ApplicationUpdateWithoutAssessmentAttemptInput>, Prisma.ApplicationUncheckedUpdateWithoutAssessmentAttemptInput>
 }
 
 export type ApplicationCreateWithoutCandidateInput = {
@@ -597,7 +597,7 @@ export type ApplicationCreateWithoutCandidateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   job: Prisma.JobCreateNestedOneWithoutApplicationsInput
-  assessmentAttempts?: Prisma.AssessmentAttemptCreateNestedManyWithoutApplicationInput
+  assessmentAttempt?: Prisma.AssessmentAttemptCreateNestedOneWithoutApplicationInput
 }
 
 export type ApplicationUncheckedCreateWithoutCandidateInput = {
@@ -610,7 +610,7 @@ export type ApplicationUncheckedCreateWithoutCandidateInput = {
   matchExplanation?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  assessmentAttempts?: Prisma.AssessmentAttemptUncheckedCreateNestedManyWithoutApplicationInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUncheckedCreateNestedOneWithoutApplicationInput
 }
 
 export type ApplicationCreateOrConnectWithoutCandidateInput = {
@@ -665,7 +665,7 @@ export type ApplicationCreateWithoutJobInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   candidate: Prisma.CandidateProfileCreateNestedOneWithoutApplicationsInput
-  assessmentAttempts?: Prisma.AssessmentAttemptCreateNestedManyWithoutApplicationInput
+  assessmentAttempt?: Prisma.AssessmentAttemptCreateNestedOneWithoutApplicationInput
 }
 
 export type ApplicationUncheckedCreateWithoutJobInput = {
@@ -678,7 +678,7 @@ export type ApplicationUncheckedCreateWithoutJobInput = {
   matchExplanation?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  assessmentAttempts?: Prisma.AssessmentAttemptUncheckedCreateNestedManyWithoutApplicationInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUncheckedCreateNestedOneWithoutApplicationInput
 }
 
 export type ApplicationCreateOrConnectWithoutJobInput = {
@@ -707,7 +707,7 @@ export type ApplicationUpdateManyWithWhereWithoutJobInput = {
   data: Prisma.XOR<Prisma.ApplicationUpdateManyMutationInput, Prisma.ApplicationUncheckedUpdateManyWithoutJobInput>
 }
 
-export type ApplicationCreateWithoutAssessmentAttemptsInput = {
+export type ApplicationCreateWithoutAssessmentAttemptInput = {
   id?: string
   status?: $Enums.ApplicationStatus
   cvSnapshotUrl?: string
@@ -720,7 +720,7 @@ export type ApplicationCreateWithoutAssessmentAttemptsInput = {
   candidate: Prisma.CandidateProfileCreateNestedOneWithoutApplicationsInput
 }
 
-export type ApplicationUncheckedCreateWithoutAssessmentAttemptsInput = {
+export type ApplicationUncheckedCreateWithoutAssessmentAttemptInput = {
   id?: string
   jobId: string
   candidateId: string
@@ -733,23 +733,23 @@ export type ApplicationUncheckedCreateWithoutAssessmentAttemptsInput = {
   updatedAt?: Date | string
 }
 
-export type ApplicationCreateOrConnectWithoutAssessmentAttemptsInput = {
+export type ApplicationCreateOrConnectWithoutAssessmentAttemptInput = {
   where: Prisma.ApplicationWhereUniqueInput
-  create: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptsInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptsInput>
+  create: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptInput>
 }
 
-export type ApplicationUpsertWithoutAssessmentAttemptsInput = {
-  update: Prisma.XOR<Prisma.ApplicationUpdateWithoutAssessmentAttemptsInput, Prisma.ApplicationUncheckedUpdateWithoutAssessmentAttemptsInput>
-  create: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptsInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptsInput>
+export type ApplicationUpsertWithoutAssessmentAttemptInput = {
+  update: Prisma.XOR<Prisma.ApplicationUpdateWithoutAssessmentAttemptInput, Prisma.ApplicationUncheckedUpdateWithoutAssessmentAttemptInput>
+  create: Prisma.XOR<Prisma.ApplicationCreateWithoutAssessmentAttemptInput, Prisma.ApplicationUncheckedCreateWithoutAssessmentAttemptInput>
   where?: Prisma.ApplicationWhereInput
 }
 
-export type ApplicationUpdateToOneWithWhereWithoutAssessmentAttemptsInput = {
+export type ApplicationUpdateToOneWithWhereWithoutAssessmentAttemptInput = {
   where?: Prisma.ApplicationWhereInput
-  data: Prisma.XOR<Prisma.ApplicationUpdateWithoutAssessmentAttemptsInput, Prisma.ApplicationUncheckedUpdateWithoutAssessmentAttemptsInput>
+  data: Prisma.XOR<Prisma.ApplicationUpdateWithoutAssessmentAttemptInput, Prisma.ApplicationUncheckedUpdateWithoutAssessmentAttemptInput>
 }
 
-export type ApplicationUpdateWithoutAssessmentAttemptsInput = {
+export type ApplicationUpdateWithoutAssessmentAttemptInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumApplicationStatusFieldUpdateOperationsInput | $Enums.ApplicationStatus
   cvSnapshotUrl?: Prisma.StringFieldUpdateOperationsInput | string
@@ -762,7 +762,7 @@ export type ApplicationUpdateWithoutAssessmentAttemptsInput = {
   candidate?: Prisma.CandidateProfileUpdateOneRequiredWithoutApplicationsNestedInput
 }
 
-export type ApplicationUncheckedUpdateWithoutAssessmentAttemptsInput = {
+export type ApplicationUncheckedUpdateWithoutAssessmentAttemptInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   jobId?: Prisma.StringFieldUpdateOperationsInput | string
   candidateId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -797,7 +797,7 @@ export type ApplicationUpdateWithoutCandidateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   job?: Prisma.JobUpdateOneRequiredWithoutApplicationsNestedInput
-  assessmentAttempts?: Prisma.AssessmentAttemptUpdateManyWithoutApplicationNestedInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUpdateOneWithoutApplicationNestedInput
 }
 
 export type ApplicationUncheckedUpdateWithoutCandidateInput = {
@@ -810,7 +810,7 @@ export type ApplicationUncheckedUpdateWithoutCandidateInput = {
   matchExplanation?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  assessmentAttempts?: Prisma.AssessmentAttemptUncheckedUpdateManyWithoutApplicationNestedInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUncheckedUpdateOneWithoutApplicationNestedInput
 }
 
 export type ApplicationUncheckedUpdateManyWithoutCandidateInput = {
@@ -847,7 +847,7 @@ export type ApplicationUpdateWithoutJobInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidate?: Prisma.CandidateProfileUpdateOneRequiredWithoutApplicationsNestedInput
-  assessmentAttempts?: Prisma.AssessmentAttemptUpdateManyWithoutApplicationNestedInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUpdateOneWithoutApplicationNestedInput
 }
 
 export type ApplicationUncheckedUpdateWithoutJobInput = {
@@ -860,7 +860,7 @@ export type ApplicationUncheckedUpdateWithoutJobInput = {
   matchExplanation?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  assessmentAttempts?: Prisma.AssessmentAttemptUncheckedUpdateManyWithoutApplicationNestedInput
+  assessmentAttempt?: Prisma.AssessmentAttemptUncheckedUpdateOneWithoutApplicationNestedInput
 }
 
 export type ApplicationUncheckedUpdateManyWithoutJobInput = {
@@ -876,35 +876,6 @@ export type ApplicationUncheckedUpdateManyWithoutJobInput = {
 }
 
 
-/**
- * Count Type ApplicationCountOutputType
- */
-
-export type ApplicationCountOutputType = {
-  assessmentAttempts: number
-}
-
-export type ApplicationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  assessmentAttempts?: boolean | ApplicationCountOutputTypeCountAssessmentAttemptsArgs
-}
-
-/**
- * ApplicationCountOutputType without action
- */
-export type ApplicationCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the ApplicationCountOutputType
-   */
-  select?: Prisma.ApplicationCountOutputTypeSelect<ExtArgs> | null
-}
-
-/**
- * ApplicationCountOutputType without action
- */
-export type ApplicationCountOutputTypeCountAssessmentAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.AssessmentAttemptWhereInput
-}
-
 
 export type ApplicationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -919,8 +890,7 @@ export type ApplicationSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   updatedAt?: boolean
   job?: boolean | Prisma.JobDefaultArgs<ExtArgs>
   candidate?: boolean | Prisma.CandidateProfileDefaultArgs<ExtArgs>
-  assessmentAttempts?: boolean | Prisma.Application$assessmentAttemptsArgs<ExtArgs>
-  _count?: boolean | Prisma.ApplicationCountOutputTypeDefaultArgs<ExtArgs>
+  assessmentAttempt?: boolean | Prisma.Application$assessmentAttemptArgs<ExtArgs>
 }, ExtArgs["result"]["application"]>
 
 export type ApplicationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -970,8 +940,7 @@ export type ApplicationOmit<ExtArgs extends runtime.Types.Extensions.InternalArg
 export type ApplicationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   job?: boolean | Prisma.JobDefaultArgs<ExtArgs>
   candidate?: boolean | Prisma.CandidateProfileDefaultArgs<ExtArgs>
-  assessmentAttempts?: boolean | Prisma.Application$assessmentAttemptsArgs<ExtArgs>
-  _count?: boolean | Prisma.ApplicationCountOutputTypeDefaultArgs<ExtArgs>
+  assessmentAttempt?: boolean | Prisma.Application$assessmentAttemptArgs<ExtArgs>
 }
 export type ApplicationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   job?: boolean | Prisma.JobDefaultArgs<ExtArgs>
@@ -987,7 +956,7 @@ export type $ApplicationPayload<ExtArgs extends runtime.Types.Extensions.Interna
   objects: {
     job: Prisma.$JobPayload<ExtArgs>
     candidate: Prisma.$CandidateProfilePayload<ExtArgs>
-    assessmentAttempts: Prisma.$AssessmentAttemptPayload<ExtArgs>[]
+    assessmentAttempt: Prisma.$AssessmentAttemptPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1396,7 +1365,7 @@ export interface Prisma__ApplicationClient<T, Null = never, ExtArgs extends runt
   readonly [Symbol.toStringTag]: "PrismaPromise"
   job<T extends Prisma.JobDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.JobDefaultArgs<ExtArgs>>): Prisma.Prisma__JobClient<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   candidate<T extends Prisma.CandidateProfileDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CandidateProfileDefaultArgs<ExtArgs>>): Prisma.Prisma__CandidateProfileClient<runtime.Types.Result.GetResult<Prisma.$CandidateProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  assessmentAttempts<T extends Prisma.Application$assessmentAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Application$assessmentAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AssessmentAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  assessmentAttempt<T extends Prisma.Application$assessmentAttemptArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Application$assessmentAttemptArgs<ExtArgs>>): Prisma.Prisma__AssessmentAttemptClient<runtime.Types.Result.GetResult<Prisma.$AssessmentAttemptPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1837,9 +1806,9 @@ export type ApplicationDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
 }
 
 /**
- * Application.assessmentAttempts
+ * Application.assessmentAttempt
  */
-export type Application$assessmentAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+export type Application$assessmentAttemptArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
    * Select specific fields to fetch from the AssessmentAttempt
    */
@@ -1853,11 +1822,6 @@ export type Application$assessmentAttemptsArgs<ExtArgs extends runtime.Types.Ext
    */
   include?: Prisma.AssessmentAttemptInclude<ExtArgs> | null
   where?: Prisma.AssessmentAttemptWhereInput
-  orderBy?: Prisma.AssessmentAttemptOrderByWithRelationInput | Prisma.AssessmentAttemptOrderByWithRelationInput[]
-  cursor?: Prisma.AssessmentAttemptWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.AssessmentAttemptScalarFieldEnum | Prisma.AssessmentAttemptScalarFieldEnum[]
 }
 
 /**

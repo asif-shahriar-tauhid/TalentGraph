@@ -421,30 +421,28 @@ describe("AssessmentService schedule window enforcement", () => {
             status: "ACTIVE",
             applications: [
               {
-                assessmentAttempts: [
-                  {
-                    id: "att-1",
-                    status: "COMPLETED",
-                    reviewVerdict: "PENDING",
-                    _count: { integrityFlags: 2, snapshots: 4 },
-                  },
-                  {
-                    id: "att-2",
-                    status: "STARTED",
-                    reviewVerdict: "PENDING",
-                    _count: { integrityFlags: 0, snapshots: 1 },
-                  },
-                ],
+                assessmentAttempt: {
+                  id: "att-1",
+                  status: "COMPLETED",
+                  reviewVerdict: "PENDING",
+                  _count: { integrityFlags: 2, snapshots: 4 },
+                },
               },
               {
-                assessmentAttempts: [
-                  {
-                    id: "att-3",
-                    status: "REVIEWED",
-                    reviewVerdict: "NO_VIOLATION",
-                    _count: { integrityFlags: 1, snapshots: 3 },
-                  },
-                ],
+                assessmentAttempt: {
+                  id: "att-2",
+                  status: "STARTED",
+                  reviewVerdict: "PENDING",
+                  _count: { integrityFlags: 0, snapshots: 1 },
+                },
+              },
+              {
+                assessmentAttempt: {
+                  id: "att-3",
+                  status: "REVIEWED",
+                  reviewVerdict: "NO_VIOLATION",
+                  _count: { integrityFlags: 1, snapshots: 3 },
+                },
               },
             ],
           },
@@ -476,7 +474,7 @@ describe("AssessmentService schedule window enforcement", () => {
       id: "app-1",
       candidateId: "cand-1",
       status: "ASSESSMENT_PENDING",
-      assessmentAttempts: [],
+      assessmentAttempt: null,
       job: {
         assessment: {
           id: "tpl-1",
@@ -532,8 +530,10 @@ describe("AssessmentService schedule window enforcement", () => {
       makeApplication(activeStart, activeEnd);
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn({
+        $queryRaw: async () => [{ id: "app-1", status: "ASSESSMENT_PENDING" }],
         application: { update: async () => ({}) },
         assessmentAttempt: {
+          findUnique: async () => null,
           create: async ({ data }: any) => {
             savedSnapshot = data.configSnapshot;
             return {
@@ -603,6 +603,14 @@ describe("AssessmentService schedule window enforcement", () => {
 
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "STARTED",
+            applicationId: "app-1",
+            applicationStatus: "ASSESSMENT_PENDING",
+          },
+        ],
         assessmentAnswer: { findMany: async () => [{ score: 10 }] },
         assessmentAttempt: {
           update: async () => ({
@@ -613,7 +621,9 @@ describe("AssessmentService schedule window enforcement", () => {
             isScorePublished: false,
           }),
         },
-        application: { update: async () => ({}) },
+        application: {
+          updateMany: async () => ({ count: 1 }),
+        },
       });
 
     const submitted = await AssessmentService.submitAssessment("user-cand-1", "att-1");
@@ -1190,5 +1200,443 @@ describe("AssessmentService schedule window enforcement", () => {
     assert.equal(history.incidents[1]?.isSameCompany, true);
     assert.equal(history.incidents[1]?.assessmentTitle, "React Coding Test");
     assert.equal(history.incidents[1]?.flags[0]?.flaggedBy, null);
+  });
+
+  it("startAssessment rejects concurrent duplicate starts (tx check + P2002) and concurrent REJECTED flip", async () => {
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cand-1",
+      user: { id: "user-cand-1", isAssessmentBanned: false },
+    });
+
+    const activeStart = new Date(Date.now() - 30_000);
+    const activeEnd = new Date(Date.now() + 90_000);
+    (prisma.application as any).findUnique = async () => ({
+      id: "app-1",
+      candidateId: "cand-1",
+      status: "ASSESSMENT_PENDING",
+      assessmentAttempt: null,
+      job: {
+        assessment: {
+          id: "tpl-1",
+          title: "Strict Exam",
+          description: "Timed",
+          overallDurationSecs: 120,
+          startsAt: activeStart,
+          endsAt: activeEnd,
+          questions: [
+            {
+              id: "q1",
+              text: "Q1",
+              timeLimitSecs: 120,
+              points: 10,
+              options: [{ id: "o1", text: "A", marks: 10 }],
+            },
+          ],
+        },
+      },
+    });
+
+    // 1. Inside-tx check finds existing attempt created by racing request
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [{ id: "app-1", status: "ASSESSMENT_PENDING" }],
+        assessmentAttempt: {
+          findUnique: async () => ({ id: "att-existing" }),
+          create: async () => {
+            throw new Error("should not create");
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.startAssessment("user-cand-1", "app-1"),
+      (err: AppError) => err.statusCode === 409,
+    );
+
+    // 2. Database unique constraint P2002 maps cleanly to 409 Conflict
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [{ id: "app-1", status: "ASSESSMENT_PENDING" }],
+        assessmentAttempt: {
+          findUnique: async () => null,
+          create: async () => {
+            throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.startAssessment("user-cand-1", "app-1"),
+      (err: AppError) =>
+        err.statusCode === 409 &&
+        err.message ===
+          "You have already started or completed this assessment. Each assessment can only be attempted once.",
+    );
+
+    // 3. Concurrent recruiter rejection before tx lock blocks start with 400
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [{ id: "app-1", status: "REJECTED" }],
+        assessmentAttempt: {
+          findUnique: async () => null,
+          create: async () => {
+            throw new Error("should not create");
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.startAssessment("user-cand-1", "app-1"),
+      (err: AppError) => err.statusCode === 400 && err.message.includes("REJECTED"),
+    );
+  });
+
+  it("submitAnswer rejects when locked attempt is COMPLETED or REJECTED, and maps P2002 duplicate answer to 409", async () => {
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cand-1",
+      user: { id: "user-cand-1", isAssessmentBanned: false },
+    });
+
+    const activeSnapshot = {
+      templateId: "tpl-1",
+      title: "Strict Exam",
+      description: "",
+      overallDurationSecs: 120,
+      startsAt: new Date(Date.now() - 30_000).toISOString(),
+      endsAt: new Date(Date.now() + 90_000).toISOString(),
+      maxPossibleScore: 10,
+      questions: [
+        {
+          id: "11111111-1111-4111-8111-111111111111",
+          text: "Q1",
+          timeLimitSecs: 120,
+          maxMarks: 10,
+          options: [{ id: "o1", text: "A", marks: 10 }],
+        },
+      ],
+    };
+
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      applicationId: "app-1",
+      status: "STARTED",
+      application: {
+        id: "app-1",
+        candidateId: "cand-1",
+        jobId: "job-1",
+        status: "ASSESSMENT_PENDING",
+      },
+      configSnapshot: activeSnapshot,
+    });
+
+    let answerCreated = false;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "COMPLETED",
+            applicationId: "app-1",
+            applicationStatus: "UNDER_REVIEW",
+          },
+        ],
+        assessmentAnswer: {
+          findUnique: async () => null,
+          create: async () => {
+            answerCreated = true;
+            return {};
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.submitAnswer("user-cand-1", "att-1", {
+        questionId: "11111111-1111-4111-8111-111111111111",
+        selectedOptionId: "o1",
+        timeTakenSecs: 10,
+      }),
+      (err: AppError) => err.statusCode === 409,
+    );
+    assert.equal(answerCreated, false);
+
+    // Recruiter rejected mid-exam (detected inside lock)
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "STARTED",
+            applicationId: "app-1",
+            applicationStatus: "REJECTED",
+          },
+        ],
+        assessmentAnswer: {
+          findUnique: async () => null,
+          create: async () => {
+            answerCreated = true;
+            return {};
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.submitAnswer("user-cand-1", "att-1", {
+        questionId: "11111111-1111-4111-8111-111111111111",
+        selectedOptionId: "o1",
+        timeTakenSecs: 10,
+      }),
+      (err: AppError) => err.statusCode === 409 && err.message.includes("rejected"),
+    );
+    assert.equal(answerCreated, false);
+
+    // Concurrent same-question insert hitting P2002 maps to 409 Conflict
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "STARTED",
+            applicationId: "app-1",
+            applicationStatus: "ASSESSMENT_PENDING",
+          },
+        ],
+        assessmentAnswer: {
+          findUnique: async () => null,
+          create: async () => {
+            throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.submitAnswer("user-cand-1", "att-1", {
+        questionId: "11111111-1111-4111-8111-111111111111",
+        selectedOptionId: "o1",
+        timeTakenSecs: 10,
+      }),
+      (err: AppError) =>
+        err.statusCode === 409 &&
+        err.message === "This question has already been answered and cannot be changed.",
+    );
+  });
+
+  it("submitAssessment and exitAssessment reject racing finalizations without duplicate exit flags, preserve SHORTLISTED/INTERVIEW, and block REJECTED", async () => {
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cand-1",
+      user: { id: "user-cand-1", isAssessmentBanned: false },
+    });
+
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      applicationId: "app-1",
+      status: "STARTED",
+      application: {
+        id: "app-1",
+        candidateId: "cand-1",
+        jobId: "job-1",
+        status: "ASSESSMENT_PENDING",
+      },
+      configSnapshot: {
+        templateId: "tpl-1",
+        title: "Strict Exam",
+        description: "",
+        overallDurationSecs: 120,
+        startsAt: new Date(Date.now() - 30_000).toISOString(),
+        endsAt: new Date(Date.now() + 90_000).toISOString(),
+        maxPossibleScore: 10,
+        questions: [],
+      },
+    });
+
+    // 1. Racing /exit after /submit already completed does not create exit flag or update application
+    let exitFlagCreated = false;
+    let attemptUpdated = false;
+    let appUpdated = false;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "COMPLETED",
+            applicationId: "app-1",
+            applicationStatus: "UNDER_REVIEW",
+          },
+        ],
+        integrityFlag: {
+          create: async () => {
+            exitFlagCreated = true;
+            return {};
+          },
+        },
+        assessmentAnswer: { findMany: async () => [] },
+        assessmentAttempt: {
+          update: async () => {
+            attemptUpdated = true;
+            return {};
+          },
+        },
+        application: {
+          updateMany: async () => {
+            appUpdated = true;
+            return { count: 0 };
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.exitAssessment("user-cand-1", "att-1", {
+        reason: "Left tab",
+      }),
+      (err: AppError) => err.statusCode === 409,
+    );
+    assert.equal(exitFlagCreated, false);
+    assert.equal(attemptUpdated, false);
+    assert.equal(appUpdated, false);
+
+    // 2. Preserves SHORTLISTED/INTERVIEW when updateMany updates 0 rows and returns actual applicationStatus
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "STARTED",
+            applicationId: "app-1",
+            applicationStatus: "SHORTLISTED",
+          },
+        ],
+        integrityFlag: { create: async () => ({}) },
+        assessmentAnswer: { findMany: async () => [{ score: 8 }] },
+        assessmentAttempt: {
+          update: async () => ({
+            id: "att-1",
+            applicationId: "app-1",
+            status: "COMPLETED",
+            completedAt: new Date(),
+            isScorePublished: false,
+          }),
+        },
+        application: {
+          updateMany: async () => ({ count: 0 }),
+          findUnique: async () => ({ status: "SHORTLISTED" }),
+        },
+      });
+
+    const submittedShortlisted = await AssessmentService.submitAssessment(
+      "user-cand-1",
+      "att-1",
+    );
+    assert.equal(submittedShortlisted.applicationStatus, "SHORTLISTED");
+
+    // 3. Rejects finalization with 409 if application was rejected mid-exam
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "STARTED",
+            applicationId: "app-1",
+            applicationStatus: "REJECTED",
+          },
+        ],
+      });
+
+    await assert.rejects(
+      AssessmentService.submitAssessment("user-cand-1", "att-1"),
+      (err: AppError) => err.statusCode === 409 && err.message.includes("rejected"),
+    );
+
+    // 4. Also rejects early at getOwnedActiveAttemptOrThrow when application is already REJECTED
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      applicationId: "app-1",
+      status: "STARTED",
+      application: {
+        id: "app-1",
+        candidateId: "cand-1",
+        jobId: "job-1",
+        status: "REJECTED",
+      },
+      configSnapshot: {},
+    });
+
+    await assert.rejects(
+      AssessmentService.exitAssessment("user-cand-1", "att-1", {}),
+      (err: AppError) => err.statusCode === 409 && err.message.includes("rejected"),
+    );
+  });
+
+  it("reportIntegrityFlag rejects when locked attempt is COMPLETED or application is REJECTED", async () => {
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cand-1",
+      user: { id: "user-cand-1", isAssessmentBanned: false },
+    });
+
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      applicationId: "app-1",
+      status: "STARTED",
+      application: {
+        id: "app-1",
+        candidateId: "cand-1",
+        jobId: "job-1",
+        status: "ASSESSMENT_PENDING",
+      },
+      configSnapshot: {},
+    });
+
+    let flagCreated = false;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "COMPLETED",
+            applicationId: "app-1",
+            applicationStatus: "UNDER_REVIEW",
+          },
+        ],
+        integrityFlag: {
+          create: async () => {
+            flagCreated = true;
+            return {};
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.reportIntegrityFlag("user-cand-1", "att-1", {
+        type: "TAB_SWITCH",
+        description: "Switched tab",
+      }),
+      (err: AppError) => err.statusCode === 409,
+    );
+    assert.equal(flagCreated, false);
+
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-1",
+            status: "STARTED",
+            applicationId: "app-1",
+            applicationStatus: "REJECTED",
+          },
+        ],
+        integrityFlag: {
+          create: async () => {
+            flagCreated = true;
+            return {};
+          },
+        },
+      });
+
+    await assert.rejects(
+      AssessmentService.reportIntegrityFlag("user-cand-1", "att-1", {
+        type: "TAB_SWITCH",
+        description: "Switched tab",
+      }),
+      (err: AppError) => err.statusCode === 409 && err.message.includes("rejected"),
+    );
+    assert.equal(flagCreated, false);
   });
 });
