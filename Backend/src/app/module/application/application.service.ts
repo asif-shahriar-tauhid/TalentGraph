@@ -368,7 +368,7 @@ const getCandidateApplications = async (
             },
           },
         },
-        assessmentAttempts: {
+        assessmentAttempt: {
           select: {
             id: true,
             status: true,
@@ -378,7 +378,6 @@ const getCandidateApplications = async (
             startedAt: true,
             completedAt: true,
           },
-          orderBy: { startedAt: "desc" },
         },
       },
     }),
@@ -391,8 +390,10 @@ const getCandidateApplications = async (
     const questions = app.job.assessment?.questions ?? [];
     const maxPossibleScore = questions.reduce((sum, q) => sum + q.points, 0);
 
+    const { assessmentAttempt, ...appRest } = app;
+
     return {
-      ...app,
+      ...appRest,
       job: {
         ...app.job,
         assessment: app.job.assessment
@@ -409,10 +410,16 @@ const getCandidateApplications = async (
             }
           : null,
       },
-      assessmentAttempts: app.assessmentAttempts.map((attempt) => ({
-        ...attempt,
-        totalScore: attempt.isScorePublished ? attempt.totalScore : null,
-      })),
+      assessmentAttempts: assessmentAttempt
+        ? [
+            {
+              ...assessmentAttempt,
+              totalScore: assessmentAttempt.isScorePublished
+                ? assessmentAttempt.totalScore
+                : null,
+            },
+          ]
+        : [],
     };
   });
 
@@ -480,7 +487,7 @@ const getCandidateApplicationById = async (
           },
         },
       },
-      assessmentAttempts: {
+      assessmentAttempt: {
         select: {
           id: true,
           status: true,
@@ -489,7 +496,6 @@ const getCandidateApplicationById = async (
           startedAt: true,
           completedAt: true,
         },
-        orderBy: { startedAt: "desc" },
       },
     },
   });
@@ -503,17 +509,25 @@ const getCandidateApplicationById = async (
     application.job.requirements,
   );
 
-  const sanitizedAttempts = application.assessmentAttempts.map((attempt) => ({
-    ...attempt,
-    totalScore: attempt.isScorePublished ? attempt.totalScore : null,
-  }));
+  const { assessmentAttempt, ...applicationRest } = application;
+
+  const sanitizedAttempts = assessmentAttempt
+    ? [
+        {
+          ...assessmentAttempt,
+          totalScore: assessmentAttempt.isScorePublished
+            ? assessmentAttempt.totalScore
+            : null,
+        },
+      ]
+    : [];
 
   const serverNow = new Date().toISOString();
   const assessmentQuestions = application.job.assessment?.questions ?? [];
   const maxPossibleScore = assessmentQuestions.reduce((sum, q) => sum + q.points, 0);
 
   return {
-    ...application,
+    ...applicationRest,
     job: {
       ...application.job,
       assessment: application.job.assessment
@@ -663,8 +677,8 @@ const getJobApplicantsForRecruiter = async (
             },
           },
         },
-        _count: {
-          select: { assessmentAttempts: true },
+        assessmentAttempt: {
+          select: { id: true },
         },
       },
     }),
@@ -675,13 +689,19 @@ const getJobApplicantsForRecruiter = async (
     applicants.map((app) => app.candidateId),
   );
 
-  const rankedApplicants = applicants.map((app, index) => ({
-    rank: skip + index + 1,
-    ...app,
-    integritySummary: summarizeCandidateIntegrity(
-      integritySummaryMap.get(app.candidateId),
-    ),
-  }));
+  const rankedApplicants = applicants.map((app, index) => {
+    const { assessmentAttempt, ...appRest } = app;
+    return {
+      rank: skip + index + 1,
+      ...appRest,
+      _count: {
+        assessmentAttempts: assessmentAttempt ? 1 : 0,
+      },
+      integritySummary: summarizeCandidateIntegrity(
+        integritySummaryMap.get(app.candidateId),
+      ),
+    };
+  });
 
   return {
     job,
@@ -753,7 +773,7 @@ const getRecruiterApplicationById = async (
           },
         },
       },
-      assessmentAttempts: {
+      assessmentAttempt: {
         select: {
           id: true,
           status: true,
@@ -762,7 +782,6 @@ const getRecruiterApplicationById = async (
           startedAt: true,
           completedAt: true,
         },
-        orderBy: { startedAt: "desc" },
       },
     },
   });
@@ -779,8 +798,11 @@ const getRecruiterApplicationById = async (
     { viewerCompanyId: recruiter.companyId },
   );
 
+  const { assessmentAttempt, ...applicationRest } = application;
+
   return {
-    ...application,
+    ...applicationRest,
+    assessmentAttempts: assessmentAttempt ? [assessmentAttempt] : [],
     integrityHistory,
   };
 };
