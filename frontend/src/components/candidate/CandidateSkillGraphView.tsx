@@ -2,22 +2,28 @@
 
 import {
   AlertCircle,
+  AlertTriangle,
+  Award,
+  BookOpen,
   BrainCircuit,
   ChartNoAxesColumn,
   ChevronDown,
   ChevronUp,
   CircleHelp,
   Code2,
+  Cpu,
   ExternalLink,
   FileUp,
   GitBranch,
   GitFork,
+  Layers,
   Lightbulb,
   LoaderCircle,
   Radar,
   RefreshCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Target,
   TrendingUp,
 } from "lucide-react";
@@ -33,7 +39,12 @@ import {
   useSyncGithubRepos,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
-import type { SkillGraphNode } from "@/types";
+import type {
+  SkillDossier,
+  SkillGraphNode,
+  SkillPercentileResult,
+} from "@/types";
+import { GitHubSyncStatusBanner } from "./GitHubSyncStatusBanner";
 
 const cardClassName =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-white/[0.08] dark:bg-[#121417]";
@@ -154,6 +165,306 @@ function SkillRadarChart({ nodes }: { nodes: SkillGraphNode[] }) {
   );
 }
 
+function formatPercentileBadge(percentile: SkillPercentileResult): string {
+  if (percentile.badge) return percentile.badge;
+  if (percentile.isAvailable && percentile.percentile !== null) {
+    return `Ahead of ${percentile.percentile}% of peers`;
+  }
+  return "Verified · Building peer pool";
+}
+
+function SkillDossierPanel({
+  dossier,
+  scoredByModel,
+  isFallbackScored,
+  lastSyncedAt,
+}: {
+  dossier: SkillDossier;
+  scoredByModel?: string | null;
+  isFallbackScored?: boolean;
+  lastSyncedAt?: string | null;
+}) {
+  const rubricItems = [
+    { label: "Code Quality", value: dossier.rubricBreakdown.codeQuality },
+    {
+      label: "Logical Problem Solving",
+      value: dossier.rubricBreakdown.logicalProblemSolving,
+    },
+    { label: "Topic Depth", value: dossier.rubricBreakdown.topicDepth },
+    {
+      label: "Engineering Rigor",
+      value: dossier.rubricBreakdown.engineeringRigor,
+    },
+    {
+      label: "Architecture & Creativity",
+      value: dossier.rubricBreakdown.architectureCreativity,
+    },
+  ];
+
+  const gitMetricItems = [
+    {
+      label: "Authored Substance",
+      value: dossier.gitMetricsBreakdown.authoredSubstance,
+    },
+    {
+      label: "Iterative Depth",
+      value: dossier.gitMetricsBreakdown.iterativeDepth,
+    },
+    {
+      label: "Verified Concept Breadth",
+      value: dossier.gitMetricsBreakdown.verifiedConceptBreadth,
+    },
+    { label: "Recency", value: dossier.gitMetricsBreakdown.recency },
+  ];
+
+  const insights = [
+    {
+      title: "Quality Summary",
+      text: dossier.qualitySummary,
+      icon: Award,
+    },
+    {
+      title: "Architectural Thinking",
+      text: dossier.architecturalThinking,
+      icon: Layers,
+    },
+    {
+      title: "Logical Depth",
+      text: dossier.logicalDepth,
+      icon: Cpu,
+    },
+    {
+      title: "Creativity Highlights",
+      text: dossier.creativityHighlights,
+      icon: Sparkles,
+    },
+  ].filter((item) => Boolean(item.text?.trim()));
+
+  return (
+    <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#0B0C0E]">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-bold text-[#090D16] dark:text-white">
+              Evidence Dossier
+            </h3>
+            {dossier.rubricVersion && (
+              <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-[#121417] dark:text-zinc-300">
+                {dossier.rubricVersion}
+              </span>
+            )}
+            {isFallbackScored && (
+              <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
+                <AlertTriangle aria-hidden="true" className="size-3" />
+                Deterministic fallback score
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
+            {dossier.repoCount} {dossier.repoCount === 1 ? "repo" : "repos"} ·{" "}
+            {dossier.verifiedEvidenceCount} verified prooflines
+            {lastSyncedAt
+              ? ` · Synced ${new Date(lastSyncedAt).toLocaleDateString()}`
+              : ""}
+            {scoredByModel ? ` · Model: ${scoredByModel}` : ""}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-md border border-orange-300 bg-orange-50 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#B94F0B] dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300">
+          Final: {Math.round(dossier.finalScore)} / 100
+        </span>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+              Rubric Breakdown
+            </span>
+            <span className="font-mono text-xs font-bold tabular-nums text-[#E85D04] dark:text-[#F97316]">
+              {Math.round(dossier.rubricScore)} / 75
+            </span>
+          </div>
+          <ul className="space-y-2">
+            {rubricItems.map((item) => {
+              const pct = Math.min(100, Math.max(0, (item.value / 15) * 100));
+              return (
+                <li key={item.label} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate text-slate-600 dark:text-zinc-400">
+                      {item.label}
+                    </span>
+                    <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
+                      {Number(item.value.toFixed(1))} / 15
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-[#E85D04] dark:bg-[#F97316]"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+              Git Metrics
+            </span>
+            <span className="font-mono text-xs font-bold tabular-nums text-[#E85D04] dark:text-[#F97316]">
+              {Math.round(dossier.gitMetricsBreakdown.total)} / 25
+            </span>
+          </div>
+          <ul className="space-y-2">
+            {gitMetricItems.map((metric) => (
+              <li
+                key={metric.label}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="min-w-0 truncate text-slate-600 dark:text-zinc-400">
+                  {metric.label}
+                </span>
+                <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
+                  {Number(metric.value.toFixed(1))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="flex min-w-0 flex-col justify-between rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]">
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-slate-800 dark:text-zinc-200">
+              Score Composition
+            </span>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-slate-600 dark:text-zinc-400">
+                Multi-Repo Bonus
+              </span>
+              <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono font-bold tabular-nums text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300">
+                +{Number(dossier.multiRepoBonus.toFixed(1))} (max +8)
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 border-t border-slate-200 pt-3 dark:border-white/10">
+            <p className="text-xs text-slate-600 dark:text-zinc-400">
+              Final Verified Score
+            </p>
+            <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#E85D04] dark:text-[#F97316]">
+              {Math.round(dossier.finalScore)} / 100
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {insights.length > 0 && (
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+          {insights.map((insight) => {
+            const Icon = insight.icon;
+            return (
+              <div
+                key={insight.title}
+                className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]"
+              >
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#090D16] dark:text-slate-100">
+                  <Icon
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-[#E85D04] dark:text-[#F97316]"
+                  />
+                  <span>{insight.title}</span>
+                </div>
+                <p className="mt-1.5 break-words text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
+                  {insight.text}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {dossier.demonstratedConcepts.length > 0 && (
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+            Demonstrated Concepts
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {dossier.demonstratedConcepts.map((concept) => (
+              <span
+                key={concept}
+                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 text-xs font-medium text-slate-800 dark:border-white/10 dark:bg-[#121417] dark:text-zinc-200"
+              >
+                {concept}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {dossier.limitations.length > 0 && (
+        <div className="min-w-0 rounded-lg border border-amber-300/80 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="flex items-start gap-2">
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
+            />
+            <div className="min-w-0">
+              <p className="font-semibold">Evidence Limitations</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4">
+                {dossier.limitations.map((limitation, idx) => (
+                  <li
+                    key={`${idx}-${limitation}`}
+                    className="break-words leading-relaxed"
+                  >
+                    {limitation}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {dossier.topPermalinks.length > 0 && (
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+            Verified GitHub Permalinks
+          </p>
+          <ul className="mt-2 space-y-2">
+            {dossier.topPermalinks.map((link, idx) => (
+              <li
+                key={`${link.permalink}-${idx}`}
+                className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08] dark:bg-[#121417]"
+              >
+                <div className="min-w-0">
+                  <p className="break-words text-xs font-semibold text-[#090D16] dark:text-slate-100">
+                    {link.title}
+                  </p>
+                  <p className="mt-0.5 break-all font-mono text-xs text-slate-600 dark:text-zinc-400">
+                    {link.repoName} · {link.filePath}:L{link.startLine}-L
+                    {link.endLine}
+                  </p>
+                </div>
+                <a
+                  href={link.permalink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 self-start text-xs font-semibold text-[#B94F0B] hover:underline sm:self-center dark:text-orange-300"
+                >
+                  Open permalink
+                  <ExternalLink aria-hidden="true" className="size-3" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SkillEvidenceDrawer({ skillId }: { skillId: string }) {
   const { data, isLoading, isError } = useCandidateSkillEvidence(skillId);
 
@@ -174,8 +485,15 @@ function SkillEvidenceDrawer({ skillId }: { skillId: string }) {
     );
   }
 
-  const evidenceItems = data.data.evidence;
-  if (evidenceItems.length === 0) {
+  const {
+    dossier,
+    evidence: evidenceItems,
+    isFallbackScored,
+    lastSyncedAt,
+    scoredByModel,
+  } = data.data;
+
+  if (!dossier && evidenceItems.length === 0) {
     return (
       <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         No verified prooflines are recorded for this skill yet. Connect
@@ -185,40 +503,62 @@ function SkillEvidenceDrawer({ skillId }: { skillId: string }) {
   }
 
   return (
-    <ul className="space-y-2.5">
-      {evidenceItems.map((ev) => (
-        <li
-          key={ev.id}
-          className="rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#121417]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-800 dark:bg-[#0B0C0E] dark:text-zinc-200">
-              {ev.type.replaceAll("_", " ")}
-            </span>
-            <span className="font-mono text-xs font-bold text-[#E85D04] dark:text-[#F97316]">
-              Score: {Math.round(ev.extractedScore)} / 100
-            </span>
+    <div className="min-w-0 space-y-4">
+      {dossier && (
+        <SkillDossierPanel
+          dossier={dossier}
+          isFallbackScored={isFallbackScored}
+          lastSyncedAt={lastSyncedAt}
+          scoredByModel={scoredByModel}
+        />
+      )}
+
+      {evidenceItems.length > 0 && (
+        <div className="min-w-0 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-200">
+            <BookOpen
+              aria-hidden="true"
+              className="size-3.5 text-[#E85D04] dark:text-[#F97316]"
+            />
+            <span>Supporting Evidence Items ({evidenceItems.length})</span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
-            {ev.description || "Evidence extracted"}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
-            <span>{new Date(ev.createdAt).toLocaleDateString()}</span>
-            {ev.sourceUrl && (
-              <a
-                href={ev.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-[#B94F0B] hover:underline dark:text-orange-300"
+          <ul className="space-y-2.5">
+            {evidenceItems.map((ev) => (
+              <li
+                key={ev.id}
+                className="rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#0B0C0E]"
               >
-                Inspect source
-                <ExternalLink aria-hidden="true" className="size-3" />
-              </a>
-            )}
-          </div>
-        </li>
-      ))}
-    </ul>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-800 dark:bg-[#121417] dark:text-zinc-200">
+                    {ev.type.replaceAll("_", " ")}
+                  </span>
+                  <span className="font-mono text-xs font-bold text-[#E85D04] dark:text-[#F97316]">
+                    Score: {Math.round(ev.extractedScore)} / 100
+                  </span>
+                </div>
+                <p className="mt-2 break-words text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
+                  {ev.description || "Evidence extracted"}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
+                  <span>{new Date(ev.createdAt).toLocaleDateString()}</span>
+                  {ev.sourceUrl && (
+                    <a
+                      href={ev.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#B94F0B] hover:underline dark:text-orange-300"
+                    >
+                      Inspect source
+                      <ExternalLink aria-hidden="true" className="size-3" />
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -254,11 +594,16 @@ export function CandidateSkillGraphView() {
   const graph = skillGraphRes?.data;
   const nodes = useMemo(() => graph?.nodes ?? [], [graph?.nodes]);
   const quotaRemaining = syncStatus?.data?.quotaDetails?.remaining ?? 0;
+  const activeSyncJob = syncStatus?.data?.activeJob;
+  const isSyncActive =
+    activeSyncJob?.status === "PENDING" ||
+    activeSyncJob?.status === "PROCESSING";
   const canStartSync =
     !isSyncStatusLoading &&
     !isSyncStatusError &&
     quotaRemaining > 0 &&
-    !isSyncPending;
+    !isSyncPending &&
+    !isSyncActive;
 
   const categories = useMemo(() => {
     const unique = Array.from(
@@ -374,28 +719,34 @@ export function CandidateSkillGraphView() {
           <Button
             type="button"
             onClick={handleAnalyze}
-            disabled={isSyncPending}
+            disabled={isSyncPending || isSyncActive}
             className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] disabled:opacity-60 dark:text-[#18181B]"
           >
-            {isSyncPending ? (
+            {isSyncPending || isSyncActive ? (
               <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
             ) : (
               <BrainCircuit aria-hidden="true" className="size-4" />
             )}
-            {isSyncPending ? "Analyzing..." : "Analyze Prooflines"}
+            {isSyncPending
+              ? "Queuing..."
+              : isSyncActive
+                ? "Syncing..."
+                : "Analyze Prooflines"}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => triggerSync()}
-            disabled={isSyncPending || quotaRemaining <= 0}
+            disabled={isSyncPending || isSyncActive || quotaRemaining <= 0}
             className={secondaryButtonClassName}
           >
             <RefreshCw
               aria-hidden="true"
-              className="size-4 text-orange-600 dark:text-orange-400"
+              className={`size-4 text-orange-600 dark:text-orange-400 ${
+                isSyncActive ? "animate-spin" : ""
+              }`}
             />
-            Sync Repository
+            {isSyncActive ? "Sync in progress..." : "Sync Repository"}
           </Button>
         </div>
       </header>
@@ -409,6 +760,7 @@ export function CandidateSkillGraphView() {
           {analysisMessage}
         </p>
       )}
+      <GitHubSyncStatusBanner activeJob={activeSyncJob} />
       {isGraphError && (
         <p
           role="alert"
@@ -853,16 +1205,22 @@ export function CandidateSkillGraphView() {
                       : "No Verified Evidence"}
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-slate-600 dark:text-zinc-400">
-                  {gap.isVerified
-                    ? `Verified Score: ${Math.round(gap.candidateScore)} / 100`
-                    : "Verified Score: --"}{" "}
-                  ·{" "}
-                  {gap.percentile.isAvailable &&
-                  gap.percentile.percentile !== null
-                    ? `${gap.percentile.percentile}th percentile`
-                    : "Not enough cohort data yet"}
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
+                  <span>
+                    {gap.isVerified
+                      ? `Verified Score: ${Math.round(gap.candidateScore)} / 100`
+                      : "Verified Score: --"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      gap.percentile.isAvailable
+                        ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "bg-slate-200 text-slate-800 dark:bg-white/10 dark:text-zinc-300"
+                    }`}
+                  >
+                    {formatPercentileBadge(gap.percentile)}
+                  </span>
+                </div>
                 <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#141414]">
                   <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Recommendation:

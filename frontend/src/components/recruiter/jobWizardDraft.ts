@@ -192,3 +192,96 @@ export function formatAssessmentWindow(
 
   return `${startStr} → ${endStr}`;
 }
+
+export function sanitizeSkillWeightInput(raw: string): string {
+  return raw.replace(/\D/g, "");
+}
+
+export function clampSkillWeight(value: string | number): number {
+  const num =
+    typeof value === "number"
+      ? value
+      : value.trim() === ""
+        ? Number.NaN
+        : Number(value);
+  if (!Number.isFinite(num) || num < 1) return 1;
+  if (num > 100) return 100;
+  return Math.floor(num);
+}
+
+/**
+ * Normalizes skill weights proportionally to sum to 100 using the Largest
+ * Remainder (Hamilton) method, enforcing a 1–100 minimum when <= 100 skills.
+ */
+export function normalizeSkillWeightsProportionally(
+  weights: number[],
+): number[] {
+  const count = weights.length;
+  if (count === 0) return [];
+
+  const cleanWeights = weights.map((w) => Math.max(0, Number(w) || 0));
+  const total = cleanWeights.reduce((sum, w) => sum + w, 0);
+
+  let result: number[];
+
+  if (total === 0) {
+    const base = Math.floor(100 / count);
+    const rem = 100 - base * count;
+    result = cleanWeights.map((_, idx) => (idx < rem ? base + 1 : base));
+  } else {
+    const entries = cleanWeights.map((w, index) => {
+      const exact = (w / total) * 100;
+      const floor = Math.floor(exact);
+      return {
+        index,
+        originalWeight: w,
+        floor,
+        remainder: exact - floor,
+      };
+    });
+
+    result = entries.map((e) => e.floor);
+    const remaining = 100 - result.reduce((sum, val) => sum + val, 0);
+
+    const order = [...entries].sort((a, b) => {
+      const remDiff = b.remainder - a.remainder;
+      if (Math.abs(remDiff) > 1e-9) return remDiff;
+      if (b.originalWeight !== a.originalWeight) {
+        return b.originalWeight - a.originalWeight;
+      }
+      return a.index - b.index;
+    });
+
+    for (let k = 0; k < remaining; k += 1) {
+      const target = order[k];
+      if (target) {
+        result[target.index] += 1;
+      }
+    }
+  }
+
+  if (count <= 100) {
+    for (let i = 0; i < count; i += 1) {
+      if (result[i] === 0) {
+        let donorIdx = -1;
+        for (let j = 0; j < count; j += 1) {
+          if (result[j] <= 1) continue;
+          if (
+            donorIdx === -1 ||
+            result[j] > result[donorIdx] ||
+            (result[j] === result[donorIdx] &&
+              cleanWeights[j] > cleanWeights[donorIdx])
+          ) {
+            donorIdx = j;
+          }
+        }
+        if (donorIdx !== -1) {
+          result[i] = 1;
+          result[donorIdx] -= 1;
+        }
+      }
+    }
+  }
+
+  return result;
+}

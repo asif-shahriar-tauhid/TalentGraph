@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   applyToJob,
+  compareJobCandidates,
   getApplicationPercentiles,
   getCandidateApplicationById,
   getCandidateApplications,
@@ -11,6 +12,7 @@ import {
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import type {
   CandidateApplicationFilter,
+  CompareCandidatesPayload,
   RecruiterApplicantFilter,
   RecruiterPipelineStatus,
 } from "@/types";
@@ -134,6 +136,26 @@ export const useUpdateApplicationStatus = () => {
         description: getApiErrorMessage(
           error,
           "Could not update application status.",
+        ),
+      });
+    },
+  });
+};
+
+export const useCompareJobCandidates = () => {
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      payload,
+    }: {
+      jobId: string;
+      payload: CompareCandidatesPayload;
+    }) => compareJobCandidates(jobId, payload),
+    onError: (error: unknown) => {
+      gooeyToast.error("Comparison Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not compare the selected candidates.",
         ),
       });
     },

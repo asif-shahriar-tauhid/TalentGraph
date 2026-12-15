@@ -251,9 +251,10 @@ function ApplicationDetailModal({
                         {p.skillName}
                       </span>
                       <span className="font-mono font-semibold text-slate-700 dark:text-zinc-300">
-                        {p.isAvailable && p.percentile !== null
-                          ? `${p.percentile}th percentile`
-                          : "Not enough cohort data yet"}
+                        {p.badge ??
+                          (p.isAvailable && p.percentile !== null
+                            ? `Ahead of ${p.percentile}% of peers`
+                            : "Verified · Building peer pool")}
                       </span>
                     </li>
                   ))}

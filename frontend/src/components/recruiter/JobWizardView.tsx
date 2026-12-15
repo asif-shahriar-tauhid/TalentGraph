@@ -30,9 +30,12 @@ import type {
 } from "@/types";
 import AssessmentProtocolStep from "./AssessmentProtocolStep";
 import {
+  clampSkillWeight,
   clearJobWizardDraft,
   EMPTY_JOB_WIZARD_DRAFT,
   loadJobWizardDraft,
+  normalizeSkillWeightsProportionally,
+  sanitizeSkillWeightInput,
   saveJobWizardDraft,
   type JobWizardDraft,
 } from "./jobWizardDraft";
@@ -65,6 +68,7 @@ export default function JobWizardView() {
   );
   const [responsibilityInput, setResponsibilityInput] = useState("");
   const [skillQuery, setSkillQuery] = useState("");
+  const [weightInputs, setWeightInputs] = useState<Record<string, string>>({});
   const { data: skillsRes, isLoading: isSkillsLoading } = useSearchSkills(
     { q: skillQuery.trim() || undefined, limit: 12 },
     activeStep === 2,
@@ -72,7 +76,13 @@ export default function JobWizardView() {
 
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isCompanyVerified = company?.verificationStatus === "VERIFIED";
-  const weightSum = draft.skills.reduce((sum, s) => sum + s.weight, 0);
+  const getLiveWeight = (skill: { skillId: string; weight: number }): number => {
+    const raw = weightInputs[skill.skillId];
+    if (raw === undefined) return skill.weight;
+    if (raw === "") return 0;
+    return Number(raw) || 0;
+  };
+  const weightSum = draft.skills.reduce((sum, s) => sum + getLiveWeight(s), 0);
   const availableSkills = skillsRes?.data ?? [];
 
   const updateDraft = (patch: Partial<JobWizardDraft>) => {
@@ -81,6 +91,43 @@ export default function JobWizardView() {
       saveJobWizardDraft(next);
       return next;
     });
+  };
+
+  const clearWeightInputKey = (skillId: string) => {
+    setWeightInputs((prev) => {
+      if (prev[skillId] === undefined) return prev;
+      const next = { ...prev };
+      delete next[skillId];
+      return next;
+    });
+  };
+
+  const commitSingleWeightInput = (skillId: string) => {
+    const raw = weightInputs[skillId];
+    if (raw === undefined) return;
+    const clamped = clampSkillWeight(raw);
+    updateDraft({
+      skills: draft.skills.map((s) =>
+        s.skillId === skillId ? { ...s, weight: clamped } : s,
+      ),
+    });
+    clearWeightInputKey(skillId);
+  };
+
+  const commitAllWeightInputs = (
+    sourceDraft: JobWizardDraft = draft,
+  ): JobWizardDraft => {
+    if (Object.keys(weightInputs).length === 0) return sourceDraft;
+    const nextSkills = sourceDraft.skills.map((s) =>
+      weightInputs[s.skillId] !== undefined
+        ? { ...s, weight: clampSkillWeight(weightInputs[s.skillId]) }
+        : s,
+    );
+    const nextDraft = { ...sourceDraft, skills: nextSkills };
+    setDraft(nextDraft);
+    saveJobWizardDraft(nextDraft);
+    setWeightInputs({});
+    return nextDraft;
   };
 
   const handleParseJD = () => {
@@ -116,6 +163,9 @@ export default function JobWizardView() {
             experienceLevel: validExp,
             skills: mappedSkills.length > 0 ? mappedSkills : draft.skills,
           });
+          if (mappedSkills.length > 0) {
+            setWeightInputs({});
+          }
         },
       },
     );
@@ -146,30 +196,33 @@ export default function JobWizardView() {
 
   const normalizeWeights = () => {
     if (draft.skills.length === 0) return;
-    const base = Math.floor(100 / draft.skills.length);
-    const remainder = 100 - base * draft.skills.length;
+    const normalized = normalizeSkillWeightsProportionally(
+      draft.skills.map(getLiveWeight),
+    );
     updateDraft({
       skills: draft.skills.map((s, idx) => ({
         ...s,
-        weight: idx === 0 ? base + remainder : base,
+        weight: normalized[idx] ?? s.weight,
       })),
     });
+    setWeightInputs({});
   };
 
   const handleCreate = (targetStatus: "DRAFT" | "ACTIVE") => {
-    if (draft.title.trim().length < 3) {
+    const currentDraft = commitAllWeightInputs();
+    if (currentDraft.title.trim().length < 3) {
       gooeyToast.error("Invalid Title", {
         description: "Job title must be at least 3 characters.",
       });
       return;
     }
-    if (draft.description.trim().length < 20) {
+    if (currentDraft.description.trim().length < 20) {
       gooeyToast.error("Invalid Description", {
         description: "Job description must be at least 20 characters.",
       });
       return;
     }
-    if (targetStatus === "ACTIVE" && draft.skills.length === 0) {
+    if (targetStatus === "ACTIVE" && currentDraft.skills.length === 0) {
       gooeyToast.error("Skills Required", {
         description: "Configure at least one skill requirement to publish.",
       });
@@ -178,18 +231,20 @@ export default function JobWizardView() {
 
     createJob(
       {
-        title: draft.title.trim(),
-        description: draft.description.trim(),
-        assessmentId: draft.assessmentId || null,
+        title: currentDraft.title.trim(),
+        description: currentDraft.description.trim(),
+        assessmentId: currentDraft.assessmentId || null,
         status: targetStatus,
-        workArrangement: draft.workArrangement || null,
-        location: draft.location.trim() || null,
-        jobType: draft.jobType || null,
-        experienceLevel: draft.experienceLevel || null,
-        responsibilities: draft.responsibilities,
-        eligibilityNotes: draft.eligibilityNotes.trim() || null,
-        closesAt: draft.closesAt ? new Date(draft.closesAt).toISOString() : null,
-        requirements: draft.skills.map((s) => ({
+        workArrangement: currentDraft.workArrangement || null,
+        location: currentDraft.location.trim() || null,
+        jobType: currentDraft.jobType || null,
+        experienceLevel: currentDraft.experienceLevel || null,
+        responsibilities: currentDraft.responsibilities,
+        eligibilityNotes: currentDraft.eligibilityNotes.trim() || null,
+        closesAt: currentDraft.closesAt
+          ? new Date(currentDraft.closesAt).toISOString()
+          : null,
+        requirements: currentDraft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,
           minThreshold: 0,
@@ -206,7 +261,8 @@ export default function JobWizardView() {
   };
 
   const goToPreview = () => {
-    saveJobWizardDraft(draft);
+    const currentDraft = commitAllWeightInputs();
+    saveJobWizardDraft(currentDraft);
     router.push("/recruiter/jobs/new/preview");
   };
 
@@ -258,6 +314,9 @@ export default function JobWizardView() {
               key={label}
               type="button"
               onClick={() => {
+                if (activeStep === 3 && stepNum !== 3) {
+                  commitAllWeightInputs();
+                }
                 if (stepNum === 5) {
                   goToPreview();
                 } else {
@@ -570,13 +629,14 @@ export default function JobWizardView() {
                     {s.name}
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        clearWeightInputKey(s.skillId);
                         updateDraft({
                           skills: draft.skills.filter(
                             (item) => item.skillId !== s.skillId,
                           ),
-                        })
-                      }
+                        });
+                      }}
                       className="text-red-500"
                     >
                       <Trash2 className="size-3.5" />
@@ -602,9 +662,10 @@ export default function JobWizardView() {
                 recommended).
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
+                disabled={draft.skills.length === 0}
                 onClick={normalizeWeights}
                 className={quietButtonClass}
               >
@@ -612,7 +673,10 @@ export default function JobWizardView() {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveStep(4)}
+                onClick={() => {
+                  commitAllWeightInputs();
+                  setActiveStep(4);
+                }}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold text-[#18181B]"
               >
                 Next: Assessment Protocol
@@ -656,38 +720,36 @@ export default function JobWizardView() {
                       Weight (1–100)
                     </label>
                     <input
-                      type="number"
-                      min={1}
-                      max={100}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      aria-label={`Weight for ${skill.name}`}
+                      placeholder="1–100"
                       className={inputClass}
-                      value={skill.weight}
-                      onChange={(e) =>
-                        updateDraft({
-                          skills: draft.skills.map((s) =>
-                            s.skillId === skill.skillId
-                              ? {
-                                  ...s,
-                                  weight: Math.max(
-                                    1,
-                                    Math.min(100, Number(e.target.value) || 1),
-                                  ),
-                                }
-                              : s,
-                          ),
-                        })
-                      }
+                      value={weightInputs[skill.skillId] ?? String(skill.weight)}
+                      onChange={(e) => {
+                        const sanitized = sanitizeSkillWeightInput(
+                          e.target.value,
+                        );
+                        setWeightInputs((prev) => ({
+                          ...prev,
+                          [skill.skillId]: sanitized,
+                        }));
+                      }}
+                      onBlur={() => commitSingleWeightInput(skill.skillId)}
                     />
                   </div>
                   <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        clearWeightInputKey(skill.skillId);
                         updateDraft({
                           skills: draft.skills.filter(
                             (s) => s.skillId !== skill.skillId,
                           ),
-                        })
-                      }
+                        });
+                      }}
                       className={quietButtonClass}
                     >
                       <Trash2 className="size-3.5 text-red-500" />

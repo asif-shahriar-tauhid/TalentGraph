@@ -35,6 +35,19 @@ export interface SkillBreakdownItem {
   contribution: number;
   maxContribution: number;
   status: "VERIFIED" | "BELOW_THRESHOLD" | "UNVERIFIED";
+  rawScore?: number;
+  poolMax?: number;
+  denominator?: number;
+  verifiedPoolCount?: number;
+  weightedContribution?: number;
+}
+
+export interface PoolRelativeSkillBreakdownItem extends SkillBreakdownItem {
+  rawScore: number;
+  poolMax: number;
+  denominator: number;
+  verifiedPoolCount: number;
+  weightedContribution: number;
 }
 
 export interface CandidateAssessmentAttemptSummary {
@@ -138,6 +151,7 @@ export interface RecruiterApplicantItem {
   status: ApplicationStatus;
   cvSnapshotUrl: string;
   matchScore: number;
+  liveWeightedScore?: number;
   perSkillBreakdown: SkillBreakdownItem[];
   createdAt: string;
   updatedAt: string;
@@ -259,6 +273,64 @@ export interface CandidateApplicationFilter {
 export interface RecruiterApplicantFilter {
   status?: ApplicationStatus;
   searchTerm?: string;
+  sortBy?: string;
   page?: number;
   limit?: number;
+}
+
+export interface CompareCandidatesPayload {
+  candidateAId: string;
+  candidateBId: string;
+}
+
+export interface ComparisonSkillItem {
+  skillId: string;
+  skillName: string;
+  candidateAScore: number;
+  candidateBScore: number;
+  winnerCandidateId: string | null;
+  reasoning: string;
+}
+
+export interface ComparisonPermalinkRef {
+  candidateId: string;
+  repoName: string;
+  filePath: string;
+  permalink: string;
+  label: string;
+}
+
+export interface CandidateComparisonVerdict {
+  winnerCandidateId: string | null;
+  isTie: boolean;
+  summary: string;
+  skillComparisons: ComparisonSkillItem[];
+  strengthsA: string[];
+  strengthsB: string[];
+  risksOrGapsA: string[];
+  risksOrGapsB: string[];
+  verifiedPermalinks: ComparisonPermalinkRef[];
+}
+
+export interface ComparisonCandidateSummary {
+  candidateId: string;
+  applicationId: string;
+  name: string;
+  headline: string;
+  imageUrl: string | null;
+  status: ApplicationStatus;
+  liveWeightedScore: number;
+  perSkillBreakdown: PoolRelativeSkillBreakdownItem[];
+}
+
+export interface CandidateComparisonResponse {
+  jobId: string;
+  jobTitle: string;
+  candidateA: ComparisonCandidateSummary;
+  candidateB: ComparisonCandidateSummary;
+  verdict: CandidateComparisonVerdict;
+  cached: boolean;
+  provider: string;
+  modelUsed: string;
+  rubricVersion: string;
 }
