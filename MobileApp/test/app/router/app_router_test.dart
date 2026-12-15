@@ -401,6 +401,7 @@ void main() {
         'instead of reconstructing the router', (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
+          useMockApiProvider.overrideWithValue(true),
           authControllerProvider.overrideWith(
             () => _FixedAuthNotifier(const AuthBootstrapping()),
           ),
@@ -435,6 +436,7 @@ void main() {
         'instead of resetting navigation', (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
+          useMockApiProvider.overrideWithValue(true),
           authControllerProvider.overrideWith(
             () => _FixedAuthNotifier(AuthSignedIn(testUser)),
           ),
@@ -445,11 +447,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
 
-      routerBefore.go('/jobs/job-1');
+      routerBefore.go('/jobs/job_001');
       await tester.pump();
       await tester.pumpAndSettle();
       expect(find.byType(JobDetailScreen), findsOneWidget);
-      expect(_currentLocation(routerBefore), '/jobs/job-1');
+      expect(_currentLocation(routerBefore), '/jobs/job_001');
 
       container
           .read(authControllerProvider.notifier)
@@ -458,7 +460,7 @@ void main() {
 
       final routerAfter = container.read(goRouterProvider);
       expect(identical(routerBefore, routerAfter), isTrue);
-      expect(_currentLocation(routerAfter), '/jobs/job-1');
+      expect(_currentLocation(routerAfter), '/jobs/job_001');
       expect(find.byType(JobDetailScreen), findsOneWidget);
       expect(find.byType(JobsDiscoveryScreen), findsNothing);
       expect(find.byType(WelcomeScreen), findsNothing);
@@ -469,6 +471,7 @@ void main() {
     ) async {
       final container = ProviderContainer(
         overrides: [
+          useMockApiProvider.overrideWithValue(true),
           authControllerProvider.overrideWith(
             () => _FixedAuthNotifier(AuthSignedIn(testUser)),
           ),
@@ -479,11 +482,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
 
-      routerBefore.go('/jobs/job-1');
+      routerBefore.go('/jobs/job_001');
       await tester.pump();
       await tester.pumpAndSettle();
       expect(find.byType(JobDetailScreen), findsOneWidget);
-      expect(_currentLocation(routerBefore), '/jobs/job-1');
+      expect(_currentLocation(routerBefore), '/jobs/job_001');
 
       container
           .read(authControllerProvider.notifier)
