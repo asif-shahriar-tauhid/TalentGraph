@@ -65,12 +65,10 @@ String? redirectFor(String currentLocation, AuthState authState) {
 }
 
 final goRouterProvider = Provider<GoRouter>((ref) {
-  // Re-create GoRouter when auth state changes so redirect re-evaluates.
-  ref.watch(authControllerProvider);
-
-  // Notify GoRouter's refreshListenable so redirect re-evaluates
-  // even without a full GoRouter re-creation (e.g. cached session resolved,
-  // OAuth completed, sign-out).
+  // GoRouter is constructed once per container. Auth changes only notify
+  // its refreshListenable so redirect re-evaluates (e.g. cached session
+  // resolved, OAuth completed, sign-out) without recreating the router
+  // or resetting the active navigation stack.
   ref.listen(authControllerProvider, (previous, next) {
     _authRefresh.notify();
   });
@@ -560,27 +558,27 @@ class WelcomeScreen extends ConsumerWidget {
               trailing: const Icon(Icons.arrow_forward, size: 18),
               onPressed: () => controller.signIn(),
             ),
-              if (kDebugMode) ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: () {
-                    controller.setStateForTesting(
-                      const AuthSignedIn(
-                        TalentGraphUser(
-                          id: 'debug_1',
-                          name: 'Debug User',
-                          email: 'debug@example.com',
-                          role: 'CANDIDATE',
-                          status: 'ACTIVE',
-                          imageUrl: null,
-                          subscriptionPlan: SubscriptionPlan.free,
-                        ),
+            if (kDebugMode) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () {
+                  controller.setStateForTesting(
+                    const AuthSignedIn(
+                      TalentGraphUser(
+                        id: 'debug_1',
+                        name: 'Debug User',
+                        email: 'debug@example.com',
+                        role: 'CANDIDATE',
+                        status: 'ACTIVE',
+                        imageUrl: null,
+                        subscriptionPlan: SubscriptionPlan.free,
                       ),
-                    );
-                  },
-                  child: const Text(AuthStrings.devBypassJobs),
-                ),
-              ],
+                    ),
+                  );
+                },
+                child: const Text(AuthStrings.devBypassJobs),
+              ),
+            ],
           ],
         );
       case AuthSigningIn():
