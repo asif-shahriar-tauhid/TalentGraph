@@ -558,7 +558,7 @@ describe("ApplicationService", () => {
             isAssessmentBanned: false,
           },
         },
-        _count: { assessmentAttempts: 0 },
+        assessmentAttempt: null,
       },
       {
         id: "app-mid",
@@ -586,7 +586,7 @@ describe("ApplicationService", () => {
             isAssessmentBanned: false,
           },
         },
-        _count: { assessmentAttempts: 1 },
+        assessmentAttempt: { id: "att-1" },
       },
       {
         id: "app-s1-high",
@@ -613,7 +613,7 @@ describe("ApplicationService", () => {
             isAssessmentBanned: false,
           },
         },
-        _count: { assessmentAttempts: 0 },
+        assessmentAttempt: null,
       },
     ];
     (prisma.assessmentAttempt as any).findMany = async () => [];

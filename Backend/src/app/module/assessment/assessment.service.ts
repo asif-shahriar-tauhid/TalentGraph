@@ -132,6 +132,59 @@ const getCandidateProfileOrThrow = async (userId: string) => {
   return candidate;
 };
 
+const isPrismaUniqueConstraintError = (err: unknown): boolean =>
+  Boolean(
+    err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: unknown }).code === "P2002",
+  );
+
+const lockActiveAttemptOrThrow = async (
+  tx: Prisma.TransactionClient,
+  attemptId: string,
+) => {
+  const rows = await tx.$queryRaw<
+    Array<{
+      id: string;
+      status: string;
+      applicationId: string;
+      applicationStatus: string;
+    }>
+  >`
+    SELECT
+      aa."id",
+      aa."status"::text AS "status",
+      aa."applicationId",
+      a."status"::text AS "applicationStatus"
+    FROM "AssessmentAttempt" aa
+    INNER JOIN "Application" a ON a."id" = aa."applicationId"
+    WHERE aa."id" = ${attemptId}
+    FOR UPDATE OF aa
+  `;
+
+  const locked = rows[0];
+  if (!locked) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  if (locked.applicationStatus === "REJECTED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application has been rejected. This assessment can no longer be modified.",
+    );
+  }
+
+  if (locked.status !== "STARTED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "This assessment is already closed and can no longer be modified.",
+    );
+  }
+
+  return locked;
+};
+
 const getOwnedActiveAttemptOrThrow = async (userId: string, attemptId: string) => {
   const candidate = await getCandidateProfileOrThrow(userId);
 
@@ -151,6 +204,13 @@ const getOwnedActiveAttemptOrThrow = async (userId: string, attemptId: string) =
 
   if (!attempt || attempt.application.candidateId !== candidate.id) {
     throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  if (attempt.application.status === "REJECTED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application has been rejected. This assessment can no longer be modified.",
+    );
   }
 
   if (attempt.status !== "STARTED") {
@@ -300,7 +360,7 @@ const listCompanyTemplates = async (userId: string) => {
           status: true,
           applications: {
             select: {
-              assessmentAttempts: {
+              assessmentAttempt: {
                 select: {
                   id: true,
                   status: true,
@@ -337,7 +397,8 @@ const listCompanyTemplates = async (userId: string) => {
 
     for (const job of jobs) {
       for (const app of job.applications ?? []) {
-        for (const attempt of app.assessmentAttempts ?? []) {
+        const attempt = app.assessmentAttempt;
+        if (attempt) {
           attemptCount += 1;
           if (attempt.status !== "STARTED" && attempt.reviewVerdict === "PENDING") {
             pendingReviewCount += 1;
@@ -565,7 +626,7 @@ const startAssessment = async (userId: string, applicationId: string) => {
           },
         },
       },
-      assessmentAttempts: {
+      assessmentAttempt: {
         select: { id: true, status: true },
       },
     },
@@ -576,7 +637,7 @@ const startAssessment = async (userId: string, applicationId: string) => {
   }
 
   // Strict single-attempt rule: no retries and no re-entry once started
-  if (application.assessmentAttempts.length > 0) {
+  if (application.assessmentAttempt) {
     throw new AppError(
       httpStatus.CONFLICT,
       "You have already started or completed this assessment. Each assessment can only be attempted once.",
@@ -625,22 +686,64 @@ const startAssessment = async (userId: string, applicationId: string) => {
     questions: snapshotQuestions,
   };
 
-  const attempt = await prisma.$transaction(async (tx) => {
-    if (application.status === "APPLIED") {
-      await tx.application.update({
-        where: { id: application.id },
-        data: { status: "ASSESSMENT_PENDING" },
-      });
-    }
+  let attempt;
+  try {
+    attempt = await prisma.$transaction(async (tx) => {
+      const lockedApps = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+        SELECT "id", "status"::text AS "status"
+        FROM "Application"
+        WHERE "id" = ${application.id}
+        FOR UPDATE
+      `;
 
-    return tx.assessmentAttempt.create({
-      data: {
-        applicationId: application.id,
-        status: "STARTED",
-        configSnapshot: configSnapshot as unknown as Prisma.InputJsonValue,
-      },
+      const lockedApp = lockedApps[0];
+      if (!lockedApp) {
+        throw new AppError(httpStatus.NOT_FOUND, "Application not found.");
+      }
+
+      if (!["APPLIED", "ASSESSMENT_PENDING"].includes(lockedApp.status)) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          `Assessment cannot be started when application status is ${lockedApp.status}.`,
+        );
+      }
+
+      const existingAttempt = await tx.assessmentAttempt.findUnique({
+        where: { applicationId: application.id },
+        select: { id: true },
+      });
+
+      if (existingAttempt) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "You have already started or completed this assessment. Each assessment can only be attempted once.",
+        );
+      }
+
+      if (lockedApp.status === "APPLIED") {
+        await tx.application.update({
+          where: { id: application.id },
+          data: { status: "ASSESSMENT_PENDING" },
+        });
+      }
+
+      return tx.assessmentAttempt.create({
+        data: {
+          applicationId: application.id,
+          status: "STARTED",
+          configSnapshot: configSnapshot as unknown as Prisma.InputJsonValue,
+        },
+      });
     });
-  });
+  } catch (err) {
+    if (isPrismaUniqueConstraintError(err)) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "You have already started or completed this assessment. Each assessment can only be attempted once.",
+      );
+    }
+    throw err;
+  }
 
   // Never expose per-option marks or total maxPossibleScore to the candidate during the exam;
   // question-level maxMarks is safe to display.
@@ -683,22 +786,6 @@ const submitAnswer = async (
     throw new AppError(httpStatus.BAD_REQUEST, "Question does not belong to this assessment.");
   }
 
-  const existingAnswer = await prisma.assessmentAnswer.findUnique({
-    where: {
-      attemptId_questionId: {
-        attemptId,
-        questionId: payload.questionId,
-      },
-    },
-  });
-
-  if (existingAnswer) {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "This question has already been answered and cannot be changed.",
-    );
-  }
-
   const selectedOption = question.options.find((opt) => opt.id === payload.selectedOptionId);
   if (!selectedOption) {
     throw new AppError(httpStatus.BAD_REQUEST, "Selected option is invalid for this question.");
@@ -707,16 +794,48 @@ const submitAnswer = async (
   const earnedScore = selectedOption.marks;
   const isCorrect = earnedScore > 0;
 
-  const saved = await prisma.assessmentAnswer.create({
-    data: {
-      attemptId,
-      questionId: payload.questionId,
-      providedAnswer: selectedOption.id,
-      isCorrect,
-      score: earnedScore,
-      timeTakenSecs: payload.timeTakenSecs,
-    },
-  });
+  let saved;
+  try {
+    saved = await prisma.$transaction(async (tx) => {
+      await lockActiveAttemptOrThrow(tx, attemptId);
+      assertAnswerSubmitWindow(snapshot?.endsAt, new Date());
+
+      const existingAnswer = await tx.assessmentAnswer.findUnique({
+        where: {
+          attemptId_questionId: {
+            attemptId,
+            questionId: payload.questionId,
+          },
+        },
+      });
+
+      if (existingAnswer) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "This question has already been answered and cannot be changed.",
+        );
+      }
+
+      return tx.assessmentAnswer.create({
+        data: {
+          attemptId,
+          questionId: payload.questionId,
+          providedAnswer: selectedOption.id,
+          isCorrect,
+          score: earnedScore,
+          timeTakenSecs: payload.timeTakenSecs,
+        },
+      });
+    });
+  } catch (err) {
+    if (isPrismaUniqueConstraintError(err)) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "This question has already been answered and cannot be changed.",
+      );
+    }
+    throw err;
+  }
 
   // Hide score/isCorrect until recruiter publishes marks
   return {
@@ -753,13 +872,17 @@ const uploadCameraSnapshot = async (
     { resource_type: "image" },
   );
 
-  const snapshot = await prisma.assessmentSnapshot.create({
-    data: {
-      attemptId,
-      imageUrl: uploaded.secure_url,
-      elapsedSecs,
-      timestamp: new Date(),
-    },
+  const snapshot = await prisma.$transaction(async (tx) => {
+    await lockActiveAttemptOrThrow(tx, attemptId);
+
+    return tx.assessmentSnapshot.create({
+      data: {
+        attemptId,
+        imageUrl: uploaded.secure_url,
+        elapsedSecs,
+        timestamp: new Date(),
+      },
+    });
   });
 
   return {
@@ -802,17 +925,21 @@ const uploadAudioSnapshot = async (
     { resource_type: "video" },
   );
 
-  const audioSnapshot = await prisma.assessmentAudioSnapshot.create({
-    data: {
-      attemptId,
-      audioUrl: uploaded.secure_url,
-      durationSecs,
-      elapsedSecs,
-      decibelLevel: 0,
-      detectedVoiceCount: 0,
-      transcription: "",
-      timestamp: new Date(),
-    },
+  const audioSnapshot = await prisma.$transaction(async (tx) => {
+    await lockActiveAttemptOrThrow(tx, attemptId);
+
+    return tx.assessmentAudioSnapshot.create({
+      data: {
+        attemptId,
+        audioUrl: uploaded.secure_url,
+        durationSecs,
+        elapsedSecs,
+        decibelLevel: 0,
+        detectedVoiceCount: 0,
+        transcription: "",
+        timestamp: new Date(),
+      },
+    });
   });
 
   return {
@@ -831,28 +958,32 @@ const reportIntegrityFlag = async (
 ) => {
   await getOwnedActiveAttemptOrThrow(userId, attemptId);
 
-  if (payload.audioSnapshotId) {
-    const audio = await prisma.assessmentAudioSnapshot.findFirst({
-      where: {
-        id: payload.audioSnapshotId,
-        attemptId,
-      },
-      select: { id: true },
-    });
-    if (!audio) {
-      throw new AppError(httpStatus.BAD_REQUEST, "audioSnapshotId does not belong to this attempt.");
-    }
-  }
-
   // Never auto-ban: recruiter reviews flags with evidence and decides
-  const flag = await prisma.integrityFlag.create({
-    data: {
-      attemptId,
-      audioSnapshotId: payload.audioSnapshotId ?? null,
-      type: payload.type,
-      description: payload.description,
-      timestamp: payload.timestamp ? new Date(payload.timestamp) : new Date(),
-    },
+  const flag = await prisma.$transaction(async (tx) => {
+    await lockActiveAttemptOrThrow(tx, attemptId);
+
+    if (payload.audioSnapshotId) {
+      const audio = await tx.assessmentAudioSnapshot.findFirst({
+        where: {
+          id: payload.audioSnapshotId,
+          attemptId,
+        },
+        select: { id: true },
+      });
+      if (!audio) {
+        throw new AppError(httpStatus.BAD_REQUEST, "audioSnapshotId does not belong to this attempt.");
+      }
+    }
+
+    return tx.integrityFlag.create({
+      data: {
+        attemptId,
+        audioSnapshotId: payload.audioSnapshotId ?? null,
+        type: payload.type,
+        description: payload.description,
+        timestamp: payload.timestamp ? new Date(payload.timestamp) : new Date(),
+      },
+    });
   });
 
   return {
@@ -869,6 +1000,8 @@ const finalizeAttemptTx = async (
   exitFlag?: { type: string; description: string },
 ) => {
   return prisma.$transaction(async (tx) => {
+    const locked = await lockActiveAttemptOrThrow(tx, attemptId);
+
     if (exitFlag) {
       await tx.integrityFlag.create({
         data: {
@@ -896,15 +1029,34 @@ const finalizeAttemptTx = async (
       },
     });
 
-    // Move application directly to UNDER_REVIEW once exam ends
-    await tx.application.update({
-      where: { id: applicationId },
+    // Move application to UNDER_REVIEW only if it is still awaiting assessment
+    const appUpdate = await tx.application.updateMany({
+      where: {
+        id: applicationId,
+        status: { in: ["APPLIED", "ASSESSMENT_PENDING"] },
+      },
       data: { status: "UNDER_REVIEW" },
     });
+
+    let applicationStatus = "UNDER_REVIEW";
+    if (appUpdate.count === 0) {
+      const currentApp = await tx.application.findUnique({
+        where: { id: applicationId },
+        select: { status: true },
+      });
+      if (currentApp?.status === "REJECTED") {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "Your application has been rejected. This assessment can no longer be modified.",
+        );
+      }
+      applicationStatus = currentApp?.status ?? locked.applicationStatus;
+    }
 
     return {
       attempt: updatedAttempt,
       answeredCount: answers.length,
+      applicationStatus,
     };
   });
 };
@@ -913,7 +1065,7 @@ const submitAssessment = async (userId: string, attemptId: string) => {
   const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
   const snapshot = parseConfigSnapshot(attempt.configSnapshot);
 
-  const { attempt: updated, answeredCount } = await finalizeAttemptTx(
+  const { attempt: updated, answeredCount, applicationStatus } = await finalizeAttemptTx(
     attempt.id,
     attempt.applicationId,
   );
@@ -923,7 +1075,7 @@ const submitAssessment = async (userId: string, attemptId: string) => {
     attemptId: updated.id,
     applicationId: updated.applicationId,
     status: updated.status,
-    applicationStatus: "UNDER_REVIEW",
+    applicationStatus,
     completedAt: updated.completedAt,
     answeredCount,
     totalQuestions: snapshot?.questions.length ?? answeredCount,
@@ -939,7 +1091,7 @@ const exitAssessment = async (
   const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
   const snapshot = parseConfigSnapshot(attempt.configSnapshot);
 
-  const { attempt: updated, answeredCount } = await finalizeAttemptTx(
+  const { attempt: updated, answeredCount, applicationStatus } = await finalizeAttemptTx(
     attempt.id,
     attempt.applicationId,
     {
@@ -954,7 +1106,7 @@ const exitAssessment = async (
     attemptId: updated.id,
     applicationId: updated.applicationId,
     status: updated.status,
-    applicationStatus: "UNDER_REVIEW",
+    applicationStatus,
     exitedEarly: true,
     completedAt: updated.completedAt,
     answeredCount,

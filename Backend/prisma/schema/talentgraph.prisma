@@ -173,7 +173,7 @@ model Application {
   updatedAt          DateTime            @updatedAt
   job                Job                 @relation(fields: [jobId], references: [id])
   candidate          CandidateProfile    @relation(fields: [candidateId], references: [id])
-  assessmentAttempts AssessmentAttempt[]
+  assessmentAttempt  AssessmentAttempt?
 
   @@unique([jobId, candidateId])
   @@index([candidateId])
@@ -214,7 +214,7 @@ model Question {
 
 model AssessmentAttempt {
   id               String                    @id @default(uuid())
-  applicationId    String
+  applicationId    String                    @unique
   status           AttemptStatus             @default(STARTED)
   totalScore       Float                     @default(0)
   isScorePublished Boolean                   @default(false) // <-- add
@@ -231,8 +231,6 @@ model AssessmentAttempt {
   snapshots        AssessmentSnapshot[]
   audioSnapshots   AssessmentAudioSnapshot[]
   integrityFlags   IntegrityFlag[]
-
-  @@index([applicationId])
 }
 
 model AssessmentAnswer {
