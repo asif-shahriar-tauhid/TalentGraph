@@ -59,8 +59,8 @@ class ActiveAssessmentQuestionData {
 }
 
 abstract final class TalentGraphActiveAssessmentSampleData {
-  static const ActiveAssessmentQuestionData question3 =
-  ActiveAssessmentQuestionData(
+  static const ActiveAssessmentQuestionData
+  question3 = ActiveAssessmentQuestionData(
     assessmentCode: 'ID: 8820-RAFT',
     questionRemaining: Duration(minutes: 4, seconds: 16),
     assessmentRemaining: Duration(minutes: 32, seconds: 45),
@@ -72,31 +72,31 @@ abstract final class TalentGraphActiveAssessmentSampleData {
     topicLabel: 'Distributed Consensus & Raft Log Replication',
     questionTitle: 'State Resolution Post-Partition in Raft Majority Quorum',
     scenarioPrompt:
-    'In a Raft consensus cluster consisting of 5 nodes, Node A (Leader) successfully writes entry #104 to its local log and receives network acknowledgments from Node B and Node C before experiencing an unrecoverable network partition that isolates Node A and Node B into a minority partition.',
+        'In a Raft consensus cluster consisting of 5 nodes, Node A (Leader) successfully writes entry #104 to its local log and receives network acknowledgments from Node B and Node C before experiencing an unrecoverable network partition that isolates Node A and Node B into a minority partition.',
     options: [
       AssessmentOption(
         id: 'opt-a',
         labelLetter: 'A',
         text:
-        'Entry #104 is committed and preserved because Node C already acknowledged receipt to the prior leader before the partition occurred.',
+            'Entry #104 is committed and preserved because Node C already acknowledged receipt to the prior leader before the partition occurred.',
       ),
       AssessmentOption(
         id: 'opt-b',
         labelLetter: 'B',
         text:
-        'Entry #104 is committed in the cluster state machine because 3 out of 5 nodes (A, B, C) persisted the entry to disk, meeting the strict quorum threshold (N/2 + 1).',
+            'Entry #104 is committed in the cluster state machine because 3 out of 5 nodes (A, B, C) persisted the entry to disk, meeting the strict quorum threshold (N/2 + 1).',
       ),
       AssessmentOption(
         id: 'opt-c',
         labelLetter: 'C',
         text:
-        'Entry #104 is overwritten and discarded by the new majority leader because entry #104 was never committed in the term of the new leader.',
+            'Entry #104 is overwritten and discarded by the new majority leader because entry #104 was never committed in the term of the new leader.',
       ),
       AssessmentOption(
         id: 'opt-d',
         labelLetter: 'D',
         text:
-        'The majority partition halts log execution and enters an unrecoverable deadlock state until Node A reconnects and syncs term indices.',
+            'The majority partition halts log execution and enters an unrecoverable deadlock state until Node A reconnects and syncs term indices.',
       ),
     ],
   );
@@ -145,7 +145,8 @@ int computeInitialRemainingWindowSecs(
     return 0;
   }
 
-  final elapsedSinceServerStart = referenceNow.difference(sess.startedAt).inSeconds;
+  final elapsedSinceServerStart =
+      referenceNow.difference(sess.startedAt).inSeconds;
   final fallback =
       (elapsedSinceServerStart >= 0 &&
               elapsedSinceServerStart < sess.overallDurationSecs)
@@ -176,6 +177,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
 
   bool _isDialogOpen = false;
   bool _isSubmittingAction = false;
+  String? _submissionErrorMessage;
+  bool _pendingSubmissionWasEarlyExit = false;
+  bool _pendingSubmissionWasAutoSubmitted = false;
   bool _hasSubmitted = false;
   bool _isWindowLocked = false;
   bool _isAwaitingLockTaskPrompt = false;
@@ -215,7 +219,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
 
     final maxOptMarks = apiQ.options.fold<double>(
       0,
-          (prev, o) => (o.marks ?? 0) > prev ? o.marks! : prev,
+      (prev, o) => (o.marks ?? 0) > prev ? o.marks! : prev,
     );
     final double? resolvedMaxMarks =
         (apiQ.maxMarks != null && apiQ.maxMarks!.isFinite && apiQ.maxMarks! > 0)
@@ -278,10 +282,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && !_hasSubmitted) {
             unawaited(
-              _finalizeAndNavigate(
-                wasEarlyExit: false,
-                wasAutoSubmitted: true,
-              ),
+              _finalizeAndNavigate(wasEarlyExit: false, wasAutoSubmitted: true),
             );
           }
         });
@@ -290,7 +291,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
 
       _proctoringSub = ref.listenManual<ProctoringCaptureService>(
         proctoringCaptureServiceProvider,
-            (_, __) {},
+        (_, __) {},
         fireImmediately: true,
       );
       final proctoring = _proctoringSub!.read();
@@ -379,7 +380,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     }
 
     if ((state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) &&
+            state == AppLifecycleState.inactive) &&
         _isLiveSession &&
         !_hasSubmitted &&
         !_isDialogOpen) {
@@ -403,11 +404,11 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
           ref
               .read(assessmentsRepositoryProvider)
               .reportIntegrityFlag(
-            attemptId: widget.session!.attemptId,
-            type: 'TAB_OR_APP_SWITCH',
-            description:
-            'Candidate backgrounded or switched away from the active mobile assessment.',
-          )
+                attemptId: widget.session!.attemptId,
+                type: 'TAB_OR_APP_SWITCH',
+                description:
+                    'Candidate backgrounded or switched away from the active mobile assessment.',
+              )
               .catchError((_) {}),
         );
       }
@@ -517,11 +518,11 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     await ref
         .read(assessmentsRepositoryProvider)
         .submitAnswer(
-      attemptId: sess.attemptId,
-      questionId: apiQ.id,
-      selectedOptionId: selectedId,
-      timeTakenSecs: timeTaken,
-    );
+          attemptId: sess.attemptId,
+          questionId: apiQ.id,
+          selectedOptionId: selectedId,
+          timeTakenSecs: timeTaken,
+        );
     _savedAnswersByQuestionId[apiQ.id] = selectedId;
   }
 
@@ -545,18 +546,18 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
           wasEarlyExit
               ? 'Assessment Ended Early'
               : wasAutoSubmitted
-                  ? 'Assessment Auto-Submitted'
-                  : 'Assessment Submitted',
+              ? 'Assessment Auto-Submitted'
+              : 'Assessment Submitted',
       bannerSubtitle:
           wasEarlyExit
               ? 'Your early exit was recorded and your answered prompts were sealed.'
               : wasAutoSubmitted
-                  ? 'The scheduled assessment window closed and your saved responses were submitted automatically.'
-                  : 'Your assessment submission has been successfully received.',
+              ? 'The scheduled assessment window closed and your saved responses were submitted automatically.'
+              : 'Your assessment submission has been successfully received.',
       companyName: widget.data?.companyName ?? 'TalentGraph Organization',
       isCompanyVerified: widget.data?.isVerifiedOrg ?? true,
       roleTitle:
-      widget.data?.roleTitle ??
+          widget.data?.roleTitle ??
           widget.session?.title ??
           'Technical Assessment',
       submittedAtLabel: formattedUtc,
@@ -578,13 +579,13 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
           title: 'Result Release',
           statusLabel: summary.isScorePublished ? 'Published' : 'Pending',
           state:
-          summary.isScorePublished
-              ? SubmissionStageState.completed
-              : SubmissionStageState.pending,
+              summary.isScorePublished
+                  ? SubmissionStageState.completed
+                  : SubmissionStageState.pending,
         ),
       ],
       processingNotice:
-      'Your submission is being processed. You will be notified when the recruiting team publishes your score.',
+          'Your submission is being processed. You will be notified when the recruiting team publishes your score.',
       receiptTitle: 'Submission Receipt & Technical Details',
       receiptDetails: [
         SubmissionReceiptDetail(
@@ -594,7 +595,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         SubmissionReceiptDetail(
           label: 'Prompts Answered',
           value:
-          '${summary.answeredCount} of ${summary.totalQuestions} Submitted',
+              '${summary.answeredCount} of ${summary.totalQuestions} Submitted',
         ),
         SubmissionReceiptDetail(
           label: 'Application Status',
@@ -606,8 +607,8 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
               wasEarlyExit
                   ? 'Early Exit (Sealed)'
                   : wasAutoSubmitted
-                      ? 'Auto-Submitted (Window Closed)'
-                      : 'Standard Completion',
+                  ? 'Auto-Submitted (Window Closed)'
+                  : 'Standard Completion',
         ),
       ],
     );
@@ -620,6 +621,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     if (_hasSubmitted || !mounted) return;
     _hasSubmitted = true;
     _timer?.cancel();
+    if (_submissionErrorMessage != null) {
+      setState(() => _submissionErrorMessage = null);
+    }
 
     if (_isDialogOpen) {
       _isDialogOpen = false;
@@ -647,40 +651,55 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
 
       try {
         summary =
-        wasEarlyExit
-            ? await repo.exitAssessment(sess.attemptId)
-            : await repo.submitAssessment(sess.attemptId);
+            wasEarlyExit
+                ? await repo.exitAssessment(sess.attemptId)
+                : await repo.submitAssessment(sess.attemptId);
       } catch (e) {
         final isForbiddenWindowClosed =
             e is DioException && e.response?.statusCode == 403;
-        if (!wasAutoSubmitted && !isForbiddenWindowClosed && mounted) {
-          _hasSubmitted = false;
-          _startTimers();
+        if (!isForbiddenWindowClosed) {
+          // Honest failure handling: the server has NOT confirmed this
+          // submission, so never fake a receipt or navigate away (this
+          // includes auto-submit expiry). Reset the guard, surface a
+          // persistent retry banner, and resume timers/proctoring only
+          // when assessment time genuinely remains.
+          if (!mounted) {
+            _hasSubmitted = false;
+            return;
+          }
           final remainingSecs = _remainingSecondsUntil(
             _assessmentEndsAt,
             DateTime.now(),
           );
-          if (_proctoringService != null && remainingSecs > 0) {
-            final remainingPhotos =
-                (ProctoringScheduleGenerator.defaultPhotoCount -
-                        _proctoringService!.attemptUploadedPhotos)
-                    .clamp(0, ProctoringScheduleGenerator.defaultPhotoCount);
-            final remainingAudio =
-                (ProctoringScheduleGenerator.defaultAudioClipCount -
-                        _proctoringService!.attemptUploadedAudioClips)
-                    .clamp(
-                      0,
-                      ProctoringScheduleGenerator.defaultAudioClipCount,
-                    );
-            unawaited(
-              _proctoringService!.startSession(
-                attemptId: sess.attemptId,
-                overallDurationSecs: remainingSecs,
-                startedAt: sess.startedAt,
-                targetPhotoCount: remainingPhotos,
-                targetAudioClipCount: remainingAudio,
-              ),
-            );
+          setState(() {
+            _hasSubmitted = false;
+            _pendingSubmissionWasEarlyExit = wasEarlyExit;
+            _pendingSubmissionWasAutoSubmitted = wasAutoSubmitted;
+            _submissionErrorMessage =
+                'Your submission could not be sent (${_extractErrorMessage(e)}). '
+                'Your attempt is still pending upload — check your connection and try again.';
+          });
+          if (remainingSecs > 0) {
+            _startTimers();
+            if (_proctoringService != null) {
+              final remainingPhotos = (ProctoringScheduleGenerator
+                          .defaultPhotoCount -
+                      _proctoringService!.attemptUploadedPhotos)
+                  .clamp(0, ProctoringScheduleGenerator.defaultPhotoCount);
+              final remainingAudio = (ProctoringScheduleGenerator
+                          .defaultAudioClipCount -
+                      _proctoringService!.attemptUploadedAudioClips)
+                  .clamp(0, ProctoringScheduleGenerator.defaultAudioClipCount);
+              unawaited(
+                _proctoringService!.startSession(
+                  attemptId: sess.attemptId,
+                  overallDurationSecs: remainingSecs,
+                  startedAt: sess.startedAt,
+                  targetPhotoCount: remainingPhotos,
+                  targetAudioClipCount: remainingAudio,
+                ),
+              );
+            }
           }
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
@@ -691,6 +710,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
             );
           return;
         }
+        // Only a 403 ("window closed") may synthesize the finalized
+        // summary locally — the server has definitively closed the
+        // attempt window, so transitioning is not a fake receipt.
         summary = FinalizedAssessmentSummary(
           attemptId: sess.attemptId,
           applicationId: sess.applicationId,
@@ -723,13 +745,29 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     );
   }
 
+  Future<void> _retrySubmission() async {
+    if (_isSubmittingAction ||
+        _hasSubmitted ||
+        _submissionErrorMessage == null) {
+      return;
+    }
+    setState(() => _isSubmittingAction = true);
+    await _finalizeAndNavigate(
+      wasEarlyExit: _pendingSubmissionWasEarlyExit,
+      wasAutoSubmitted: _pendingSubmissionWasAutoSubmitted,
+    );
+    if (mounted && !_hasSubmitted) {
+      setState(() => _isSubmittingAction = false);
+    }
+  }
+
   Future<void> _showEarlySubmitDialog() async {
     if (_isDialogOpen || _hasSubmitted || _isSubmittingAction) return;
 
     final palette = TalentGraphPalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dangerColor =
-    isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
 
     _isDialogOpen = true;
     bool? shouldExit;
@@ -813,6 +851,23 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     }
   }
 
+  void _advanceToNextQuestion() {
+    final now = DateTime.now();
+    setState(() {
+      _isSubmittingAction = false;
+      _currentIndex++;
+      _selectedOptionId = null;
+      _questionStartedAt = now;
+      final nextQ = _currentQuestionData;
+      final rawNextEnd = now.add(nextQ.questionRemaining);
+      _questionEndsAt =
+          rawNextEnd.isAfter(_assessmentEndsAt)
+              ? _assessmentEndsAt
+              : rawNextEnd;
+      _questionSecondsLeft = _remainingSecondsUntil(_questionEndsAt, now);
+    });
+  }
+
   Future<void> _handleSaveAndNext() async {
     if (_isDialogOpen || _hasSubmitted || _isSubmittingAction) return;
 
@@ -852,22 +907,21 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
         await _persistCurrentSelectionIfNeeded();
         if (!mounted) return;
 
-        final now = DateTime.now();
-        setState(() {
-          _isSubmittingAction = false;
-          _currentIndex++;
-          _selectedOptionId = null;
-          _questionStartedAt = now;
-          final nextQ = _currentQuestionData;
-          final rawNextEnd = now.add(nextQ.questionRemaining);
-          _questionEndsAt =
-              rawNextEnd.isAfter(_assessmentEndsAt)
-                  ? _assessmentEndsAt
-                  : rawNextEnd;
-          _questionSecondsLeft = _remainingSecondsUntil(_questionEndsAt, now);
-        });
+        _advanceToNextQuestion();
       } on DioException catch (e) {
         if (!mounted) return;
+        if (e.response?.statusCode == 409) {
+          // Idempotent "already answered": the server already recorded
+          // this selection, so confirm it locally and advance instead
+          // of trapping the candidate on the current question.
+          final apiQuestion = _currentApiQuestion;
+          final selectedOptionId = _selectedOptionId;
+          if (apiQuestion != null && selectedOptionId != null) {
+            _savedAnswersByQuestionId[apiQuestion.id] = selectedOptionId;
+          }
+          _advanceToNextQuestion();
+          return;
+        }
         if (e.response?.statusCode == 403) {
           setState(() => _isSubmittingAction = false);
           await _finalizeAndNavigate(
@@ -904,13 +958,13 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
 
     // Final question (or sample mode): confirm and finalize assessment.
     final dialogTitle =
-    _isLiveSession ? 'Submit Final Assessment?' : 'Submit Demo Answer?';
+        _isLiveSession ? 'Submit Final Assessment?' : 'Submit Demo Answer?';
     final dialogMessage =
-    selected != null
-        ? (_isLiveSession
-        ? 'You selected Option ${selected.labelLetter}. Submit your assessment now? You cannot change answers after submission.'
-        : 'You selected Option ${selected.labelLetter}. Submit this demo assessment now?')
-        : 'Time for this question expired with no option selected. Submit your assessment now?';
+        selected != null
+            ? (_isLiveSession
+                ? 'You selected Option ${selected.labelLetter}. Submit your assessment now? You cannot change answers after submission.'
+                : 'You selected Option ${selected.labelLetter}. Submit this demo assessment now?')
+            : 'Time for this question expired with no option selected. Submit your assessment now?';
 
     _isDialogOpen = true;
     bool? confirmed;
@@ -958,7 +1012,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
                 style: FilledButton.styleFrom(
                   backgroundColor: palette.accent,
                   foregroundColor:
-                  isDark ? const Color(0xFF14110F) : Colors.white,
+                      isDark ? const Color(0xFF14110F) : Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -987,9 +1041,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
   }
 
   Widget _buildProctoringBar(
-      ActiveAssessmentQuestionData q,
-      TalentGraphPalette palette,
-      ) {
+    ActiveAssessmentQuestionData q,
+    TalentGraphPalette palette,
+  ) {
     final proctoring = _proctoringService;
     if (!_isLiveSession || proctoring == null) {
       return _ProctoringStatusBar(
@@ -1011,9 +1065,9 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
             !controller.value.hasError;
         return _ProctoringStatusBar(
           isCameraEnabled:
-          status.isRunning ? status.isCameraReady : q.isCameraEnabled,
+              status.isRunning ? status.isCameraReady : q.isCameraEnabled,
           isVoiceRecordingActive:
-          status.isRunning ? status.isRecordingAudioNow : false,
+              status.isRunning ? status.isRecordingAudioNow : false,
           isCameraReady: showCameraPreview,
           cameraController: showCameraPreview ? controller : null,
           palette: palette,
@@ -1028,7 +1082,7 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final q = _currentQuestionData;
     final warningRed =
-    isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
     final optionsLocked = _isQuestionExpired || _isSubmittingAction;
 
     return PopScope(
@@ -1069,6 +1123,16 @@ class _ActiveAssessmentScreenState extends ConsumerState<ActiveAssessmentScreen>
                           isDark: isDark,
                         ),
                         const SizedBox(height: 12),
+                        if (_submissionErrorMessage != null) ...[
+                          _SubmissionRetryBanner(
+                            message: _submissionErrorMessage!,
+                            onRetry: _retrySubmission,
+                            isRetrying: _isSubmittingAction,
+                            palette: palette,
+                            isDark: isDark,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         _buildProctoringBar(q, palette),
                         const SizedBox(height: 12),
                         Divider(
@@ -1247,6 +1311,77 @@ class _AssessmentTopHeader extends StatelessWidget {
   }
 }
 
+class _SubmissionRetryBanner extends StatelessWidget {
+  const _SubmissionRetryBanner({
+    required this.message,
+    required this.onRetry,
+    required this.isRetrying,
+    required this.palette,
+    required this.isDark,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+  final bool isRetrying;
+  final TalentGraphPalette palette;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final errorColor =
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+
+    return Container(
+      key: const ValueKey<String>('submission-retry-banner'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: errorColor.withAlpha(isDark ? 28 : 18),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: errorColor.withAlpha(isDark ? 110 : 90)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.cloud_off_outlined, size: 18, color: errorColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Submission pending upload',
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: TextStyle(
+              color: palette.textSecondary,
+              fontSize: 12.5,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: isRetrying ? null : onRetry,
+              style: FilledButton.styleFrom(backgroundColor: palette.accent),
+              child: const Text('Retry Submission'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AssessmentTimersRow extends StatelessWidget {
   const _AssessmentTimersRow({
     required this.questionTimeText,
@@ -1267,7 +1402,7 @@ class _AssessmentTimersRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final warningRed =
-    isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
 
     return Row(
       children: [
@@ -1454,9 +1589,9 @@ class _ProctoringStatusBar extends StatelessWidget {
               height: 6.5,
               decoration: BoxDecoration(
                 color:
-                isVoiceRecordingActive
-                    ? liveRecordingRed
-                    : palette.textMuted,
+                    isVoiceRecordingActive
+                        ? liveRecordingRed
+                        : palette.textMuted,
                 shape: BoxShape.circle,
               ),
             ),
@@ -1494,12 +1629,13 @@ class _QuestionProgressHeader extends StatelessWidget {
   final TalentGraphPalette palette;
 
   String _formatPointsLabel(double value) {
-    final formatted = value == value.roundToDouble()
-        ? value.toInt().toString()
-        : value
-            .toStringAsFixed(2)
-            .replaceFirst(RegExp(r'0+$'), '')
-            .replaceFirst(RegExp(r'\.$'), '');
+    final formatted =
+        value == value.roundToDouble()
+            ? value.toInt().toString()
+            : value
+                .toStringAsFixed(2)
+                .replaceFirst(RegExp(r'0+$'), '')
+                .replaceFirst(RegExp(r'\.$'), '');
     return formatted == '1' ? '1 Point' : '$formatted Points';
   }
 
@@ -1702,19 +1838,19 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
     );
 
     final bgColor =
-    isSelected ? selectedFill : (isHovered ? hoverFill : palette.surface);
+        isSelected ? selectedFill : (isHovered ? hoverFill : palette.surface);
 
     final borderColor =
-    isSelected
-        ? palette.accent
-        : (isHovered
-        ? palette.accent.withAlpha(isDark ? 140 : 120)
-        : palette.subtleBorder);
+        isSelected
+            ? palette.accent
+            : (isHovered
+                ? palette.accent.withAlpha(isDark ? 140 : 120)
+                : palette.subtleBorder);
 
     final double translateY =
-    isPressed || isLocked
-        ? 0.0
-        : (isSelected ? -2.0 : (isHovered ? -1.5 : 0.0));
+        isPressed || isLocked
+            ? 0.0
+            : (isSelected ? -2.0 : (isHovered ? -1.5 : 0.0));
 
     return Opacity(
       opacity: isLocked && !isSelected ? 0.6 : 1.0,
@@ -1735,17 +1871,17 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: borderColor, width: isSelected ? 1.5 : 1),
             boxShadow:
-            isElevated && !isLocked
-                ? [
-              BoxShadow(
-                color: palette.accent.withAlpha(
-                  isSelected ? (isDark ? 48 : 34) : (isDark ? 24 : 18),
-                ),
-                blurRadius: isSelected ? 14 : 8,
-                offset: Offset(0, isSelected ? 4 : 2),
-              ),
-            ]
-                : const [],
+                isElevated && !isLocked
+                    ? [
+                      BoxShadow(
+                        color: palette.accent.withAlpha(
+                          isSelected ? (isDark ? 48 : 34) : (isDark ? 24 : 18),
+                        ),
+                        blurRadius: isSelected ? 14 : 8,
+                        offset: Offset(0, isSelected ? 4 : 2),
+                      ),
+                    ]
+                    : const [],
           ),
           child: Material(
             color: Colors.transparent,
@@ -1753,11 +1889,11 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
             child: InkWell(
               onTap: isLocked ? null : widget.onTap,
               onHighlightChanged:
-              isLocked
-                  ? null
-                  : (pressed) {
-                setState(() => _isPressed = pressed);
-              },
+                  isLocked
+                      ? null
+                      : (pressed) {
+                        setState(() => _isPressed = pressed);
+                      },
               splashColor: palette.accent.withAlpha(32),
               highlightColor: palette.accent.withAlpha(18),
               borderRadius: BorderRadius.circular(12),
@@ -1774,17 +1910,17 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color:
-                        isSelected
-                            ? palette.accent
-                            : (isHovered
-                            ? palette.accent.withAlpha(isDark ? 45 : 30)
-                            : palette.surfaceElevated),
+                            isSelected
+                                ? palette.accent
+                                : (isHovered
+                                    ? palette.accent.withAlpha(isDark ? 45 : 30)
+                                    : palette.surfaceElevated),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color:
-                          isSelected || isHovered
-                              ? palette.accent
-                              : palette.border,
+                              isSelected || isHovered
+                                  ? palette.accent
+                                  : palette.border,
                           width: 1,
                         ),
                       ),
@@ -1792,13 +1928,13 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
                         widget.option.labelLetter,
                         style: TextStyle(
                           color:
-                          isSelected
-                              ? (isDark
-                              ? const Color(0xFF111827)
-                              : Colors.white)
-                              : (isHovered
-                              ? palette.accent
-                              : palette.textSecondary),
+                              isSelected
+                                  ? (isDark
+                                      ? const Color(0xFF111827)
+                                      : Colors.white)
+                                  : (isHovered
+                                      ? palette.accent
+                                      : palette.textSecondary),
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1812,12 +1948,12 @@ class _AssessmentOptionCardState extends State<_AssessmentOptionCard> {
                           widget.option.text,
                           style: TextStyle(
                             color:
-                            isSelected || isHovered
-                                ? palette.textPrimary
-                                : palette.textSecondary,
+                                isSelected || isHovered
+                                    ? palette.textPrimary
+                                    : palette.textSecondary,
                             fontSize: 13,
                             fontWeight:
-                            isSelected ? FontWeight.w500 : FontWeight.w400,
+                                isSelected ? FontWeight.w500 : FontWeight.w400,
                             height: 1.45,
                           ),
                         ),
@@ -1924,43 +2060,43 @@ class _AssessmentBottomActionBar extends StatelessWidget {
                           vertical: 11,
                         ),
                         child:
-                        isSubmitting
-                            ? Center(
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                primaryTextColor,
-                              ),
-                            ),
-                          ),
-                        )
-                            : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                nextButtonLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: primaryTextColor,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.1,
+                            isSubmitting
+                                ? Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        primaryTextColor,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        nextButtonLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: primaryTextColor,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.1,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 16,
+                                      color: primaryTextColor,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 16,
-                              color: primaryTextColor,
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ),

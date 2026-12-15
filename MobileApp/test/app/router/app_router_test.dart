@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
 import 'package:talentgraph/core/data/repositories.dart';
@@ -9,6 +10,7 @@ import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
+import 'package:talentgraph/features/shell/job_detail_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 
 class _FixedAuthNotifier extends AuthController {
@@ -17,6 +19,31 @@ class _FixedAuthNotifier extends AuthController {
   @override
   AuthState build() => _state;
 }
+
+/// Pumps a [MaterialApp.router] wired to [container]'s router and returns
+/// that router. Does not settle: callers pump/settle as their auth state
+/// allows (e.g. the bootstrapping spinner never settles).
+Future<GoRouter> _pumpRouterApp(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  final router = container.read(goRouterProvider);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        routerConfig: router,
+        theme: darkTheme,
+        darkTheme: darkTheme,
+        themeMode: ThemeMode.dark,
+      ),
+    ),
+  );
+  return router;
+}
+
+String _currentLocation(GoRouter router) =>
+    router.routerDelegate.currentConfiguration.uri.toString();
 
 void main() {
   group('redirectFor', () {
@@ -370,6 +397,109 @@ void main() {
       expect(find.text(AuthStrings.helpSupportDialogMessage), findsNothing);
     });
 
+    testWidgets('auth transitions preserve GoRouter instance identity '
+        'instead of reconstructing the router', (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          useMockApiProvider.overrideWithValue(true),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthNotifier(const AuthBootstrapping()),
+          ),
+        ],
+      );
+
+      final routerBefore = await _pumpRouterApp(tester, container);
+      await tester.pump();
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+
+      final notifier = container.read(authControllerProvider.notifier);
+
+      notifier.setStateForTesting(AuthSignedIn(testUser));
+      await tester.pumpAndSettle();
+      var routerAfter = container.read(goRouterProvider);
+      expect(identical(routerBefore, routerAfter), isTrue);
+      expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+
+      notifier.setStateForTesting(const AuthSigningIn());
+      await tester.pumpAndSettle();
+      routerAfter = container.read(goRouterProvider);
+      expect(identical(routerBefore, routerAfter), isTrue);
+
+      notifier.setStateForTesting(AuthSignedIn(testUser));
+      await tester.pumpAndSettle();
+      routerAfter = container.read(goRouterProvider);
+      expect(identical(routerBefore, routerAfter), isTrue);
+      expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+    });
+
+    testWidgets('re-emitting AuthSignedIn preserves active nested route '
+        'instead of resetting navigation', (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          useMockApiProvider.overrideWithValue(true),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthNotifier(AuthSignedIn(testUser)),
+          ),
+        ],
+      );
+
+      final routerBefore = await _pumpRouterApp(tester, container);
+      await tester.pumpAndSettle();
+      expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+
+      routerBefore.go('/jobs/job_001');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byType(JobDetailScreen), findsOneWidget);
+      expect(_currentLocation(routerBefore), '/jobs/job_001');
+
+      container
+          .read(authControllerProvider.notifier)
+          .setStateForTesting(AuthSignedIn(testUser));
+      await tester.pumpAndSettle();
+
+      final routerAfter = container.read(goRouterProvider);
+      expect(identical(routerBefore, routerAfter), isTrue);
+      expect(_currentLocation(routerAfter), '/jobs/job_001');
+      expect(find.byType(JobDetailScreen), findsOneWidget);
+      expect(find.byType(JobsDiscoveryScreen), findsNothing);
+      expect(find.byType(WelcomeScreen), findsNothing);
+    });
+
+    testWidgets('signing out redirects protected route to /welcome', (
+      WidgetTester tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          useMockApiProvider.overrideWithValue(true),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthNotifier(AuthSignedIn(testUser)),
+          ),
+        ],
+      );
+
+      final routerBefore = await _pumpRouterApp(tester, container);
+      await tester.pumpAndSettle();
+      expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+
+      routerBefore.go('/jobs/job_001');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.byType(JobDetailScreen), findsOneWidget);
+      expect(_currentLocation(routerBefore), '/jobs/job_001');
+
+      container
+          .read(authControllerProvider.notifier)
+          .setStateForTesting(const AuthSignedOut());
+      await tester.pumpAndSettle();
+
+      final routerAfter = container.read(goRouterProvider);
+      expect(identical(routerBefore, routerAfter), isTrue);
+      expect(_currentLocation(routerAfter), '/welcome');
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+      expect(find.byType(JobDetailScreen), findsNothing);
+      expect(find.byType(JobsDiscoveryScreen), findsNothing);
+    });
     testWidgets(
       'AppliedJobsScreen opened directly via go(/applied-jobs) returns to /jobs on Back',
       (WidgetTester tester) async {

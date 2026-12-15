@@ -57,6 +57,16 @@ class _FakeProctoringCaptureService implements ProctoringCaptureService {
   Future<void> handleAppResumed() async {}
 
   @override
+  Future<void> capturePhotoForTesting({int index = 0}) =>
+      throw UnimplementedError('capturePhotoForTesting not used in this fake');
+
+  @override
+  Future<void> startAudioClipForTesting({
+    int index = 0,
+    int durationSecs = 30,
+  }) => throw UnimplementedError('startAudioClipForTesting not used in this fake');
+
+  @override
   Future<void> dispose() async {
     statusNotifier.dispose();
   }

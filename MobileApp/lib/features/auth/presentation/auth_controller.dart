@@ -106,13 +106,20 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
       state = AuthSignedIn(user);
     } on DioException catch (e) {
       final failure = mapDioException(e);
-      await _repository.clearTokens();
+      if (_isExplicitAuthRejection(e)) {
+        await _repository.clearTokens();
+      }
       state = AuthSignedOut(notice: noticeFor(failure));
     } on Exception catch (e) {
       debugPrint('AuthController.bootstrap error: ${e.runtimeType}');
-      await _repository.clearTokens();
       state = const AuthSignedOut(notice: AuthStrings.failed);
     }
+  }
+
+  bool _isExplicitAuthRejection(Object error) {
+    return error is DioException &&
+        (error.response?.statusCode == 401 ||
+            error.response?.statusCode == 403);
   }
 
   /// GitHub OAuth flow: authorize URL → system browser → verify state →
@@ -159,6 +166,7 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
       case DioExceptionType.cancel:
         return const AppFailureCanceled();
       case DioExceptionType.connectionTimeout:
+      case DioExceptionType.connectionError:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.unknown:
