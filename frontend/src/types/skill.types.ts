@@ -61,6 +61,7 @@ export interface SkillDossier {
   finalScore: number;
   repoCount: number;
   verifiedEvidenceCount: number;
+  usedDeterministicFallback?: boolean;
   topPermalinks: SkillDossierPermalink[];
 }
 
