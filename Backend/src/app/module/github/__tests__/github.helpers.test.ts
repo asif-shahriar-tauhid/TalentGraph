@@ -247,3 +247,185 @@ describe("GithubService.getPublicRepositories", () => {
     }
   });
 });
+
+describe("GithubService.selectRepositories", () => {
+  const origUserFind = prisma.user.findUnique;
+  const origRepoFindMany = prisma.gitHubRepo.findMany;
+  const origTransaction = prisma.$transaction;
+  const origFetch = globalThis.fetch;
+
+  afterEach(() => {
+    (prisma.user as any).findUnique = origUserFind;
+    (prisma.gitHubRepo as any).findMany = origRepoFindMany;
+    (prisma as any).$transaction = origTransaction;
+    globalThis.fetch = origFetch;
+  });
+
+  it("allows selecting a public repo owned by another user/org when the candidate has authored commits", async () => {
+    (prisma.user as any).findUnique = async () => ({
+      id: "u1",
+      name: "Dev",
+      isDeleted: false,
+      githubToken: "gho_valid",
+      candidateProfile: { id: "cp1", name: "Dev", links: {} },
+    });
+    (prisma.gitHubRepo as any).findMany = async () => [];
+
+    let upsertedRepoUrl = "";
+    (prisma as any).$transaction = async (cb: (tx: any) => Promise<any>) =>
+      cb({
+        gitHubRepo: {
+          upsert: async ({ create }: any) => {
+            upsertedRepoUrl = create.repoUrl;
+            return { id: "repo-row-1", ...create };
+          },
+          count: async () => 1,
+        },
+      });
+
+    let checkedCommits = false;
+    globalThis.fetch = (async (input: string | URL) => {
+      const url = String(input);
+      if (url === "https://api.github.com/user") {
+        return new Response(JSON.stringify({ login: "dev-user" }), { status: 200 });
+      }
+      if (url === "https://api.github.com/repos/acme-org/shared-api") {
+        return new Response(
+          JSON.stringify({
+            name: "shared-api",
+            private: false,
+            stargazers_count: 42,
+            updated_at: "2026-12-01T00:00:00Z",
+            owner: { login: "acme-org" },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === "https://api.github.com/repos/acme-org/shared-api/languages") {
+        return new Response(JSON.stringify({ TypeScript: 5000 }), { status: 200 });
+      }
+      if (
+        url ===
+        "https://api.github.com/repos/acme-org/shared-api/commits?author=dev-user&per_page=1"
+      ) {
+        checkedCommits = true;
+        return new Response(JSON.stringify([{ sha: "abc123" }]), { status: 200 });
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    }) as typeof fetch;
+
+    const result = await GithubService.selectRepositories("u1", {
+      repositories: [
+        {
+          repoName: "shared-api",
+          repoUrl: "https://github.com/acme-org/shared-api",
+          isSelected: true,
+        },
+      ],
+    });
+
+    assert.equal(checkedCommits, true);
+    assert.equal(upsertedRepoUrl, "https://github.com/acme-org/shared-api");
+    assert.equal(result.length, 1);
+  });
+
+  it("rejects (403) selecting another user's public repo when no authored commits are found", async () => {
+    (prisma.user as any).findUnique = async () => ({
+      id: "u1",
+      name: "Dev",
+      isDeleted: false,
+      githubToken: "gho_valid",
+      candidateProfile: { id: "cp1", name: "Dev", links: {} },
+    });
+    (prisma.gitHubRepo as any).findMany = async () => [];
+
+    globalThis.fetch = (async (input: string | URL) => {
+      const url = String(input);
+      if (url === "https://api.github.com/user") {
+        return new Response(JSON.stringify({ login: "dev-user" }), { status: 200 });
+      }
+      if (url === "https://api.github.com/repos/other/repo") {
+        return new Response(
+          JSON.stringify({
+            name: "repo",
+            private: false,
+            stargazers_count: 10,
+            updated_at: "2026-12-01T00:00:00Z",
+            owner: { login: "other" },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === "https://api.github.com/repos/other/repo/languages") {
+        return new Response(JSON.stringify({ TypeScript: 1000 }), { status: 200 });
+      }
+      if (
+        url ===
+        "https://api.github.com/repos/other/repo/commits?author=dev-user&per_page=1"
+      ) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    }) as typeof fetch;
+
+    await assert.rejects(
+      GithubService.selectRepositories("u1", {
+        repositories: [
+          {
+            repoName: "repo",
+            repoUrl: "https://github.com/other/repo",
+            isSelected: true,
+          },
+        ],
+      }),
+      (e: AppError) => e.statusCode === 403,
+    );
+  });
+
+  it("rejects (400) selecting a private repository", async () => {
+    (prisma.user as any).findUnique = async () => ({
+      id: "u1",
+      name: "Dev",
+      isDeleted: false,
+      githubToken: "gho_valid",
+      candidateProfile: { id: "cp1", name: "Dev", links: {} },
+    });
+    (prisma.gitHubRepo as any).findMany = async () => [];
+
+    globalThis.fetch = (async (input: string | URL) => {
+      const url = String(input);
+      if (url === "https://api.github.com/user") {
+        return new Response(JSON.stringify({ login: "dev-user" }), { status: 200 });
+      }
+      if (url === "https://api.github.com/repos/dev-user/secret-repo") {
+        return new Response(
+          JSON.stringify({
+            name: "secret-repo",
+            private: true,
+            stargazers_count: 0,
+            updated_at: "2026-12-01T00:00:00Z",
+            owner: { login: "dev-user" },
+          }),
+          { status: 200 },
+        );
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    }) as typeof fetch;
+
+    await assert.rejects(
+      GithubService.selectRepositories("u1", {
+        repositories: [
+          {
+            repoName: "secret-repo",
+            repoUrl: "https://github.com/dev-user/secret-repo",
+            isSelected: true,
+          },
+        ],
+      }),
+      (e: AppError) =>
+        e.statusCode === 400 &&
+        e.message ===
+          "Only public repositories can be selected for skill verification.",
+    );
+  });
+});

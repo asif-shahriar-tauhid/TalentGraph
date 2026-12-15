@@ -1,12 +1,18 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import httpStatus from "http-status";
 import { prisma } from "../../lib/prisma";
+import { decryptToken } from "../../lib/tokenCrypto";
 import { AppError } from "../../utils/AppError";
+import {
+  MAX_SELECTED_REPOS,
+  STUCK_SYNC_TIMEOUT_MS,
+} from "./github.evidence";
 import {
   MAX_GITHUB_PAGES,
   MONTHLY_SYNC_LIMIT,
   computeQuotaWindow,
   extractGithubUsername,
+  getDhakaMonthDetails,
   parseNextLinkHeader,
   parseRepoUrl,
 } from "./github.helpers";
@@ -15,47 +21,25 @@ import type {
   ISelectRepositoriesPayload,
   ISyncStatusResponse,
 } from "./github.interface";
+import { enqueueGithubSyncJob } from "./github.worker";
 
-/**
- * Calculates current Dhaka date and the next month's 1st 00:00:00 (UTC Date object).
- * Asia/Dhaka is UTC+6.
- */
-export const getDhakaMonthDetails = (referenceDate = new Date()) => {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Dhaka",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  });
-  const parts = formatter.formatToParts(referenceDate);
-  const year = Number(parts.find((p) => p.type === "year")?.value);
-  const month = Number(parts.find((p) => p.type === "month")?.value);
-
-  const nextMonth = month === 12 ? 1 : month + 1;
-  const nextYear = month === 12 ? year + 1 : year;
-
-  // 1st of next month in Dhaka at 00:00:00 local time (which is -6h in UTC)
-  const nextResetDate = new Date(
-    Date.UTC(nextYear, nextMonth - 1, 1, -6, 0, 0, 0),
-  );
-
-  return {
-    dhakaYear: year,
-    dhakaMonth: month,
-    nextResetDate,
-  };
-};
+export { getDhakaMonthDetails };
 
 const GITHUB_HEADERS = {
   "User-Agent": "TalentGraph-Backend",
   Accept: "application/vnd.github+json",
 };
 
-const githubFetch = (url: string, token?: string | null) =>
-  fetch(url, {
-    headers: { ...GITHUB_HEADERS, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+const githubFetch = (url: string, token?: string | null) => {
+  const plainToken = decryptToken(token);
+  return fetch(url, {
+    headers: {
+      ...GITHUB_HEADERS,
+      ...(plainToken ? { Authorization: `Bearer ${plainToken}` } : {}),
+    },
     signal: AbortSignal.timeout(8000),
   });
+};
 
 /** The candidate's own GitHub login: from their connected token if any, else their profile link. */
 const resolveGithubLogin = async (
@@ -105,8 +89,11 @@ const fetchRepoFacts = async (owner: string, repo: string, token: string | null)
     owner: { login: string };
   };
 
-  if (data.private) {
-    throw new AppError(httpStatus.BAD_REQUEST, "Only public repositories can be used as evidence.");
+  if (data.private === true) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Only public repositories can be selected for skill verification.",
+    );
   }
 
   let languages: Record<string, number> = {};
@@ -124,6 +111,25 @@ const fetchRepoFacts = async (owner: string, repo: string, token: string | null)
     languages,
     lastCommitAt: new Date(data.pushed_at ?? data.updated_at),
   };
+};
+
+const hasAuthoredCommitInRepo = async (
+  owner: string,
+  repo: string,
+  login: string,
+  token: string | null,
+): Promise<boolean> => {
+  try {
+    const res = await githubFetch(
+      `https://api.github.com/repos/${owner}/${repo}/commits?author=${encodeURIComponent(login)}&per_page=1`,
+      token,
+    );
+    if (!res.ok) return false;
+    const data = (await res.json()) as unknown;
+    return Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
+  }
 };
 
 const getPublicRepositories = async (
@@ -169,6 +175,7 @@ const getPublicRepositories = async (
   type RemoteGithubRepo = {
     name: string;
     html_url: string;
+    private?: boolean;
     description?: string;
     language?: string;
     stargazers_count: number;
@@ -180,7 +187,7 @@ const getPublicRepositories = async (
 
   if (token || ghUsername) {
     let nextUrl: string | null = token
-      ? "https://api.github.com/user/repos?type=public&sort=updated&per_page=100"
+      ? "https://api.github.com/user/repos?visibility=public&affiliation=owner,collaborator,organization_member&sort=updated&per_page=100"
       : `https://api.github.com/users/${encodeURIComponent(ghUsername!)}/repos?type=public&sort=updated&per_page=100`;
 
     for (let page = 0; page < MAX_GITHUB_PAGES && nextUrl; page += 1) {
@@ -234,7 +241,7 @@ const getPublicRepositories = async (
       }
 
       const pageRepos = (await response.json()) as RemoteGithubRepo[];
-      remoteRepos.push(...pageRepos);
+      remoteRepos.push(...pageRepos.filter((r) => r.private !== true));
       fetchedFromGithub = true;
       nextUrl = parseNextLinkHeader(response.headers.get("link"));
     }
@@ -321,18 +328,20 @@ const selectRepositories = async (
 
     for (const item of toCreate) {
       const parsed = parseRepoUrl(item.repoUrl)!;
-      if (parsed.owner !== login.toLowerCase()) {
-        throw new AppError(
-          httpStatus.FORBIDDEN,
-          `You can only select repositories owned by your GitHub account (${login}).`,
-        );
-      }
       const facts = await fetchRepoFacts(parsed.owner, parsed.repo, user.githubToken);
       if (facts.ownerLogin.toLowerCase() !== login.toLowerCase()) {
-        throw new AppError(
-          httpStatus.FORBIDDEN,
-          `You can only select repositories owned by your GitHub account (${login}).`,
+        const hasAuthored = await hasAuthoredCommitInRepo(
+          parsed.owner,
+          parsed.repo,
+          login,
+          user.githubToken,
         );
+        if (!hasAuthored) {
+          throw new AppError(
+            httpStatus.FORBIDDEN,
+            `No commits authored by your GitHub account (${login}) were found in ${parsed.owner}/${parsed.repo}. You can select public repositories you own or have contributed commits to.`,
+          );
+        }
       }
       factsByUrl.set(item.repoUrl, facts);
     }
@@ -361,6 +370,16 @@ const selectRepositories = async (
         }),
       );
     }
+    const totalSelectedAfter = await tx.gitHubRepo.count({
+      where: { candidateId: profile.id, isSelected: true },
+    });
+    if (totalSelectedAfter > MAX_SELECTED_REPOS) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        `You can select at most ${MAX_SELECTED_REPOS} repositories for GitHub verification.`,
+      );
+    }
+
     return results;
   });
 };
@@ -392,7 +411,9 @@ const syncRepositories = async (userId: string) => {
 
   // Everything below runs under a row lock on the candidate: concurrent syncs queue up here,
   // so the 3/month quota and the "one active job" rule cannot be bypassed by racing requests.
-  return prisma.$transaction(async (tx) => {
+  let jobIdToEnqueue: string | null = null;
+
+  const result = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "CandidateProfile" WHERE "id" = ${profile.id} FOR UPDATE`;
 
     const locked = await tx.candidateProfile.findUniqueOrThrow({
@@ -416,6 +437,27 @@ const syncRepositories = async (userId: string) => {
         "No repositories selected. Please select at least one public repository before initiating sync.",
       );
     }
+    if (selectedRepos.length > MAX_SELECTED_REPOS) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        `You can select at most ${MAX_SELECTED_REPOS} repositories to sync. Please deselect ${selectedRepos.length - MAX_SELECTED_REPOS} repository(ies) and try again.`,
+      );
+    }
+
+    const staleCutoff = new Date(now.getTime() - STUCK_SYNC_TIMEOUT_MS);
+    await tx.backgroundJob.updateMany({
+      where: {
+        type: "GITHUB_SYNC",
+        correlationId: locked.id,
+        status: "PROCESSING",
+        updatedAt: { lt: staleCutoff },
+      },
+      data: {
+        status: "FAILED",
+        errorSummary:
+          "Sync timed out after 10 minutes and was automatically released. No monthly quota was deducted.",
+      },
+    });
 
     // Idempotent retry: an in-flight job is returned as-is and consumes no quota.
     const existingActiveJob = await tx.backgroundJob.findFirst({
@@ -444,13 +486,6 @@ const syncRepositories = async (userId: string) => {
       );
     }
 
-    const newSyncCount = window.used + 1;
-    await tx.candidateProfile.update({
-      where: { id: locked.id },
-      data: { githubSyncCount: newSyncCount, githubSyncResetAt: window.resetAt },
-    });
-
-    // shortcut: BackgroundJob stored in DB without worker runner, upgrade when n8n/BullMQ consumer is hooked up
     const backgroundJob = await tx.backgroundJob.create({
       data: {
         type: "GITHUB_SYNC",
@@ -459,24 +494,39 @@ const syncRepositories = async (userId: string) => {
         payload: {
           candidateId: locked.id,
           userId: user.id,
-          syncCount: newSyncCount,
           selectedRepos: selectedRepos.map((r) => ({
             id: r.id,
             repoName: r.repoName,
             repoUrl: r.repoUrl,
           })),
+          progress: {
+            stage: "Queued",
+            totalRepos: selectedRepos.length,
+            completedRepos: 0,
+            cachedRepos: 0,
+            currentRepo: null,
+            warnings: [],
+          },
         },
       },
     });
+
+    jobIdToEnqueue = backgroundJob.id;
 
     return {
       message: "GitHub repository sync initiated successfully.",
       jobId: backgroundJob.id,
       status: backgroundJob.status,
-      quota: `${newSyncCount}/${MONTHLY_SYNC_LIMIT}`,
-      quotaDetails: quotaDetails(newSyncCount, window.resetAt),
+      quota: `${window.used}/${MONTHLY_SYNC_LIMIT}`,
+      quotaDetails: quotaDetails(window.used, window.resetAt),
     };
   });
+
+  if (jobIdToEnqueue) {
+    enqueueGithubSyncJob(jobIdToEnqueue);
+  }
+
+  return result;
 };
 
 /** Read-only: a stale window is reported as 0 used; the next sync persists the reset under lock. */
@@ -506,6 +556,27 @@ const getSyncStatus = async (userId: string): Promise<ISyncStatusResponse> => {
     orderBy: { createdAt: "desc" },
   });
 
+  const rawPayload =
+    latestJob?.payload &&
+    typeof latestJob.payload === "object" &&
+    !Array.isArray(latestJob.payload)
+      ? (latestJob.payload as Record<string, unknown>)
+      : null;
+
+  const progress =
+    rawPayload?.progress &&
+    typeof rawPayload.progress === "object" &&
+    !Array.isArray(rawPayload.progress)
+      ? (rawPayload.progress as Record<string, unknown>)
+      : null;
+
+  const summary =
+    rawPayload?.summary &&
+    typeof rawPayload.summary === "object" &&
+    !Array.isArray(rawPayload.summary)
+      ? (rawPayload.summary as Record<string, unknown>)
+      : null;
+
   return {
     quota: `${window.used}/${MONTHLY_SYNC_LIMIT}`,
     quotaDetails: quotaDetails(window.used, window.resetAt),
@@ -516,6 +587,8 @@ const getSyncStatus = async (userId: string): Promise<ISyncStatusResponse> => {
           type: latestJob.type,
           status: latestJob.status,
           errorSummary: latestJob.errorSummary,
+          progress,
+          summary,
           createdAt: latestJob.createdAt,
           updatedAt: latestJob.updatedAt,
         }

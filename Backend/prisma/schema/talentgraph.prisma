@@ -16,6 +16,8 @@ model CandidateProfile {
   applications      Application[]
   subscriptions     Subscription[]
   transactions      Transaction[]
+  comparisonsAsA    CandidateComparison[] @relation("ComparisonCandidateA")
+  comparisonsAsB    CandidateComparison[] @relation("ComparisonCandidateB")
 }
 
 model Company {
@@ -69,6 +71,11 @@ model CandidateSkill {
   candidateId  String
   skillId      String
   overallScore Float
+  dossier          Json?
+  scoredByModel    String?
+  isFallbackScored Boolean   @default(false)
+  rubricVersion    String?
+  lastSyncedAt     DateTime?
   candidate    CandidateProfile @relation(fields: [candidateId], references: [id])
   skill        Skill            @relation(fields: [skillId], references: [id])
   evidence     Evidence[]
@@ -98,6 +105,9 @@ model GitHubRepo {
   repoUrl           String
   isSelected        Boolean          @default(false)
   lastSyncCommitSha String?
+  repoDigest          Json?
+  digestRubricVersion String?
+  lastSyncedAt        DateTime?
   languages         Json
   dependencies      Json
   stargazers        Int
@@ -129,6 +139,7 @@ model Job {
   assessment   AssessmentTemplate?   @relation(fields: [assessmentId], references: [id])
   requirements JobSkillRequirement[]
   applications Application[]
+  comparisons  CandidateComparison[]
 
   @@index([companyId, status])
   @@index([recruiterId])
@@ -348,4 +359,27 @@ model BackgroundJob {
 
   @@index([type, correlationId, status])
   @@index([status, createdAt])
+}
+
+
+model CandidateComparison {
+  id             String           @id @default(uuid())
+  jobId          String
+  candidateAId   String
+  candidateBId   String
+  jobWeightsHash String
+  syncVersionA   String
+  syncVersionB   String
+  rubricVersion  String           @default("v2")
+  provider       String
+  modelUsed      String
+  verdict        Json
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  job            Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidateA     CandidateProfile @relation("ComparisonCandidateA", fields: [candidateAId], references: [id], onDelete: Cascade)
+  candidateB     CandidateProfile @relation("ComparisonCandidateB", fields: [candidateBId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, candidateAId, candidateBId, jobWeightsHash, syncVersionA, syncVersionB, rubricVersion], name: "comparison_cache_key")
+  @@index([jobId, candidateAId, candidateBId])
 }

@@ -50,6 +50,9 @@ import {
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import type { EducationItem } from "@/types";
+import { GitHubSyncStatusBanner } from "./GitHubSyncStatusBanner";
+
+const MAX_SELECTED_REPOS = 6;
 
 interface ProfileDraft {
   name: string;
@@ -201,6 +204,7 @@ export function CandidateProfileView() {
 
   const isSavingProfile = isUpdatingAccount || isUpdatingCandidate;
   const selectedRepositoryCount = repoList.filter((r) => r.isSelected).length;
+  const isAtRepoLimit = selectedRepositoryCount >= MAX_SELECTED_REPOS;
   const visibleRepositories = useMemo(() => {
     const query = repositorySearch.trim().toLowerCase();
     if (!query) return repoList;
@@ -216,6 +220,9 @@ export function CandidateProfileView() {
   const quotaTotal = syncQuota?.total ?? 3;
   const quotaRemaining = Math.max(0, quotaTotal - quotaUsed);
   const activeSyncJob = syncStatusRes?.data?.activeJob;
+  const isSyncActive =
+    activeSyncJob?.status === "PENDING" ||
+    activeSyncJob?.status === "PROCESSING";
   const verifiedSkills = remoteProfile?.verifiedSkills ?? [];
   const cvUrl = cvStatusRes?.data?.cvUrl || remoteProfile?.cvUrl || "";
 
@@ -367,20 +374,33 @@ export function CandidateProfileView() {
       return;
     }
 
+    const canAutoSelect = selectedRepositoryCount < MAX_SELECTED_REPOS;
     setCustomRepos((prev) => [
       {
         repoName,
         repoUrl: `https://github.com/${owner}/${repoName}`,
-        isSelected: true,
+        isSelected: canAutoSelect,
       },
       ...prev,
     ]);
+    if (!canAutoSelect) {
+      setRepositoryError(
+        `Added "${repoName}" unselected because you already have ${MAX_SELECTED_REPOS} repositories selected. Deselect one to include it.`,
+      );
+    }
     setRepositoryUrl("");
   };
 
   const toggleRepository = (repoUrl: string) => {
     const current = repoList.find((r) => r.repoUrl === repoUrl);
     if (!current) return;
+    if (!current.isSelected && selectedRepositoryCount >= MAX_SELECTED_REPOS) {
+      setRepositoryError(
+        `You can select at most ${MAX_SELECTED_REPOS} public repositories for verification. Deselect a repository first.`,
+      );
+      return;
+    }
+    setRepositoryError("");
     setRepoSelections((prev) => ({
       ...prev,
       [repoUrl]: !current.isSelected,
@@ -391,6 +411,12 @@ export function CandidateProfileView() {
     if (repoList.length === 0) {
       gooeyToast.error("No Repositories", {
         description: "Add or connect at least one repository first.",
+      });
+      return;
+    }
+    if (selectedRepositoryCount > MAX_SELECTED_REPOS) {
+      gooeyToast.error("Selection Limit Exceeded", {
+        description: `Select at most ${MAX_SELECTED_REPOS} public repositories before saving.`,
       });
       return;
     }
@@ -1000,6 +1026,8 @@ export function CandidateProfileView() {
                 </span>
               </div>
 
+              <GitHubSyncStatusBanner activeJob={activeSyncJob} className="mb-4" />
+
               <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -1027,10 +1055,32 @@ export function CandidateProfileView() {
               <div className="mt-4 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className={eyebrowClass}>Repository selection</h3>
-                  <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
-                    {selectedRepositoryCount} selected · {repoList.length} listed
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                    <span
+                      className={`rounded-md px-2 py-0.5 font-semibold tabular-nums ${
+                        selectedRepositoryCount > MAX_SELECTED_REPOS
+                          ? "bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-200"
+                          : isAtRepoLimit
+                            ? "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
+                            : "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300"
+                      }`}
+                    >
+                      Selected: {selectedRepositoryCount} / {MAX_SELECTED_REPOS}
+                    </span>
+                    <span className="text-slate-600 dark:text-zinc-400">
+                      {repoList.length} listed
+                    </span>
+                  </div>
                 </div>
+                {isAtRepoLimit && (
+                  <p
+                    id="repo-limit-helper"
+                    className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+                  >
+                    Maximum of {MAX_SELECTED_REPOS} public repositories selected.
+                    Deselect one to choose a different repository.
+                  </p>
+                )}
                 <div className="relative">
                   <Search
                     aria-hidden="true"
@@ -1069,50 +1119,63 @@ export function CandidateProfileView() {
                   </p>
                 ) : (
                   <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
-                    {visibleRepositories.map((repo) => (
-                      <li
-                        className="flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E]"
-                        key={repo.repoUrl}
-                      >
-                        <input
-                          checked={repo.isSelected}
-                          className="mt-1 size-4 shrink-0 accent-[#E85D04] dark:accent-[#F97316]"
-                          id={`repo-${repo.repoUrl}`}
-                          onChange={() => toggleRepository(repo.repoUrl)}
-                          type="checkbox"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <label
-                            className="block cursor-pointer break-all text-sm font-semibold"
-                            htmlFor={`repo-${repo.repoUrl}`}
-                          >
-                            {repo.repoName}
-                          </label>
-                          <a
-                            className="mt-0.5 inline-flex max-w-full items-center gap-1 break-all text-xs text-[#B94F0B] hover:underline dark:text-orange-300"
-                            href={repo.repoUrl}
-                            rel="noreferrer"
-                            target="_blank"
-                          >
-                            {repo.repoUrl}
-                            <ExternalLink
-                              aria-hidden="true"
-                              className="size-3 shrink-0"
-                            />
-                          </a>
-                          <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
-                            {repo.lastSyncCommitSha
-                              ? `Last synced ${repo.lastSyncCommitSha.slice(0, 7)}`
-                              : repo.isSelected
-                                ? "Selected for sync"
-                                : "Not selected"}
-                            {typeof repo.stargazers === "number"
-                              ? ` · ${repo.stargazers} stars`
-                              : ""}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
+                    {visibleRepositories.map((repo) => {
+                      const isDisabledOption = !repo.isSelected && isAtRepoLimit;
+                      return (
+                        <li
+                          className={`flex min-w-0 items-start gap-3 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E] ${
+                            isDisabledOption ? "opacity-60" : ""
+                          }`}
+                          key={repo.repoUrl}
+                        >
+                          <input
+                            aria-describedby={
+                              isDisabledOption ? "repo-limit-helper" : undefined
+                            }
+                            checked={repo.isSelected}
+                            className="mt-1 size-4 shrink-0 accent-[#E85D04] disabled:cursor-not-allowed dark:accent-[#F97316]"
+                            disabled={isDisabledOption}
+                            id={`repo-${repo.repoUrl}`}
+                            onChange={() => toggleRepository(repo.repoUrl)}
+                            type="checkbox"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <label
+                              className={`block break-all text-sm font-semibold ${
+                                isDisabledOption
+                                  ? "cursor-not-allowed"
+                                  : "cursor-pointer"
+                              }`}
+                              htmlFor={`repo-${repo.repoUrl}`}
+                            >
+                              {repo.repoName}
+                            </label>
+                            <a
+                              className="mt-0.5 inline-flex max-w-full items-center gap-1 break-all text-xs text-[#B94F0B] hover:underline dark:text-orange-300"
+                              href={repo.repoUrl}
+                              rel="noreferrer"
+                              target="_blank"
+                            >
+                              {repo.repoUrl}
+                              <ExternalLink
+                                aria-hidden="true"
+                                className="size-3 shrink-0"
+                              />
+                            </a>
+                            <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
+                              {repo.lastSyncCommitSha
+                                ? `Last synced ${repo.lastSyncCommitSha.slice(0, 7)}`
+                                : repo.isSelected
+                                  ? "Selected for sync"
+                                  : "Not selected"}
+                              {typeof repo.stargazers === "number"
+                                ? ` · ${repo.stargazers} stars`
+                                : ""}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
 
@@ -1149,7 +1212,11 @@ export function CandidateProfileView() {
               <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4 dark:border-white/10">
                 <button
                   className={secondaryButtonClass}
-                  disabled={isSavingRepos || repoList.length === 0}
+                  disabled={
+                    isSavingRepos ||
+                    repoList.length === 0 ||
+                    selectedRepositoryCount > MAX_SELECTED_REPOS
+                  }
                   onClick={saveRepositorySelection}
                   type="button"
                 >
@@ -1160,27 +1227,31 @@ export function CandidateProfileView() {
                   )}
                   {isSavingRepos
                     ? "Saving selection..."
-                    : `Save selection (${selectedRepositoryCount})`}
+                    : `Save selection (${selectedRepositoryCount} / ${MAX_SELECTED_REPOS})`}
                 </button>
                 <button
                   className={primaryButtonClass}
                   disabled={
                     isSyncingRepos ||
+                    isSyncActive ||
                     quotaRemaining <= 0 ||
                     selectedRepositoryCount === 0 ||
+                    selectedRepositoryCount > MAX_SELECTED_REPOS ||
                     reposDirty
                   }
                   onClick={() => syncRepos()}
                   type="button"
                 >
-                  {isSyncingRepos ? (
+                  {isSyncingRepos || isSyncActive ? (
                     <RefreshCw aria-hidden="true" className="size-4 animate-spin" />
                   ) : (
                     <BookOpen aria-hidden="true" className="size-4" />
                   )}
                   {isSyncingRepos
                     ? "Starting GitHub Sync..."
-                    : "Sync selected repositories"}
+                    : isSyncActive
+                      ? "Sync in progress..."
+                      : "Sync selected repositories"}
                 </button>
                 {reposDirty && (
                   <p className="text-xs text-[#B94F0B] dark:text-orange-300">

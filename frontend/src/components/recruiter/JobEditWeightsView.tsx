@@ -27,6 +27,11 @@ import type {
   JobType,
   WorkArrangement,
 } from "@/types";
+import {
+  clampSkillWeight,
+  normalizeSkillWeightsProportionally,
+  sanitizeSkillWeightInput,
+} from "./jobWizardDraft";
 
 interface JobEditWeightsViewProps {
   jobId: string;
@@ -81,6 +86,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const [skillsOverride, setSkillsOverride] = useState<
     EditableSkillRow[] | null
   >(null);
+  const [weightInputs, setWeightInputs] = useState<Record<string, string>>({});
 
   const meta = useMemo(
     () => ({
@@ -119,7 +125,49 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
     [skillsOverride, job?.requirements],
   );
 
-  const totalWeight = skills.reduce((sum, s) => sum + s.weight, 0);
+  const getLiveWeight = (skill: EditableSkillRow): number => {
+    const raw = weightInputs[skill.skillId];
+    if (raw === undefined) return skill.weight;
+    if (raw === "") return 0;
+    return Number(raw) || 0;
+  };
+
+  const totalWeight = skills.reduce((sum, s) => sum + getLiveWeight(s), 0);
+
+  const clearWeightInputKey = (skillId: string) => {
+    setWeightInputs((prev) => {
+      if (prev[skillId] === undefined) return prev;
+      const next = { ...prev };
+      delete next[skillId];
+      return next;
+    });
+  };
+
+  const commitSingleWeightInput = (skillId: string) => {
+    const raw = weightInputs[skillId];
+    if (raw === undefined) return;
+    const clamped = clampSkillWeight(raw);
+    setSkillsOverride(
+      skills.map((s) =>
+        s.skillId === skillId ? { ...s, weight: clamped } : s,
+      ),
+    );
+    clearWeightInputKey(skillId);
+  };
+
+  const normalizeWeights = () => {
+    if (skills.length === 0) return;
+    const normalized = normalizeSkillWeightsProportionally(
+      skills.map(getLiveWeight),
+    );
+    setSkillsOverride(
+      skills.map((s, idx) => ({
+        ...s,
+        weight: normalized[idx] ?? s.weight,
+      })),
+    );
+    setWeightInputs({});
+  };
 
   const handleSaveMetadata = () => {
     updateJob(
@@ -146,11 +194,20 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
 
   const handleSaveRequirements = () => {
     if (skills.length === 0) return;
+    const resolvedSkills = skills.map((s) =>
+      weightInputs[s.skillId] !== undefined
+        ? { ...s, weight: clampSkillWeight(weightInputs[s.skillId]) }
+        : s,
+    );
+    if (Object.keys(weightInputs).length > 0) {
+      setSkillsOverride(resolvedSkills);
+      setWeightInputs({});
+    }
     saveRequirements(
       {
         jobId,
         payload: {
-          requirements: skills.map((s) => ({
+          requirements: resolvedSkills.map((s) => ({
             skillId: s.skillId,
             weight: s.weight,
             minThreshold: 0,
@@ -159,7 +216,10 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
         },
       },
       {
-        onSuccess: () => setSkillsOverride(null),
+        onSuccess: () => {
+          setSkillsOverride(null);
+          setWeightInputs({});
+        },
       },
     );
   };
@@ -391,19 +451,29 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            disabled={isSavingReqs || skills.length === 0}
-            onClick={handleSaveRequirements}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold text-[#18181B] disabled:opacity-50"
-          >
-            {isSavingReqs ? (
-              <LoaderCircle className="size-3.5 animate-spin" />
-            ) : (
-              <Save className="size-3.5" />
-            )}
-            Save Skill Requirements
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={skills.length === 0}
+              onClick={normalizeWeights}
+              className={quietButtonClass}
+            >
+              Normalize to 100%
+            </button>
+            <button
+              type="button"
+              disabled={isSavingReqs || skills.length === 0}
+              onClick={handleSaveRequirements}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold text-[#18181B] disabled:opacity-50"
+            >
+              {isSavingReqs ? (
+                <LoaderCircle className="size-3.5 animate-spin" />
+              ) : (
+                <Save className="size-3.5" />
+              )}
+              Save Skill Requirements
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -436,36 +506,32 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
                   Weight (1–100)
                 </label>
                 <input
-                  type="number"
-                  min={1}
-                  max={100}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  aria-label={`Weight for ${skill.name}`}
+                  placeholder="1–100"
                   className={inputClass}
-                  value={skill.weight}
-                  onChange={(e) =>
-                    setSkillsOverride(
-                      skills.map((s) =>
-                        s.skillId === skill.skillId
-                          ? {
-                              ...s,
-                              weight: Math.max(
-                                1,
-                                Math.min(100, Number(e.target.value) || 1),
-                              ),
-                            }
-                          : s,
-                      ),
-                    )
-                  }
+                  value={weightInputs[skill.skillId] ?? String(skill.weight)}
+                  onChange={(e) => {
+                    const sanitized = sanitizeSkillWeightInput(e.target.value);
+                    setWeightInputs((prev) => ({
+                      ...prev,
+                      [skill.skillId]: sanitized,
+                    }));
+                  }}
+                  onBlur={() => commitSingleWeightInput(skill.skillId)}
                 />
               </div>
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    clearWeightInputKey(skill.skillId);
                     setSkillsOverride(
                       skills.filter((s) => s.skillId !== skill.skillId),
-                    )
-                  }
+                    );
+                  }}
                   className={quietButtonClass}
                 >
                   <Trash2 className="size-3.5 text-red-500" />

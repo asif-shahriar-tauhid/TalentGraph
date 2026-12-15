@@ -85,3 +85,32 @@ export const computeQuotaWindow = (
     resetAt: expired ? nextResetDate : resetAt,
   };
 };
+
+/**
+ * Calculates current Dhaka date and the next month's 1st 00:00:00 (UTC Date object).
+ * Asia/Dhaka is UTC+6.
+ */
+export const getDhakaMonthDetails = (referenceDate = new Date()) => {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  });
+  const parts = formatter.formatToParts(referenceDate);
+  const year = Number(parts.find((p) => p.type === "year")?.value);
+  const month = Number(parts.find((p) => p.type === "month")?.value);
+
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
+
+  const nextResetDate = new Date(
+    Date.UTC(nextYear, nextMonth - 1, 1, -6, 0, 0, 0),
+  );
+
+  return {
+    dhakaYear: year,
+    dhakaMonth: month,
+    nextResetDate,
+  };
+};

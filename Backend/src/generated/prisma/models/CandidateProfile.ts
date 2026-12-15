@@ -262,6 +262,8 @@ export type CandidateProfileWhereInput = {
   applications?: Prisma.ApplicationListRelationFilter
   subscriptions?: Prisma.SubscriptionListRelationFilter
   transactions?: Prisma.TransactionListRelationFilter
+  comparisonsAsA?: Prisma.CandidateComparisonListRelationFilter
+  comparisonsAsB?: Prisma.CandidateComparisonListRelationFilter
 }
 
 export type CandidateProfileOrderByWithRelationInput = {
@@ -282,6 +284,8 @@ export type CandidateProfileOrderByWithRelationInput = {
   applications?: Prisma.ApplicationOrderByRelationAggregateInput
   subscriptions?: Prisma.SubscriptionOrderByRelationAggregateInput
   transactions?: Prisma.TransactionOrderByRelationAggregateInput
+  comparisonsAsA?: Prisma.CandidateComparisonOrderByRelationAggregateInput
+  comparisonsAsB?: Prisma.CandidateComparisonOrderByRelationAggregateInput
 }
 
 export type CandidateProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -305,6 +309,8 @@ export type CandidateProfileWhereUniqueInput = Prisma.AtLeast<{
   applications?: Prisma.ApplicationListRelationFilter
   subscriptions?: Prisma.SubscriptionListRelationFilter
   transactions?: Prisma.TransactionListRelationFilter
+  comparisonsAsA?: Prisma.CandidateComparisonListRelationFilter
+  comparisonsAsB?: Prisma.CandidateComparisonListRelationFilter
 }, "id" | "userId">
 
 export type CandidateProfileOrderByWithAggregationInput = {
@@ -360,6 +366,8 @@ export type CandidateProfileCreateInput = {
   applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUncheckedCreateInput = {
@@ -379,6 +387,8 @@ export type CandidateProfileUncheckedCreateInput = {
   applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUpdateInput = {
@@ -398,6 +408,8 @@ export type CandidateProfileUpdateInput = {
   applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileUncheckedUpdateInput = {
@@ -417,6 +429,8 @@ export type CandidateProfileUncheckedUpdateInput = {
   applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileCreateManyInput = {
@@ -610,6 +624,34 @@ export type CandidateProfileUpdateOneWithoutTransactionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CandidateProfileUpdateToOneWithWhereWithoutTransactionsInput, Prisma.CandidateProfileUpdateWithoutTransactionsInput>, Prisma.CandidateProfileUncheckedUpdateWithoutTransactionsInput>
 }
 
+export type CandidateProfileCreateNestedOneWithoutComparisonsAsAInput = {
+  create?: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsAInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsAInput>
+  connectOrCreate?: Prisma.CandidateProfileCreateOrConnectWithoutComparisonsAsAInput
+  connect?: Prisma.CandidateProfileWhereUniqueInput
+}
+
+export type CandidateProfileCreateNestedOneWithoutComparisonsAsBInput = {
+  create?: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsBInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsBInput>
+  connectOrCreate?: Prisma.CandidateProfileCreateOrConnectWithoutComparisonsAsBInput
+  connect?: Prisma.CandidateProfileWhereUniqueInput
+}
+
+export type CandidateProfileUpdateOneRequiredWithoutComparisonsAsANestedInput = {
+  create?: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsAInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsAInput>
+  connectOrCreate?: Prisma.CandidateProfileCreateOrConnectWithoutComparisonsAsAInput
+  upsert?: Prisma.CandidateProfileUpsertWithoutComparisonsAsAInput
+  connect?: Prisma.CandidateProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CandidateProfileUpdateToOneWithWhereWithoutComparisonsAsAInput, Prisma.CandidateProfileUpdateWithoutComparisonsAsAInput>, Prisma.CandidateProfileUncheckedUpdateWithoutComparisonsAsAInput>
+}
+
+export type CandidateProfileUpdateOneRequiredWithoutComparisonsAsBNestedInput = {
+  create?: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsBInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsBInput>
+  connectOrCreate?: Prisma.CandidateProfileCreateOrConnectWithoutComparisonsAsBInput
+  upsert?: Prisma.CandidateProfileUpsertWithoutComparisonsAsBInput
+  connect?: Prisma.CandidateProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CandidateProfileUpdateToOneWithWhereWithoutComparisonsAsBInput, Prisma.CandidateProfileUpdateWithoutComparisonsAsBInput>, Prisma.CandidateProfileUncheckedUpdateWithoutComparisonsAsBInput>
+}
+
 export type CandidateProfileCreateNestedOneWithoutUserInput = {
   create?: Prisma.XOR<Prisma.CandidateProfileCreateWithoutUserInput, Prisma.CandidateProfileUncheckedCreateWithoutUserInput>
   connectOrCreate?: Prisma.CandidateProfileCreateOrConnectWithoutUserInput
@@ -658,6 +700,8 @@ export type CandidateProfileCreateWithoutSkillsInput = {
   applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUncheckedCreateWithoutSkillsInput = {
@@ -676,6 +720,8 @@ export type CandidateProfileUncheckedCreateWithoutSkillsInput = {
   applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileCreateOrConnectWithoutSkillsInput = {
@@ -710,6 +756,8 @@ export type CandidateProfileUpdateWithoutSkillsInput = {
   applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileUncheckedUpdateWithoutSkillsInput = {
@@ -728,6 +776,8 @@ export type CandidateProfileUncheckedUpdateWithoutSkillsInput = {
   applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileCreateWithoutGithubReposInput = {
@@ -746,6 +796,8 @@ export type CandidateProfileCreateWithoutGithubReposInput = {
   applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUncheckedCreateWithoutGithubReposInput = {
@@ -764,6 +816,8 @@ export type CandidateProfileUncheckedCreateWithoutGithubReposInput = {
   applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileCreateOrConnectWithoutGithubReposInput = {
@@ -798,6 +852,8 @@ export type CandidateProfileUpdateWithoutGithubReposInput = {
   applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileUncheckedUpdateWithoutGithubReposInput = {
@@ -816,6 +872,8 @@ export type CandidateProfileUncheckedUpdateWithoutGithubReposInput = {
   applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileCreateWithoutApplicationsInput = {
@@ -834,6 +892,8 @@ export type CandidateProfileCreateWithoutApplicationsInput = {
   githubRepos?: Prisma.GitHubRepoCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUncheckedCreateWithoutApplicationsInput = {
@@ -852,6 +912,8 @@ export type CandidateProfileUncheckedCreateWithoutApplicationsInput = {
   githubRepos?: Prisma.GitHubRepoUncheckedCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileCreateOrConnectWithoutApplicationsInput = {
@@ -886,6 +948,8 @@ export type CandidateProfileUpdateWithoutApplicationsInput = {
   githubRepos?: Prisma.GitHubRepoUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileUncheckedUpdateWithoutApplicationsInput = {
@@ -904,6 +968,8 @@ export type CandidateProfileUncheckedUpdateWithoutApplicationsInput = {
   githubRepos?: Prisma.GitHubRepoUncheckedUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileCreateWithoutSubscriptionsInput = {
@@ -922,6 +988,8 @@ export type CandidateProfileCreateWithoutSubscriptionsInput = {
   githubRepos?: Prisma.GitHubRepoCreateNestedManyWithoutCandidateInput
   applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUncheckedCreateWithoutSubscriptionsInput = {
@@ -940,6 +1008,8 @@ export type CandidateProfileUncheckedCreateWithoutSubscriptionsInput = {
   githubRepos?: Prisma.GitHubRepoUncheckedCreateNestedManyWithoutCandidateInput
   applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileCreateOrConnectWithoutSubscriptionsInput = {
@@ -974,6 +1044,8 @@ export type CandidateProfileUpdateWithoutSubscriptionsInput = {
   githubRepos?: Prisma.GitHubRepoUpdateManyWithoutCandidateNestedInput
   applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileUncheckedUpdateWithoutSubscriptionsInput = {
@@ -992,6 +1064,8 @@ export type CandidateProfileUncheckedUpdateWithoutSubscriptionsInput = {
   githubRepos?: Prisma.GitHubRepoUncheckedUpdateManyWithoutCandidateNestedInput
   applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileCreateWithoutTransactionsInput = {
@@ -1010,6 +1084,8 @@ export type CandidateProfileCreateWithoutTransactionsInput = {
   githubRepos?: Prisma.GitHubRepoCreateNestedManyWithoutCandidateInput
   applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUncheckedCreateWithoutTransactionsInput = {
@@ -1028,6 +1104,8 @@ export type CandidateProfileUncheckedCreateWithoutTransactionsInput = {
   githubRepos?: Prisma.GitHubRepoUncheckedCreateNestedManyWithoutCandidateInput
   applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileCreateOrConnectWithoutTransactionsInput = {
@@ -1062,6 +1140,8 @@ export type CandidateProfileUpdateWithoutTransactionsInput = {
   githubRepos?: Prisma.GitHubRepoUpdateManyWithoutCandidateNestedInput
   applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileUncheckedUpdateWithoutTransactionsInput = {
@@ -1080,6 +1160,200 @@ export type CandidateProfileUncheckedUpdateWithoutTransactionsInput = {
   githubRepos?: Prisma.GitHubRepoUncheckedUpdateManyWithoutCandidateNestedInput
   applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
+}
+
+export type CandidateProfileCreateWithoutComparisonsAsAInput = {
+  id?: string
+  name: string
+  headline?: string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: string
+  cvPublicId?: string
+  githubSyncCount?: number
+  githubSyncResetAt?: Date | string | null
+  subscriptionTier?: $Enums.SubscriptionTier
+  user: Prisma.UserCreateNestedOneWithoutCandidateProfileInput
+  skills?: Prisma.CandidateSkillCreateNestedManyWithoutCandidateInput
+  githubRepos?: Prisma.GitHubRepoCreateNestedManyWithoutCandidateInput
+  applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
+}
+
+export type CandidateProfileUncheckedCreateWithoutComparisonsAsAInput = {
+  id?: string
+  userId: string
+  name: string
+  headline?: string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: string
+  cvPublicId?: string
+  githubSyncCount?: number
+  githubSyncResetAt?: Date | string | null
+  subscriptionTier?: $Enums.SubscriptionTier
+  skills?: Prisma.CandidateSkillUncheckedCreateNestedManyWithoutCandidateInput
+  githubRepos?: Prisma.GitHubRepoUncheckedCreateNestedManyWithoutCandidateInput
+  applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
+}
+
+export type CandidateProfileCreateOrConnectWithoutComparisonsAsAInput = {
+  where: Prisma.CandidateProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsAInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsAInput>
+}
+
+export type CandidateProfileCreateWithoutComparisonsAsBInput = {
+  id?: string
+  name: string
+  headline?: string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: string
+  cvPublicId?: string
+  githubSyncCount?: number
+  githubSyncResetAt?: Date | string | null
+  subscriptionTier?: $Enums.SubscriptionTier
+  user: Prisma.UserCreateNestedOneWithoutCandidateProfileInput
+  skills?: Prisma.CandidateSkillCreateNestedManyWithoutCandidateInput
+  githubRepos?: Prisma.GitHubRepoCreateNestedManyWithoutCandidateInput
+  applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+}
+
+export type CandidateProfileUncheckedCreateWithoutComparisonsAsBInput = {
+  id?: string
+  userId: string
+  name: string
+  headline?: string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: string
+  cvPublicId?: string
+  githubSyncCount?: number
+  githubSyncResetAt?: Date | string | null
+  subscriptionTier?: $Enums.SubscriptionTier
+  skills?: Prisma.CandidateSkillUncheckedCreateNestedManyWithoutCandidateInput
+  githubRepos?: Prisma.GitHubRepoUncheckedCreateNestedManyWithoutCandidateInput
+  applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+}
+
+export type CandidateProfileCreateOrConnectWithoutComparisonsAsBInput = {
+  where: Prisma.CandidateProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsBInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsBInput>
+}
+
+export type CandidateProfileUpsertWithoutComparisonsAsAInput = {
+  update: Prisma.XOR<Prisma.CandidateProfileUpdateWithoutComparisonsAsAInput, Prisma.CandidateProfileUncheckedUpdateWithoutComparisonsAsAInput>
+  create: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsAInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsAInput>
+  where?: Prisma.CandidateProfileWhereInput
+}
+
+export type CandidateProfileUpdateToOneWithWhereWithoutComparisonsAsAInput = {
+  where?: Prisma.CandidateProfileWhereInput
+  data: Prisma.XOR<Prisma.CandidateProfileUpdateWithoutComparisonsAsAInput, Prisma.CandidateProfileUncheckedUpdateWithoutComparisonsAsAInput>
+}
+
+export type CandidateProfileUpdateWithoutComparisonsAsAInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.StringFieldUpdateOperationsInput | string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
+  githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  user?: Prisma.UserUpdateOneRequiredWithoutCandidateProfileNestedInput
+  skills?: Prisma.CandidateSkillUpdateManyWithoutCandidateNestedInput
+  githubRepos?: Prisma.GitHubRepoUpdateManyWithoutCandidateNestedInput
+  applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
+}
+
+export type CandidateProfileUncheckedUpdateWithoutComparisonsAsAInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.StringFieldUpdateOperationsInput | string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
+  githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  skills?: Prisma.CandidateSkillUncheckedUpdateManyWithoutCandidateNestedInput
+  githubRepos?: Prisma.GitHubRepoUncheckedUpdateManyWithoutCandidateNestedInput
+  applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
+}
+
+export type CandidateProfileUpsertWithoutComparisonsAsBInput = {
+  update: Prisma.XOR<Prisma.CandidateProfileUpdateWithoutComparisonsAsBInput, Prisma.CandidateProfileUncheckedUpdateWithoutComparisonsAsBInput>
+  create: Prisma.XOR<Prisma.CandidateProfileCreateWithoutComparisonsAsBInput, Prisma.CandidateProfileUncheckedCreateWithoutComparisonsAsBInput>
+  where?: Prisma.CandidateProfileWhereInput
+}
+
+export type CandidateProfileUpdateToOneWithWhereWithoutComparisonsAsBInput = {
+  where?: Prisma.CandidateProfileWhereInput
+  data: Prisma.XOR<Prisma.CandidateProfileUpdateWithoutComparisonsAsBInput, Prisma.CandidateProfileUncheckedUpdateWithoutComparisonsAsBInput>
+}
+
+export type CandidateProfileUpdateWithoutComparisonsAsBInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.StringFieldUpdateOperationsInput | string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
+  githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  user?: Prisma.UserUpdateOneRequiredWithoutCandidateProfileNestedInput
+  skills?: Prisma.CandidateSkillUpdateManyWithoutCandidateNestedInput
+  githubRepos?: Prisma.GitHubRepoUpdateManyWithoutCandidateNestedInput
+  applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+}
+
+export type CandidateProfileUncheckedUpdateWithoutComparisonsAsBInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  headline?: Prisma.StringFieldUpdateOperationsInput | string
+  education?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  links?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  cvUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  cvPublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  githubSyncCount?: Prisma.IntFieldUpdateOperationsInput | number
+  githubSyncResetAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  subscriptionTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  skills?: Prisma.CandidateSkillUncheckedUpdateManyWithoutCandidateNestedInput
+  githubRepos?: Prisma.GitHubRepoUncheckedUpdateManyWithoutCandidateNestedInput
+  applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
 }
 
 export type CandidateProfileCreateWithoutUserInput = {
@@ -1098,6 +1372,8 @@ export type CandidateProfileCreateWithoutUserInput = {
   applications?: Prisma.ApplicationCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileUncheckedCreateWithoutUserInput = {
@@ -1116,6 +1392,8 @@ export type CandidateProfileUncheckedCreateWithoutUserInput = {
   applications?: Prisma.ApplicationUncheckedCreateNestedManyWithoutCandidateInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutCandidateInput
   transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutCandidateInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateAInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedCreateNestedManyWithoutCandidateBInput
 }
 
 export type CandidateProfileCreateOrConnectWithoutUserInput = {
@@ -1150,6 +1428,8 @@ export type CandidateProfileUpdateWithoutUserInput = {
   applications?: Prisma.ApplicationUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUpdateManyWithoutCandidateBNestedInput
 }
 
 export type CandidateProfileUncheckedUpdateWithoutUserInput = {
@@ -1168,6 +1448,8 @@ export type CandidateProfileUncheckedUpdateWithoutUserInput = {
   applications?: Prisma.ApplicationUncheckedUpdateManyWithoutCandidateNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutCandidateNestedInput
   transactions?: Prisma.TransactionUncheckedUpdateManyWithoutCandidateNestedInput
+  comparisonsAsA?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateANestedInput
+  comparisonsAsB?: Prisma.CandidateComparisonUncheckedUpdateManyWithoutCandidateBNestedInput
 }
 
 
@@ -1181,6 +1463,8 @@ export type CandidateProfileCountOutputType = {
   applications: number
   subscriptions: number
   transactions: number
+  comparisonsAsA: number
+  comparisonsAsB: number
 }
 
 export type CandidateProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1189,6 +1473,8 @@ export type CandidateProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.
   applications?: boolean | CandidateProfileCountOutputTypeCountApplicationsArgs
   subscriptions?: boolean | CandidateProfileCountOutputTypeCountSubscriptionsArgs
   transactions?: boolean | CandidateProfileCountOutputTypeCountTransactionsArgs
+  comparisonsAsA?: boolean | CandidateProfileCountOutputTypeCountComparisonsAsAArgs
+  comparisonsAsB?: boolean | CandidateProfileCountOutputTypeCountComparisonsAsBArgs
 }
 
 /**
@@ -1236,6 +1522,20 @@ export type CandidateProfileCountOutputTypeCountTransactionsArgs<ExtArgs extends
   where?: Prisma.TransactionWhereInput
 }
 
+/**
+ * CandidateProfileCountOutputType without action
+ */
+export type CandidateProfileCountOutputTypeCountComparisonsAsAArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CandidateComparisonWhereInput
+}
+
+/**
+ * CandidateProfileCountOutputType without action
+ */
+export type CandidateProfileCountOutputTypeCountComparisonsAsBArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CandidateComparisonWhereInput
+}
+
 
 export type CandidateProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1255,6 +1555,8 @@ export type CandidateProfileSelect<ExtArgs extends runtime.Types.Extensions.Inte
   applications?: boolean | Prisma.CandidateProfile$applicationsArgs<ExtArgs>
   subscriptions?: boolean | Prisma.CandidateProfile$subscriptionsArgs<ExtArgs>
   transactions?: boolean | Prisma.CandidateProfile$transactionsArgs<ExtArgs>
+  comparisonsAsA?: boolean | Prisma.CandidateProfile$comparisonsAsAArgs<ExtArgs>
+  comparisonsAsB?: boolean | Prisma.CandidateProfile$comparisonsAsBArgs<ExtArgs>
   _count?: boolean | Prisma.CandidateProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["candidateProfile"]>
 
@@ -1310,6 +1612,8 @@ export type CandidateProfileInclude<ExtArgs extends runtime.Types.Extensions.Int
   applications?: boolean | Prisma.CandidateProfile$applicationsArgs<ExtArgs>
   subscriptions?: boolean | Prisma.CandidateProfile$subscriptionsArgs<ExtArgs>
   transactions?: boolean | Prisma.CandidateProfile$transactionsArgs<ExtArgs>
+  comparisonsAsA?: boolean | Prisma.CandidateProfile$comparisonsAsAArgs<ExtArgs>
+  comparisonsAsB?: boolean | Prisma.CandidateProfile$comparisonsAsBArgs<ExtArgs>
   _count?: boolean | Prisma.CandidateProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CandidateProfileIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1328,6 +1632,8 @@ export type $CandidateProfilePayload<ExtArgs extends runtime.Types.Extensions.In
     applications: Prisma.$ApplicationPayload<ExtArgs>[]
     subscriptions: Prisma.$SubscriptionPayload<ExtArgs>[]
     transactions: Prisma.$TransactionPayload<ExtArgs>[]
+    comparisonsAsA: Prisma.$CandidateComparisonPayload<ExtArgs>[]
+    comparisonsAsB: Prisma.$CandidateComparisonPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1741,6 +2047,8 @@ export interface Prisma__CandidateProfileClient<T, Null = never, ExtArgs extends
   applications<T extends Prisma.CandidateProfile$applicationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CandidateProfile$applicationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ApplicationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   subscriptions<T extends Prisma.CandidateProfile$subscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CandidateProfile$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   transactions<T extends Prisma.CandidateProfile$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CandidateProfile$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  comparisonsAsA<T extends Prisma.CandidateProfile$comparisonsAsAArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CandidateProfile$comparisonsAsAArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CandidateComparisonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  comparisonsAsB<T extends Prisma.CandidateProfile$comparisonsAsBArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CandidateProfile$comparisonsAsBArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CandidateComparisonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2299,6 +2607,54 @@ export type CandidateProfile$transactionsArgs<ExtArgs extends runtime.Types.Exte
   take?: number
   skip?: number
   distinct?: Prisma.TransactionScalarFieldEnum | Prisma.TransactionScalarFieldEnum[]
+}
+
+/**
+ * CandidateProfile.comparisonsAsA
+ */
+export type CandidateProfile$comparisonsAsAArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CandidateComparison
+   */
+  select?: Prisma.CandidateComparisonSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CandidateComparison
+   */
+  omit?: Prisma.CandidateComparisonOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CandidateComparisonInclude<ExtArgs> | null
+  where?: Prisma.CandidateComparisonWhereInput
+  orderBy?: Prisma.CandidateComparisonOrderByWithRelationInput | Prisma.CandidateComparisonOrderByWithRelationInput[]
+  cursor?: Prisma.CandidateComparisonWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CandidateComparisonScalarFieldEnum | Prisma.CandidateComparisonScalarFieldEnum[]
+}
+
+/**
+ * CandidateProfile.comparisonsAsB
+ */
+export type CandidateProfile$comparisonsAsBArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CandidateComparison
+   */
+  select?: Prisma.CandidateComparisonSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CandidateComparison
+   */
+  omit?: Prisma.CandidateComparisonOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CandidateComparisonInclude<ExtArgs> | null
+  where?: Prisma.CandidateComparisonWhereInput
+  orderBy?: Prisma.CandidateComparisonOrderByWithRelationInput | Prisma.CandidateComparisonOrderByWithRelationInput[]
+  cursor?: Prisma.CandidateComparisonWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CandidateComparisonScalarFieldEnum | Prisma.CandidateComparisonScalarFieldEnum[]
 }
 
 /**

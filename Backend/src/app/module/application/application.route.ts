@@ -56,6 +56,13 @@ recruiterApplicationRouter.get(
   ApplicationController.getJobApplicantsForRecruiter,
 );
 
+recruiterApplicationRouter.post(
+  "/jobs/:jobId/compare",
+  auth("RECRUITER", "SUB_RECRUITER"),
+  validateRequest(ApplicationValidation.compareCandidatesZodSchema),
+  ApplicationController.compareJobCandidates,
+);
+
 recruiterApplicationRouter.get(
   "/applications/:applicationId/cv",
   auth("RECRUITER", "SUB_RECRUITER"),

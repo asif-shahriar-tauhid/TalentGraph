@@ -21,6 +21,49 @@ export interface EvidenceBreakdown {
   ASSESSMENT_RESULT: number;
 }
 
+export interface SkillRubricBreakdown {
+  codeQuality: number;
+  logicalProblemSolving: number;
+  topicDepth: number;
+  engineeringRigor: number;
+  architectureCreativity: number;
+}
+
+export interface SkillGitMetricsBreakdown {
+  authoredSubstance: number;
+  iterativeDepth: number;
+  verifiedConceptBreadth: number;
+  recency: number;
+  total: number;
+}
+
+export interface SkillDossierPermalink {
+  repoName: string;
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  permalink: string;
+  title: string;
+}
+
+export interface SkillDossier {
+  rubricVersion: string;
+  qualitySummary: string;
+  architecturalThinking: string;
+  logicalDepth: string;
+  creativityHighlights: string;
+  demonstratedConcepts: string[];
+  limitations: string[];
+  rubricBreakdown: SkillRubricBreakdown;
+  rubricScore: number;
+  gitMetricsBreakdown: SkillGitMetricsBreakdown;
+  multiRepoBonus: number;
+  finalScore: number;
+  repoCount: number;
+  verifiedEvidenceCount: number;
+  topPermalinks: SkillDossierPermalink[];
+}
+
 export interface SkillGraphNode {
   skillId: string;
   name: string;
@@ -30,6 +73,11 @@ export interface SkillGraphNode {
   isVerified: boolean;
   evidenceCount: number;
   evidenceBreakdown: EvidenceBreakdown;
+  dossier?: SkillDossier | null;
+  scoredByModel?: string | null;
+  isFallbackScored?: boolean;
+  rubricVersion?: string | null;
+  lastSyncedAt?: string | null;
 }
 
 export interface CandidateSkillGraphResponse {
@@ -55,6 +103,11 @@ export interface CandidateSkillEvidenceResponse {
   isVerified: boolean;
   evidenceCount: number;
   evidenceBreakdown: EvidenceBreakdown;
+  dossier?: SkillDossier | null;
+  scoredByModel?: string | null;
+  isFallbackScored?: boolean;
+  rubricVersion?: string | null;
+  lastSyncedAt?: string | null;
   evidence: EvidenceItemSummary[];
 }
 
@@ -65,6 +118,7 @@ export interface SkillPercentileResult {
   isAvailable: boolean;
   eligibleCohortSize: number;
   minCohortRequired: number;
+  badge?: string;
 }
 
 export interface SkillGapItem {

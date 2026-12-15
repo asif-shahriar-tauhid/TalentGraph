@@ -110,16 +110,37 @@ export interface GitHubSyncResponse {
   quotaDetails: SyncQuota;
 }
 
+export interface GitHubSyncProgress {
+  stage: string;
+  totalRepos: number;
+  completedRepos: number;
+  cachedRepos: number;
+  currentRepo: string | null;
+  warnings: string[];
+}
+
+export interface GitHubSyncSummary {
+  verifiedSkillsCount: number;
+  reposAnalyzed: number;
+  reposFromCache: number;
+  warnings: string[];
+  completedAt: string;
+}
+
+export interface GitHubSyncActiveJob {
+  jobId: string;
+  type: string;
+  status: string;
+  errorSummary: string | null;
+  progress?: GitHubSyncProgress | null;
+  summary?: GitHubSyncSummary | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface GitHubSyncStatusResponse {
   quota: string;
   quotaDetails: SyncQuota;
   nextMonthlyResetAt: string | null;
-  activeJob: {
-    jobId: string;
-    type: string;
-    status: string;
-    errorSummary: string | null;
-    createdAt: string;
-    updatedAt: string;
-  } | null;
+  activeJob: GitHubSyncActiveJob | null;
 }

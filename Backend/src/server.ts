@@ -4,6 +4,10 @@ import config from "./app/config";
 import { transporter } from "./app/lib/nodemailer";
 import { prisma } from "./app/lib/prisma";
 import { redisClient } from "./app/lib/redis";
+import {
+  startGithubSyncWorker,
+  stopGithubSyncWorker,
+} from "./app/module/github/github.worker";
 import { seedSuperAdmin } from "./app/utils/seed";
 
 const PORT = config.port;
@@ -16,6 +20,7 @@ const shutdown = async (signal: string, exitCode = 0) => {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`${signal} received: shutting down gracefully...`);
+  stopGithubSyncWorker();
 
   // Hard stop if something hangs (open keep-alive connections, stuck queries, ...).
   const forceExit = setTimeout(() => {
@@ -60,6 +65,7 @@ const main = async () => {
 
     server = app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
+      startGithubSyncWorker();
     });
   } catch (error) {
     console.error("Failed to start server:", error);

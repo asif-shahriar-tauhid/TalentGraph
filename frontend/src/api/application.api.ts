@@ -6,6 +6,8 @@ import type {
   CandidateApplicationDetail,
   CandidateApplicationFilter,
   CandidateApplicationItem,
+  CandidateComparisonResponse,
+  CompareCandidatesPayload,
   RecruiterApplicantFilter,
   RecruiterApplicationDetail,
   RecruiterJobApplicantsResponse,
@@ -241,4 +243,14 @@ export const updateApplicationStatus = async (
       body: { status },
     },
   );
+};
+
+export const compareJobCandidates = async (
+  jobId: string,
+  payload: CompareCandidatesPayload,
+): Promise<ApiResponse<CandidateComparisonResponse>> => {
+  return apiClient(`/recruiter/jobs/${encodeURIComponent(jobId)}/compare`, {
+    method: "POST",
+    body: payload,
+  });
 };

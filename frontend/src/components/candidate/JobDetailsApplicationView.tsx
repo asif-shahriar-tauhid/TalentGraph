@@ -353,10 +353,13 @@ export function JobDetailsApplicationView({
                       {gap && (
                         <p className="mt-2 text-xs text-slate-600 dark:text-zinc-400">
                           {gap.recommendation}{" "}
-                          {gap.percentile.isAvailable &&
-                          gap.percentile.percentile !== null
-                            ? `(${gap.percentile.percentile}th percentile)`
-                            : "(Not enough cohort data yet)"}
+                          (
+                          {gap.percentile.badge ??
+                            (gap.percentile.isAvailable &&
+                            gap.percentile.percentile !== null
+                              ? `Ahead of ${gap.percentile.percentile}% of peers`
+                              : "Verified · Building peer pool")}
+                          )
                         </p>
                       )}
                     </div>

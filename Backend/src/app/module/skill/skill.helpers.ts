@@ -1,7 +1,7 @@
 import type { EvidenceType } from "../../../generated/prisma/client";
 import type { IEvidenceBreakdown, ISkillPercentileResult } from "./skill.interface";
 
-export const MIN_COHORT_REQUIRED = 10;
+export const MIN_COHORT_REQUIRED = 5;
 
 export const buildEvidenceBreakdown = (
   evidenceList: Array<{ type: EvidenceType }>,
@@ -24,8 +24,9 @@ export const buildEvidenceBreakdown = (
 
 /**
  * Computes an anonymized skill percentile for a candidate against verified cohort scores.
- * Enforces Business Rule #5 & MobileApp's SkillPercentileModel: when eligibleCohortSize < 10,
- * percentile is withheld (`null`, `isAvailable: false`) to avoid leaking small-cohort standings.
+ * When eligibleCohortSize < MIN_COHORT_REQUIRED (5), percentile is withheld (`null`,
+ * `isAvailable: false`, badge `"Verified · Building peer pool"`) to avoid leaking small-cohort standings.
+ * When eligibleCohortSize >= 5, computes strictly-lower peer percentile capped at 99.
  */
 export const computeAnonymizedPercentile = (
   skillId: string,
@@ -44,11 +45,15 @@ export const computeAnonymizedPercentile = (
       isAvailable: false,
       eligibleCohortSize,
       minCohortRequired,
+      badge: "Verified · Building peer pool",
     };
   }
 
-  const belowOrEqual = cohortScores.filter((score) => score <= candidateScore).length;
-  const percentile = Math.round((belowOrEqual / eligibleCohortSize) * 100);
+  const lowerCount = cohortScores.filter((s) => s < candidateScore).length;
+  const percentile =
+    eligibleCohortSize > 1
+      ? Math.min(99, Math.floor((lowerCount / (eligibleCohortSize - 1)) * 100))
+      : 0;
 
   return {
     skillId,
@@ -57,6 +62,7 @@ export const computeAnonymizedPercentile = (
     isAvailable: true,
     eligibleCohortSize,
     minCohortRequired,
+    badge: `Ahead of ${percentile}% of peers`,
   };
 };
 

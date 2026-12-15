@@ -10,6 +10,7 @@ import { SessionService } from "../../lib/session";
 import { prisma } from "../../lib/prisma";
 import { redisClient } from "../../lib/redis";
 import { AppError } from "../../utils/AppError";
+import { encryptToken } from "../../lib/tokenCrypto";
 import type {
   IChangePasswordPayload,
   IConnectGithubPayload,
@@ -211,7 +212,7 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
       where: { id: user.id },
       data: {
         githubId: user.githubId || ghProfile.id,
-        githubToken: ghAccessToken,
+        githubToken: encryptToken(ghAccessToken),
         imageUrl: user.imageUrl || ghProfile.avatarUrl,
         emailVerified: true,
         ...(user.role === "CANDIDATE"
@@ -242,7 +243,7 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
         name: ghProfile.name,
         email: ghProfile.email,
         githubId: ghProfile.id,
-        githubToken: ghAccessToken,
+        githubToken: encryptToken(ghAccessToken),
         imageUrl: ghProfile.avatarUrl,
         authProvider: "GITHUB",
         emailVerified: ghProfile.emailVerified,
@@ -316,7 +317,7 @@ const connectGithubAccount = async (
     where: { id: currentUser.id },
     data: {
       githubId: ghProfile.id,
-      githubToken: ghAccessToken,
+      githubToken: encryptToken(ghAccessToken),
       imageUrl: currentUser.imageUrl || ghProfile.avatarUrl,
       ...(currentUser.role === "CANDIDATE"
         ? {
