@@ -35,6 +35,8 @@ export interface ISyncStatusResponse {
     type: string;
     status: string;
     errorSummary: string | null;
+    progress?: Record<string, unknown> | null;
+    summary?: Record<string, unknown> | null;
     createdAt: Date;
     updatedAt: Date;
   } | null;

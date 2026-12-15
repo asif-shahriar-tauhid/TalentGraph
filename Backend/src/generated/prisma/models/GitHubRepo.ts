@@ -41,6 +41,8 @@ export type GitHubRepoMinAggregateOutputType = {
   repoUrl: string | null
   isSelected: boolean | null
   lastSyncCommitSha: string | null
+  digestRubricVersion: string | null
+  lastSyncedAt: Date | null
   stargazers: number | null
   lastCommitAt: Date | null
 }
@@ -52,6 +54,8 @@ export type GitHubRepoMaxAggregateOutputType = {
   repoUrl: string | null
   isSelected: boolean | null
   lastSyncCommitSha: string | null
+  digestRubricVersion: string | null
+  lastSyncedAt: Date | null
   stargazers: number | null
   lastCommitAt: Date | null
 }
@@ -63,6 +67,9 @@ export type GitHubRepoCountAggregateOutputType = {
   repoUrl: number
   isSelected: number
   lastSyncCommitSha: number
+  repoDigest: number
+  digestRubricVersion: number
+  lastSyncedAt: number
   languages: number
   dependencies: number
   stargazers: number
@@ -86,6 +93,8 @@ export type GitHubRepoMinAggregateInputType = {
   repoUrl?: true
   isSelected?: true
   lastSyncCommitSha?: true
+  digestRubricVersion?: true
+  lastSyncedAt?: true
   stargazers?: true
   lastCommitAt?: true
 }
@@ -97,6 +106,8 @@ export type GitHubRepoMaxAggregateInputType = {
   repoUrl?: true
   isSelected?: true
   lastSyncCommitSha?: true
+  digestRubricVersion?: true
+  lastSyncedAt?: true
   stargazers?: true
   lastCommitAt?: true
 }
@@ -108,6 +119,9 @@ export type GitHubRepoCountAggregateInputType = {
   repoUrl?: true
   isSelected?: true
   lastSyncCommitSha?: true
+  repoDigest?: true
+  digestRubricVersion?: true
+  lastSyncedAt?: true
   languages?: true
   dependencies?: true
   stargazers?: true
@@ -208,6 +222,9 @@ export type GitHubRepoGroupByOutputType = {
   repoUrl: string
   isSelected: boolean
   lastSyncCommitSha: string | null
+  repoDigest: runtime.JsonValue | null
+  digestRubricVersion: string | null
+  lastSyncedAt: Date | null
   languages: runtime.JsonValue
   dependencies: runtime.JsonValue
   stargazers: number
@@ -244,6 +261,9 @@ export type GitHubRepoWhereInput = {
   repoUrl?: Prisma.StringFilter<"GitHubRepo"> | string
   isSelected?: Prisma.BoolFilter<"GitHubRepo"> | boolean
   lastSyncCommitSha?: Prisma.StringNullableFilter<"GitHubRepo"> | string | null
+  repoDigest?: Prisma.JsonNullableFilter<"GitHubRepo">
+  digestRubricVersion?: Prisma.StringNullableFilter<"GitHubRepo"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"GitHubRepo"> | Date | string | null
   languages?: Prisma.JsonFilter<"GitHubRepo">
   dependencies?: Prisma.JsonFilter<"GitHubRepo">
   stargazers?: Prisma.IntFilter<"GitHubRepo"> | number
@@ -258,6 +278,9 @@ export type GitHubRepoOrderByWithRelationInput = {
   repoUrl?: Prisma.SortOrder
   isSelected?: Prisma.SortOrder
   lastSyncCommitSha?: Prisma.SortOrderInput | Prisma.SortOrder
+  repoDigest?: Prisma.SortOrderInput | Prisma.SortOrder
+  digestRubricVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   languages?: Prisma.SortOrder
   dependencies?: Prisma.SortOrder
   stargazers?: Prisma.SortOrder
@@ -276,6 +299,9 @@ export type GitHubRepoWhereUniqueInput = Prisma.AtLeast<{
   repoUrl?: Prisma.StringFilter<"GitHubRepo"> | string
   isSelected?: Prisma.BoolFilter<"GitHubRepo"> | boolean
   lastSyncCommitSha?: Prisma.StringNullableFilter<"GitHubRepo"> | string | null
+  repoDigest?: Prisma.JsonNullableFilter<"GitHubRepo">
+  digestRubricVersion?: Prisma.StringNullableFilter<"GitHubRepo"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"GitHubRepo"> | Date | string | null
   languages?: Prisma.JsonFilter<"GitHubRepo">
   dependencies?: Prisma.JsonFilter<"GitHubRepo">
   stargazers?: Prisma.IntFilter<"GitHubRepo"> | number
@@ -290,6 +316,9 @@ export type GitHubRepoOrderByWithAggregationInput = {
   repoUrl?: Prisma.SortOrder
   isSelected?: Prisma.SortOrder
   lastSyncCommitSha?: Prisma.SortOrderInput | Prisma.SortOrder
+  repoDigest?: Prisma.SortOrderInput | Prisma.SortOrder
+  digestRubricVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   languages?: Prisma.SortOrder
   dependencies?: Prisma.SortOrder
   stargazers?: Prisma.SortOrder
@@ -311,6 +340,9 @@ export type GitHubRepoScalarWhereWithAggregatesInput = {
   repoUrl?: Prisma.StringWithAggregatesFilter<"GitHubRepo"> | string
   isSelected?: Prisma.BoolWithAggregatesFilter<"GitHubRepo"> | boolean
   lastSyncCommitSha?: Prisma.StringNullableWithAggregatesFilter<"GitHubRepo"> | string | null
+  repoDigest?: Prisma.JsonNullableWithAggregatesFilter<"GitHubRepo">
+  digestRubricVersion?: Prisma.StringNullableWithAggregatesFilter<"GitHubRepo"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"GitHubRepo"> | Date | string | null
   languages?: Prisma.JsonWithAggregatesFilter<"GitHubRepo">
   dependencies?: Prisma.JsonWithAggregatesFilter<"GitHubRepo">
   stargazers?: Prisma.IntWithAggregatesFilter<"GitHubRepo"> | number
@@ -323,6 +355,9 @@ export type GitHubRepoCreateInput = {
   repoUrl: string
   isSelected?: boolean
   lastSyncCommitSha?: string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   languages: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers: number
@@ -337,6 +372,9 @@ export type GitHubRepoUncheckedCreateInput = {
   repoUrl: string
   isSelected?: boolean
   lastSyncCommitSha?: string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   languages: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers: number
@@ -349,6 +387,9 @@ export type GitHubRepoUpdateInput = {
   repoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   isSelected?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastSyncCommitSha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   languages?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -363,6 +404,9 @@ export type GitHubRepoUncheckedUpdateInput = {
   repoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   isSelected?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastSyncCommitSha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   languages?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -376,6 +420,9 @@ export type GitHubRepoCreateManyInput = {
   repoUrl: string
   isSelected?: boolean
   lastSyncCommitSha?: string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   languages: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers: number
@@ -388,6 +435,9 @@ export type GitHubRepoUpdateManyMutationInput = {
   repoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   isSelected?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastSyncCommitSha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   languages?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -401,6 +451,9 @@ export type GitHubRepoUncheckedUpdateManyInput = {
   repoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   isSelected?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastSyncCommitSha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   languages?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -429,6 +482,9 @@ export type GitHubRepoCountOrderByAggregateInput = {
   repoUrl?: Prisma.SortOrder
   isSelected?: Prisma.SortOrder
   lastSyncCommitSha?: Prisma.SortOrder
+  repoDigest?: Prisma.SortOrder
+  digestRubricVersion?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   dependencies?: Prisma.SortOrder
   stargazers?: Prisma.SortOrder
@@ -446,6 +502,8 @@ export type GitHubRepoMaxOrderByAggregateInput = {
   repoUrl?: Prisma.SortOrder
   isSelected?: Prisma.SortOrder
   lastSyncCommitSha?: Prisma.SortOrder
+  digestRubricVersion?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
   stargazers?: Prisma.SortOrder
   lastCommitAt?: Prisma.SortOrder
 }
@@ -457,6 +515,8 @@ export type GitHubRepoMinOrderByAggregateInput = {
   repoUrl?: Prisma.SortOrder
   isSelected?: Prisma.SortOrder
   lastSyncCommitSha?: Prisma.SortOrder
+  digestRubricVersion?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
   stargazers?: Prisma.SortOrder
   lastCommitAt?: Prisma.SortOrder
 }
@@ -507,16 +567,15 @@ export type GitHubRepoUncheckedUpdateManyWithoutCandidateNestedInput = {
   deleteMany?: Prisma.GitHubRepoScalarWhereInput | Prisma.GitHubRepoScalarWhereInput[]
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type GitHubRepoCreateWithoutCandidateInput = {
   id?: string
   repoName: string
   repoUrl: string
   isSelected?: boolean
   lastSyncCommitSha?: string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   languages: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers: number
@@ -529,6 +588,9 @@ export type GitHubRepoUncheckedCreateWithoutCandidateInput = {
   repoUrl: string
   isSelected?: boolean
   lastSyncCommitSha?: string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   languages: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers: number
@@ -571,6 +633,9 @@ export type GitHubRepoScalarWhereInput = {
   repoUrl?: Prisma.StringFilter<"GitHubRepo"> | string
   isSelected?: Prisma.BoolFilter<"GitHubRepo"> | boolean
   lastSyncCommitSha?: Prisma.StringNullableFilter<"GitHubRepo"> | string | null
+  repoDigest?: Prisma.JsonNullableFilter<"GitHubRepo">
+  digestRubricVersion?: Prisma.StringNullableFilter<"GitHubRepo"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"GitHubRepo"> | Date | string | null
   languages?: Prisma.JsonFilter<"GitHubRepo">
   dependencies?: Prisma.JsonFilter<"GitHubRepo">
   stargazers?: Prisma.IntFilter<"GitHubRepo"> | number
@@ -583,6 +648,9 @@ export type GitHubRepoCreateManyCandidateInput = {
   repoUrl: string
   isSelected?: boolean
   lastSyncCommitSha?: string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   languages: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers: number
@@ -595,6 +663,9 @@ export type GitHubRepoUpdateWithoutCandidateInput = {
   repoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   isSelected?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastSyncCommitSha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   languages?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -607,6 +678,9 @@ export type GitHubRepoUncheckedUpdateWithoutCandidateInput = {
   repoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   isSelected?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastSyncCommitSha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   languages?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -619,6 +693,9 @@ export type GitHubRepoUncheckedUpdateManyWithoutCandidateInput = {
   repoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   isSelected?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastSyncCommitSha?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  repoDigest?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  digestRubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   languages?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   dependencies?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   stargazers?: Prisma.IntFieldUpdateOperationsInput | number
@@ -634,6 +711,9 @@ export type GitHubRepoSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   repoUrl?: boolean
   isSelected?: boolean
   lastSyncCommitSha?: boolean
+  repoDigest?: boolean
+  digestRubricVersion?: boolean
+  lastSyncedAt?: boolean
   languages?: boolean
   dependencies?: boolean
   stargazers?: boolean
@@ -648,6 +728,9 @@ export type GitHubRepoSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   repoUrl?: boolean
   isSelected?: boolean
   lastSyncCommitSha?: boolean
+  repoDigest?: boolean
+  digestRubricVersion?: boolean
+  lastSyncedAt?: boolean
   languages?: boolean
   dependencies?: boolean
   stargazers?: boolean
@@ -662,6 +745,9 @@ export type GitHubRepoSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   repoUrl?: boolean
   isSelected?: boolean
   lastSyncCommitSha?: boolean
+  repoDigest?: boolean
+  digestRubricVersion?: boolean
+  lastSyncedAt?: boolean
   languages?: boolean
   dependencies?: boolean
   stargazers?: boolean
@@ -676,13 +762,16 @@ export type GitHubRepoSelectScalar = {
   repoUrl?: boolean
   isSelected?: boolean
   lastSyncCommitSha?: boolean
+  repoDigest?: boolean
+  digestRubricVersion?: boolean
+  lastSyncedAt?: boolean
   languages?: boolean
   dependencies?: boolean
   stargazers?: boolean
   lastCommitAt?: boolean
 }
 
-export type GitHubRepoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "candidateId" | "repoName" | "repoUrl" | "isSelected" | "lastSyncCommitSha" | "languages" | "dependencies" | "stargazers" | "lastCommitAt", ExtArgs["result"]["gitHubRepo"]>
+export type GitHubRepoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "candidateId" | "repoName" | "repoUrl" | "isSelected" | "lastSyncCommitSha" | "repoDigest" | "digestRubricVersion" | "lastSyncedAt" | "languages" | "dependencies" | "stargazers" | "lastCommitAt", ExtArgs["result"]["gitHubRepo"]>
 export type GitHubRepoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   candidate?: boolean | Prisma.CandidateProfileDefaultArgs<ExtArgs>
 }
@@ -705,6 +794,9 @@ export type $GitHubRepoPayload<ExtArgs extends runtime.Types.Extensions.Internal
     repoUrl: string
     isSelected: boolean
     lastSyncCommitSha: string | null
+    repoDigest: runtime.JsonValue | null
+    digestRubricVersion: string | null
+    lastSyncedAt: Date | null
     languages: runtime.JsonValue
     dependencies: runtime.JsonValue
     stargazers: number
@@ -1139,6 +1231,9 @@ export interface GitHubRepoFieldRefs {
   readonly repoUrl: Prisma.FieldRef<"GitHubRepo", 'String'>
   readonly isSelected: Prisma.FieldRef<"GitHubRepo", 'Boolean'>
   readonly lastSyncCommitSha: Prisma.FieldRef<"GitHubRepo", 'String'>
+  readonly repoDigest: Prisma.FieldRef<"GitHubRepo", 'Json'>
+  readonly digestRubricVersion: Prisma.FieldRef<"GitHubRepo", 'String'>
+  readonly lastSyncedAt: Prisma.FieldRef<"GitHubRepo", 'DateTime'>
   readonly languages: Prisma.FieldRef<"GitHubRepo", 'Json'>
   readonly dependencies: Prisma.FieldRef<"GitHubRepo", 'Json'>
   readonly stargazers: Prisma.FieldRef<"GitHubRepo", 'Int'>

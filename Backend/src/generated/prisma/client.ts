@@ -147,6 +147,11 @@ export type Notification = Prisma.NotificationModel
  */
 export type BackgroundJob = Prisma.BackgroundJobModel
 /**
+ * Model CandidateComparison
+ * 
+ */
+export type CandidateComparison = Prisma.CandidateComparisonModel
+/**
  * Model User
  * 
  */

@@ -113,6 +113,11 @@ const getCandidateSkillGraph = async (userId: string) => {
       isVerified,
       evidenceCount: evidenceBreakdown.total,
       evidenceBreakdown,
+      dossier: cs.dossier ?? null,
+      scoredByModel: cs.scoredByModel ?? null,
+      isFallbackScored: cs.isFallbackScored ?? false,
+      rubricVersion: cs.rubricVersion ?? null,
+      lastSyncedAt: cs.lastSyncedAt ?? null,
     };
   });
 
@@ -160,6 +165,11 @@ const getCandidateSkillEvidence = async (userId: string, skillId: string) => {
     isVerified,
     evidenceCount: evidenceBreakdown.total,
     evidenceBreakdown,
+    dossier: candidateSkill?.dossier ?? null,
+    scoredByModel: candidateSkill?.scoredByModel ?? null,
+    isFallbackScored: candidateSkill?.isFallbackScored ?? false,
+    rubricVersion: candidateSkill?.rubricVersion ?? null,
+    lastSyncedAt: candidateSkill?.lastSyncedAt ?? null,
     evidence: evidence.map((ev) => ({
       id: ev.id,
       type: ev.type,

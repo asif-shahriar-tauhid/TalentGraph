@@ -155,6 +155,23 @@ const downloadCandidateApplicationCv = catchAsync(
   },
 );
 
+const compareJobCandidates = catchAsync(
+  async (req: Request, res: Response) => {
+    const result = await ApplicationService.compareJobCandidates(
+      req.user!.userId,
+      req.params.jobId as string,
+      req.body,
+    );
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Candidate comparison retrieved successfully.",
+      data: result,
+    });
+  },
+);
+
 export const ApplicationController = {
   applyToJob,
   getCandidateApplications,
@@ -165,4 +182,5 @@ export const ApplicationController = {
   updateApplicationStatus,
   downloadRecruiterApplicationCv,
   downloadCandidateApplicationCv,
+  compareJobCandidates,
 };

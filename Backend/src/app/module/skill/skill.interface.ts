@@ -23,6 +23,11 @@ export interface ISkillGraphNode {
   isVerified: boolean;
   evidenceCount: number;
   evidenceBreakdown: IEvidenceBreakdown;
+  dossier?: unknown;
+  scoredByModel?: string | null;
+  isFallbackScored?: boolean;
+  rubricVersion?: string | null;
+  lastSyncedAt?: Date | null;
 }
 
 export interface ISkillPercentileResult {
@@ -32,6 +37,7 @@ export interface ISkillPercentileResult {
   isAvailable: boolean;
   eligibleCohortSize: number;
   minCohortRequired: number;
+  badge?: string;
 }
 
 export interface ISkillGapItem {

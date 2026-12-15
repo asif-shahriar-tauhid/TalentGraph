@@ -418,6 +418,7 @@ export const ModelName = {
   Transaction: 'Transaction',
   Notification: 'Notification',
   BackgroundJob: 'BackgroundJob',
+  CandidateComparison: 'CandidateComparison',
   User: 'User'
 } as const
 
@@ -434,7 +435,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "candidateProfile" | "company" | "recruiterProfile" | "skill" | "candidateSkill" | "evidence" | "gitHubRepo" | "job" | "jobSkillRequirement" | "application" | "assessmentTemplate" | "question" | "assessmentAttempt" | "assessmentAnswer" | "assessmentSnapshot" | "assessmentAudioSnapshot" | "integrityFlag" | "subscription" | "transaction" | "notification" | "backgroundJob" | "user"
+    modelProps: "candidateProfile" | "company" | "recruiterProfile" | "skill" | "candidateSkill" | "evidence" | "gitHubRepo" | "job" | "jobSkillRequirement" | "application" | "assessmentTemplate" | "question" | "assessmentAttempt" | "assessmentAnswer" | "assessmentSnapshot" | "assessmentAudioSnapshot" | "integrityFlag" | "subscription" | "transaction" | "notification" | "backgroundJob" | "candidateComparison" | "user"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1992,6 +1993,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CandidateComparison: {
+      payload: Prisma.$CandidateComparisonPayload<ExtArgs>
+      fields: Prisma.CandidateComparisonFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CandidateComparisonFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CandidateComparisonFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>
+        }
+        findFirst: {
+          args: Prisma.CandidateComparisonFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CandidateComparisonFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>
+        }
+        findMany: {
+          args: Prisma.CandidateComparisonFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>[]
+        }
+        create: {
+          args: Prisma.CandidateComparisonCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>
+        }
+        createMany: {
+          args: Prisma.CandidateComparisonCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CandidateComparisonCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>[]
+        }
+        delete: {
+          args: Prisma.CandidateComparisonDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>
+        }
+        update: {
+          args: Prisma.CandidateComparisonUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>
+        }
+        deleteMany: {
+          args: Prisma.CandidateComparisonDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CandidateComparisonUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CandidateComparisonUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>[]
+        }
+        upsert: {
+          args: Prisma.CandidateComparisonUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CandidateComparisonPayload>
+        }
+        aggregate: {
+          args: Prisma.CandidateComparisonAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCandidateComparison>
+        }
+        groupBy: {
+          args: Prisma.CandidateComparisonGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CandidateComparisonGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CandidateComparisonCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CandidateComparisonCountAggregateOutputType> | number
+        }
+      }
+    }
     User: {
       payload: Prisma.$UserPayload<ExtArgs>
       fields: Prisma.UserFieldRefs
@@ -2165,7 +2240,12 @@ export const CandidateSkillScalarFieldEnum = {
   id: 'id',
   candidateId: 'candidateId',
   skillId: 'skillId',
-  overallScore: 'overallScore'
+  overallScore: 'overallScore',
+  dossier: 'dossier',
+  scoredByModel: 'scoredByModel',
+  isFallbackScored: 'isFallbackScored',
+  rubricVersion: 'rubricVersion',
+  lastSyncedAt: 'lastSyncedAt'
 } as const
 
 export type CandidateSkillScalarFieldEnum = (typeof CandidateSkillScalarFieldEnum)[keyof typeof CandidateSkillScalarFieldEnum]
@@ -2192,6 +2272,9 @@ export const GitHubRepoScalarFieldEnum = {
   repoUrl: 'repoUrl',
   isSelected: 'isSelected',
   lastSyncCommitSha: 'lastSyncCommitSha',
+  repoDigest: 'repoDigest',
+  digestRubricVersion: 'digestRubricVersion',
+  lastSyncedAt: 'lastSyncedAt',
   languages: 'languages',
   dependencies: 'dependencies',
   stargazers: 'stargazers',
@@ -2414,6 +2497,25 @@ export const BackgroundJobScalarFieldEnum = {
 export type BackgroundJobScalarFieldEnum = (typeof BackgroundJobScalarFieldEnum)[keyof typeof BackgroundJobScalarFieldEnum]
 
 
+export const CandidateComparisonScalarFieldEnum = {
+  id: 'id',
+  jobId: 'jobId',
+  candidateAId: 'candidateAId',
+  candidateBId: 'candidateBId',
+  jobWeightsHash: 'jobWeightsHash',
+  syncVersionA: 'syncVersionA',
+  syncVersionB: 'syncVersionB',
+  rubricVersion: 'rubricVersion',
+  provider: 'provider',
+  modelUsed: 'modelUsed',
+  verdict: 'verdict',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CandidateComparisonScalarFieldEnum = (typeof CandidateComparisonScalarFieldEnum)[keyof typeof CandidateComparisonScalarFieldEnum]
+
+
 export const UserScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -2451,6 +2553,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
@@ -2583,6 +2693,13 @@ export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMode
 
 
 /**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
  * Reference to a field of type 'EvidenceType'
  */
 export type EnumEvidenceTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EvidenceType'>
@@ -2593,13 +2710,6 @@ export type EnumEvidenceTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$Pri
  * Reference to a field of type 'EvidenceType[]'
  */
 export type ListEnumEvidenceTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EvidenceType[]'>
-    
-
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -2984,6 +3094,7 @@ export type GlobalOmitConfig = {
   transaction?: Prisma.TransactionOmit
   notification?: Prisma.NotificationOmit
   backgroundJob?: Prisma.BackgroundJobOmit
+  candidateComparison?: Prisma.CandidateComparisonOmit
   user?: Prisma.UserOmit
 }
 
