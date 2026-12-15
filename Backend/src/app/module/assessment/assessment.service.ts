@@ -1,0 +1,1850 @@
+import crypto from "node:crypto";
+import httpStatus from "http-status";
+import type { Prisma } from "../../../generated/prisma/client";
+import { uploadToCloudinary } from "../../lib/cloudinary";
+import { hasValidSignature } from "../../lib/fileSignature";
+import { prisma } from "../../lib/prisma";
+import { AppError } from "../../utils/AppError";
+import {
+  assertAnswerSubmitWindow,
+  assertAssessmentStartWindow,
+  computeAssessmentEndsAt,
+  computeAssessmentWindow,
+  computeOverallDurationSecs,
+  parseScheduleDateOrThrow,
+} from "./assessment.helpers";
+import type {
+  IAttemptConfigSnapshot,
+  ICreateIntegrityFlagPayload,
+  ICreateRecruiterIntegrityFlagPayload,
+  ICreateTemplatePayload,
+  IExitAttemptPayload,
+  IMcqOption,
+  IPublishScorePayload,
+  IQuestionInput,
+  IReviewAttemptPayload,
+  ISanitizedMcqOption,
+  ISnapshotQuestion,
+  ISubmitAnswerPayload,
+  IUpdateTemplatePayload,
+} from "./assessment.interface";
+import {
+  getCandidateIntegrityHistory,
+  getCandidateIntegritySummaryMap,
+  summarizeCandidateIntegrity,
+} from "./candidateIntegrity.helper";
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const normalizeQuestions = (questions: IQuestionInput[]) => {
+  return questions.map((q) => {
+    const seenIds = new Set<string>();
+    const normalizedOptions: IMcqOption[] = q.options.map((opt, idx) => {
+      const id = opt.id?.trim() || `opt_${idx + 1}_${crypto.randomBytes(3).toString("hex")}`;
+      if (seenIds.has(id)) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          `Duplicate option id "${id}" in question "${q.text.slice(0, 40)}".`,
+        );
+      }
+      seenIds.add(id);
+
+      return {
+        id,
+        text: opt.text.trim(),
+        marks: typeof opt.marks === "number" ? opt.marks : 0,
+      };
+    });
+
+    const bestOption = normalizedOptions.reduce((best, curr) =>
+      curr.marks > best.marks ? curr : best,
+    );
+    const maxMarks = Math.max(0, bestOption.marks);
+
+    return {
+      text: q.text.trim(),
+      type: "MULTIPLE_CHOICE" as const,
+      options: normalizedOptions,
+      correctAnswer: bestOption.marks > 0 ? bestOption.id : "",
+      points: maxMarks,
+      timeLimitSecs: q.timeLimitSecs,
+    };
+  });
+};
+
+const parseMcqOptions = (raw: Prisma.JsonValue): IMcqOption[] => {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (item): item is Prisma.JsonObject =>
+        Boolean(item && typeof item === "object" && !Array.isArray(item)),
+    )
+    .map((item, idx) => ({
+      id: typeof item.id === "string" ? item.id : `opt_${idx + 1}`,
+      text: typeof item.text === "string" ? item.text : "",
+      marks: typeof item.marks === "number" ? item.marks : 0,
+    }));
+};
+
+const parseConfigSnapshot = (raw: Prisma.JsonValue): IAttemptConfigSnapshot | null => {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.questions)) return null;
+
+  return obj as unknown as IAttemptConfigSnapshot;
+};
+
+const sanitizeOptionsForCandidate = (options: IMcqOption[]): ISanitizedMcqOption[] =>
+  options.map(({ id, text }) => ({ id, text }));
+
+const computeElapsedSecs = (startedAt: Date, provided?: number): number => {
+  if (typeof provided === "number" && Number.isFinite(provided) && provided >= 0) {
+    return Math.floor(provided);
+  }
+  return Math.max(0, Math.floor((Date.now() - startedAt.getTime()) / 1000));
+};
+
+const getRecruiterProfileOrThrow = async (userId: string) => {
+  const recruiter = await prisma.recruiterProfile.findUnique({
+    where: { userId },
+  });
+  if (!recruiter) {
+    throw new AppError(httpStatus.FORBIDDEN, "Recruiter profile not found.");
+  }
+  return recruiter;
+};
+
+const getCandidateProfileOrThrow = async (userId: string) => {
+  const candidate = await prisma.candidateProfile.findUnique({
+    where: { userId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          isAssessmentBanned: true,
+        },
+      },
+    },
+  });
+  if (!candidate) {
+    throw new AppError(httpStatus.FORBIDDEN, "Candidate profile not found.");
+  }
+  return candidate;
+};
+
+const isPrismaUniqueConstraintError = (err: unknown): boolean =>
+  Boolean(
+    err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: unknown }).code === "P2002",
+  );
+
+const lockActiveAttemptOrThrow = async (
+  tx: Prisma.TransactionClient,
+  attemptId: string,
+) => {
+  const rows = await tx.$queryRaw<
+    Array<{
+      id: string;
+      status: string;
+      applicationId: string;
+      applicationStatus: string;
+    }>
+  >`
+    SELECT
+      aa."id",
+      aa."status"::text AS "status",
+      aa."applicationId",
+      a."status"::text AS "applicationStatus"
+    FROM "AssessmentAttempt" aa
+    INNER JOIN "Application" a ON a."id" = aa."applicationId"
+    WHERE aa."id" = ${attemptId}
+    FOR UPDATE OF aa
+  `;
+
+  const locked = rows[0];
+  if (!locked) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  if (locked.applicationStatus === "REJECTED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application has been rejected. This assessment can no longer be modified.",
+    );
+  }
+
+  if (locked.status !== "STARTED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "This assessment is already closed and can no longer be modified.",
+    );
+  }
+
+  return locked;
+};
+
+const getOwnedActiveAttemptOrThrow = async (userId: string, attemptId: string) => {
+  const candidate = await getCandidateProfileOrThrow(userId);
+
+  const attempt = await prisma.assessmentAttempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      application: {
+        select: {
+          id: true,
+          candidateId: true,
+          jobId: true,
+          status: true,
+        },
+      },
+    },
+  });
+
+  if (!attempt || attempt.application.candidateId !== candidate.id) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  if (attempt.application.status === "REJECTED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application has been rejected. This assessment can no longer be modified.",
+    );
+  }
+
+  if (attempt.status !== "STARTED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "This assessment is already closed and can no longer be modified.",
+    );
+  }
+
+  return attempt;
+};
+
+// ─── Recruiter: Template Management ───────────────────────────────────────────
+
+const createTemplate = async (userId: string, payload: ICreateTemplatePayload) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+  const normalized = normalizeQuestions(payload.questions);
+
+  const { startsAt, endsAt, overallDurationSecs } = computeAssessmentWindow(
+    payload.startsAt,
+    normalized,
+  );
+
+  return prisma.assessmentTemplate.create({
+    data: {
+      companyId: recruiter.companyId,
+      createdById: recruiter.id,
+      title: payload.title,
+      description: payload.description,
+      overallDurationSecs,
+      startsAt,
+      endsAt,
+      questions: {
+        create: normalized.map((q) => ({
+          text: q.text,
+          type: q.type,
+          options: q.options as unknown as Prisma.InputJsonValue,
+          correctAnswer: q.correctAnswer,
+          points: q.points,
+          timeLimitSecs: q.timeLimitSecs,
+        })),
+      },
+    },
+    include: {
+      questions: true,
+    },
+  });
+};
+
+const formatIntegrityFlag = (f: {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: Date;
+  snapshotId: string | null;
+  audioSnapshotId: string | null;
+  snapshot?: {
+    id: string;
+    imageUrl: string;
+    elapsedSecs: number;
+    timestamp: Date;
+  } | null;
+  audioSnapshot?: {
+    id: string;
+    audioUrl: string;
+    durationSecs: number;
+    elapsedSecs: number;
+    timestamp: Date;
+  } | null;
+  flaggedByRecruiter?: {
+    id: string;
+    name: string;
+  } | null;
+}) => ({
+  id: f.id,
+  type: f.type,
+  description: f.description,
+  timestamp: f.timestamp,
+  snapshotId: f.snapshotId,
+  audioSnapshotId: f.audioSnapshotId,
+  snapshot: f.snapshot
+    ? {
+        id: f.snapshot.id,
+        imageUrl: f.snapshot.imageUrl,
+        elapsedSecs: f.snapshot.elapsedSecs,
+        timestamp: f.snapshot.timestamp,
+      }
+    : null,
+  audioSnapshot: f.audioSnapshot
+    ? {
+        id: f.audioSnapshot.id,
+        audioUrl: f.audioSnapshot.audioUrl,
+        durationSecs: f.audioSnapshot.durationSecs,
+        elapsedSecs: f.audioSnapshot.elapsedSecs,
+        timestamp: f.audioSnapshot.timestamp,
+      }
+    : null,
+  flaggedBy: f.flaggedByRecruiter
+    ? {
+        recruiterProfileId: f.flaggedByRecruiter.id,
+        name: f.flaggedByRecruiter.name,
+      }
+    : null,
+});
+
+const getRecruiterOwnedAttemptOrThrow = async (userId: string, attemptId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const attempt = await prisma.assessmentAttempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      application: {
+        include: {
+          job: { select: { companyId: true } },
+        },
+      },
+      _count: {
+        select: { integrityFlags: true },
+      },
+    },
+  });
+
+  if (!attempt || attempt.application.job.companyId !== recruiter.companyId) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  return { recruiter, attempt };
+};
+
+const listCompanyTemplates = async (userId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const templates = await prisma.assessmentTemplate.findMany({
+    where: { companyId: recruiter.companyId },
+    include: {
+      questions: {
+        select: {
+          id: true,
+          points: true,
+          timeLimitSecs: true,
+        },
+      },
+      jobs: {
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          applications: {
+            select: {
+              assessmentAttempt: {
+                select: {
+                  id: true,
+                  status: true,
+                  reviewVerdict: true,
+                  _count: {
+                    select: {
+                      integrityFlags: true,
+                      snapshots: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+      _count: {
+        select: {
+          jobs: true,
+          questions: true,
+        },
+      },
+    },
+    orderBy: { id: "desc" },
+  });
+
+  return templates.map((t) => {
+    const jobs = t.jobs ?? [];
+    let attemptCount = 0;
+    let pendingReviewCount = 0;
+    let flagCount = 0;
+    let snapshotCount = 0;
+
+    for (const job of jobs) {
+      for (const app of job.applications ?? []) {
+        const attempt = app.assessmentAttempt;
+        if (attempt) {
+          attemptCount += 1;
+          if (attempt.status !== "STARTED" && attempt.reviewVerdict === "PENDING") {
+            pendingReviewCount += 1;
+          }
+          flagCount += attempt._count?.integrityFlags ?? 0;
+          snapshotCount += attempt._count?.snapshots ?? 0;
+        }
+      }
+    }
+
+    return {
+      id: t.id,
+      title: t.title,
+      description: t.description,
+      overallDurationSecs: t.overallDurationSecs,
+      startsAt: t.startsAt,
+      endsAt: t.endsAt,
+      questionCount: t._count.questions,
+      attachedJobCount: t._count.jobs,
+      maxPossibleScore: t.questions.reduce((sum, q) => sum + q.points, 0),
+      jobs: jobs.map((j) => ({
+        id: j.id,
+        title: j.title,
+        status: j.status,
+      })),
+      attemptCount,
+      pendingReviewCount,
+      flagCount,
+      snapshotCount,
+    };
+  });
+};
+
+const getTemplateById = async (userId: string, templateId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const template = await prisma.assessmentTemplate.findFirst({
+    where: {
+      id: templateId,
+      companyId: recruiter.companyId,
+    },
+    include: {
+      questions: true,
+      _count: {
+        select: { jobs: true },
+      },
+    },
+  });
+
+  if (!template) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+  }
+
+  return {
+    ...template,
+    maxPossibleScore: template.questions.reduce((sum, q) => sum + q.points, 0),
+    questions: template.questions.map((q) => ({
+      id: q.id,
+      text: q.text,
+      type: q.type,
+      timeLimitSecs: q.timeLimitSecs,
+      maxMarks: q.points,
+      options: parseMcqOptions(q.options),
+    })),
+  };
+};
+
+const updateTemplate = async (
+  userId: string,
+  templateId: string,
+  payload: IUpdateTemplatePayload,
+) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const existing = await prisma.assessmentTemplate.findFirst({
+    where: {
+      id: templateId,
+      companyId: recruiter.companyId,
+    },
+    include: {
+      questions: {
+        select: { id: true, timeLimitSecs: true },
+      },
+    },
+  });
+
+  if (!existing) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    let nextOverallDuration =
+      existing.questions.length > 0
+        ? computeOverallDurationSecs(existing.questions)
+        : existing.overallDurationSecs;
+
+    if (payload.questions) {
+      const existingQuestionIds = existing.questions.map((q) => q.id);
+      if (existingQuestionIds.length > 0) {
+        const answeredCount = await tx.assessmentAnswer.count({
+          where: { questionId: { in: existingQuestionIds } },
+        });
+        if (answeredCount > 0) {
+          throw new AppError(
+            httpStatus.CONFLICT,
+            "Cannot modify questions on a template that already has candidate submissions. Create a new template instead.",
+          );
+        }
+      }
+
+      const normalized = normalizeQuestions(payload.questions);
+      nextOverallDuration = computeOverallDurationSecs(normalized);
+
+      await tx.question.deleteMany({ where: { templateId } });
+      await tx.question.createMany({
+        data: normalized.map((q) => ({
+          templateId,
+          text: q.text,
+          type: q.type,
+          options: q.options as unknown as Prisma.InputJsonValue,
+          correctAnswer: q.correctAnswer,
+          points: q.points,
+          timeLimitSecs: q.timeLimitSecs,
+        })),
+      });
+    }
+
+    const nextStartsAt =
+      payload.startsAt !== undefined
+        ? parseScheduleDateOrThrow(payload.startsAt, "startsAt")
+        : existing.startsAt;
+
+    if (!nextStartsAt) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "A scheduled startsAt datetime is required for assessment templates.",
+      );
+    }
+
+    const nextEndsAt = computeAssessmentEndsAt(nextStartsAt, nextOverallDuration);
+
+    return tx.assessmentTemplate.update({
+      where: { id: templateId },
+      data: {
+        title: payload.title ?? existing.title,
+        description: payload.description ?? existing.description,
+        overallDurationSecs: nextOverallDuration,
+        startsAt: nextStartsAt,
+        endsAt: nextEndsAt,
+      },
+      include: {
+        questions: true,
+      },
+    });
+  });
+};
+
+const deleteTemplate = async (userId: string, templateId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const existing = await prisma.assessmentTemplate.findFirst({
+    where: {
+      id: templateId,
+      companyId: recruiter.companyId,
+    },
+    include: {
+      questions: { select: { id: true } },
+      _count: { select: { jobs: true } },
+    },
+  });
+
+  if (!existing) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+  }
+
+  if (existing._count.jobs > 0) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Cannot delete a template that is currently attached to one or more jobs.",
+    );
+  }
+
+  const questionIds = existing.questions.map((q) => q.id);
+  if (questionIds.length > 0) {
+    const answerCount = await prisma.assessmentAnswer.count({
+      where: { questionId: { in: questionIds } },
+    });
+    if (answerCount > 0) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Cannot delete a template with existing candidate answers.",
+      );
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.question.deleteMany({ where: { templateId } });
+    await tx.assessmentTemplate.delete({ where: { id: templateId } });
+  });
+
+  return { deleted: true, id: templateId };
+};
+
+// ─── Candidate: Strict 1-Attempt Exam Flow ────────────────────────────────────
+
+const startAssessment = async (userId: string, applicationId: string) => {
+  const candidate = await getCandidateProfileOrThrow(userId);
+
+  if (candidate.user.isAssessmentBanned) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Your account is currently restricted from taking assessments.",
+    );
+  }
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+    include: {
+      job: {
+        include: {
+          assessment: {
+            include: {
+              questions: true,
+            },
+          },
+        },
+      },
+      assessmentAttempt: {
+        select: { id: true, status: true },
+      },
+    },
+  });
+
+  if (!application || application.candidateId !== candidate.id) {
+    throw new AppError(httpStatus.NOT_FOUND, "Application not found.");
+  }
+
+  // Strict single-attempt rule: no retries and no re-entry once started
+  if (application.assessmentAttempt) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "You have already started or completed this assessment. Each assessment can only be attempted once.",
+    );
+  }
+
+  if (!["APPLIED", "ASSESSMENT_PENDING"].includes(application.status)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Assessment cannot be started when application status is ${application.status}.`,
+    );
+  }
+
+  const template = application.job.assessment;
+  if (!template || template.questions.length === 0) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "This job does not have an active assessment configured.",
+    );
+  }
+
+  const windowState = assertAssessmentStartWindow(template, new Date());
+
+  const snapshotQuestions: ISnapshotQuestion[] = template.questions.map((q) => {
+    const options = parseMcqOptions(q.options);
+    const optionMaxMarks =
+      options.length > 0 ? Math.max(0, ...options.map((o) => o.marks)) : 0;
+    const maxMarks = optionMaxMarks > 0 ? optionMaxMarks : Math.max(0, q.points);
+    return {
+      id: q.id,
+      text: q.text,
+      timeLimitSecs: q.timeLimitSecs,
+      maxMarks,
+      options,
+    };
+  });
+
+  const configSnapshot: IAttemptConfigSnapshot = {
+    templateId: template.id,
+    title: template.title,
+    description: template.description,
+    overallDurationSecs: template.overallDurationSecs,
+    startsAt: windowState.startsAt.toISOString(),
+    endsAt: windowState.endsAt.toISOString(),
+    maxPossibleScore: snapshotQuestions.reduce((sum, q) => sum + q.maxMarks, 0),
+    questions: snapshotQuestions,
+  };
+
+  let attempt;
+  try {
+    attempt = await prisma.$transaction(async (tx) => {
+      const lockedApps = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+        SELECT "id", "status"::text AS "status"
+        FROM "Application"
+        WHERE "id" = ${application.id}
+        FOR UPDATE
+      `;
+
+      const lockedApp = lockedApps[0];
+      if (!lockedApp) {
+        throw new AppError(httpStatus.NOT_FOUND, "Application not found.");
+      }
+
+      if (!["APPLIED", "ASSESSMENT_PENDING"].includes(lockedApp.status)) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          `Assessment cannot be started when application status is ${lockedApp.status}.`,
+        );
+      }
+
+      const existingAttempt = await tx.assessmentAttempt.findUnique({
+        where: { applicationId: application.id },
+        select: { id: true },
+      });
+
+      if (existingAttempt) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "You have already started or completed this assessment. Each assessment can only be attempted once.",
+        );
+      }
+
+      if (lockedApp.status === "APPLIED") {
+        await tx.application.update({
+          where: { id: application.id },
+          data: { status: "ASSESSMENT_PENDING" },
+        });
+      }
+
+      return tx.assessmentAttempt.create({
+        data: {
+          applicationId: application.id,
+          status: "STARTED",
+          configSnapshot: configSnapshot as unknown as Prisma.InputJsonValue,
+        },
+      });
+    });
+  } catch (err) {
+    if (isPrismaUniqueConstraintError(err)) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "You have already started or completed this assessment. Each assessment can only be attempted once.",
+      );
+    }
+    throw err;
+  }
+
+  // Never expose per-option marks or total maxPossibleScore to the candidate during the exam;
+  // question-level maxMarks is safe to display.
+  return {
+    attemptId: attempt.id,
+    applicationId: attempt.applicationId,
+    status: attempt.status,
+    startedAt: attempt.startedAt,
+    startsAt: windowState.startsAt.toISOString(),
+    endsAt: windowState.endsAt.toISOString(),
+    serverNow: windowState.serverNow,
+    remainingWindowSecs: windowState.remainingWindowSecs,
+    title: template.title,
+    description: template.description,
+    overallDurationSecs: template.overallDurationSecs,
+    totalQuestions: snapshotQuestions.length,
+    questions: snapshotQuestions.map((q) => ({
+      id: q.id,
+      text: q.text,
+      timeLimitSecs: q.timeLimitSecs,
+      maxMarks: q.maxMarks,
+      options: sanitizeOptionsForCandidate(q.options),
+    })),
+  };
+};
+
+const submitAnswer = async (
+  userId: string,
+  attemptId: string,
+  payload: ISubmitAnswerPayload,
+) => {
+  const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
+
+  const snapshot = parseConfigSnapshot(attempt.configSnapshot);
+  assertAnswerSubmitWindow(snapshot?.endsAt, new Date());
+
+  const question = snapshot?.questions.find((q) => q.id === payload.questionId);
+
+  if (!question) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Question does not belong to this assessment.");
+  }
+
+  const selectedOption = question.options.find((opt) => opt.id === payload.selectedOptionId);
+  if (!selectedOption) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Selected option is invalid for this question.");
+  }
+
+  const earnedScore = selectedOption.marks;
+  const isCorrect = earnedScore > 0;
+
+  let saved;
+  try {
+    saved = await prisma.$transaction(async (tx) => {
+      await lockActiveAttemptOrThrow(tx, attemptId);
+      assertAnswerSubmitWindow(snapshot?.endsAt, new Date());
+
+      const existingAnswer = await tx.assessmentAnswer.findUnique({
+        where: {
+          attemptId_questionId: {
+            attemptId,
+            questionId: payload.questionId,
+          },
+        },
+      });
+
+      if (existingAnswer) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "This question has already been answered and cannot be changed.",
+        );
+      }
+
+      return tx.assessmentAnswer.create({
+        data: {
+          attemptId,
+          questionId: payload.questionId,
+          providedAnswer: selectedOption.id,
+          isCorrect,
+          score: earnedScore,
+          timeTakenSecs: payload.timeTakenSecs,
+        },
+      });
+    });
+  } catch (err) {
+    if (isPrismaUniqueConstraintError(err)) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "This question has already been answered and cannot be changed.",
+      );
+    }
+    throw err;
+  }
+
+  // Hide score/isCorrect until recruiter publishes marks
+  return {
+    answerId: saved.id,
+    questionId: saved.questionId,
+    selectedOptionId: saved.providedAnswer,
+    timeTakenSecs: saved.timeTakenSecs,
+  };
+};
+
+const uploadCameraSnapshot = async (
+  userId: string,
+  attemptId: string,
+  file: Express.Multer.File | undefined,
+  elapsedSecsInput?: number,
+) => {
+  if (!file) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Camera snapshot image file is required.");
+  }
+
+  if (!hasValidSignature(file.buffer, file.mimetype)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Invalid image file content. Upload a valid JPEG, PNG, or WebP image.",
+    );
+  }
+
+  const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
+  const elapsedSecs = computeElapsedSecs(attempt.startedAt, elapsedSecsInput);
+
+  const uploaded = await uploadToCloudinary(
+    file.buffer,
+    `talentgraph/proctoring/${attemptId}/snapshots`,
+    { resource_type: "image" },
+  );
+
+  const snapshot = await prisma.$transaction(async (tx) => {
+    await lockActiveAttemptOrThrow(tx, attemptId);
+
+    return tx.assessmentSnapshot.create({
+      data: {
+        attemptId,
+        imageUrl: uploaded.secure_url,
+        elapsedSecs,
+        timestamp: new Date(),
+      },
+    });
+  });
+
+  return {
+    id: snapshot.id,
+    attemptId: snapshot.attemptId,
+    elapsedSecs: snapshot.elapsedSecs,
+    timestamp: snapshot.timestamp,
+  };
+};
+
+const uploadAudioSnapshot = async (
+  userId: string,
+  attemptId: string,
+  file: Express.Multer.File | undefined,
+  elapsedSecsInput?: number,
+  durationSecsInput?: number,
+) => {
+  if (!file) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Audio clip file is required.");
+  }
+
+  if (!hasValidSignature(file.buffer, file.mimetype)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Invalid audio file content. Upload a valid M4A, MP4, AAC, MP3, WAV, WebM, OGG, or 3GP clip.",
+    );
+  }
+
+  const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
+  const elapsedSecs = computeElapsedSecs(attempt.startedAt, elapsedSecsInput);
+  const durationSecs =
+    typeof durationSecsInput === "number" && Number.isFinite(durationSecsInput) && durationSecsInput > 0
+      ? Math.min(Math.floor(durationSecsInput), 120)
+      : 30;
+
+  // Cloudinary stores and streams audio clips under resource_type: "video"
+  const uploaded = await uploadToCloudinary(
+    file.buffer,
+    `talentgraph/proctoring/${attemptId}/audio`,
+    { resource_type: "video" },
+  );
+
+  const audioSnapshot = await prisma.$transaction(async (tx) => {
+    await lockActiveAttemptOrThrow(tx, attemptId);
+
+    return tx.assessmentAudioSnapshot.create({
+      data: {
+        attemptId,
+        audioUrl: uploaded.secure_url,
+        durationSecs,
+        elapsedSecs,
+        decibelLevel: 0,
+        detectedVoiceCount: 0,
+        transcription: "",
+        timestamp: new Date(),
+      },
+    });
+  });
+
+  return {
+    id: audioSnapshot.id,
+    attemptId: audioSnapshot.attemptId,
+    durationSecs: audioSnapshot.durationSecs,
+    elapsedSecs: audioSnapshot.elapsedSecs,
+    timestamp: audioSnapshot.timestamp,
+  };
+};
+
+const reportIntegrityFlag = async (
+  userId: string,
+  attemptId: string,
+  payload: ICreateIntegrityFlagPayload,
+) => {
+  await getOwnedActiveAttemptOrThrow(userId, attemptId);
+
+  // Never auto-ban: recruiter reviews flags with evidence and decides
+  const flag = await prisma.$transaction(async (tx) => {
+    await lockActiveAttemptOrThrow(tx, attemptId);
+
+    if (payload.audioSnapshotId) {
+      const audio = await tx.assessmentAudioSnapshot.findFirst({
+        where: {
+          id: payload.audioSnapshotId,
+          attemptId,
+        },
+        select: { id: true },
+      });
+      if (!audio) {
+        throw new AppError(httpStatus.BAD_REQUEST, "audioSnapshotId does not belong to this attempt.");
+      }
+    }
+
+    return tx.integrityFlag.create({
+      data: {
+        attemptId,
+        audioSnapshotId: payload.audioSnapshotId ?? null,
+        type: payload.type,
+        description: payload.description,
+        timestamp: payload.timestamp ? new Date(payload.timestamp) : new Date(),
+      },
+    });
+  });
+
+  return {
+    id: flag.id,
+    attemptId: flag.attemptId,
+    type: flag.type,
+    timestamp: flag.timestamp,
+  };
+};
+
+const finalizeAttemptTx = async (
+  attemptId: string,
+  applicationId: string,
+  exitFlag?: { type: string; description: string },
+) => {
+  return prisma.$transaction(async (tx) => {
+    const locked = await lockActiveAttemptOrThrow(tx, attemptId);
+
+    if (exitFlag) {
+      await tx.integrityFlag.create({
+        data: {
+          attemptId,
+          type: exitFlag.type,
+          description: exitFlag.description,
+          timestamp: new Date(),
+        },
+      });
+    }
+
+    const answers = await tx.assessmentAnswer.findMany({
+      where: { attemptId },
+      select: { score: true },
+    });
+
+    const totalScore = answers.reduce((sum, a) => sum + a.score, 0);
+
+    const updatedAttempt = await tx.assessmentAttempt.update({
+      where: { id: attemptId },
+      data: {
+        status: "COMPLETED",
+        totalScore,
+        completedAt: new Date(),
+      },
+    });
+
+    // Move application to UNDER_REVIEW only if it is still awaiting assessment
+    const appUpdate = await tx.application.updateMany({
+      where: {
+        id: applicationId,
+        status: { in: ["APPLIED", "ASSESSMENT_PENDING"] },
+      },
+      data: { status: "UNDER_REVIEW" },
+    });
+
+    let applicationStatus = "UNDER_REVIEW";
+    if (appUpdate.count === 0) {
+      const currentApp = await tx.application.findUnique({
+        where: { id: applicationId },
+        select: { status: true },
+      });
+      if (currentApp?.status === "REJECTED") {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "Your application has been rejected. This assessment can no longer be modified.",
+        );
+      }
+      applicationStatus = currentApp?.status ?? locked.applicationStatus;
+    }
+
+    return {
+      attempt: updatedAttempt,
+      answeredCount: answers.length,
+      applicationStatus,
+    };
+  });
+};
+
+const submitAssessment = async (userId: string, attemptId: string) => {
+  const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
+  const snapshot = parseConfigSnapshot(attempt.configSnapshot);
+
+  const { attempt: updated, answeredCount, applicationStatus } = await finalizeAttemptTx(
+    attempt.id,
+    attempt.applicationId,
+  );
+
+  // Marks remain hidden until recruiter publishes them
+  return {
+    attemptId: updated.id,
+    applicationId: updated.applicationId,
+    status: updated.status,
+    applicationStatus,
+    completedAt: updated.completedAt,
+    answeredCount,
+    totalQuestions: snapshot?.questions.length ?? answeredCount,
+    isScorePublished: updated.isScorePublished,
+  };
+};
+
+const exitAssessment = async (
+  userId: string,
+  attemptId: string,
+  payload: IExitAttemptPayload,
+) => {
+  const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
+  const snapshot = parseConfigSnapshot(attempt.configSnapshot);
+
+  const { attempt: updated, answeredCount, applicationStatus } = await finalizeAttemptTx(
+    attempt.id,
+    attempt.applicationId,
+    {
+      type: payload.flagType?.trim() || "EARLY_TAB_OR_APP_EXIT",
+      description:
+        payload.reason?.trim() ||
+        "Candidate left the assessment screen and exited the exam early.",
+    },
+  );
+
+  return {
+    attemptId: updated.id,
+    applicationId: updated.applicationId,
+    status: updated.status,
+    applicationStatus,
+    exitedEarly: true,
+    completedAt: updated.completedAt,
+    answeredCount,
+    totalQuestions: snapshot?.questions.length ?? answeredCount,
+    isScorePublished: updated.isScorePublished,
+  };
+};
+
+const getCandidateAttemptResult = async (userId: string, attemptId: string) => {
+  const candidate = await getCandidateProfileOrThrow(userId);
+
+  const attempt = await prisma.assessmentAttempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      application: {
+        select: {
+          id: true,
+          candidateId: true,
+          status: true,
+          job: {
+            select: {
+              id: true,
+              title: true,
+            },
+          },
+        },
+      },
+      answers: true,
+    },
+  });
+
+  if (!attempt || attempt.application.candidateId !== candidate.id) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  const snapshot = parseConfigSnapshot(attempt.configSnapshot);
+  const questionMap = new Map((snapshot?.questions ?? []).map((q) => [q.id, q]));
+
+  const published = attempt.isScorePublished;
+
+  return {
+    attemptId: attempt.id,
+    applicationId: attempt.applicationId,
+    job: attempt.application.job,
+    applicationStatus: attempt.application.status,
+    status: attempt.status,
+    startedAt: attempt.startedAt,
+    completedAt: attempt.completedAt,
+    isScorePublished: published,
+    scorePublishedAt: published ? attempt.scorePublishedAt : null,
+    totalScore: published ? attempt.totalScore : null,
+    maxPossibleScore: published ? (snapshot?.maxPossibleScore ?? null) : null,
+    totalQuestions: snapshot?.questions.length ?? attempt.answers.length,
+    answeredCount: attempt.answers.length,
+    answers: attempt.answers.map((ans) => {
+      const q = questionMap.get(ans.questionId);
+      const selectedOpt = q?.options.find((o) => o.id === ans.providedAnswer);
+
+      return {
+        questionId: ans.questionId,
+        questionText: q?.text ?? "",
+        selectedOptionId: ans.providedAnswer,
+        selectedOptionText: selectedOpt?.text ?? "",
+        timeTakenSecs: ans.timeTakenSecs,
+        // Marks and option scoring only visible once recruiter publishes
+        score: published ? ans.score : null,
+        maxMarks: published ? (q?.maxMarks ?? null) : null,
+        options: published
+          ? (q?.options ?? [])
+          : sanitizeOptionsForCandidate(q?.options ?? []),
+      };
+    }),
+  };
+};
+
+// ─── Recruiter: Attempt Review, Proctoring Evidence & Score Publishing ────────
+
+const listTemplateAttempts = async (userId: string, templateId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const template = await prisma.assessmentTemplate.findFirst({
+    where: {
+      id: templateId,
+      companyId: recruiter.companyId,
+    },
+    include: {
+      questions: {
+        select: {
+          id: true,
+          points: true,
+        },
+      },
+      jobs: {
+        select: {
+          id: true,
+          title: true,
+          status: true,
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+
+  if (!template) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+  }
+
+  const jobIds = template.jobs.map((j) => j.id);
+  const attempts =
+    jobIds.length === 0
+      ? []
+      : await prisma.assessmentAttempt.findMany({
+          where: {
+            application: { jobId: { in: jobIds } },
+          },
+          include: {
+            application: {
+              select: {
+                id: true,
+                status: true,
+                job: {
+                  select: {
+                    id: true,
+                    title: true,
+                  },
+                },
+                candidate: {
+                  select: {
+                    id: true,
+                    name: true,
+                    headline: true,
+                    user: {
+                      select: {
+                        id: true,
+                        email: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            _count: {
+              select: {
+                answers: true,
+                snapshots: true,
+                audioSnapshots: true,
+                integrityFlags: true,
+              },
+            },
+          },
+          orderBy: { startedAt: "desc" },
+        });
+
+  const integritySummaryMap = await getCandidateIntegritySummaryMap(
+    attempts.map((a) => a.application.candidate.id),
+  );
+
+  return {
+    template: {
+      id: template.id,
+      title: template.title,
+      description: template.description,
+      overallDurationSecs: template.overallDurationSecs,
+      startsAt: template.startsAt,
+      endsAt: template.endsAt,
+      questionCount: template.questions.length,
+      maxPossibleScore: template.questions.reduce((sum, q) => sum + q.points, 0),
+      jobs: template.jobs,
+    },
+    attempts: attempts.map((a) => {
+      const snapshot = parseConfigSnapshot(a.configSnapshot);
+      return {
+        attemptId: a.id,
+        applicationId: a.applicationId,
+        applicationStatus: a.application.status,
+        job: {
+          id: a.application.job.id,
+          title: a.application.job.title,
+        },
+        candidate: {
+          candidateProfileId: a.application.candidate.id,
+          userId: a.application.candidate.user.id,
+          name: a.application.candidate.name,
+          email: a.application.candidate.user.email,
+          headline: a.application.candidate.headline,
+        },
+        status: a.status,
+        totalScore: a.totalScore,
+        maxPossibleScore: snapshot?.maxPossibleScore ?? 0,
+        isScorePublished: a.isScorePublished,
+        reviewVerdict: a.reviewVerdict,
+        startedAt: a.startedAt,
+        completedAt: a.completedAt,
+        counts: {
+          answers: a._count.answers,
+          snapshots: a._count.snapshots,
+          audioSnapshots: a._count.audioSnapshots,
+          integrityFlags: a._count.integrityFlags,
+        },
+        priorIntegrity: summarizeCandidateIntegrity(
+          integritySummaryMap.get(a.application.candidate.id),
+          a.id,
+        ),
+      };
+    }),
+  };
+};
+
+const listJobAttempts = async (userId: string, jobId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const job = await prisma.job.findFirst({
+    where: {
+      id: jobId,
+      companyId: recruiter.companyId,
+    },
+    select: { id: true, title: true },
+  });
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job not found for your company.");
+  }
+
+  const attempts = await prisma.assessmentAttempt.findMany({
+    where: {
+      application: { jobId },
+    },
+    include: {
+      application: {
+        select: {
+          id: true,
+          status: true,
+          candidate: {
+            select: {
+              id: true,
+              name: true,
+              headline: true,
+              user: {
+                select: {
+                  id: true,
+                  email: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      _count: {
+        select: {
+          answers: true,
+          snapshots: true,
+          audioSnapshots: true,
+          integrityFlags: true,
+        },
+      },
+    },
+    orderBy: { startedAt: "desc" },
+  });
+
+  const integritySummaryMap = await getCandidateIntegritySummaryMap(
+    attempts.map((a) => a.application.candidate.id),
+  );
+
+  return attempts.map((a) => {
+    const snapshot = parseConfigSnapshot(a.configSnapshot);
+    return {
+      attemptId: a.id,
+      applicationId: a.applicationId,
+      applicationStatus: a.application.status,
+      candidate: {
+        candidateProfileId: a.application.candidate.id,
+        userId: a.application.candidate.user.id,
+        name: a.application.candidate.name,
+        email: a.application.candidate.user.email,
+        headline: a.application.candidate.headline,
+      },
+      status: a.status,
+      totalScore: a.totalScore,
+      maxPossibleScore: snapshot?.maxPossibleScore ?? 0,
+      isScorePublished: a.isScorePublished,
+      scorePublishedAt: a.scorePublishedAt,
+      reviewVerdict: a.reviewVerdict,
+      reviewReason: a.reviewReason,
+      reviewedAt: a.reviewedAt,
+      startedAt: a.startedAt,
+      completedAt: a.completedAt,
+      counts: {
+        answers: a._count.answers,
+        totalQuestions: snapshot?.questions.length ?? 0,
+        snapshots: a._count.snapshots,
+        audioSnapshots: a._count.audioSnapshots,
+        integrityFlags: a._count.integrityFlags,
+      },
+      priorIntegrity: summarizeCandidateIntegrity(
+        integritySummaryMap.get(a.application.candidate.id),
+        a.id,
+      ),
+    };
+  });
+};
+
+const getRecruiterAttemptDetail = async (userId: string, attemptId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const attempt = await prisma.assessmentAttempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      application: {
+        include: {
+          job: {
+            select: {
+              id: true,
+              title: true,
+              companyId: true,
+            },
+          },
+          candidate: {
+            select: {
+              id: true,
+              name: true,
+              headline: true,
+              user: {
+                select: {
+                  id: true,
+                  email: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      answers: true,
+      snapshots: {
+        orderBy: [{ elapsedSecs: "asc" }, { timestamp: "asc" }],
+      },
+      audioSnapshots: {
+        orderBy: [{ elapsedSecs: "asc" }, { timestamp: "asc" }],
+      },
+      integrityFlags: {
+        include: {
+          snapshot: {
+            select: {
+              id: true,
+              imageUrl: true,
+              elapsedSecs: true,
+              timestamp: true,
+            },
+          },
+          audioSnapshot: {
+            select: {
+              id: true,
+              audioUrl: true,
+              durationSecs: true,
+              elapsedSecs: true,
+              timestamp: true,
+            },
+          },
+          flaggedByRecruiter: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+        orderBy: { timestamp: "asc" },
+      },
+    },
+  });
+
+  if (!attempt || attempt.application.job.companyId !== recruiter.companyId) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  const snapshot = parseConfigSnapshot(attempt.configSnapshot);
+  const answerMap = new Map(attempt.answers.map((a) => [a.questionId, a]));
+
+  const crossAssessmentIntegrity = await getCandidateIntegrityHistory(
+    attempt.application.candidate.id,
+    {
+      viewerCompanyId: recruiter.companyId,
+      excludeAttemptId: attempt.id,
+    },
+  );
+
+  return {
+    attemptId: attempt.id,
+    applicationId: attempt.applicationId,
+    applicationStatus: attempt.application.status,
+    job: {
+      id: attempt.application.job.id,
+      title: attempt.application.job.title,
+    },
+    candidate: {
+      candidateProfileId: attempt.application.candidate.id,
+      userId: attempt.application.candidate.user.id,
+      name: attempt.application.candidate.name,
+      email: attempt.application.candidate.user.email,
+      headline: attempt.application.candidate.headline,
+    },
+    status: attempt.status,
+    totalScore: attempt.totalScore,
+    maxPossibleScore: snapshot?.maxPossibleScore ?? 0,
+    isScorePublished: attempt.isScorePublished,
+    scorePublishedAt: attempt.scorePublishedAt,
+    reviewVerdict: attempt.reviewVerdict,
+    reviewerId: attempt.reviewerId,
+    reviewReason: attempt.reviewReason,
+    reviewedAt: attempt.reviewedAt,
+    startedAt: attempt.startedAt,
+    completedAt: attempt.completedAt,
+    questionBreakdown: (snapshot?.questions ?? []).map((q) => {
+      const ans = answerMap.get(q.id);
+      const selectedOption = ans ? q.options.find((o) => o.id === ans.providedAnswer) : null;
+      return {
+        questionId: q.id,
+        text: q.text,
+        timeLimitSecs: q.timeLimitSecs,
+        maxMarks: q.maxMarks,
+        options: q.options,
+        answered: Boolean(ans),
+        selectedOptionId: ans?.providedAnswer ?? null,
+        selectedOptionText: selectedOption?.text ?? null,
+        score: ans?.score ?? 0,
+        timeTakenSecs: ans?.timeTakenSecs ?? null,
+      };
+    }),
+    proctoring: {
+      snapshots: attempt.snapshots.map((s) => ({
+        id: s.id,
+        imageUrl: s.imageUrl,
+        elapsedSecs: s.elapsedSecs,
+        timestamp: s.timestamp,
+      })),
+      audioSnapshots: attempt.audioSnapshots.map((a) => ({
+        id: a.id,
+        audioUrl: a.audioUrl,
+        durationSecs: a.durationSecs,
+        elapsedSecs: a.elapsedSecs,
+        timestamp: a.timestamp,
+      })),
+      integrityFlags: attempt.integrityFlags.map(formatIntegrityFlag),
+    },
+    crossAssessmentIntegrity,
+  };
+};
+
+const createRecruiterIntegrityFlag = async (
+  userId: string,
+  attemptId: string,
+  payload: ICreateRecruiterIntegrityFlagPayload,
+) => {
+  const { recruiter } = await getRecruiterOwnedAttemptOrThrow(userId, attemptId);
+
+  if (payload.snapshotId) {
+    const snap = await prisma.assessmentSnapshot.findFirst({
+      where: {
+        id: payload.snapshotId,
+        attemptId,
+      },
+      select: { id: true },
+    });
+    if (!snap) {
+      throw new AppError(httpStatus.BAD_REQUEST, "snapshotId does not belong to this attempt.");
+    }
+  }
+
+  if (payload.audioSnapshotId) {
+    const audio = await prisma.assessmentAudioSnapshot.findFirst({
+      where: {
+        id: payload.audioSnapshotId,
+        attemptId,
+      },
+      select: { id: true },
+    });
+    if (!audio) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "audioSnapshotId does not belong to this attempt.",
+      );
+    }
+  }
+
+  const flag = await prisma.integrityFlag.create({
+    data: {
+      attemptId,
+      snapshotId: payload.snapshotId ?? null,
+      audioSnapshotId: payload.audioSnapshotId ?? null,
+      flaggedByRecruiterId: recruiter.id,
+      type: payload.type,
+      description: payload.description,
+      timestamp: new Date(),
+    },
+    include: {
+      snapshot: {
+        select: {
+          id: true,
+          imageUrl: true,
+          elapsedSecs: true,
+          timestamp: true,
+        },
+      },
+      audioSnapshot: {
+        select: {
+          id: true,
+          audioUrl: true,
+          durationSecs: true,
+          elapsedSecs: true,
+          timestamp: true,
+        },
+      },
+      flaggedByRecruiter: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+  });
+
+  return formatIntegrityFlag(flag);
+};
+
+const deleteRecruiterIntegrityFlag = async (
+  userId: string,
+  attemptId: string,
+  flagId: string,
+) => {
+  const { attempt } = await getRecruiterOwnedAttemptOrThrow(userId, attemptId);
+
+  const flag = await prisma.integrityFlag.findFirst({
+    where: {
+      id: flagId,
+      attemptId,
+    },
+    select: {
+      id: true,
+      flaggedByRecruiterId: true,
+    },
+  });
+
+  if (!flag) {
+    throw new AppError(httpStatus.NOT_FOUND, "Integrity flag not found for this attempt.");
+  }
+
+  if (flag.flaggedByRecruiterId === null) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Only recruiter-raised integrity flags can be deleted.",
+    );
+  }
+
+  if (
+    attempt.reviewVerdict === "CONFIRMED_VIOLATION" &&
+    (attempt._count?.integrityFlags ?? 0) <= 1
+  ) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Cannot remove the last integrity flag while this attempt has a Confirmed Violation verdict. Update the review verdict first.",
+    );
+  }
+
+  await prisma.integrityFlag.delete({
+    where: { id: flag.id },
+  });
+
+  return {
+    deleted: true,
+    id: flag.id,
+    attemptId,
+  };
+};
+
+const reviewAttemptIntegrity = async (
+  userId: string,
+  attemptId: string,
+  payload: IReviewAttemptPayload,
+) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const attempt = await prisma.assessmentAttempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      application: {
+        include: {
+          job: { select: { companyId: true } },
+        },
+      },
+      _count: {
+        select: { integrityFlags: true },
+      },
+    },
+  });
+
+  if (!attempt || attempt.application.job.companyId !== recruiter.companyId) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  if (attempt.status === "STARTED") {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Cannot submit an integrity review while the assessment is still in progress.",
+    );
+  }
+
+  if (
+    payload.reviewVerdict === "CONFIRMED_VIOLATION" &&
+    attempt._count.integrityFlags === 0
+  ) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Raise at least one integrity flag with evidence before confirming a violation.",
+    );
+  }
+
+  return prisma.assessmentAttempt.update({
+    where: { id: attemptId },
+    data: {
+      status: "REVIEWED",
+      reviewVerdict: payload.reviewVerdict,
+      reviewReason: payload.reviewReason,
+      reviewerId: userId,
+      reviewedAt: new Date(),
+    },
+    select: {
+      id: true,
+      status: true,
+      reviewVerdict: true,
+      reviewReason: true,
+      reviewerId: true,
+      reviewedAt: true,
+    },
+  });
+};
+
+const publishAttemptScore = async (
+  userId: string,
+  attemptId: string,
+  payload: IPublishScorePayload,
+) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const attempt = await prisma.assessmentAttempt.findUnique({
+    where: { id: attemptId },
+    include: {
+      application: {
+        include: {
+          job: { select: { companyId: true } },
+        },
+      },
+    },
+  });
+
+  if (!attempt || attempt.application.job.companyId !== recruiter.companyId) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
+  }
+
+  if (attempt.status === "STARTED") {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Cannot publish score while the candidate is still taking the assessment.",
+    );
+  }
+
+  return prisma.assessmentAttempt.update({
+    where: { id: attemptId },
+    data: {
+      isScorePublished: payload.publish,
+      scorePublishedAt: payload.publish ? new Date() : null,
+    },
+    select: {
+      id: true,
+      totalScore: true,
+      isScorePublished: true,
+      scorePublishedAt: true,
+    },
+  });
+};
+
+const publishJobScores = async (
+  userId: string,
+  jobId: string,
+  payload: IPublishScorePayload,
+) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const job = await prisma.job.findFirst({
+    where: {
+      id: jobId,
+      companyId: recruiter.companyId,
+    },
+    select: { id: true },
+  });
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job not found for your company.");
+  }
+
+  const result = await prisma.assessmentAttempt.updateMany({
+    where: {
+      application: { jobId },
+      status: { in: ["COMPLETED", "REVIEWED"] },
+    },
+    data: {
+      isScorePublished: payload.publish,
+      scorePublishedAt: payload.publish ? new Date() : null,
+    },
+  });
+
+  return {
+    jobId,
+    published: payload.publish,
+    updatedCount: result.count,
+  };
+};
+
+export const AssessmentService = {
+  // Recruiter Templates
+  createTemplate,
+  listCompanyTemplates,
+  getTemplateById,
+  updateTemplate,
+  deleteTemplate,
+  // Candidate Exam & Proctoring
+  startAssessment,
+  submitAnswer,
+  uploadCameraSnapshot,
+  uploadAudioSnapshot,
+  reportIntegrityFlag,
+  submitAssessment,
+  exitAssessment,
+  getCandidateAttemptResult,
+  // Recruiter Review & Publishing
+  listTemplateAttempts,
+  listJobAttempts,
+  getRecruiterAttemptDetail,
+  createRecruiterIntegrityFlag,
+  deleteRecruiterIntegrityFlag,
+  reviewAttemptIntegrity,
+  publishAttemptScore,
+  publishJobScores,
+};

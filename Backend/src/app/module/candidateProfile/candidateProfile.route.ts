@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { upload } from "../../lib/multer";
+import { uploadCV } from "../../lib/multer";
 import { auth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { CandidateProfileController } from "./candidateProfile.controller";
@@ -23,7 +23,7 @@ router.patch(
 router.post(
   "/cv/upload",
   auth("CANDIDATE"),
-  upload.single("cv"),
+  uploadCV.single("cv"),
   CandidateProfileController.uploadCV,
 );
 

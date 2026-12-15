@@ -1,11 +1,8 @@
 export interface ISelectRepoInput {
   repoName: string;
+  /** Canonical lower-case https://github.com/<owner>/<repo> (normalised by validation). */
   repoUrl: string;
   isSelected: boolean;
-  stargazers?: number;
-  languages?: Record<string, unknown>;
-  dependencies?: Record<string, unknown>;
-  lastCommitAt?: string | Date;
 }
 
 export interface ISelectRepositoriesPayload {

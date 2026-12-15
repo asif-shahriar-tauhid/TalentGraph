@@ -12,14 +12,21 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layouts/dashboard";
+import { useMyCompany, useRecruiterJobs } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 
 export default function RecruiterLayout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const linkedCompany = user?.recruiterProfile?.company;
+  const { data: companyRes } = useMyCompany(Boolean(user));
+  const { data: jobsRes } = useRecruiterJobs({ limit: 100 }, Boolean(user));
+  const linkedCompany = companyRes?.data ?? user?.recruiterProfile?.company;
   const companyStatus = linkedCompany?.name || "Unassigned";
   const companyStatusVerified =
     linkedCompany?.verificationStatus === "VERIFIED";
+  const activeJobsCount =
+    jobsRes?.data?.filter((j) => j.status === "ACTIVE").length ?? 0;
+  const totalApplicantsCount =
+    jobsRes?.data?.reduce((sum, j) => sum + j._count.applications, 0) ?? 0;
   const roleBadge =
     user?.role === "SUB_RECRUITER" ? "SUB-RECRUITER" : "RECRUITER";
 
@@ -28,9 +35,8 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
       userRole="RECRUITER"
       roleTitle="Recruiter"
       roleBadge={roleBadge}
-      roleBadgeClassName="border-primary/30 bg-primary/10 text-primary"
+      roleBadgeClassName="border-orange-500/30 bg-orange-500/10 text-[#B94F0B] dark:text-[#FB923C]"
       alwaysVisibleSidebar
-      allowDevelopmentPreview
       companyStatus={companyStatus}
       companyStatusVerified={companyStatusVerified}
       footerNote="Recruiter workspace"
@@ -58,12 +64,13 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
               label: "Job Management",
               href: "/recruiter/jobs",
               icon: Briefcase,
-              badge: "0",
+              badge: activeJobsCount,
               isActive: (path) =>
                 path === "/recruiter/jobs" ||
                 (path.startsWith("/recruiter/jobs/") &&
                   !path.endsWith("/applicants") &&
-                  !path.endsWith("/pipeline")),
+                  !path.includes("/candidates/") &&
+                  !path.includes("/pipeline")),
             },
           ],
         },
@@ -74,24 +81,23 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
               label: "Applicants & Rankings",
               href: "/recruiter/applicants",
               icon: Users,
-              badge: "0",
+              badge: totalApplicantsCount,
               isActive: (path) =>
                 path === "/recruiter/applicants" ||
                 (path.startsWith("/recruiter/jobs/") &&
-                  path.endsWith("/applicants")),
+                  (path.endsWith("/applicants") ||
+                    path.includes("/candidates/"))),
             },
             {
               label: "Assessment Review",
               href: "/recruiter/assessments",
               icon: ShieldCheck,
-              badge: "0",
               isActive: (path) => path.startsWith("/recruiter/assessments"),
             },
             {
               label: "Hiring Pipeline",
               href: "/recruiter/pipeline",
               icon: GitBranch,
-              badge: "0 In Technical",
               isActive: (path) =>
                 path === "/recruiter/pipeline" ||
                 path.startsWith("/recruiter/pipeline/") ||
@@ -120,7 +126,7 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
         },
       ]}
     >
-      <div className="frontend-type-scale min-w-0">{children}</div>
+      {children}
     </DashboardShell>
   );
 }

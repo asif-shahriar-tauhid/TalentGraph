@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/app/theme/tg_colors.dart';
+import 'package:talentgraph/core/data/repositories.dart';
+import 'package:talentgraph/core/domain/tg_enums.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
+import 'package:talentgraph/features/applications/data/dio_applications_repository.dart';
+import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
@@ -24,9 +28,10 @@ class ReviewApplicationScreen extends ConsumerStatefulWidget {
 
 class _ReviewApplicationScreenState
     extends ConsumerState<ReviewApplicationScreen> {
-  static const int _maxFileBytes = 5 * 1024 * 1024; // 5 MB
+  static const int _maxFileBytes = 10 * 1024 * 1024; // 10 MB
 
   _CvOption _selectedCv = _CvOption.profile;
+  String? _uploadedFilePath;
   String? _uploadedFileName;
   String? _uploadedFileSize;
   bool _agreedToDeclaration = true;
@@ -44,22 +49,58 @@ class _ReviewApplicationScreenState
       if (result == null || result.files.isEmpty) return;
 
       final file = result.files.first;
+      final pickedPath = file.path?.trim();
+      if (pickedPath == null || pickedPath.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not access the selected file path. Please choose a local PDF or DOCX file.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      final lowerName = file.name.trim().toLowerCase();
+      final lowerPath = pickedPath.toLowerCase();
+      final isSupportedExt =
+          lowerName.endsWith('.pdf') ||
+          lowerName.endsWith('.docx') ||
+          lowerPath.endsWith('.pdf') ||
+          lowerPath.endsWith('.docx');
+      if (!isSupportedExt) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Only PDF (.pdf) and DOCX (.docx) files are supported.',
+            ),
+          ),
+        );
+        return;
+      }
+
       int? fileSize;
-      if (file.path != null) {
-        fileSize = await File(file.path!).length();
+      try {
+        fileSize = await File(pickedPath).length();
+      } catch (_) {
+        fileSize = file.size > 0 ? file.size : null;
       }
 
       if (fileSize != null && fileSize > _maxFileBytes) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('File exceeds maximum allowed size of 5 MB.'),
+            content: Text('File exceeds maximum allowed size of 10 MB.'),
           ),
         );
         return;
       }
 
+      if (!mounted) return;
       setState(() {
+        _uploadedFilePath = pickedPath;
         _uploadedFileName = file.name;
         _uploadedFileSize =
             fileSize != null ? _formatBytes(fileSize) : 'Selected';
@@ -72,22 +113,64 @@ class _ReviewApplicationScreenState
     }
   }
 
-  Future<void> _submitApplication(JobDetailModel job) async {
+  Future<void> _submitApplication(
+    JobDetailModel job, {
+    required bool hasProfileCv,
+  }) async {
     if (_isSubmitting) return;
+
+    final useUploadedCv = _selectedCv == _CvOption.upload || !hasProfileCv;
+    final trimmedPath = _uploadedFilePath?.trim() ?? '';
+    if (useUploadedCv && trimmedPath.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a PDF or DOCX CV to upload.'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    try {
+      final created = await ref
+          .read(applicationsRepositoryProvider)
+          .applyToJob(
+            jobId: job.jobId,
+            cvFilePath: useUploadedCv ? trimmedPath : null,
+            cvFileName: useUploadedCv ? _uploadedFileName : null,
+          );
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      ref.invalidate(applicationsListProvider);
+      if (job.evidenceTrailActive ||
+          created.status == ApplicationStatus.assessmentPending) {
+        ref.invalidate(candidateAssessmentsProvider);
+      }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Application submitted for ${job.title}!'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-    context.go('/jobs');
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Application submitted for ${job.title}!'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      context.go('/applied-jobs');
+    } on ApplicationSubmissionException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not submit your application. Please try again.'),
+        ),
+      );
+    }
   }
 
   String _formatBytes(int bytes) {
@@ -102,8 +185,21 @@ class _ReviewApplicationScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<String?>>(candidateProfileCvUrlProvider, (_, next) {
+      final resolvedUrl = next.maybeWhen(
+        data: (url) => (url ?? '').trim(),
+        orElse: () => '',
+      );
+      if ((next.hasError || (!next.isLoading && resolvedUrl.isEmpty)) &&
+          _selectedCv == _CvOption.profile &&
+          mounted) {
+        setState(() => _selectedCv = _CvOption.upload);
+      }
+    });
+
     final tokens = Theme.of(context).extension<TgColors>()!;
     final detailAsync = ref.watch(jobDetailProvider(widget.jobId));
+    final profileCvAsync = ref.watch(candidateProfileCvUrlProvider);
     final authState = ref.watch(authControllerProvider);
 
     final candidateName = switch (authState) {
@@ -118,8 +214,28 @@ class _ReviewApplicationScreenState
         candidateEmail.contains('@')
             ? candidateEmail.split('@').first.replaceAll('.', '')
             : 'alexchen-dev';
+
+    final profileCvUrl = profileCvAsync.maybeWhen(
+      data: (url) => (url ?? '').trim(),
+      orElse: () => '',
+    );
+    final isCheckingProfileCv = profileCvAsync.isLoading;
+    final hasProfileCv = profileCvUrl.isNotEmpty;
     final profileCvName =
-        '${candidateName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}_cv.pdf';
+        hasProfileCv
+            ? DioApplicationsRepository.extractCvFileName(profileCvUrl)
+            : null;
+    final effectiveSelectedCv =
+        (_selectedCv == _CvOption.profile &&
+                !isCheckingProfileCv &&
+                !hasProfileCv)
+            ? _CvOption.upload
+            : _selectedCv;
+    final hasValidUploadedCv =
+        _uploadedFilePath != null &&
+        _uploadedFilePath!.trim().isNotEmpty &&
+        _uploadedFileName != null &&
+        _uploadedFileName!.trim().isNotEmpty;
 
     return Scaffold(
       backgroundColor: tokens.canvas,
@@ -157,8 +273,8 @@ class _ReviewApplicationScreenState
             }
 
             final hasValidCv =
-                _selectedCv == _CvOption.profile ||
-                (_selectedCv == _CvOption.upload && _uploadedFileName != null);
+                (effectiveSelectedCv == _CvOption.profile && hasProfileCv) ||
+                (effectiveSelectedCv == _CvOption.upload && hasValidUploadedCv);
             final canSubmit =
                 _agreedToDeclaration && hasValidCv && !_isSubmitting;
 
@@ -221,17 +337,21 @@ class _ReviewApplicationScreenState
                         const SizedBox(height: 8),
                         _ProfileCvCard(
                           tokens: tokens,
-                          isSelected: _selectedCv == _CvOption.profile,
+                          isSelected: effectiveSelectedCv == _CvOption.profile,
+                          isLoading: isCheckingProfileCv,
+                          hasProfileCv: hasProfileCv,
                           fileName: profileCvName,
                           onTap:
-                              () => setState(
-                                () => _selectedCv = _CvOption.profile,
-                              ),
+                              hasProfileCv
+                                  ? () => setState(
+                                    () => _selectedCv = _CvOption.profile,
+                                  )
+                                  : _pickCvFile,
                         ),
                         const SizedBox(height: 12),
                         _UploadCvCard(
                           tokens: tokens,
-                          isSelected: _selectedCv == _CvOption.upload,
+                          isSelected: effectiveSelectedCv == _CvOption.upload,
                           uploadedFileName: _uploadedFileName,
                           uploadedFileSize: _uploadedFileSize,
                           onTap: _pickCvFile,
@@ -263,7 +383,10 @@ class _ReviewApplicationScreenState
                           child: FilledButton(
                             onPressed:
                                 canSubmit
-                                    ? () => _submitApplication(job)
+                                    ? () => _submitApplication(
+                                      job,
+                                      hasProfileCv: hasProfileCv,
+                                    )
                                     : null,
                             style: FilledButton.styleFrom(
                               backgroundColor: tokens.brand,
@@ -729,17 +852,34 @@ class _ProfileCvCard extends StatelessWidget {
   const _ProfileCvCard({
     required this.tokens,
     required this.isSelected,
+    required this.isLoading,
+    required this.hasProfileCv,
     required this.fileName,
     required this.onTap,
   });
 
   final TgColors tokens;
   final bool isSelected;
-  final String fileName;
+  final bool isLoading;
+  final bool hasProfileCv;
+  final String? fileName;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final titleText =
+        isLoading
+            ? 'Checking saved profile CV...'
+            : hasProfileCv
+            ? (fileName ?? 'Saved Profile CV')
+            : 'No profile CV uploaded yet — upload a PDF/DOCX below';
+    final subtitleText =
+        isLoading
+            ? 'You can still upload a PDF or DOCX below'
+            : hasProfileCv
+            ? 'Saved on your TalentGraph profile'
+            : 'Tap here or below to select a PDF/DOCX file';
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -750,10 +890,10 @@ class _ProfileCvCard extends StatelessWidget {
           color: tokens.surface,
           border: Border.all(
             color:
-                isSelected
+                isSelected && hasProfileCv
                     ? tokens.brand.withValues(alpha: 0.7)
                     : tokens.border,
-            width: isSelected ? 1.5 : 1,
+            width: isSelected && hasProfileCv ? 1.5 : 1,
           ),
           borderRadius: BorderRadius.circular(12),
         ),
@@ -761,7 +901,10 @@ class _ProfileCvCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                _RadioCircle(tokens: tokens, selected: isSelected),
+                _RadioCircle(
+                  tokens: tokens,
+                  selected: isSelected && hasProfileCv,
+                ),
                 const SizedBox(width: 10),
                 Text(
                   'Profile CV',
@@ -772,7 +915,7 @@ class _ProfileCvCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                if (isSelected)
+                if (isSelected && hasProfileCv)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -793,6 +936,14 @@ class _ProfileCvCard extends StatelessWidget {
                         color: tokens.brand,
                       ),
                     ),
+                  )
+                else if (!isLoading && !hasProfileCv)
+                  Text(
+                    'Not uploaded',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: tokens.textSecondary,
+                    ),
                   ),
               ],
             ),
@@ -811,17 +962,37 @@ class _ProfileCvCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: tokens.brand.withValues(alpha: 0.15),
+                      color:
+                          hasProfileCv
+                              ? tokens.brand.withValues(alpha: 0.15)
+                              : tokens.surface,
                       border: Border.all(
-                        color: tokens.brand.withValues(alpha: 0.35),
+                        color:
+                            hasProfileCv
+                                ? tokens.brand.withValues(alpha: 0.35)
+                                : tokens.border,
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(
-                      Icons.description_outlined,
-                      size: 20,
-                      color: tokens.brand,
-                    ),
+                    child:
+                        isLoading
+                            ? Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: tokens.brand,
+                              ),
+                            )
+                            : Icon(
+                              hasProfileCv
+                                  ? Icons.description_outlined
+                                  : Icons.info_outline,
+                              size: 20,
+                              color:
+                                  hasProfileCv
+                                      ? tokens.brand
+                                      : tokens.textSecondary,
+                            ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -829,16 +1000,19 @@ class _ProfileCvCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          fileName,
+                          titleText,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: tokens.text,
+                            color:
+                                hasProfileCv
+                                    ? tokens.text
+                                    : tokens.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '248 KB  •  Updated Oct 12, 2026',
+                          subtitleText,
                           style: TextStyle(
                             fontSize: 11.5,
                             color: tokens.textSecondary,
@@ -941,7 +1115,7 @@ class _UploadCvCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Maximum size 5 MB',
+                            'Maximum size 10 MB',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: tokens.textSecondary,

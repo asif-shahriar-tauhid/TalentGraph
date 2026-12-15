@@ -1,0 +1,5 @@
+// Must be the first import of every test file: config validates env at import time.
+process.env.NODE_ENV ??= "test";
+process.env.DATABASE_URL ??= "postgresql://test:test@localhost:5432/test";
+process.env.JWT_ACCESS_SECRET ??= "test_access_secret_0123456789abcdef";
+process.env.JWT_REFRESH_SECRET ??= "test_refresh_secret_0123456789abcdef";

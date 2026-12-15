@@ -100,11 +100,18 @@ export function ThemeProvider({
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", resolvedTheme === "dark");
+    root.classList.toggle("light", resolvedTheme === "light");
     root.style.colorScheme = resolvedTheme;
   }, [resolvedTheme]);
 
   const setTheme = useCallback((nextTheme: Theme) => {
     memoryTheme = nextTheme;
+    const resolvedTheme =
+      nextTheme === "system" ? getSystemThemeSnapshot() : nextTheme;
+    const root = document.documentElement;
+    root.classList.toggle("dark", resolvedTheme === "dark");
+    root.classList.toggle("light", resolvedTheme === "light");
+    root.style.colorScheme = resolvedTheme;
     try {
       localStorage.setItem(STORAGE_KEY, nextTheme);
     } catch {}

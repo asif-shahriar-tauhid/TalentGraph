@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "seed:demo": "tsx src/app/utils/seedDemoData.ts"
+    "seed:demo": "tsx src/app/utils/seedDemoData.ts",
+    "test": "tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -24,9 +25,9 @@
     "http-status": "^2.1.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.2.0",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.3",
     "pg": "^8.22.0",
-    "redis": "^6.2.1",
+    "redis": "^6.4.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -37,7 +38,7 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.2.0",
-    "@types/node": "^26.1.2",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.20.0",
     "prisma": "^7.10.1",

@@ -9,9 +9,10 @@ import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
 
 class TgAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const TgAppBar({super.key, this.title = 'TalentGraph'});
+  const TgAppBar({super.key, this.title = 'TalentGraph', this.leading});
 
   final String title;
+  final Widget? leading;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -20,6 +21,7 @@ class TgAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<TgColors>()!;
     return AppBar(
+      leading: leading,
       title: Text(title),
       backgroundColor: tokens.canvas,
       actions: [

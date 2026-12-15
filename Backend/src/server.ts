@@ -1,3 +1,4 @@
+import type { Server } from "http";
 import app from "./app";
 import config from "./app/config";
 import { transporter } from "./app/lib/nodemailer";
@@ -6,6 +7,39 @@ import { redisClient } from "./app/lib/redis";
 import { seedSuperAdmin } from "./app/utils/seed";
 
 const PORT = config.port;
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+let server: Server | undefined;
+let shuttingDown = false;
+
+const shutdown = async (signal: string, exitCode = 0) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal} received: shutting down gracefully...`);
+
+  // Hard stop if something hangs (open keep-alive connections, stuck queries, ...).
+  const forceExit = setTimeout(() => {
+    console.error("Graceful shutdown timed out, forcing exit.");
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  forceExit.unref();
+
+  try {
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((err) => (err ? reject(err) : resolve()));
+        server!.closeIdleConnections?.();
+      });
+    }
+    await prisma.$disconnect();
+    if (redisClient.isOpen) await redisClient.quit();
+  } catch (error) {
+    console.error("Error during shutdown:", error);
+    exitCode = 1;
+  }
+
+  process.exit(exitCode);
+};
 
 const main = async () => {
   try {
@@ -24,7 +58,7 @@ const main = async () => {
 
     await seedSuperAdmin();
 
-    app.listen(PORT, () => {
+    server = app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
     });
   } catch (error) {
@@ -33,5 +67,15 @@ const main = async () => {
     process.exit(1);
   }
 };
+
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught exception:", error);
+  void shutdown("uncaughtException", 1);
+});
 
 main();

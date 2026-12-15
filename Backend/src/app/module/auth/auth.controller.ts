@@ -5,6 +5,12 @@ import { githubAuth } from "../../lib/githubAuth";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import type { IRequestUser } from "./auth.interface";
+import {
+  buildMobileRedirect,
+  classifyGithubState,
+  getRoleDashboardPath,
+  isSafeRedirectPath,
+} from "./auth.helpers";
 import { AuthService } from "./auth.service";
 
 const setAuthCookies = (res: Response, accessToken: string, refreshToken: string) => {
@@ -82,12 +88,6 @@ const getGithubAuthUrl = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-const handleGithubCallbackRedirect = catchAsync(async (req: Request, res: Response) => {
-  const queryParams = new URLSearchParams(req.query as Record<string, string>).toString();
-  // Redirect to app custom scheme so system browser / Custom Tab returns to Flutter
-  res.redirect(`talentgraph://auth/callback?${queryParams}`);
-});
-
 const githubAuthCallback = catchAsync(async (req: Request, res: Response) => {
   const result = await AuthService.githubAuthCallback(req.body);
   setAuthCookies(res, result.accessToken, result.refreshToken);
@@ -100,30 +100,29 @@ const githubAuthCallback = catchAsync(async (req: Request, res: Response) => {
 });
 
 const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response) => {
-  const code = req.query.code as string | undefined;
-  const state = req.query.state as string | undefined;
-  const error = req.query.error as string | undefined;
+  const code = typeof req.query.code === "string" ? req.query.code : undefined;
+  const state = typeof req.query.state === "string" ? req.query.state : undefined;
+  const error = typeof req.query.error === "string" ? req.query.error : undefined;
 
-  const isMobileCodeFlow = state === "mobile_code";
-  const isMobileTokenFlow =
-    state === "mobile" || Boolean(state?.startsWith("talentgraph://"));
+  const flow = classifyGithubState(state);
 
-  if (error || !code) {
-    const errorMsg = encodeURIComponent(error || "github_authorization_cancelled");
-    if (isMobileCodeFlow || isMobileTokenFlow) {
-      res.redirect(`${config.mobile_callback_url}?error=${errorMsg}`);
-      return;
-    }
-    res.redirect(`${config.frontend_url}/login?error=${errorMsg}`);
+  // Mobile: never exchange the code here; hand it (and the app's CSRF state) back via the
+  // deep link so the app verifies state itself and calls POST /auth/github.
+  if (flow === "mobile") {
+    res.redirect(
+      buildMobileRedirect(config.mobile_callback_url, {
+        ...(error || !code
+          ? { error: error || "github_authorization_cancelled" }
+          : { code }),
+        state,
+      }),
+    );
     return;
   }
 
-  // Option A for Flutter: pass the raw OAuth code back to the mobile app via deep link
-  // so Flutter can call POST /api/v1/auth/github itself.
-  if (isMobileCodeFlow) {
-    res.redirect(
-      `${config.mobile_callback_url}?code=${encodeURIComponent(code)}`,
-    );
+  if (error || !code) {
+    const errorMsg = encodeURIComponent(error || "github_authorization_cancelled");
+    res.redirect(`${config.frontend_url}/login?error=${errorMsg}`);
     return;
   }
 
@@ -131,45 +130,14 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
     const result = await AuthService.githubAuthCallback({ code });
     setAuthCookies(res, result.accessToken, result.refreshToken);
 
-    // Option B for Flutter: backend exchanges the code and sends tokens via deep link.
-    if (isMobileTokenFlow) {
-      const params = new URLSearchParams({
-        accessToken: result.accessToken,
-        refreshToken: result.refreshToken,
-        role: result.user.role,
-      });
-      res.redirect(`${config.mobile_callback_url}?${params.toString()}`);
-      return;
-    }
-
-    const roleDashboard =
-      result.user.role === "SYSTEM_ADMIN"
-        ? "/admin"
-        : result.user.role === "RECRUITER" || result.user.role === "SUB_RECRUITER"
-          ? "/recruiter"
-          : "/candidate";
-
-    const isSafeStatePath =
-      state &&
-      state.startsWith("/") &&
-      !state.startsWith("//") &&
-      !state.startsWith("/login") &&
-      !state.startsWith("/register");
-
-    const targetPath = isSafeStatePath ? state : roleDashboard;
+    const targetPath = isSafeRedirectPath(state)
+      ? state
+      : getRoleDashboardPath(result.user.role);
     res.redirect(`${config.frontend_url}${targetPath}`);
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "github_authentication_failed";
-    if (isMobileTokenFlow) {
-      res.redirect(
-        `${config.mobile_callback_url}?error=${encodeURIComponent(message)}`,
-      );
-      return;
-    }
-    res.redirect(
-      `${config.frontend_url}/login?error=${encodeURIComponent(message)}`,
-    );
+    res.redirect(`${config.frontend_url}/login?error=${encodeURIComponent(message)}`);
   }
 });
 
@@ -231,16 +199,21 @@ const resetPassword = catchAsync(async (req: Request, res: Response) => {
 });
 
 const changePassword = catchAsync(async (req: Request, res: Response) => {
-  await AuthService.changePassword(req.user as unknown as IRequestUser, req.body);
+  const tokens = await AuthService.changePassword(
+    req.user as unknown as IRequestUser,
+    req.body,
+  );
+  setAuthCookies(res, tokens.accessToken, tokens.refreshToken);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
-    message: "Password changed successfully.",
-    data: null,
+    message: "Password changed successfully. Other sessions were signed out.",
+    data: tokens,
   });
 });
 
-const logout = catchAsync(async (_req: Request, res: Response) => {
+const logout = catchAsync(async (req: Request, res: Response) => {
+  await AuthService.logout(req.cookies?.refreshToken || req.body?.refreshToken);
   clearAuthCookies(res);
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -265,7 +238,6 @@ export const AuthController = {
   verifyEmail,
   loginUser,
   getGithubAuthUrl,
-  handleGithubCallbackRedirect,
   githubAuthCallback,
   githubAuthRedirectCallback,
   connectGithubAccount,

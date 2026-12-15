@@ -66,7 +66,7 @@ export function FieldError({
   return (
     <p
       className={cn(
-        "text-[11px] font-medium text-destructive transition-all animate-in fade-in-50",
+        "text-xs font-medium text-destructive transition-all animate-in fade-in-50",
         className,
       )}
       {...props}

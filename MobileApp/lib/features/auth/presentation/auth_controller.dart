@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:talentgraph/core/error/app_failure.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/core/storage/token_store.dart';
@@ -22,7 +22,14 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
 
 class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
   late final AuthRepository _repository;
+  DioClient? _dioClient;
   bool _bootstrapped = false;
+
+  /// Shared authenticated DioClient for API repositories.
+  DioClient get dioClient => _dioClient ??= DioClient(
+    tokenStore: ref.read(tokenStoreProvider),
+    refreshHandler: this,
+  );
 
   /// Exposed for testing only.
   AuthRepository get repository => _repository;
@@ -57,8 +64,8 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
 
   /// Creates the repository — overridden in tests to inject a fake API.
   AuthRepository _createRepository(TokenStore tokenStore) {
-    final dioClient = DioClient(tokenStore: tokenStore, refreshHandler: this);
-    return AuthRepository(api: AuthApi(dioClient), tokenStore: tokenStore);
+    _dioClient ??= DioClient(tokenStore: tokenStore, refreshHandler: this);
+    return AuthRepository(api: AuthApi(_dioClient!), tokenStore: tokenStore);
   }
 
   @override

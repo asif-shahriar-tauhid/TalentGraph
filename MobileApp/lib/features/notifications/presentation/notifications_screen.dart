@@ -1,9 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/repositories.dart';
-import 'package:talentgraph/core/domain/tg_enums.dart' as domain;
+import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
-import 'package:talentgraph/features/applications/presentation/talent_graph_view_models.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -14,13 +14,14 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  List<TalentNotificationItem> _items = [];
+  List<NotificationItemModel> _items = [];
   bool _loading = true;
+  bool _markingAll = false;
   String? _error;
 
   String _timeAgo(DateTime d) {
     final diff = DateTime.now().difference(d);
-    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.isNegative || diff.inMinutes < 1) return 'Just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     return '${diff.inDays}d ago';
@@ -31,6 +32,33 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return d.year == now.year && d.month == now.month && d.day == now.day;
   }
 
+  String _errorMessage(Object error) {
+    if (error is DioException) {
+      switch (error.type) {
+        case DioExceptionType.connectionTimeout:
+        case DioExceptionType.sendTimeout:
+        case DioExceptionType.receiveTimeout:
+        case DioExceptionType.connectionError:
+          return 'Unable to connect. Check your internet and try again.';
+        case DioExceptionType.badResponse:
+          final code = error.response?.statusCode;
+          if (code == 401) return 'Session expired. Please sign in again.';
+          return 'Could not load notifications right now.';
+        default:
+          return 'Could not load notifications right now.';
+      }
+    }
+    return 'Could not load notifications right now.';
+  }
+
+  IconData _iconForCategory(String category) {
+    if (category.contains('ASSESSMENT')) return Icons.event_note_outlined;
+    if (category.contains('INTERVIEW')) return Icons.mail_outline_rounded;
+    if (category == 'APPLICATION_STATUS') return Icons.assignment_turned_in_outlined;
+    if (category == 'APPLICATION') return Icons.work_outline_rounded;
+    return Icons.notifications_none_rounded;
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -39,38 +67,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     try {
       final repo = ref.read(notificationsRepositoryProvider);
       final models = await repo.listNotifications();
-      final mapped =
-          models.map((m) {
-            final type =
-                m.type == domain.NotificationType.assessmentAnnounced
-                    ? NotificationType.assessmentScheduled
-                    : NotificationType.interviewInvitation;
-            final section =
-                _isToday(m.createdAt)
-                    ? NotificationSection.today
-                    : NotificationSection.earlier;
-            return TalentNotificationItem(
-              id: m.id,
-              type: type,
-              section: section,
-              companyName: m.companyName,
-              roleTitle: m.roleTitle,
-              timeAgoLabel: _timeAgo(m.createdAt),
-              isUnread: !m.isRead,
-              scheduleLabel:
-                  m.scheduleLabel.isNotEmpty ? m.scheduleLabel : null,
-              messageBody: m.message.isNotEmpty ? m.message : null,
-            );
-          }).toList();
       if (!mounted) return;
       setState(() {
-        _items = mapped;
+        _items = models;
         _loading = false;
       });
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('NOTIF ERROR: $e');
+      if (e is DioException) {
+        debugPrint('NOTIF URL: ${e.requestOptions.uri}');
+        debugPrint('NOTIF STATUS: ${e.response?.statusCode}');
+        debugPrint('NOTIF BODY: ${e.response?.data}');
+      }
+      debugPrint('$st');
       if (!mounted) return;
       setState(() {
-        _error = 'Failed to load';
+        _error = _errorMessage(e);
         _loading = false;
       });
     }
@@ -82,32 +94,61 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     _load();
   }
 
-  int get _unreadCount => _items.where((i) => i.isUnread).length;
+  int get _unreadCount => _items.where((i) => !i.isRead).length;
 
   Future<void> _markAllRead() async {
-    final repo = ref.read(notificationsRepositoryProvider);
-    await repo.markAllRead();
-    if (!mounted) return;
+    if (_markingAll || _unreadCount == 0) return;
+    final previous = _items;
     setState(() {
-      _items = _items.map((i) => i.copyWith(isUnread: false)).toList();
+      _markingAll = true;
+      _items = _items.map((i) => i.copyWith(isRead: true)).toList();
     });
+    try {
+      final repo = ref.read(notificationsRepositoryProvider);
+      await repo.markAllRead();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _items = previous;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_errorMessage(e))),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _markingAll = false);
+      }
+    }
   }
 
   Future<void> _markRead(String id) async {
-    final repo = ref.read(notificationsRepositoryProvider);
-    await repo.markRead(id);
-    if (!mounted) return;
+    final previous = _items;
     setState(() {
       _items =
           _items
-              .map((i) => i.id == id ? i.copyWith(isUnread: false) : i)
+              .map((i) => i.id == id ? i.copyWith(isRead: true) : i)
               .toList();
     });
+    try {
+      final repo = ref.read(notificationsRepositoryProvider);
+      await repo.markRead(id);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _items = previous;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_errorMessage(e))),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = TalentGraphPalette.of(context);
+    final todayItems = _items.where((i) => _isToday(i.createdAt)).toList();
+    final earlierItems = _items.where((i) => !_isToday(i.createdAt)).toList();
+
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
@@ -165,22 +206,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         ),
                         const SizedBox(width: 8),
                         TextButton.icon(
-                          onPressed: _unreadCount == 0 ? null : _markAllRead,
+                          onPressed:
+                          (_unreadCount == 0 || _markingAll)
+                              ? null
+                              : _markAllRead,
                           icon: Icon(
                             Icons.done_all_rounded,
                             size: 16,
                             color:
-                                _unreadCount == 0
-                                    ? palette.textMuted
-                                    : palette.accentSoftText,
+                            (_unreadCount == 0 || _markingAll)
+                                ? palette.textMuted
+                                : palette.accentSoftText,
                           ),
                           label: Text(
                             'Mark all read',
                             style: TextStyle(
                               color:
-                                  _unreadCount == 0
-                                      ? palette.textMuted
-                                      : palette.accentSoftText,
+                              (_unreadCount == 0 || _markingAll)
+                                  ? palette.textMuted
+                                  : palette.accentSoftText,
                             ),
                           ),
                         ),
@@ -188,27 +232,49 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ),
                     const SizedBox(height: 16),
                     if (_loading)
-                      Center(
-                        child: CircularProgressIndicator(color: palette.accent),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: palette.accent,
+                          ),
+                        ),
                       )
                     else if (_error != null)
-                      Center(
-                        child: Text(
-                          _error!,
-                          style: TextStyle(color: palette.textMuted),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: palette.textMuted),
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                onPressed: _load,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                     else if (_items.isEmpty)
-                      Center(
-                        child: Text(
-                          'All caught up',
-                          style: TextStyle(color: palette.textMuted),
-                        ),
-                      )
-                    else ...[
-                      ..._section(palette, NotificationSection.today),
-                      ..._section(palette, NotificationSection.earlier),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 48),
+                          child: Center(
+                            child: Text(
+                              'All caught up',
+                              style: TextStyle(color: palette.textMuted),
+                            ),
+                          ),
+                        )
+                      else ...[
+                          ..._section(palette, 'TODAY', todayItems),
+                          ..._section(palette, 'EARLIER', earlierItems),
+                        ],
                   ],
                 ),
               ),
@@ -220,16 +286,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   List<Widget> _section(
-    TalentGraphPalette palette,
-    NotificationSection section,
-  ) {
-    final items = _items.where((i) => i.section == section).toList();
-    if (items.isEmpty) return [];
+      TalentGraphPalette palette,
+      String title,
+      List<NotificationItemModel> items,
+      ) {
+    if (items.isEmpty) return const [];
     return [
       Padding(
         padding: const EdgeInsets.only(bottom: 8, top: 4),
         child: Text(
-          section.headerTitle,
+          title,
           style: TextStyle(
             color: palette.textMuted,
             fontSize: 11.5,
@@ -242,11 +308,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     ];
   }
 
-  Widget _card(TalentGraphPalette palette, TalentNotificationItem it) {
-    final unread = it.isUnread;
+  Widget _card(TalentGraphPalette palette, NotificationItemModel it) {
+    final unread = !it.isRead;
     return GestureDetector(
-      onTap: () async {
-        if (unread) await _markRead(it.id);
+      onTap: () {
+        if (unread) _markRead(it.id);
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
@@ -256,125 +322,86 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           border: Border.all(color: palette.subtleBorder),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: palette.surfaceElevated,
-                    border: Border.all(color: palette.border),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(
-                    it.type == NotificationType.assessmentScheduled
-                        ? Icons.event_note_outlined
-                        : Icons.mail_outline_rounded,
-                    color:
-                        unread ? palette.accentSoftText : palette.textSecondary,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: palette.surfaceElevated,
+                border: Border.all(color: palette.border),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                _iconForCategory(it.category),
+                color: unread ? palette.accentSoftText : palette.textSecondary,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              it.type.label,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color:
-                                    unread
-                                        ? palette.accentSoftText
-                                        : palette.textMuted,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
+                      Flexible(
+                        child: Text(
+                          it.categoryLabel,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color:
+                            unread
+                                ? palette.accentSoftText
+                                : palette.textMuted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            it.timeAgoLabel,
-                            style: TextStyle(
-                              color: palette.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          if (unread) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: palette.accent,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        it.companyName,
-                        style: TextStyle(
-                          color: palette.textPrimary,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
-                        it.roleTitle,
+                        _timeAgo(it.createdAt),
                         style: TextStyle(
                           color: palette.textMuted,
-                          fontSize: 13,
+                          fontSize: 12,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      if (it.type == NotificationType.assessmentScheduled &&
-                          it.scheduleLabel != null)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Icon(
-                                Icons.access_time_rounded,
-                                size: 14,
-                                color: palette.textMuted,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                it.scheduleLabel!,
-                                style: TextStyle(
-                                  color: palette.textMuted,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      else if (it.messageBody != null)
-                        Text(
-                          it.messageBody!,
-                          style: TextStyle(
-                            color: palette.textMuted,
-                            fontSize: 12.5,
+                      if (unread) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: palette.accent,
+                            shape: BoxShape.circle,
                           ),
                         ),
+                      ],
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    it.title,
+                    style: TextStyle(
+                      color: palette.textPrimary,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (it.message.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      it.message,
+                      style: TextStyle(
+                        color: palette.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
         ),

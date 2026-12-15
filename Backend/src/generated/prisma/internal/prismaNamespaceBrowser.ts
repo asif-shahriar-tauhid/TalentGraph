@@ -99,6 +99,7 @@ export const CandidateProfileScalarFieldEnum = {
   education: 'education',
   links: 'links',
   cvUrl: 'cvUrl',
+  cvPublicId: 'cvPublicId',
   githubSyncCount: 'githubSyncCount',
   githubSyncResetAt: 'githubSyncResetAt',
   subscriptionTier: 'subscriptionTier'
@@ -113,11 +114,14 @@ export const CompanyScalarFieldEnum = {
   description: 'description',
   website: 'website',
   logoUrl: 'logoUrl',
+  logoPublicId: 'logoPublicId',
   verificationStatus: 'verificationStatus',
   verificationDocuments: 'verificationDocuments',
   recruiterAffiliationProof: 'recruiterAffiliationProof',
   rejectionReason: 'rejectionReason',
-  subscriptionTier: 'subscriptionTier'
+  subscriptionTier: 'subscriptionTier',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 } as const
 
 export type CompanyScalarFieldEnum = (typeof CompanyScalarFieldEnum)[keyof typeof CompanyScalarFieldEnum]
@@ -191,6 +195,13 @@ export const JobScalarFieldEnum = {
   description: 'description',
   status: 'status',
   assessmentId: 'assessmentId',
+  workArrangement: 'workArrangement',
+  location: 'location',
+  jobType: 'jobType',
+  experienceLevel: 'experienceLevel',
+  responsibilities: 'responsibilities',
+  eligibilityNotes: 'eligibilityNotes',
+  closesAt: 'closesAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -228,9 +239,13 @@ export type ApplicationScalarFieldEnum = (typeof ApplicationScalarFieldEnum)[key
 
 export const AssessmentTemplateScalarFieldEnum = {
   id: 'id',
+  companyId: 'companyId',
+  createdById: 'createdById',
   title: 'title',
   description: 'description',
-  overallDurationSecs: 'overallDurationSecs'
+  overallDurationSecs: 'overallDurationSecs',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt'
 } as const
 
 export type AssessmentTemplateScalarFieldEnum = (typeof AssessmentTemplateScalarFieldEnum)[keyof typeof AssessmentTemplateScalarFieldEnum]
@@ -255,6 +270,8 @@ export const AssessmentAttemptScalarFieldEnum = {
   applicationId: 'applicationId',
   status: 'status',
   totalScore: 'totalScore',
+  isScorePublished: 'isScorePublished',
+  scorePublishedAt: 'scorePublishedAt',
   configSnapshot: 'configSnapshot',
   reviewVerdict: 'reviewVerdict',
   reviewerId: 'reviewerId',
@@ -284,6 +301,7 @@ export const AssessmentSnapshotScalarFieldEnum = {
   id: 'id',
   attemptId: 'attemptId',
   imageUrl: 'imageUrl',
+  elapsedSecs: 'elapsedSecs',
   timestamp: 'timestamp'
 } as const
 
@@ -295,6 +313,7 @@ export const AssessmentAudioSnapshotScalarFieldEnum = {
   attemptId: 'attemptId',
   audioUrl: 'audioUrl',
   durationSecs: 'durationSecs',
+  elapsedSecs: 'elapsedSecs',
   decibelLevel: 'decibelLevel',
   detectedVoiceCount: 'detectedVoiceCount',
   transcription: 'transcription',
@@ -307,7 +326,9 @@ export type AssessmentAudioSnapshotScalarFieldEnum = (typeof AssessmentAudioSnap
 export const IntegrityFlagScalarFieldEnum = {
   id: 'id',
   attemptId: 'attemptId',
+  snapshotId: 'snapshotId',
   audioSnapshotId: 'audioSnapshotId',
+  flaggedByRecruiterId: 'flaggedByRecruiterId',
   type: 'type',
   description: 'description',
   timestamp: 'timestamp'

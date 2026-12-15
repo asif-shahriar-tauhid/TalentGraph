@@ -82,6 +82,10 @@ export const useCandidateCVStatus = (enabled = true) => {
     queryFn: () => getCandidateCVStatus(),
     enabled,
     retry: false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.data?.status;
+      return status === "PENDING" || status === "PROCESSING" ? 5000 : false;
+    },
   });
 };
 
@@ -162,5 +166,9 @@ export const useGithubSyncStatus = (enabled = true) => {
     queryKey: ["github-sync-status"],
     queryFn: () => getGithubSyncStatus(),
     enabled,
+    refetchInterval: (query) => {
+      const status = query.state.data?.data?.activeJob?.status;
+      return status === "PENDING" || status === "PROCESSING" ? 5000 : false;
+    },
   });
 };

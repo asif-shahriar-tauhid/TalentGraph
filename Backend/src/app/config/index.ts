@@ -1,22 +1,70 @@
 import path from "path";
 import dotenv from "dotenv";
+import { z } from "zod";
 
 dotenv.config({ path: path.join(process.cwd(), ".env") });
 
+const DEV_ADMIN_PASSWORD = "AdminPassword@123";
+const PLACEHOLDER = /your_|change_me|changeme|example/i;
+
+const envSchema = z.object({
+  NODE_ENV: z.string().default("development"),
+  PORT: z.coerce.number().default(5000),
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  JWT_ACCESS_SECRET: z.string().min(16, "JWT_ACCESS_SECRET must be at least 16 chars"),
+  JWT_REFRESH_SECRET: z.string().min(16, "JWT_REFRESH_SECRET must be at least 16 chars"),
+});
+
+const parsed = envSchema.safeParse(process.env);
+if (!parsed.success) {
+  const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+  throw new Error(`Invalid environment configuration:\n - ${issues.join("\n - ")}`);
+}
+
+const env = parsed.data;
+const isProduction = env.NODE_ENV === "production";
+
+// No hardcoded fallback: when unset, checkServiceAuth rejects every request.
+const serviceApiKey = process.env.SERVICE_API_KEY || "";
+const systemAdminPassword = process.env.SYSTEM_ADMIN_PASSWORD || DEV_ADMIN_PASSWORD;
+
+if (isProduction) {
+  const problems: string[] = [];
+  if (!serviceApiKey || serviceApiKey.length < 24 || PLACEHOLDER.test(serviceApiKey)) {
+    problems.push("SERVICE_API_KEY must be set to a strong value (>= 24 chars)");
+  }
+  if (!process.env.SYSTEM_ADMIN_PASSWORD || systemAdminPassword === DEV_ADMIN_PASSWORD) {
+    problems.push("SYSTEM_ADMIN_PASSWORD must be set and must not be the default");
+  }
+  if (PLACEHOLDER.test(env.JWT_ACCESS_SECRET) || PLACEHOLDER.test(env.JWT_REFRESH_SECRET)) {
+    problems.push("JWT secrets must not be placeholder values");
+  }
+  if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+    problems.push("JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ");
+  }
+  if (problems.length > 0) {
+    throw new Error(`Unsafe production configuration:\n - ${problems.join("\n - ")}`);
+  }
+} else if (!serviceApiKey) {
+  console.warn("[config] SERVICE_API_KEY is not set: /service endpoints will reject all requests.");
+}
+
 export default {
-  node_env: process.env.NODE_ENV || "development",
-  port: process.env.PORT || 5000,
-  database_url: process.env.DATABASE_URL!,
+  node_env: env.NODE_ENV,
+  port: env.PORT,
+  database_url: env.DATABASE_URL,
+  // Number of reverse-proxy hops in front of the app (needed for correct req.ip / rate limits).
+  trust_proxy: Number(process.env.TRUST_PROXY) || 0,
   frontend_url: process.env.FRONTEND_URL || "http://localhost:3000",
   backend_url: process.env.BACKEND_URL || "http://localhost:5000",
   bcrypt_salt_rounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
-  jwt_access_secret: process.env.JWT_ACCESS_SECRET!,
-  jwt_refresh_secret: process.env.JWT_REFRESH_SECRET!,
+  jwt_access_secret: env.JWT_ACCESS_SECRET,
+  jwt_refresh_secret: env.JWT_REFRESH_SECRET,
   jwt_access_expires_in: process.env.JWT_ACCESS_EXPIRES_IN || "1d",
   jwt_refresh_expires_in: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
   system_admin_name: process.env.SYSTEM_ADMIN_NAME || "System Admin",
   system_admin_email: process.env.SYSTEM_ADMIN_EMAIL || "admin@talentgraph.com",
-  system_admin_password: process.env.SYSTEM_ADMIN_PASSWORD || "AdminPassword@123",
+  system_admin_password: systemAdminPassword,
   redis_url: process.env.REDIS_URL,
   redis_user: process.env.REDIS_USER,
   redis_password: process.env.REDIS_PASSWORD,
@@ -32,5 +80,7 @@ export default {
   cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   cloudinary_api_key: process.env.CLOUDINARY_API_KEY,
   cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET,
-  service_api_key: process.env.SERVICE_API_KEY || "talentgraph_service_secret_key",
+  service_api_key: serviceApiKey,
+  gemini_api_key: process.env.GEMINI_API_KEY || "",
+  gemini_model: process.env.GEMINI_MODEL || "gemini-2.0-flash",
 };

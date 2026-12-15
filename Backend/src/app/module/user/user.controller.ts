@@ -11,7 +11,7 @@ const uploadProfileImage = catchAsync(async (req: Request, res: Response) => {
   }
 
   const userId = req.user!.userId;
-  const result = await UserService.uploadProfileImage(req.file.buffer, userId);
+  const result = await UserService.uploadProfileImage(req.file.buffer, req.file.mimetype, userId);
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

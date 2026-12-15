@@ -110,7 +110,7 @@ function LoginFormInner() {
 
       <div className="relative flex items-center justify-center">
         <div className="w-full border-t border-border/80" />
-        <span className="absolute bg-card px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="absolute bg-card px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           or sign in with email
         </span>
       </div>
@@ -158,7 +158,7 @@ function LoginFormInner() {
                     <FieldLabel htmlFor={field.name}>Password</FieldLabel>
                     <Link
                       href="/forgot-password"
-                      className="text-[11px] font-semibold text-primary hover:underline"
+                      className="text-xs font-semibold text-primary hover:underline"
                     >
                       Forgot password?
                     </Link>

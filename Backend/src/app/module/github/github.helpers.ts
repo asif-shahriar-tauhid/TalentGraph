@@ -1,0 +1,87 @@
+const OWNER_RE = /^[a-z\d](?:[a-z\d-]{0,38})$/i;
+const REPO_RE = /^[\w.-]{1,100}$/;
+
+export interface IParsedRepoUrl {
+  owner: string;
+  repo: string;
+  /** Canonical, lower-case `https://github.com/<owner>/<repo>`; used as the unique key. */
+  url: string;
+}
+
+/** Accepts only public-looking github.com repo URLs; returns null for anything else. */
+export const parseRepoUrl = (input: string): IParsedRepoUrl | null => {
+  let parsed: URL;
+  try {
+    parsed = new URL(input.trim());
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:") return null;
+  if (parsed.hostname !== "github.com" && parsed.hostname !== "www.github.com") return null;
+
+  const segments = parsed.pathname.split("/").filter(Boolean);
+  if (segments.length !== 2) return null;
+
+  const owner = segments[0]!;
+  const repo = segments[1]!.replace(/\.git$/i, "");
+  if (!OWNER_RE.test(owner) || !REPO_RE.test(repo) || repo === "." || repo === "..") return null;
+
+  return {
+    owner: owner.toLowerCase(),
+    repo: repo.toLowerCase(),
+    url: `https://github.com/${owner}/${repo}`.toLowerCase(),
+  };
+};
+
+export const normalizeRepoUrl = (input: string): string | null => parseRepoUrl(input)?.url ?? null;
+
+export const extractGithubUsername = (githubUrlOrHandle?: string): string | null => {
+  if (!githubUrlOrHandle) return null;
+  const trimmed = githubUrlOrHandle.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    const parts = trimmed.split("/").filter(Boolean);
+    return parts[parts.length - 1] || null;
+  }
+  return trimmed;
+};
+
+export const MONTHLY_SYNC_LIMIT = 3;
+export const MAX_GITHUB_PAGES = 5;
+
+/** Parses GitHub's `Link` header and returns the `rel="next"` URL if it targets api.github.com. */
+export const parseNextLinkHeader = (linkHeader: string | null): string | null => {
+  if (!linkHeader) return null;
+  for (const part of linkHeader.split(",")) {
+    const match = part.match(/<([^>]+)>\s*;\s*rel="next"/i);
+    if (!match?.[1]) continue;
+    try {
+      const url = new URL(match[1]);
+      if (url.protocol === "https:" && url.hostname === "api.github.com") {
+        return url.toString();
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+
+/**
+ * Applies the monthly reset rule without writing anything:
+ * an expired (or never-set) window means the counter is effectively 0.
+ */
+export const computeQuotaWindow = (
+  count: number,
+  resetAt: Date | null,
+  now: Date,
+  nextResetDate: Date,
+) => {
+  const expired = !resetAt || now >= resetAt;
+  return {
+    expired,
+    used: expired ? 0 : count,
+    resetAt: expired ? nextResetDate : resetAt,
+  };
+};

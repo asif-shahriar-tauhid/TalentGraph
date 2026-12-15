@@ -5,6 +5,7 @@ import { ArrowRight, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { z } from "zod";
 import { getGithubAuthUrl } from "@/api/auth.api";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,9 @@ export function RegisterForm() {
       role: "RECRUITER" as "RECRUITER" | "CANDIDATE",
     },
     validators: {
-      onSubmit: RegisterZodSchema,
+      onSubmit: RegisterZodSchema.extend({
+        role: z.enum(["RECRUITER", "CANDIDATE"]),
+      }),
     },
     onSubmit: ({ value }) => {
       register(
@@ -75,7 +78,7 @@ export function RegisterForm() {
         <p className="text-xs font-semibold text-foreground">
           Are you a Developer / Candidate?
         </p>
-        <p className="text-[11px] text-muted-foreground leading-relaxed">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           Candidates authenticate instantly via GitHub to sync repositories and evidence.
         </p>
         <Button
@@ -97,7 +100,7 @@ export function RegisterForm() {
 
       <div className="relative flex items-center justify-center">
         <div className="w-full border-t border-border/80" />
-        <span className="absolute bg-card px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="absolute bg-card px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           or recruiter email registration
         </span>
       </div>
@@ -187,7 +190,7 @@ export function RegisterForm() {
             {(field) => (
               <Field>
                 <FieldLabel htmlFor={field.name}>Account Type</FieldLabel>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => field.handleChange("RECRUITER")}
@@ -198,7 +201,7 @@ export function RegisterForm() {
                     }`}
                   >
                     <span>Recruiter</span>
-                    <span className="text-[10px] font-normal opacity-80">
+                    <span className="text-xs font-normal opacity-80">
                       Hire talent
                     </span>
                   </button>
@@ -212,7 +215,7 @@ export function RegisterForm() {
                     }`}
                   >
                     <span>Candidate</span>
-                    <span className="text-[10px] font-normal opacity-80">
+                    <span className="text-xs font-normal opacity-80">
                       Show evidence
                     </span>
                   </button>

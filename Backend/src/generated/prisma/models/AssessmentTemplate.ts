@@ -36,23 +36,35 @@ export type AssessmentTemplateSumAggregateOutputType = {
 
 export type AssessmentTemplateMinAggregateOutputType = {
   id: string | null
+  companyId: string | null
+  createdById: string | null
   title: string | null
   description: string | null
   overallDurationSecs: number | null
+  startsAt: Date | null
+  endsAt: Date | null
 }
 
 export type AssessmentTemplateMaxAggregateOutputType = {
   id: string | null
+  companyId: string | null
+  createdById: string | null
   title: string | null
   description: string | null
   overallDurationSecs: number | null
+  startsAt: Date | null
+  endsAt: Date | null
 }
 
 export type AssessmentTemplateCountAggregateOutputType = {
   id: number
+  companyId: number
+  createdById: number
   title: number
   description: number
   overallDurationSecs: number
+  startsAt: number
+  endsAt: number
   _all: number
 }
 
@@ -67,23 +79,35 @@ export type AssessmentTemplateSumAggregateInputType = {
 
 export type AssessmentTemplateMinAggregateInputType = {
   id?: true
+  companyId?: true
+  createdById?: true
   title?: true
   description?: true
   overallDurationSecs?: true
+  startsAt?: true
+  endsAt?: true
 }
 
 export type AssessmentTemplateMaxAggregateInputType = {
   id?: true
+  companyId?: true
+  createdById?: true
   title?: true
   description?: true
   overallDurationSecs?: true
+  startsAt?: true
+  endsAt?: true
 }
 
 export type AssessmentTemplateCountAggregateInputType = {
   id?: true
+  companyId?: true
+  createdById?: true
   title?: true
   description?: true
   overallDurationSecs?: true
+  startsAt?: true
+  endsAt?: true
   _all?: true
 }
 
@@ -175,9 +199,13 @@ export type AssessmentTemplateGroupByArgs<ExtArgs extends runtime.Types.Extensio
 
 export type AssessmentTemplateGroupByOutputType = {
   id: string
+  companyId: string
+  createdById: string
   title: string
   description: string
   overallDurationSecs: number
+  startsAt: Date | null
+  endsAt: Date | null
   _count: AssessmentTemplateCountAggregateOutputType | null
   _avg: AssessmentTemplateAvgAggregateOutputType | null
   _sum: AssessmentTemplateSumAggregateOutputType | null
@@ -205,18 +233,30 @@ export type AssessmentTemplateWhereInput = {
   OR?: Prisma.AssessmentTemplateWhereInput[]
   NOT?: Prisma.AssessmentTemplateWhereInput | Prisma.AssessmentTemplateWhereInput[]
   id?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  companyId?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  createdById?: Prisma.StringFilter<"AssessmentTemplate"> | string
   title?: Prisma.StringFilter<"AssessmentTemplate"> | string
   description?: Prisma.StringFilter<"AssessmentTemplate"> | string
   overallDurationSecs?: Prisma.IntFilter<"AssessmentTemplate"> | number
+  startsAt?: Prisma.DateTimeNullableFilter<"AssessmentTemplate"> | Date | string | null
+  endsAt?: Prisma.DateTimeNullableFilter<"AssessmentTemplate"> | Date | string | null
+  company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
+  createdBy?: Prisma.XOR<Prisma.RecruiterProfileScalarRelationFilter, Prisma.RecruiterProfileWhereInput>
   jobs?: Prisma.JobListRelationFilter
   questions?: Prisma.QuestionListRelationFilter
 }
 
 export type AssessmentTemplateOrderByWithRelationInput = {
   id?: Prisma.SortOrder
+  companyId?: Prisma.SortOrder
+  createdById?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   overallDurationSecs?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  company?: Prisma.CompanyOrderByWithRelationInput
+  createdBy?: Prisma.RecruiterProfileOrderByWithRelationInput
   jobs?: Prisma.JobOrderByRelationAggregateInput
   questions?: Prisma.QuestionOrderByRelationAggregateInput
 }
@@ -226,18 +266,28 @@ export type AssessmentTemplateWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.AssessmentTemplateWhereInput | Prisma.AssessmentTemplateWhereInput[]
   OR?: Prisma.AssessmentTemplateWhereInput[]
   NOT?: Prisma.AssessmentTemplateWhereInput | Prisma.AssessmentTemplateWhereInput[]
+  companyId?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  createdById?: Prisma.StringFilter<"AssessmentTemplate"> | string
   title?: Prisma.StringFilter<"AssessmentTemplate"> | string
   description?: Prisma.StringFilter<"AssessmentTemplate"> | string
   overallDurationSecs?: Prisma.IntFilter<"AssessmentTemplate"> | number
+  startsAt?: Prisma.DateTimeNullableFilter<"AssessmentTemplate"> | Date | string | null
+  endsAt?: Prisma.DateTimeNullableFilter<"AssessmentTemplate"> | Date | string | null
+  company?: Prisma.XOR<Prisma.CompanyScalarRelationFilter, Prisma.CompanyWhereInput>
+  createdBy?: Prisma.XOR<Prisma.RecruiterProfileScalarRelationFilter, Prisma.RecruiterProfileWhereInput>
   jobs?: Prisma.JobListRelationFilter
   questions?: Prisma.QuestionListRelationFilter
 }, "id">
 
 export type AssessmentTemplateOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
+  companyId?: Prisma.SortOrder
+  createdById?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   overallDurationSecs?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.AssessmentTemplateCountOrderByAggregateInput
   _avg?: Prisma.AssessmentTemplateAvgOrderByAggregateInput
   _max?: Prisma.AssessmentTemplateMaxOrderByAggregateInput
@@ -250,9 +300,13 @@ export type AssessmentTemplateScalarWhereWithAggregatesInput = {
   OR?: Prisma.AssessmentTemplateScalarWhereWithAggregatesInput[]
   NOT?: Prisma.AssessmentTemplateScalarWhereWithAggregatesInput | Prisma.AssessmentTemplateScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"AssessmentTemplate"> | string
+  companyId?: Prisma.StringWithAggregatesFilter<"AssessmentTemplate"> | string
+  createdById?: Prisma.StringWithAggregatesFilter<"AssessmentTemplate"> | string
   title?: Prisma.StringWithAggregatesFilter<"AssessmentTemplate"> | string
   description?: Prisma.StringWithAggregatesFilter<"AssessmentTemplate"> | string
   overallDurationSecs?: Prisma.IntWithAggregatesFilter<"AssessmentTemplate"> | number
+  startsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AssessmentTemplate"> | Date | string | null
+  endsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AssessmentTemplate"> | Date | string | null
 }
 
 export type AssessmentTemplateCreateInput = {
@@ -260,15 +314,23 @@ export type AssessmentTemplateCreateInput = {
   title: string
   description: string
   overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  company: Prisma.CompanyCreateNestedOneWithoutAssessmentTemplatesInput
+  createdBy: Prisma.RecruiterProfileCreateNestedOneWithoutAssessmentTemplatesInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssessmentInput
   questions?: Prisma.QuestionCreateNestedManyWithoutTemplateInput
 }
 
 export type AssessmentTemplateUncheckedCreateInput = {
   id?: string
+  companyId: string
+  createdById: string
   title: string
   description: string
   overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssessmentInput
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutTemplateInput
 }
@@ -278,24 +340,36 @@ export type AssessmentTemplateUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  company?: Prisma.CompanyUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
+  createdBy?: Prisma.RecruiterProfileUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssessmentNestedInput
   questions?: Prisma.QuestionUpdateManyWithoutTemplateNestedInput
 }
 
 export type AssessmentTemplateUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssessmentNestedInput
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type AssessmentTemplateCreateManyInput = {
   id?: string
+  companyId: string
+  createdById: string
   title: string
   description: string
   overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
 }
 
 export type AssessmentTemplateUpdateManyMutationInput = {
@@ -303,13 +377,29 @@ export type AssessmentTemplateUpdateManyMutationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type AssessmentTemplateUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
+export type AssessmentTemplateListRelationFilter = {
+  every?: Prisma.AssessmentTemplateWhereInput
+  some?: Prisma.AssessmentTemplateWhereInput
+  none?: Prisma.AssessmentTemplateWhereInput
+}
+
+export type AssessmentTemplateOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type AssessmentTemplateNullableScalarRelationFilter = {
@@ -319,9 +409,13 @@ export type AssessmentTemplateNullableScalarRelationFilter = {
 
 export type AssessmentTemplateCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  companyId?: Prisma.SortOrder
+  createdById?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   overallDurationSecs?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
 }
 
 export type AssessmentTemplateAvgOrderByAggregateInput = {
@@ -330,16 +424,24 @@ export type AssessmentTemplateAvgOrderByAggregateInput = {
 
 export type AssessmentTemplateMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  companyId?: Prisma.SortOrder
+  createdById?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   overallDurationSecs?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
 }
 
 export type AssessmentTemplateMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  companyId?: Prisma.SortOrder
+  createdById?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   overallDurationSecs?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
 }
 
 export type AssessmentTemplateSumOrderByAggregateInput = {
@@ -349,6 +451,90 @@ export type AssessmentTemplateSumOrderByAggregateInput = {
 export type AssessmentTemplateScalarRelationFilter = {
   is?: Prisma.AssessmentTemplateWhereInput
   isNot?: Prisma.AssessmentTemplateWhereInput
+}
+
+export type AssessmentTemplateCreateNestedManyWithoutCompanyInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput> | Prisma.AssessmentTemplateCreateWithoutCompanyInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCompanyInputEnvelope
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+}
+
+export type AssessmentTemplateUncheckedCreateNestedManyWithoutCompanyInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput> | Prisma.AssessmentTemplateCreateWithoutCompanyInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCompanyInputEnvelope
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+}
+
+export type AssessmentTemplateUpdateManyWithoutCompanyNestedInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput> | Prisma.AssessmentTemplateCreateWithoutCompanyInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput[]
+  upsert?: Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCompanyInput | Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCompanyInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCompanyInputEnvelope
+  set?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  disconnect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  delete?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  update?: Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCompanyInput | Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCompanyInput[]
+  updateMany?: Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCompanyInput | Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCompanyInput[]
+  deleteMany?: Prisma.AssessmentTemplateScalarWhereInput | Prisma.AssessmentTemplateScalarWhereInput[]
+}
+
+export type AssessmentTemplateUncheckedUpdateManyWithoutCompanyNestedInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput> | Prisma.AssessmentTemplateCreateWithoutCompanyInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCompanyInput[]
+  upsert?: Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCompanyInput | Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCompanyInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCompanyInputEnvelope
+  set?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  disconnect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  delete?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  update?: Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCompanyInput | Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCompanyInput[]
+  updateMany?: Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCompanyInput | Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCompanyInput[]
+  deleteMany?: Prisma.AssessmentTemplateScalarWhereInput | Prisma.AssessmentTemplateScalarWhereInput[]
+}
+
+export type AssessmentTemplateCreateNestedManyWithoutCreatedByInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput> | Prisma.AssessmentTemplateCreateWithoutCreatedByInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCreatedByInputEnvelope
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+}
+
+export type AssessmentTemplateUncheckedCreateNestedManyWithoutCreatedByInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput> | Prisma.AssessmentTemplateCreateWithoutCreatedByInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCreatedByInputEnvelope
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+}
+
+export type AssessmentTemplateUpdateManyWithoutCreatedByNestedInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput> | Prisma.AssessmentTemplateCreateWithoutCreatedByInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput[]
+  upsert?: Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCreatedByInput | Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCreatedByInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCreatedByInputEnvelope
+  set?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  disconnect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  delete?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  update?: Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCreatedByInput | Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCreatedByInput[]
+  updateMany?: Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCreatedByInput | Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCreatedByInput[]
+  deleteMany?: Prisma.AssessmentTemplateScalarWhereInput | Prisma.AssessmentTemplateScalarWhereInput[]
+}
+
+export type AssessmentTemplateUncheckedUpdateManyWithoutCreatedByNestedInput = {
+  create?: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput> | Prisma.AssessmentTemplateCreateWithoutCreatedByInput[] | Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput | Prisma.AssessmentTemplateCreateOrConnectWithoutCreatedByInput[]
+  upsert?: Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCreatedByInput | Prisma.AssessmentTemplateUpsertWithWhereUniqueWithoutCreatedByInput[]
+  createMany?: Prisma.AssessmentTemplateCreateManyCreatedByInputEnvelope
+  set?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  disconnect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  delete?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  connect?: Prisma.AssessmentTemplateWhereUniqueInput | Prisma.AssessmentTemplateWhereUniqueInput[]
+  update?: Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCreatedByInput | Prisma.AssessmentTemplateUpdateWithWhereUniqueWithoutCreatedByInput[]
+  updateMany?: Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCreatedByInput | Prisma.AssessmentTemplateUpdateManyWithWhereWithoutCreatedByInput[]
+  deleteMany?: Prisma.AssessmentTemplateScalarWhereInput | Prisma.AssessmentTemplateScalarWhereInput[]
 }
 
 export type AssessmentTemplateCreateNestedOneWithoutJobsInput = {
@@ -381,19 +567,141 @@ export type AssessmentTemplateUpdateOneRequiredWithoutQuestionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.AssessmentTemplateUpdateToOneWithWhereWithoutQuestionsInput, Prisma.AssessmentTemplateUpdateWithoutQuestionsInput>, Prisma.AssessmentTemplateUncheckedUpdateWithoutQuestionsInput>
 }
 
+export type AssessmentTemplateCreateWithoutCompanyInput = {
+  id?: string
+  title: string
+  description: string
+  overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  createdBy: Prisma.RecruiterProfileCreateNestedOneWithoutAssessmentTemplatesInput
+  jobs?: Prisma.JobCreateNestedManyWithoutAssessmentInput
+  questions?: Prisma.QuestionCreateNestedManyWithoutTemplateInput
+}
+
+export type AssessmentTemplateUncheckedCreateWithoutCompanyInput = {
+  id?: string
+  createdById: string
+  title: string
+  description: string
+  overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssessmentInput
+  questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutTemplateInput
+}
+
+export type AssessmentTemplateCreateOrConnectWithoutCompanyInput = {
+  where: Prisma.AssessmentTemplateWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput>
+}
+
+export type AssessmentTemplateCreateManyCompanyInputEnvelope = {
+  data: Prisma.AssessmentTemplateCreateManyCompanyInput | Prisma.AssessmentTemplateCreateManyCompanyInput[]
+  skipDuplicates?: boolean
+}
+
+export type AssessmentTemplateUpsertWithWhereUniqueWithoutCompanyInput = {
+  where: Prisma.AssessmentTemplateWhereUniqueInput
+  update: Prisma.XOR<Prisma.AssessmentTemplateUpdateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedUpdateWithoutCompanyInput>
+  create: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCompanyInput>
+}
+
+export type AssessmentTemplateUpdateWithWhereUniqueWithoutCompanyInput = {
+  where: Prisma.AssessmentTemplateWhereUniqueInput
+  data: Prisma.XOR<Prisma.AssessmentTemplateUpdateWithoutCompanyInput, Prisma.AssessmentTemplateUncheckedUpdateWithoutCompanyInput>
+}
+
+export type AssessmentTemplateUpdateManyWithWhereWithoutCompanyInput = {
+  where: Prisma.AssessmentTemplateScalarWhereInput
+  data: Prisma.XOR<Prisma.AssessmentTemplateUpdateManyMutationInput, Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCompanyInput>
+}
+
+export type AssessmentTemplateScalarWhereInput = {
+  AND?: Prisma.AssessmentTemplateScalarWhereInput | Prisma.AssessmentTemplateScalarWhereInput[]
+  OR?: Prisma.AssessmentTemplateScalarWhereInput[]
+  NOT?: Prisma.AssessmentTemplateScalarWhereInput | Prisma.AssessmentTemplateScalarWhereInput[]
+  id?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  companyId?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  createdById?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  title?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  description?: Prisma.StringFilter<"AssessmentTemplate"> | string
+  overallDurationSecs?: Prisma.IntFilter<"AssessmentTemplate"> | number
+  startsAt?: Prisma.DateTimeNullableFilter<"AssessmentTemplate"> | Date | string | null
+  endsAt?: Prisma.DateTimeNullableFilter<"AssessmentTemplate"> | Date | string | null
+}
+
+export type AssessmentTemplateCreateWithoutCreatedByInput = {
+  id?: string
+  title: string
+  description: string
+  overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  company: Prisma.CompanyCreateNestedOneWithoutAssessmentTemplatesInput
+  jobs?: Prisma.JobCreateNestedManyWithoutAssessmentInput
+  questions?: Prisma.QuestionCreateNestedManyWithoutTemplateInput
+}
+
+export type AssessmentTemplateUncheckedCreateWithoutCreatedByInput = {
+  id?: string
+  companyId: string
+  title: string
+  description: string
+  overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssessmentInput
+  questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutTemplateInput
+}
+
+export type AssessmentTemplateCreateOrConnectWithoutCreatedByInput = {
+  where: Prisma.AssessmentTemplateWhereUniqueInput
+  create: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput>
+}
+
+export type AssessmentTemplateCreateManyCreatedByInputEnvelope = {
+  data: Prisma.AssessmentTemplateCreateManyCreatedByInput | Prisma.AssessmentTemplateCreateManyCreatedByInput[]
+  skipDuplicates?: boolean
+}
+
+export type AssessmentTemplateUpsertWithWhereUniqueWithoutCreatedByInput = {
+  where: Prisma.AssessmentTemplateWhereUniqueInput
+  update: Prisma.XOR<Prisma.AssessmentTemplateUpdateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedUpdateWithoutCreatedByInput>
+  create: Prisma.XOR<Prisma.AssessmentTemplateCreateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedCreateWithoutCreatedByInput>
+}
+
+export type AssessmentTemplateUpdateWithWhereUniqueWithoutCreatedByInput = {
+  where: Prisma.AssessmentTemplateWhereUniqueInput
+  data: Prisma.XOR<Prisma.AssessmentTemplateUpdateWithoutCreatedByInput, Prisma.AssessmentTemplateUncheckedUpdateWithoutCreatedByInput>
+}
+
+export type AssessmentTemplateUpdateManyWithWhereWithoutCreatedByInput = {
+  where: Prisma.AssessmentTemplateScalarWhereInput
+  data: Prisma.XOR<Prisma.AssessmentTemplateUpdateManyMutationInput, Prisma.AssessmentTemplateUncheckedUpdateManyWithoutCreatedByInput>
+}
+
 export type AssessmentTemplateCreateWithoutJobsInput = {
   id?: string
   title: string
   description: string
   overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  company: Prisma.CompanyCreateNestedOneWithoutAssessmentTemplatesInput
+  createdBy: Prisma.RecruiterProfileCreateNestedOneWithoutAssessmentTemplatesInput
   questions?: Prisma.QuestionCreateNestedManyWithoutTemplateInput
 }
 
 export type AssessmentTemplateUncheckedCreateWithoutJobsInput = {
   id?: string
+  companyId: string
+  createdById: string
   title: string
   description: string
   overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutTemplateInput
 }
 
@@ -418,14 +726,22 @@ export type AssessmentTemplateUpdateWithoutJobsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  company?: Prisma.CompanyUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
+  createdBy?: Prisma.RecruiterProfileUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
   questions?: Prisma.QuestionUpdateManyWithoutTemplateNestedInput
 }
 
 export type AssessmentTemplateUncheckedUpdateWithoutJobsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
@@ -434,14 +750,22 @@ export type AssessmentTemplateCreateWithoutQuestionsInput = {
   title: string
   description: string
   overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+  company: Prisma.CompanyCreateNestedOneWithoutAssessmentTemplatesInput
+  createdBy: Prisma.RecruiterProfileCreateNestedOneWithoutAssessmentTemplatesInput
   jobs?: Prisma.JobCreateNestedManyWithoutAssessmentInput
 }
 
 export type AssessmentTemplateUncheckedCreateWithoutQuestionsInput = {
   id?: string
+  companyId: string
+  createdById: string
   title: string
   description: string
   overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
   jobs?: Prisma.JobUncheckedCreateNestedManyWithoutAssessmentInput
 }
 
@@ -466,15 +790,111 @@ export type AssessmentTemplateUpdateWithoutQuestionsInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  company?: Prisma.CompanyUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
+  createdBy?: Prisma.RecruiterProfileUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
   jobs?: Prisma.JobUpdateManyWithoutAssessmentNestedInput
 }
 
 export type AssessmentTemplateUncheckedUpdateWithoutQuestionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
   overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   jobs?: Prisma.JobUncheckedUpdateManyWithoutAssessmentNestedInput
+}
+
+export type AssessmentTemplateCreateManyCompanyInput = {
+  id?: string
+  createdById: string
+  title: string
+  description: string
+  overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+}
+
+export type AssessmentTemplateUpdateWithoutCompanyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.RecruiterProfileUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutAssessmentNestedInput
+  questions?: Prisma.QuestionUpdateManyWithoutTemplateNestedInput
+}
+
+export type AssessmentTemplateUncheckedUpdateWithoutCompanyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutAssessmentNestedInput
+  questions?: Prisma.QuestionUncheckedUpdateManyWithoutTemplateNestedInput
+}
+
+export type AssessmentTemplateUncheckedUpdateManyWithoutCompanyInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
+export type AssessmentTemplateCreateManyCreatedByInput = {
+  id?: string
+  companyId: string
+  title: string
+  description: string
+  overallDurationSecs?: number
+  startsAt?: Date | string | null
+  endsAt?: Date | string | null
+}
+
+export type AssessmentTemplateUpdateWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  company?: Prisma.CompanyUpdateOneRequiredWithoutAssessmentTemplatesNestedInput
+  jobs?: Prisma.JobUpdateManyWithoutAssessmentNestedInput
+  questions?: Prisma.QuestionUpdateManyWithoutTemplateNestedInput
+}
+
+export type AssessmentTemplateUncheckedUpdateWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobs?: Prisma.JobUncheckedUpdateManyWithoutAssessmentNestedInput
+  questions?: Prisma.QuestionUncheckedUpdateManyWithoutTemplateNestedInput
+}
+
+export type AssessmentTemplateUncheckedUpdateManyWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  overallDurationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -519,9 +939,15 @@ export type AssessmentTemplateCountOutputTypeCountQuestionsArgs<ExtArgs extends 
 
 export type AssessmentTemplateSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  companyId?: boolean
+  createdById?: boolean
   title?: boolean
   description?: boolean
   overallDurationSecs?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
+  company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.RecruiterProfileDefaultArgs<ExtArgs>
   jobs?: boolean | Prisma.AssessmentTemplate$jobsArgs<ExtArgs>
   questions?: boolean | Prisma.AssessmentTemplate$questionsArgs<ExtArgs>
   _count?: boolean | Prisma.AssessmentTemplateCountOutputTypeDefaultArgs<ExtArgs>
@@ -529,45 +955,75 @@ export type AssessmentTemplateSelect<ExtArgs extends runtime.Types.Extensions.In
 
 export type AssessmentTemplateSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  companyId?: boolean
+  createdById?: boolean
   title?: boolean
   description?: boolean
   overallDurationSecs?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
+  company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.RecruiterProfileDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["assessmentTemplate"]>
 
 export type AssessmentTemplateSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  companyId?: boolean
+  createdById?: boolean
   title?: boolean
   description?: boolean
   overallDurationSecs?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
+  company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.RecruiterProfileDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["assessmentTemplate"]>
 
 export type AssessmentTemplateSelectScalar = {
   id?: boolean
+  companyId?: boolean
+  createdById?: boolean
   title?: boolean
   description?: boolean
   overallDurationSecs?: boolean
+  startsAt?: boolean
+  endsAt?: boolean
 }
 
-export type AssessmentTemplateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "description" | "overallDurationSecs", ExtArgs["result"]["assessmentTemplate"]>
+export type AssessmentTemplateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyId" | "createdById" | "title" | "description" | "overallDurationSecs" | "startsAt" | "endsAt", ExtArgs["result"]["assessmentTemplate"]>
 export type AssessmentTemplateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.RecruiterProfileDefaultArgs<ExtArgs>
   jobs?: boolean | Prisma.AssessmentTemplate$jobsArgs<ExtArgs>
   questions?: boolean | Prisma.AssessmentTemplate$questionsArgs<ExtArgs>
   _count?: boolean | Prisma.AssessmentTemplateCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type AssessmentTemplateIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type AssessmentTemplateIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type AssessmentTemplateIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.RecruiterProfileDefaultArgs<ExtArgs>
+}
+export type AssessmentTemplateIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  company?: boolean | Prisma.CompanyDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.RecruiterProfileDefaultArgs<ExtArgs>
+}
 
 export type $AssessmentTemplatePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "AssessmentTemplate"
   objects: {
+    company: Prisma.$CompanyPayload<ExtArgs>
+    createdBy: Prisma.$RecruiterProfilePayload<ExtArgs>
     jobs: Prisma.$JobPayload<ExtArgs>[]
     questions: Prisma.$QuestionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
+    companyId: string
+    createdById: string
     title: string
     description: string
     overallDurationSecs: number
+    startsAt: Date | null
+    endsAt: Date | null
   }, ExtArgs["result"]["assessmentTemplate"]>
   composites: {}
 }
@@ -962,6 +1418,8 @@ readonly fields: AssessmentTemplateFieldRefs;
  */
 export interface Prisma__AssessmentTemplateClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  company<T extends Prisma.CompanyDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CompanyDefaultArgs<ExtArgs>>): Prisma.Prisma__CompanyClient<runtime.Types.Result.GetResult<Prisma.$CompanyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  createdBy<T extends Prisma.RecruiterProfileDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RecruiterProfileDefaultArgs<ExtArgs>>): Prisma.Prisma__RecruiterProfileClient<runtime.Types.Result.GetResult<Prisma.$RecruiterProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   jobs<T extends Prisma.AssessmentTemplate$jobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssessmentTemplate$jobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$JobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   questions<T extends Prisma.AssessmentTemplate$questionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AssessmentTemplate$questionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuestionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -994,9 +1452,13 @@ export interface Prisma__AssessmentTemplateClient<T, Null = never, ExtArgs exten
  */
 export interface AssessmentTemplateFieldRefs {
   readonly id: Prisma.FieldRef<"AssessmentTemplate", 'String'>
+  readonly companyId: Prisma.FieldRef<"AssessmentTemplate", 'String'>
+  readonly createdById: Prisma.FieldRef<"AssessmentTemplate", 'String'>
   readonly title: Prisma.FieldRef<"AssessmentTemplate", 'String'>
   readonly description: Prisma.FieldRef<"AssessmentTemplate", 'String'>
   readonly overallDurationSecs: Prisma.FieldRef<"AssessmentTemplate", 'Int'>
+  readonly startsAt: Prisma.FieldRef<"AssessmentTemplate", 'DateTime'>
+  readonly endsAt: Prisma.FieldRef<"AssessmentTemplate", 'DateTime'>
 }
     
 
@@ -1251,6 +1713,10 @@ export type AssessmentTemplateCreateManyAndReturnArgs<ExtArgs extends runtime.Ty
    */
   data: Prisma.AssessmentTemplateCreateManyInput | Prisma.AssessmentTemplateCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AssessmentTemplateIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1321,6 +1787,10 @@ export type AssessmentTemplateUpdateManyAndReturnArgs<ExtArgs extends runtime.Ty
    * Limit how many AssessmentTemplates to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AssessmentTemplateIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

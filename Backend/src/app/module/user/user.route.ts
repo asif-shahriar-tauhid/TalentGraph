@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { upload } from "../../lib/multer";
+import { uploadImage } from "../../lib/multer";
 import { auth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { UserController } from "./user.controller";
@@ -11,7 +11,7 @@ const router = Router();
 router.patch(
   "/profile-image",
   auth(),
-  upload.single("profileImage"),
+  uploadImage.single("profileImage"),
   UserController.uploadProfileImage,
 );
 

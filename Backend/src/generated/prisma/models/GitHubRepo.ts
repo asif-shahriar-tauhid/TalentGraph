@@ -267,6 +267,7 @@ export type GitHubRepoOrderByWithRelationInput = {
 
 export type GitHubRepoWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  candidateId_repoUrl?: Prisma.GitHubRepoCandidateIdRepoUrlCompoundUniqueInput
   AND?: Prisma.GitHubRepoWhereInput | Prisma.GitHubRepoWhereInput[]
   OR?: Prisma.GitHubRepoWhereInput[]
   NOT?: Prisma.GitHubRepoWhereInput | Prisma.GitHubRepoWhereInput[]
@@ -280,7 +281,7 @@ export type GitHubRepoWhereUniqueInput = Prisma.AtLeast<{
   stargazers?: Prisma.IntFilter<"GitHubRepo"> | number
   lastCommitAt?: Prisma.DateTimeFilter<"GitHubRepo"> | Date | string
   candidate?: Prisma.XOR<Prisma.CandidateProfileScalarRelationFilter, Prisma.CandidateProfileWhereInput>
-}, "id">
+}, "id" | "candidateId_repoUrl">
 
 export type GitHubRepoOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -414,6 +415,11 @@ export type GitHubRepoListRelationFilter = {
 
 export type GitHubRepoOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type GitHubRepoCandidateIdRepoUrlCompoundUniqueInput = {
+  candidateId: string
+  repoUrl: string
 }
 
 export type GitHubRepoCountOrderByAggregateInput = {

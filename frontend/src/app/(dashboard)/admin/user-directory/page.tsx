@@ -1,30 +1,22 @@
 "use client";
 
 import {
-  Activity,
+  AlertTriangle,
   Building2,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CircleHelp,
-  Code2,
   Download,
   FileSearch,
-  LayoutDashboard,
-  LogOut,
   RefreshCw,
   RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
-  Sun,
   Trash2,
   UserRoundSearch,
   Users,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import {
   useGetAllUsers,
@@ -35,37 +27,10 @@ import {
   useUpdateUserStatus,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
-import { useTheme } from "@/providers/themeProvider";
 import type { User, UserRole } from "@/types/auth.types";
 
 type DirectoryTab = "all" | "candidates" | "recruiters";
 type AccountState = "all" | User["status"];
-
-const navigationItems = [
-  { label: "Operational Queue", href: "/admin", icon: LayoutDashboard },
-  {
-    label: "Company Verification",
-    href: "/admin/company-verification",
-    icon: Building2,
-  },
-  { label: "User Directory", href: "/admin/user-directory", icon: Users },
-  { label: "Jobs Moderation", href: "/admin/jobs-moderation", icon: Code2 },
-  {
-    label: "Integrity Cases",
-    href: "/admin/integrity-cases",
-    icon: ShieldAlert,
-  },
-  {
-    label: "Worker Telemetry",
-    href: "/admin/worker-telemetry",
-    icon: Activity,
-  },
-  {
-    label: "BDT Subscriptions",
-    href: "/admin/bdt-subscriptions",
-    icon: CircleHelp,
-  },
-];
 
 function isRecruiter(role: UserRole) {
   return role === "RECRUITER" || role === "SUB_RECRUITER";
@@ -118,31 +83,34 @@ function accountStateLabel(status: User["status"]) {
 function accountStateClass(status: User["status"]) {
   switch (status) {
     case "ACTIVE":
-      return "border-[#1A3D2C] bg-[#13281E] text-[#4ADE80]";
+      return "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]";
     case "BLOCKED":
-      return "border-[#482026] bg-[#2E181D] text-[#F87171]";
+      return "border-rose-300 bg-rose-50 text-rose-800 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]";
     case "DELETED":
-      return "border-[#3A3A40] bg-[#2A2A2E] text-[#B3B3B3]";
+      return "border-slate-300 bg-slate-100 text-slate-800 dark:border-[#3A3A40] dark:bg-[#2A2A2E] dark:text-[#B3B3B3]";
   }
 }
 
 export default function UserDirectoryPage() {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<DirectoryTab>("all");
   const [accountState, setAccountState] = useState<AccountState>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [banReason, setBanReason] = useState("");
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | null
+    | { type: "BLOCK" }
+    | { type: "DELETE" }
+    | { type: "ROLE"; role: "CANDIDATE" | "RECRUITER" | "SUB_RECRUITER" }
+  >(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const { user, logout, logoutPending, isLoading: isAuthLoading } = useAuth();
-  const { toggleTheme } = useTheme();
-  const shellUser = user ?? { name: "Administrator", role: "ADMIN" as const };
-  const isPreviewSession = !user;
+  const { user } = useAuth();
 
   const {
     data: usersRes,
     isLoading: isDirectoryLoading,
+    isError: isDirectoryError,
     refetch: refetchDirectory,
   } = useGetAllUsers(
     { includeDeleted: "true", limit: 100 },
@@ -245,10 +213,10 @@ export default function UserDirectoryPage() {
       if (company) {
         return (
           <div>
-            <span className="block text-[#D4D4D8] font-medium">
+            <span className="block text-zinc-700 dark:text-[#D4D4D8] font-medium">
               {company.name}
             </span>
-            <span className="block font-mono text-[10px] text-[#71717A]">
+            <span className="block font-mono text-xs text-[#71717A]">
               {company.verificationStatus} · {company.subscriptionTier}
             </span>
           </div>
@@ -262,10 +230,10 @@ export default function UserDirectoryPage() {
       if (cp) {
         return (
           <div>
-            <span className="block text-[#D4D4D8] truncate max-w-[200px]">
+            <span className="block text-zinc-700 dark:text-[#D4D4D8] truncate max-w-[200px]">
               {cp.headline || "Candidate profile"}
             </span>
-            <span className="block font-mono text-[10px] text-[#71717A]">
+            <span className="block font-mono text-xs text-[#71717A]">
               Syncs: {cp.githubSyncCount}/3 · {cp.subscriptionTier}
             </span>
           </div>
@@ -283,206 +251,75 @@ export default function UserDirectoryPage() {
     selectedUser?.id !== user?.id;
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-[#0D0D0F] text-[#D4D4D8] selection:bg-[#D4621A] selection:text-white">
-      <aside
-        className={`sticky top-0 z-40 flex h-screen shrink-0 flex-col justify-between border-r border-[#222226] bg-[#121215] p-2 md:p-3 transition-all duration-300 ${
-          isSidebarCollapsed ? "w-16" : "w-16 md:w-64"
-        }`}
-      >
-        <div className="flex min-h-0 flex-col gap-5">
-          <div
-            className={`flex h-12 items-center ${
-              isSidebarCollapsed
-                ? "justify-center"
-                : "justify-center gap-2 px-0 md:justify-between md:px-1"
-            }`}
-          >
-            <Link
-              aria-label="TalentGraph admin home"
-              className={`flex min-w-0 items-center gap-2.5 ${
-                isSidebarCollapsed ? "hidden" : "hidden md:flex"
-              }`}
-              href="/admin"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#D4621A] text-sm font-bold text-white">
-                TG
+    <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
+              <span>Admin</span>
+              <span aria-hidden="true">/</span>
+              <span className="font-semibold text-[#D4621A]">
+                User Directory
               </span>
-              <span className="hidden min-w-0 md:block">
-                <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-white">
-                  TalentGraph
-                  <span className="rounded bg-[#2A2A2E] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#B3B3B3]">
-                    ADMIN
-                  </span>
-                </span>
-                <span className="block text-[10px] text-[#71717A]">
-                  Operational control
-                </span>
-              </span>
-            </Link>
-            <button
-              aria-label={
-                isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
-              }
-              className={`rounded-lg p-1.5 text-[#A1A1AA] hover:bg-[#1A1A1E] hover:text-white ${
-                isSidebarCollapsed ? "mx-auto" : ""
-              }`}
-              onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
-              title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              type="button"
-            >
-              {isSidebarCollapsed ? (
-                <ChevronRight aria-hidden="true" className="size-4" />
-              ) : (
-                <ChevronLeft aria-hidden="true" className="size-4" />
-              )}
-            </button>
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
+              User Directory &amp; Account Governance
+            </h1>
           </div>
-
-          <nav
-            aria-label="Admin navigation"
-            className="min-h-0 space-y-1 overflow-y-auto"
-          >
-            {navigationItems.map(({ label, href, icon: Icon }) => {
-              const isActive = label === "User Directory";
-              return (
-                <Link
-                  aria-current={isActive ? "page" : undefined}
-                  className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${
-                    isSidebarCollapsed
-                      ? "justify-center px-0"
-                      : "justify-center px-0 md:justify-start md:px-3"
-                  } ${
-                    isActive
-                      ? "bg-[#D4621A] text-white"
-                      : "text-[#A1A1AA] hover:bg-[#1A1A1E] hover:text-white"
-                  }`}
-                  href={href}
-                  key={label}
-                  title={label}
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  {!isSidebarCollapsed && (
-                    <span className="hidden truncate md:inline">{label}</span>
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
         </div>
-
-        <div
-          className={`border-t border-[#232328] pt-3 ${
-            isSidebarCollapsed ? "text-center" : ""
-          }`}
-        >
-          <div
-            className={`mb-3 flex items-center ${
-              isSidebarCollapsed
-                ? "justify-center"
-                : "justify-center gap-2.5 px-0 md:justify-start md:px-1"
-            }`}
-            title={
-              isSidebarCollapsed
-                ? `${shellUser.name}${isPreviewSession ? " (preview session)" : ""}`
-                : undefined
-            }
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#2B2B32] bg-[#202024] text-xs font-semibold text-white">
-              {getInitials(shellUser.name)}
-            </span>
-            {!isSidebarCollapsed && (
-              <span className="hidden min-w-0 md:block">
-                <span className="block truncate text-xs font-medium text-white">
-                  {shellUser.name}
-                </span>
-                <span className="block truncate font-mono text-[10px] text-[#71717A]">
-                  {isPreviewSession
-                    ? isAuthLoading
-                      ? "Loading admin session..."
-                      : "ADMIN · UI preview"
-                    : shellUser.role}
-                </span>
-              </span>
-            )}
-          </div>
+        <div className="flex items-center gap-2">
           <button
-            aria-label={
-              isPreviewSession ? "Sign out unavailable in preview" : "Sign out"
-            }
-            className={`flex w-full items-center justify-center gap-2 rounded-lg border border-[#27272C] py-2 text-xs text-[#A1A1AA] transition-colors hover:border-[#482026] hover:bg-[#2E181D] hover:text-[#F87171] disabled:opacity-50 ${
-              isSidebarCollapsed ? "px-0" : "px-0 md:px-3"
-            }`}
-            disabled={logoutPending || isPreviewSession}
-            onClick={() => logout()}
-            title={isSidebarCollapsed ? "Sign out" : undefined}
+            aria-label="Refresh user directory"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={() => refetchDirectory()}
+            title="Refresh directory"
             type="button"
           >
-            <LogOut aria-hidden="true" className="size-3.5" />
-            {!isSidebarCollapsed && <span>Sign Out</span>}
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-4 ${isDirectoryLoading ? "animate-spin" : ""}`}
+            />
+          </button>
+          <button
+            aria-label="Focus user search"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={() => searchInputRef.current?.focus()}
+            title="Quick search"
+            type="button"
+          >
+            <Search aria-hidden="true" className="size-4" />
+          </button>
+          <button
+            aria-label="Download user directory CSV"
+            className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            onClick={exportDirectory}
+            title="Download directory"
+            type="button"
+          >
+            <Download aria-hidden="true" className="size-4" />
           </button>
         </div>
-      </aside>
+      </header>
 
-      <main className="flex min-w-0 w-full flex-1 flex-col overflow-y-auto">
-        <header className="sticky top-0 z-30 flex flex-col gap-4 border-b border-[#222227] bg-[#0D0D0F]/95 px-4 py-4 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="min-w-0">
-              <div className="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                <span>Admin</span>
-                <span aria-hidden="true">/</span>
-                <span className="font-semibold text-[#D4621A]">
-                  User Directory
-                </span>
-              </div>
-              <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-                User Directory &amp; Account Governance
-              </h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6">
+        {isDirectoryError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
+              Failed to load user directory. Verify admin authentication or retry.
+            </span>
             <button
-              aria-label="Refresh user directory"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
+              className="rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 dark:border-[#482026] dark:bg-[#1B1215] dark:text-[#F87171]"
               onClick={() => refetchDirectory()}
-              title="Refresh directory"
               type="button"
             >
-              <RefreshCw
-                aria-hidden="true"
-                className={`size-4 ${isDirectoryLoading ? "animate-spin" : ""}`}
-              />
-            </button>
-            <button
-              aria-label="Focus user search"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
-              onClick={() => searchInputRef.current?.focus()}
-              title="Quick search"
-              type="button"
-            >
-              <Search aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label="Download user directory CSV"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
-              onClick={exportDirectory}
-              title="Download directory"
-              type="button"
-            >
-              <Download aria-hidden="true" className="size-4" />
-            </button>
-            <button
-              aria-label="Toggle theme"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
-              onClick={toggleTheme}
-              title="Toggle theme"
-              type="button"
-            >
-              <Sun aria-hidden="true" className="size-4" />
+              Retry
             </button>
           </div>
-        </header>
-
-        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 p-4 md:p-6">
+        )}
           <section
             aria-label="Account metrics"
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -493,46 +330,46 @@ export default function UserDirectoryPage() {
                 value: totalAccounts,
                 detail: `${candidateCount} candidates · ${recruiterCount} recruiters`,
                 icon: Users,
-                iconClass: "text-[#A1A1AA]",
+                iconClass: "text-zinc-600 dark:text-[#A1A1AA]",
               },
               {
                 label: "GitHub OAuth Verified",
                 value: verifiedGithubCount,
                 detail: "Accounts connected with GitHub",
                 icon: CheckCircle2,
-                iconClass: "text-[#4ADE80]",
+                iconClass: "text-emerald-700 dark:text-[#4ADE80]",
               },
               {
                 label: "Enterprise Recruiters",
                 value: recruiterCount,
                 detail: "Recruiter & Sub-recruiter accounts",
                 icon: Building2,
-                iconClass: "text-[#A1A1AA]",
+                iconClass: "text-zinc-600 dark:text-[#A1A1AA]",
               },
               {
                 label: "Flagged / Restricted",
                 value: flaggedCount,
                 detail: "Blocked or assessment-banned accounts",
                 icon: ShieldAlert,
-                iconClass: "text-[#E5933A]",
+                iconClass: "text-amber-800 dark:text-[#E5933A]",
               },
             ].map(({ label, value, detail, icon: Icon, iconClass }) => (
               <article
-                className="flex min-h-32 flex-col justify-between rounded-xl border border-[#25252A] bg-[#151518] p-4"
+                className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-4"
                 key={label}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs text-[#A1A1AA]">{label}</p>
-                    <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-white">
+                    <p className="text-xs text-zinc-600 dark:text-[#A1A1AA]">{label}</p>
+                    <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
                       {value}
                     </p>
                   </div>
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#2B2B32] bg-[#1F1F24]">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24]">
                     <Icon aria-hidden="true" className={`size-4 ${iconClass}`} />
                   </span>
                 </div>
-                <p className="mt-3 border-t border-[#222227] pt-3 text-[11px] text-[#71717A]">
+                <p className="mt-3 border-t border-zinc-200 dark:border-[#222227] pt-3 text-xs text-[#71717A]">
                   {detail}
                 </p>
               </article>
@@ -540,10 +377,10 @@ export default function UserDirectoryPage() {
           </section>
 
           <section aria-label="User directory" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-[#25252A] bg-[#151518] p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 lg:flex-row lg:items-center lg:justify-between">
               <div
                 aria-label="Filter by account type"
-                className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-[#222227] bg-[#101013] p-1"
+                className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#101013] p-1"
                 role="tablist"
               >
                 {[
@@ -563,8 +400,8 @@ export default function UserDirectoryPage() {
                     aria-selected={activeTab === tab.id}
                     className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
                       activeTab === tab.id
-                        ? "bg-[#25252A] text-white"
-                        : "text-[#A1A1AA] hover:text-white"
+                        ? "bg-zinc-100 dark:bg-[#25252A] text-zinc-950 dark:text-white"
+                        : "text-zinc-600 dark:text-[#A1A1AA] hover:text-zinc-950 dark:hover:text-white"
                     }`}
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as DirectoryTab)}
@@ -572,7 +409,7 @@ export default function UserDirectoryPage() {
                     type="button"
                   >
                     {tab.label}
-                    <span className="ml-1 font-mono text-[10px] text-[#71717A]">
+                    <span className="ml-1 font-mono text-xs text-[#71717A]">
                       {tab.count}
                     </span>
                   </button>
@@ -587,7 +424,7 @@ export default function UserDirectoryPage() {
                   />
                   <input
                     aria-label="Search users"
-                    className="h-9 w-full rounded-lg border border-[#27272C] bg-[#161619] py-2 pl-8 pr-3 text-xs text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
+                    className="h-9 w-full rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] py-2 pl-8 pr-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A] focus:ring-1 focus:ring-[#D4621A]"
                     onChange={(event) => setSearchTerm(event.target.value)}
                     placeholder="Search name, email or ID"
                     ref={searchInputRef}
@@ -598,7 +435,7 @@ export default function UserDirectoryPage() {
                 <label className="relative sm:w-36">
                   <span className="sr-only">Filter by account state</span>
                   <select
-                    className="h-9 w-full appearance-none rounded-lg border border-[#27272C] bg-[#161619] px-2.5 pr-8 text-xs text-[#D4D4D8] outline-none focus:border-[#D4621A]"
+                    className="h-9 w-full appearance-none rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 pr-8 text-xs text-zinc-700 dark:text-[#D4D4D8] outline-none focus:border-[#D4621A]"
                     onChange={(event) =>
                       setAccountState(event.target.value as AccountState)
                     }
@@ -615,7 +452,7 @@ export default function UserDirectoryPage() {
                   />
                 </label>
                 <button
-                  className="h-9 rounded-lg border border-[#27272C] bg-[#161619] px-3 text-xs text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
+                  className="h-9 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
                   onClick={resetFilters}
                   type="button"
                 >
@@ -624,11 +461,11 @@ export default function UserDirectoryPage() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-[#25252A] bg-[#151518]">
+            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417]">
               <div className="w-full overflow-x-auto">
                 <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-                  <thead className="bg-[#121215] text-[10px] uppercase tracking-wider text-[#71717A]">
-                    <tr className="border-b border-[#222227]">
+                  <thead className="bg-white dark:bg-[#121215] text-xs uppercase tracking-wider text-[#71717A]">
+                    <tr className="border-b border-zinc-200 dark:border-[#222227]">
                       <th className="px-4 py-3 font-semibold">User Identity</th>
                       <th className="px-4 py-3 font-semibold">Role &amp; Auth</th>
                       <th className="px-4 py-3 font-semibold">
@@ -642,23 +479,23 @@ export default function UserDirectoryPage() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#222227]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-[#222227]">
                     {filteredUsers.length === 0 ? (
                       <tr>
                         <td className="px-4 py-14 text-center" colSpan={5}>
                           <div className="mx-auto flex max-w-md flex-col items-center">
                             {directoryUsers.length === 0 ? (
                               <>
-                                <span className="mb-3 flex size-11 items-center justify-center rounded-full border border-[#2B2B32] bg-[#1F1F24] text-[#A1A1AA]">
+                                <span className="mb-3 flex size-11 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-600 dark:text-[#A1A1AA]">
                                   <UserRoundSearch
                                     aria-hidden="true"
                                     className="size-5"
                                   />
                                 </span>
-                                <h2 className="text-sm font-semibold text-white">
+                                <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">
                                   {isDirectoryLoading
                                     ? "Loading user directory..."
-                                    : "No accounts registered yet"}
+                                    : "No registered users found"}
                                 </h2>
                                 <p className="mt-1 text-xs leading-5 text-[#71717A]">
                                   Newly onboarded candidates and recruiters will
@@ -667,13 +504,13 @@ export default function UserDirectoryPage() {
                               </>
                             ) : (
                               <>
-                                <span className="mb-3 flex size-11 items-center justify-center rounded-full border border-[#2B2B32] bg-[#1F1F24] text-[#A1A1AA]">
+                                <span className="mb-3 flex size-11 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-zinc-600 dark:text-[#A1A1AA]">
                                   <FileSearch
                                     aria-hidden="true"
                                     className="size-5"
                                   />
                                 </span>
-                                <h2 className="text-sm font-semibold text-white">
+                                <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">
                                   No accounts match these filters
                                 </h2>
                                 <p className="mt-1 text-xs text-[#71717A]">
@@ -695,41 +532,45 @@ export default function UserDirectoryPage() {
                       filteredUsers.map((directoryUser) => (
                         <tr
                           aria-selected={selectedUser?.id === directoryUser.id}
-                          className={`cursor-pointer transition-colors hover:bg-[#1A1A1E] ${
+                          className={`cursor-pointer transition-colors hover:bg-slate-100 dark:hover:bg-[#1A1A1E] ${
                             selectedUser?.id === directoryUser.id
-                              ? "border-l-2 border-l-[#D4621A] bg-[#1B1B1F]"
+                              ? "border-l-2 border-l-[#D4621A] bg-orange-50/50 dark:bg-[#1B1B1F]"
                               : ""
                           }`}
                           key={directoryUser.id}
-                          onClick={() => setSelectedUserId(directoryUser.id)}
+                          onClick={() => {
+                            setSelectedUserId(directoryUser.id);
+                            setPendingConfirm(null);
+                          }}
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
                               event.preventDefault();
                               setSelectedUserId(directoryUser.id);
+                              setPendingConfirm(null);
                             }
                           }}
                           tabIndex={0}
                         >
                           <td className="px-4 py-3.5">
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#2B2B32] bg-[#1F1F24] text-[10px] font-bold text-[#A1A1AA]">
+                              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-xs font-bold text-zinc-600 dark:text-[#A1A1AA]">
                                 {getInitials(directoryUser.name)}
                               </span>
                               <span className="min-w-0">
-                                <span className="block truncate font-medium text-white">
+                                <span className="block truncate font-medium text-zinc-950 dark:text-white">
                                   {directoryUser.name}
                                 </span>
-                                <span className="block truncate font-mono text-[10px] text-[#71717A]">
+                                <span className="block truncate font-mono text-xs text-[#71717A]">
                                   {directoryUser.email}
                                 </span>
                               </span>
                             </div>
                           </td>
                           <td className="px-4 py-3.5">
-                            <span className="block text-[#D4D4D8]">
+                            <span className="block text-zinc-700 dark:text-[#D4D4D8]">
                               {getRoleLabel(directoryUser.role)}
                             </span>
-                            <span className="mt-1 block font-mono text-[10px] text-[#71717A]">
+                            <span className="mt-1 block font-mono text-xs text-[#71717A]">
                               {directoryUser.authProvider === "GITHUB"
                                 ? "GitHub OAuth"
                                 : directoryUser.authProvider}
@@ -741,20 +582,20 @@ export default function UserDirectoryPage() {
                           <td className="px-4 py-3.5">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`inline-flex rounded border px-2 py-0.5 text-[10px] ${accountStateClass(
+                                className={`inline-flex rounded border px-2 py-0.5 text-xs ${accountStateClass(
                                   directoryUser.status,
                                 )}`}
                               >
                                 {accountStateLabel(directoryUser.status)}
                               </span>
                               {directoryUser.isAssessmentBanned && (
-                                <span className="inline-flex rounded border border-[#482026] bg-[#2E181D] px-2 py-0.5 text-[10px] text-[#F87171]">
+                                <span className="inline-flex rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-xs text-rose-800 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]">
                                   Assessment Banned
                                 </span>
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 text-right font-mono text-[10px] text-[#71717A]">
+                          <td className="px-4 py-3.5 text-right font-mono text-xs text-[#71717A]">
                             {formatDate(
                               directoryUser.updatedAt || directoryUser.createdAt,
                             )}
@@ -765,7 +606,7 @@ export default function UserDirectoryPage() {
                   </tbody>
                 </table>
               </div>
-              <div className="flex flex-col gap-2 border-t border-[#222227] px-4 py-3 text-[11px] text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 border-t border-zinc-200 dark:border-[#222227] px-4 py-3 text-xs text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
                 <span>
                   {filteredUsers.length === 0
                     ? "Showing 0 of 0 accounts"
@@ -782,13 +623,13 @@ export default function UserDirectoryPage() {
 
           <section
             aria-labelledby="inspector-heading"
-            className="rounded-xl border border-[#25252A] bg-[#151518] p-4 sm:p-5"
+            className="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-4 sm:p-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#222227] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 dark:border-[#222227] pb-3">
               <div className="flex items-center gap-2">
                 <span className="size-2 rounded-full bg-[#D4621A]" />
                 <h2
-                  className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#D4621A]"
+                  className="font-mono text-xs font-semibold uppercase tracking-wider text-[#D4621A]"
                   id="inspector-heading"
                 >
                   User Inspector
@@ -797,7 +638,7 @@ export default function UserDirectoryPage() {
               {selectedUser && (
                 <button
                   aria-label="Clear selected user"
-                  className="rounded p-1 text-[#71717A] hover:bg-[#202024] hover:text-white"
+                  className="rounded p-1 text-[#71717A] hover:bg-zinc-100 dark:hover:bg-[#202024] hover:text-zinc-950 dark:hover:text-white"
                   onClick={() => setSelectedUserId(null)}
                   type="button"
                 >
@@ -808,10 +649,10 @@ export default function UserDirectoryPage() {
 
             {!selectedUser ? (
               <div className="flex min-h-40 flex-col items-center justify-center px-4 text-center">
-                <span className="mb-3 flex size-10 items-center justify-center rounded-full border border-[#2B2B32] bg-[#1F1F24] text-[#71717A]">
+                <span className="mb-3 flex size-10 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-[#71717A]">
                   <Search aria-hidden="true" className="size-4" />
                 </span>
-                <p className="max-w-lg text-sm text-[#A1A1AA]">
+                <p className="max-w-lg text-sm text-zinc-600 dark:text-[#A1A1AA]">
                   Select a user row from the directory to inspect account
                   governance and security status
                 </p>
@@ -819,45 +660,45 @@ export default function UserDirectoryPage() {
             ) : (
               <div className="grid grid-cols-1 gap-6 pt-4 xl:grid-cols-3">
                 <div className="space-y-4 xl:col-span-1">
-                  <div className="flex min-w-0 items-center gap-3 rounded-lg border border-[#27272C] bg-[#17171B] p-3">
+                  <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#D4621A]/20 text-sm font-bold text-[#E47735]">
                       {getInitials(selectedUser.name)}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">
+                      <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">
                         {selectedUser.name}
                       </p>
-                      <p className="truncate font-mono text-[11px] text-[#71717A]">
+                      <p className="truncate font-mono text-xs text-[#71717A]">
                         {selectedUser.email}
                       </p>
                     </div>
                   </div>
-                  <div className="rounded-lg border border-[#222227] bg-[#121215] p-3">
-                    <h3 className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+                  <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-3">
+                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
                       Identity &amp; Authentication
                     </h3>
                     <dl className="space-y-2.5 text-xs">
                       <div className="flex justify-between gap-3">
                         <dt className="text-[#71717A]">User ID</dt>
-                        <dd className="max-w-[65%] break-all text-right font-mono text-[#D4D4D8]">
+                        <dd className="max-w-[65%] break-all text-right font-mono text-zinc-700 dark:text-[#D4D4D8]">
                           {selectedUser.id}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
                         <dt className="text-[#71717A]">Role</dt>
-                        <dd className="text-right text-[#D4D4D8]">
+                        <dd className="text-right text-zinc-700 dark:text-[#D4D4D8]">
                           {getRoleLabel(selectedUser.role)}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
                         <dt className="text-[#71717A]">Provider</dt>
-                        <dd className="text-right text-[#D4D4D8]">
+                        <dd className="text-right text-zinc-700 dark:text-[#D4D4D8]">
                           {selectedUser.authProvider}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
                         <dt className="text-[#71717A]">Joined</dt>
-                        <dd className="text-right text-[#D4D4D8]">
+                        <dd className="text-right text-zinc-700 dark:text-[#D4D4D8]">
                           {formatDate(selectedUser.createdAt)}
                         </dd>
                       </div>
@@ -865,19 +706,19 @@ export default function UserDirectoryPage() {
                         <>
                           <div className="flex justify-between gap-3">
                             <dt className="text-[#71717A]">Verified Skills</dt>
-                            <dd className="text-right font-mono text-[#D4D4D8]">
+                            <dd className="text-right font-mono text-zinc-700 dark:text-[#D4D4D8]">
                               {selectedUser.candidateProfile._count.skills}
                             </dd>
                           </div>
                           <div className="flex justify-between gap-3">
                             <dt className="text-[#71717A]">GitHub Repos</dt>
-                            <dd className="text-right font-mono text-[#D4D4D8]">
+                            <dd className="text-right font-mono text-zinc-700 dark:text-[#D4D4D8]">
                               {selectedUser.candidateProfile._count.githubRepos}
                             </dd>
                           </div>
                           <div className="flex justify-between gap-3">
                             <dt className="text-[#71717A]">Applications</dt>
-                            <dd className="text-right font-mono text-[#D4D4D8]">
+                            <dd className="text-right font-mono text-zinc-700 dark:text-[#D4D4D8]">
                               {selectedUser.candidateProfile._count.applications}
                             </dd>
                           </div>
@@ -886,7 +727,7 @@ export default function UserDirectoryPage() {
                       {selectedUser.recruiterProfile?.company && (
                         <div className="flex justify-between gap-3">
                           <dt className="text-[#71717A]">Company</dt>
-                          <dd className="text-right text-[#D4D4D8]">
+                          <dd className="text-right text-zinc-700 dark:text-[#D4D4D8]">
                             {selectedUser.recruiterProfile.company.name} (
                             {
                               selectedUser.recruiterProfile.company
@@ -901,37 +742,37 @@ export default function UserDirectoryPage() {
                 </div>
 
                 <div className="space-y-4 xl:col-span-2">
-                  <div className="rounded-lg border border-[#222227] bg-[#121215] p-3">
-                    <h3 className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+                  <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-3">
+                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
                       Governance &amp; Security Status
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-lg border border-[#222227] bg-[#17171B] p-3">
-                        <p className="text-[11px] text-[#71717A]">
+                      <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-100 dark:bg-[#17171B] p-3">
+                        <p className="text-xs text-[#71717A]">
                           Account state
                         </p>
                         <span
-                          className={`mt-2 inline-flex rounded border px-2 py-0.5 text-[10px] ${accountStateClass(
+                          className={`mt-2 inline-flex rounded border px-2 py-0.5 text-xs ${accountStateClass(
                             selectedUser.status,
                           )}`}
                         >
                           {accountStateLabel(selectedUser.status)}
                         </span>
                       </div>
-                      <div className="rounded-lg border border-[#222227] bg-[#17171B] p-3">
-                        <p className="text-[11px] text-[#71717A]">
+                      <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-100 dark:bg-[#17171B] p-3">
+                        <p className="text-xs text-[#71717A]">
                           Email verification
                         </p>
-                        <p className="mt-2 flex items-center gap-1.5 text-xs text-[#D4D4D8]">
+                        <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-700 dark:text-[#D4D4D8]">
                           {selectedUser.emailVerified ? (
                             <CheckCircle2
                               aria-hidden="true"
-                              className="size-3.5 text-[#4ADE80]"
+                              className="size-3.5 text-emerald-700 dark:text-[#4ADE80]"
                             />
                           ) : (
                             <ShieldAlert
                               aria-hidden="true"
-                              className="size-3.5 text-[#E5933A]"
+                              className="size-3.5 text-amber-800 dark:text-[#E5933A]"
                             />
                           )}
                           {selectedUser.emailVerified
@@ -939,11 +780,11 @@ export default function UserDirectoryPage() {
                             : "Not verified"}
                         </p>
                       </div>
-                      <div className="rounded-lg border border-[#222227] bg-[#17171B] p-3">
-                        <p className="text-[11px] text-[#71717A]">
+                      <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-100 dark:bg-[#17171B] p-3">
+                        <p className="text-xs text-[#71717A]">
                           Assessment Standing
                         </p>
-                        <p className="mt-2 text-xs text-[#D4D4D8]">
+                        <p className="mt-2 text-xs text-zinc-700 dark:text-[#D4D4D8]">
                           {selectedUser.isAssessmentBanned
                             ? "Permanently Banned"
                             : "Eligible"}
@@ -954,8 +795,8 @@ export default function UserDirectoryPage() {
 
                   {/* Governance Controls */}
                   {canModifySelected && (
-                    <div className="rounded-lg border border-[#222227] bg-[#121215] p-3 space-y-4">
-                      <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+                    <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-white dark:bg-[#121215] p-3 space-y-4">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
                         Administrative Governance Controls
                       </h3>
 
@@ -971,7 +812,7 @@ export default function UserDirectoryPage() {
                                   payload: { status: "ACTIVE" },
                                 })
                               }
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1A3D2C] bg-[#13281E] px-3 text-xs font-medium text-[#4ADE80] hover:bg-[#193528] disabled:opacity-50"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80] dark:hover:bg-[#193528]"
                             >
                               <CheckCircle2 className="size-3.5" />
                               <span>Unblock Account</span>
@@ -982,13 +823,8 @@ export default function UserDirectoryPage() {
                           <button
                             type="button"
                             disabled={isStatusUpdating}
-                            onClick={() =>
-                              updateStatus({
-                                id: selectedUser.id,
-                                payload: { status: "BLOCKED" },
-                              })
-                            }
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#482026] bg-[#2E181D] px-3 text-xs font-medium text-[#F87171] hover:bg-[#3B1E25] disabled:opacity-50"
+                            onClick={() => setPendingConfirm({ type: "BLOCK" })}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 text-xs font-medium text-rose-800 hover:bg-rose-100 disabled:opacity-50 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171] dark:hover:bg-[#3B1E25]"
                           >
                             <ShieldAlert className="size-3.5" />
                             <span>Block Account</span>
@@ -1001,7 +837,7 @@ export default function UserDirectoryPage() {
                             type="button"
                             disabled={isRestoring}
                             onClick={() => restoreUser(selectedUser.id)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1A3D2C] bg-[#13281E] px-3 text-xs font-medium text-[#4ADE80] hover:bg-[#193528] disabled:opacity-50"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80] dark:hover:bg-[#193528]"
                           >
                             <RotateCcw className="size-3.5" />
                             <span>Restore Deleted Account</span>
@@ -1010,8 +846,8 @@ export default function UserDirectoryPage() {
                           <button
                             type="button"
                             disabled={isSoftDeleting}
-                            onClick={() => softDeleteUser(selectedUser.id)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#3A3A40] bg-[#202024] px-3 text-xs font-medium text-[#A1A1AA] hover:text-[#F87171] disabled:opacity-50"
+                            onClick={() => setPendingConfirm({ type: "DELETE" })}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:border-[#3A3A40] dark:bg-[#202024] dark:text-[#A1A1AA] dark:hover:text-[#F87171]"
                           >
                             <Trash2 className="size-3.5" />
                             <span>Soft-Delete Account</span>
@@ -1028,18 +864,19 @@ export default function UserDirectoryPage() {
                               ? selectedUser.role
                               : "CANDIDATE"
                           }
-                          onChange={(e) =>
-                            updateStatus({
-                              id: selectedUser.id,
-                              payload: {
-                                role: e.target.value as
-                                  | "CANDIDATE"
-                                  | "RECRUITER"
-                                  | "SUB_RECRUITER",
-                              },
-                            })
-                          }
-                          className="h-8 rounded-lg border border-[#27272C] bg-[#161619] px-2.5 text-xs text-[#D4D4D8] outline-none focus:border-[#D4621A]"
+                          onChange={(e) => {
+                            const nextRole = e.target.value as
+                              | "CANDIDATE"
+                              | "RECRUITER"
+                              | "SUB_RECRUITER";
+                            if (nextRole !== selectedUser.role) {
+                              setPendingConfirm({
+                                type: "ROLE",
+                                role: nextRole,
+                              });
+                            }
+                          }}
+                          className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-[#090D16] outline-none focus:border-[#D4621A] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#D4D4D8]"
                         >
                           <option value="CANDIDATE">Role: Candidate</option>
                           <option value="RECRUITER">Role: Recruiter</option>
@@ -1049,11 +886,58 @@ export default function UserDirectoryPage() {
                         </select>
                       </div>
 
+                      {pendingConfirm && (
+                        <div
+                          role="alertdialog"
+                          aria-label="Confirm governance action"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-[#44301B] dark:bg-[#211910] dark:text-[#F4D6BF]"
+                        >
+                          <span>
+                            {pendingConfirm.type === "BLOCK"
+                              ? `Confirm blocking ${selectedUser.name}'s account?`
+                              : pendingConfirm.type === "DELETE"
+                                ? `Confirm soft-deleting ${selectedUser.name}'s account?`
+                                : `Confirm changing ${selectedUser.name}'s role to ${getRoleLabel(pendingConfirm.role)}?`}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPendingConfirm(null)}
+                              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.1] dark:bg-[#171A1F] dark:text-zinc-200"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (pendingConfirm.type === "BLOCK") {
+                                  updateStatus({
+                                    id: selectedUser.id,
+                                    payload: { status: "BLOCKED" },
+                                  });
+                                } else if (pendingConfirm.type === "DELETE") {
+                                  softDeleteUser(selectedUser.id);
+                                } else {
+                                  updateStatus({
+                                    id: selectedUser.id,
+                                    payload: { role: pendingConfirm.role },
+                                  });
+                                }
+                                setPendingConfirm(null);
+                              }}
+                              className="rounded-md bg-[#D4621A] px-2.5 py-1 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
+                            >
+                              Confirm
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       {selectedUser.role === "CANDIDATE" && (
-                        <div className="border-t border-[#222227] pt-3 space-y-2">
+                        <div className="border-t border-zinc-200 dark:border-[#222227] pt-3 space-y-2">
                           <label
                             htmlFor="ban-audit-reason"
-                            className="block text-[11px] text-[#A1A1AA]"
+                            className="block text-xs text-zinc-600 dark:text-[#A1A1AA]"
                           >
                             Candidate Assessment Integrity Override (Mandatory
                             Audit Reason)
@@ -1065,7 +949,7 @@ export default function UserDirectoryPage() {
                               value={banReason}
                               onChange={(e) => setBanReason(e.target.value)}
                               placeholder="Enter audit reason (min 5 characters)..."
-                              className="h-8 flex-1 rounded-lg border border-[#27272C] bg-[#161619] px-3 text-xs text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A]"
+                              className="h-8 flex-1 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-3 text-xs text-zinc-950 dark:text-white outline-none placeholder:text-[#71717A] focus:border-[#D4621A]"
                             />
                             <button
                               type="button"
@@ -1087,7 +971,7 @@ export default function UserDirectoryPage() {
                                   },
                                 );
                               }}
-                              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3 text-xs font-semibold text-white hover:bg-[#E47735] disabled:opacity-50"
+                              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3 text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735] disabled:opacity-50"
                             >
                               <span>
                                 {selectedUser.isAssessmentBanned
@@ -1101,13 +985,13 @@ export default function UserDirectoryPage() {
                     </div>
                   )}
 
-                  <div className="flex items-start gap-2 rounded-lg border border-[#27272C] bg-[#17171B] p-3 text-[11px] leading-relaxed text-[#71717A]">
+                  <div className="flex items-start gap-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3 text-xs leading-relaxed text-[#71717A]">
                     <ShieldCheck
                       aria-hidden="true"
-                      className="mt-0.5 size-4 shrink-0 text-[#A1A1AA]"
+                      className="mt-0.5 size-4 shrink-0 text-zinc-600 dark:text-[#A1A1AA]"
                     />
                     <p>
-                      <strong className="font-medium text-[#D4D4D8]">
+                      <strong className="font-medium text-zinc-700 dark:text-[#D4D4D8]">
                         Privacy safeguards:
                       </strong>{" "}
                       Sensitive profile documents and authentication credentials
@@ -1120,9 +1004,9 @@ export default function UserDirectoryPage() {
           </section>
         </div>
 
-        <footer className="mt-auto flex flex-col gap-2 border-t border-[#1C1C20] px-4 py-4 text-[10px] text-[#71717A] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <footer className="mt-auto flex flex-col gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-[#71717A]" />
+            <span className="size-1.5 rounded-full bg-slate-400 dark:bg-[#71717A]" />
             TalentGraph governance shell
           </span>
           <span className="flex items-center gap-1.5">
@@ -1130,7 +1014,6 @@ export default function UserDirectoryPage() {
             Need help? Contact platform security
           </span>
         </footer>
-      </main>
     </div>
   );
 }

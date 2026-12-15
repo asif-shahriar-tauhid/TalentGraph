@@ -5,12 +5,37 @@ import httpStatus from "http-status";
 import config from "./app/config";
 import { globalErrorHandler } from "./app/middleware/globalErrorHandler";
 import { notFound } from "./app/middleware/notFound";
+import { securityHeaders } from "./app/middleware/securityHeaders";
+import { AppError } from "./app/utils/AppError";
+import { AdminRoutes } from "./app/module/admin/admin.route";
+import {
+  ApplicationRoutes,
+  CandidateApplicationRoutes,
+  RecruiterApplicationRoutes,
+} from "./app/module/application/application.route";
+import {
+  CandidateAssessmentRoutes,
+  RecruiterAssessmentRoutes,
+} from "./app/module/assessment/assessment.route";
 import { AuthRoutes } from "./app/module/auth/auth.route";
 import { CandidateProfileRoutes } from "./app/module/candidateProfile/candidateProfile.route";
+import { CompanyRoutes } from "./app/module/company/company.route";
 import { GithubRoutes } from "./app/module/github/github.route";
+import { JobRoutes, RecruiterJobRoutes } from "./app/module/job/job.route";
+import { NotificationRoutes } from "./app/module/notification/notification.route";
+import {
+  CandidateSkillRoutes,
+  SkillRoutes,
+} from "./app/module/skill/skill.route";
 import { UserRoutes } from "./app/module/user/user.route";
 
 const app: Application = express();
+
+app.disable("x-powered-by");
+if (config.trust_proxy > 0) {
+  app.set("trust proxy", config.trust_proxy);
+}
+app.use(securityHeaders);
 
 const allowedOrigins = new Set(
   [
@@ -33,14 +58,14 @@ app.use(
         callback(null, true);
         return;
       }
-      callback(new Error(`Origin ${origin} not allowed by CORS`));
+      callback(new AppError(httpStatus.FORBIDDEN, `Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
   }),
 );
 
 app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
 // Health Check
@@ -54,11 +79,23 @@ app.get("/", (_req, res) => {
 // Application Routes
 app.use("/api/v1/auth", AuthRoutes);
 app.use("/api/v1/users", UserRoutes);
-app.use("/api/v1/candidate", CandidateProfileRoutes);
+app.use("/api/v1/skills", SkillRoutes);
+app.use("/api/v1/candidate/applications", CandidateApplicationRoutes);
+app.use("/api/v1/candidate/assessments", CandidateAssessmentRoutes);
 app.use("/api/v1/candidate/github", GithubRoutes);
+app.use("/api/v1/candidate", CandidateProfileRoutes);
+app.use("/api/v1/candidate", CandidateSkillRoutes);
+app.use("/api/v1/applications", ApplicationRoutes);
+app.use("/api/v1/recruiter/company", CompanyRoutes);
+app.use("/api/v1/recruiter/jobs", RecruiterJobRoutes);
+app.use("/api/v1/recruiter/assessments", RecruiterAssessmentRoutes);
+app.use("/api/v1/recruiter", RecruiterApplicationRoutes);
+app.use("/api/v1/jobs", JobRoutes);
+app.use("/api/v1/notifications", NotificationRoutes);
+app.use("/api/v1/admin", AdminRoutes);
 
 // Error Handling Middlewares
-app.use(globalErrorHandler);
 app.use(notFound);
+app.use(globalErrorHandler);
 
 export default app;

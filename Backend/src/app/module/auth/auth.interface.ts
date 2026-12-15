@@ -1,10 +1,13 @@
 import type { Role } from "../../../generated/prisma/client";
 
+/** Roles a person may pick for themselves. SUB_RECRUITER / SYSTEM_ADMIN are never self-service. */
+export type TPublicRole = Extract<Role, "CANDIDATE" | "RECRUITER">;
+
 export interface IRegisterUserPayload {
   name: string;
   email: string;
   password: string;
-  role?: Role;
+  role?: TPublicRole;
 }
 
 export interface IVerifyEmailPayload {
@@ -19,7 +22,7 @@ export interface ILoginUserPayload {
 
 export interface IGithubAuthPayload {
   code: string;
-  role?: Role;
+  role?: TPublicRole;
 }
 
 export interface IConnectGithubPayload {

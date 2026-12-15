@@ -1,825 +1,756 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
 import {
-  Activity,
-  AlertTriangle,
   ArrowDownToLine,
-  BadgeCheck,
   Building2,
-  Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   CircleHelp,
-  ClipboardCheck,
-  Eye,
-  FileCheck2,
+  Clock3,
+  ExternalLink,
   FileText,
-  Globe2,
-  Hourglass,
-  LayoutDashboard,
+  Globe,
   Lock,
-  LogOut,
-  MailCheck,
+  MessageSquareWarning,
   Search,
-  Shield,
+  ShieldAlert,
   ShieldCheck,
-  Terminal,
   Users,
-  Wallet,
-  Workflow,
+  X,
+  XCircle,
 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import {
+  useAdminCompanyVerificationDetail,
+  useAdminCompanyVerifications,
+  useRejectCompany,
+  useRequestCompanyInfo,
+  useVerifyCompany,
+} from "@/hooks";
+import type { CompanyVerificationStatus } from "@/types";
 
-type StatusTone = "success" | "warning" | "danger" | "neutral" | "blue";
+type StatusTab = CompanyVerificationStatus | "ALL";
 
-const toneClasses: Record<StatusTone, string> = {
-  success: "border-[#1A3D2C] bg-[#13281E] text-[#4ADE80]",
-  warning: "border-[#44301B] bg-[#2C2114] text-[#E5933A]",
-  danger: "border-[#482026] bg-[#2E181D] text-[#F87171]",
-  neutral: "border-[#3A3A40] bg-[#2A2A2E] text-[#B3B3B3]",
-  blue: "border-[#273B5E] bg-[#1C2029] text-[#70A8FF]",
-};
-
-function StatusPill({
-  children,
-  tone = "neutral",
-}: {
-  children: ReactNode;
-  tone?: StatusTone;
-}) {
-  return (
-    <span
-      className={`inline-flex max-w-full items-center whitespace-normal break-words rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium leading-4 ${toneClasses[tone]}`}
-    >
-      {children}
-    </span>
-  );
+function formatDate(value?: string | null): string {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
-function CheckBadge({
-  children,
-  tone = "success",
-}: {
-  children: ReactNode;
-  tone?: StatusTone;
-}) {
-  return (
-    <span
-      className={`inline-flex max-w-full flex-wrap items-center gap-1 break-words rounded border px-2 py-0.5 font-mono text-[10px] leading-4 ${toneClasses[tone]}`}
-    >
-      {children}
-    </span>
-  );
+function statusBadgeClasses(status: CompanyVerificationStatus): string {
+  if (status === "VERIFIED") {
+    return "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300";
+  }
+  if (status === "REJECTED") {
+    return "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300";
+  }
+  return "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300";
 }
 
-const metrics = [
-  {
-    title: "Pending Dual-Check",
-    value: "3",
-    suffix: "companies",
-    icon: Hourglass,
-    iconTone: "text-[#E5933A]",
-    note: "Avg triage SLA 4.2h remaining",
-    pill: "Active SLA",
-    pillTone: "warning" as const,
-  },
-  {
-    title: "Legitimacy Approved",
-    value: "2 / 3",
-    suffix: "in queue",
-    icon: CheckCircle2,
-    iconTone: "text-[#4ADE80]",
-    note: "RJSC & Trade License",
-    pill: "Verified by registry",
-    pillTone: "success" as const,
-  },
-  {
-    title: "Affiliation Blocked",
-    value: "1",
-    suffix: "dossier held",
-    icon: Shield,
-    iconTone: "text-[#E5933A]",
-    note: "Corporate authority",
-    pill: "Awaiting deed / auth letter",
-    pillTone: "warning" as const,
-  },
-  {
-    title: "Startup Alternative Path",
-    value: "1",
-    suffix: "manual review",
-    icon: Workflow,
-    iconTone: "text-[#A1A1AA]",
-    note: "Generic domain policy",
-    pill: "Sec 10 compliant",
-    pillTone: "neutral" as const,
-  },
-];
-
-function MetricCard({ metric }: { metric: (typeof metrics)[number] }) {
-  const Icon = metric.icon;
-
-  return (
-    <article className="flex min-h-[148px] flex-col justify-between rounded-xl border border-[#25252A] bg-[#151518] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-[#A1A1AA]">{metric.title}</p>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono text-[28px] font-semibold leading-tight text-white">
-              {metric.value}
-            </span>
-            <span className="text-xs text-[#71717A]">{metric.suffix}</span>
-          </div>
-        </div>
-        <span className="flex size-9 items-center justify-center rounded-lg border border-[#2B2B32] bg-[#1F1F24]">
-          <Icon aria-hidden="true" className={`size-5 ${metric.iconTone}`} />
-        </span>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#222227] pt-3">
-        <span className="text-[11px] text-[#71717A]">{metric.note}</span>
-        <StatusPill tone={metric.pillTone}>{metric.pill}</StatusPill>
-      </div>
-    </article>
-  );
-}
-
-function CompanyMeta({
-  company,
-  domain,
-  plan,
-  name,
-  role,
-  submitted,
-  domainWarning = false,
-  startup = false,
-}: {
-  company: string;
-  domain: string;
-  plan: string;
-  name: string;
-  role: string;
-  submitted: string;
-  domainWarning?: boolean;
-  startup?: boolean;
-}) {
-  return (
-    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-base font-semibold tracking-tight text-white">
-            {company}
-          </h3>
-          <span
-            className={`inline-flex max-w-full flex-wrap items-center gap-1 break-all rounded border px-2 py-0.5 font-mono text-[11px] ${
-              domainWarning
-                ? "border-[#44301B] bg-[#17171B] text-[#E5933A]"
-                : "border-[#27272C] bg-[#17171B] text-[#A1A1AA]"
-            }`}
-          >
-            {domainWarning ? (
-              <AlertTriangle aria-hidden="true" className="size-3" />
-            ) : (
-              <Globe2 aria-hidden="true" className="size-3" />
-            )}
-            {domain}
-          </span>
-          <span
-            className={`max-w-full break-words rounded border px-2 py-0.5 text-[11px] font-medium ${
-              startup
-                ? "border-[#3A3A40] bg-[#2A2A2E] font-mono text-[#B3B3B3]"
-                : toneClasses.blue
-            }`}
-          >
-            {plan}
-          </span>
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#A1A1AA]">
-          <span className="font-medium text-white">{name}</span>
-          <span>({role})</span>
-          <span className="text-[#52525B]">•</span>
-          <span className="font-mono text-[11px] text-[#71717A]">{submitted}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const navItems = [
-  { label: "Operational Queue", icon: LayoutDashboard, href: "/admin" },
-  {
-    label: "Company Verification",
-    icon: Building2,
-    href: "/admin/company-verification",
-    active: true,
-    badge: "3",
-  },
-  { label: "User Directory", icon: Users, href: "#users", count: "1,482" },
-  { label: "Jobs Moderation", icon: ClipboardCheck, href: "#jobs-moderation", count: "28" },
-  {
-    label: "Integrity Cases",
-    icon: ShieldCheck,
-    href: "#integrity-cases",
-    flag: "2 flagged",
-  },
-  { label: "Worker Telemetry", icon: Activity, href: "#worker-telemetry", health: "99.8%" },
-  { label: "BDT Subscriptions", icon: Wallet, href: "#subscriptions", count: "৳34.5k" },
-];
-
-const artifacts = [
-  {
-    file: "trade_license_dhaka_north_2026.pdf",
-    detail: "2.1 MB • SHA-256 Hash Verified",
-    icon: FileText,
-    tone: "success" as const,
-    ariaLabel: "Inspect Trade License PDF",
-  },
-  {
-    file: "rjsc_incorporation_certificate_c4482.pdf",
-    detail: "3.4 MB • RJSC API Direct Match",
-    icon: BadgeCheck,
-    tone: "success" as const,
-    ariaLabel: "Inspect RJSC Certificate PDF",
-  },
-  {
-    file: "board_authorization_farhan_ahmed.pdf",
-    detail: "1.2 MB • Pending Sign-Off",
-    icon: FileCheck2,
-    tone: "warning" as const,
-    ariaLabel: "Inspect Authorization PDF",
-  },
-];
-
-const smallScreenQuery = "(max-width: 1023px)";
-
-function subscribeToSmallScreen(callback: () => void) {
-  const mediaQuery = window.matchMedia(smallScreenQuery);
-  mediaQuery.addEventListener("change", callback);
-  return () => mediaQuery.removeEventListener("change", callback);
-}
-
-function getSmallScreenSnapshot() {
-  return window.matchMedia(smallScreenQuery).matches;
+function safeHref(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
 }
 
 export default function CompanyVerificationPage() {
-  const isSmallScreen = useSyncExternalStore(
-    subscribeToSmallScreen,
-    getSmallScreenSnapshot,
-    () => false,
+  const [statusTab, setStatusTab] = useState<StatusTab>("PENDING");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [verifyNotes, setVerifyNotes] = useState("");
+  const [reasonInput, setReasonInput] = useState("");
+
+  const listQuery = useAdminCompanyVerifications({
+    status: statusTab,
+    searchTerm: searchTerm.trim() || undefined,
+    page,
+    limit: 15,
+    sortOrder: "desc",
+  });
+
+  const pendingCountQuery = useAdminCompanyVerifications({
+    status: "PENDING",
+    limit: 1,
+  });
+  const verifiedCountQuery = useAdminCompanyVerifications({
+    status: "VERIFIED",
+    limit: 1,
+  });
+  const rejectedCountQuery = useAdminCompanyVerifications({
+    status: "REJECTED",
+    limit: 1,
+  });
+  const allCountQuery = useAdminCompanyVerifications({
+    status: "ALL",
+    limit: 1,
+  });
+
+  const companies = useMemo(
+    () => listQuery.data?.data ?? [],
+    [listQuery.data?.data],
   );
-  const [collapsedOverride, setCollapsedOverride] = useState<boolean | null>(null);
-  const isCollapsed = collapsedOverride ?? isSmallScreen;
-  const [legalEntityVerified, setLegalEntityVerified] = useState(true);
-  const [recruiterAffiliationVerified, setRecruiterAffiliationVerified] =
-    useState(false);
-  const [rationale, setRationale] = useState("");
+  const meta = listQuery.data?.meta;
+  const totalPages = meta?.totalPages ?? 1;
+
+  const activeCompanyId = useMemo(() => {
+    if (selectedId && companies.some((item) => item.id === selectedId)) {
+      return selectedId;
+    }
+    return companies[0]?.id ?? null;
+  }, [companies, selectedId]);
+
+  const detailQuery = useAdminCompanyVerificationDetail(activeCompanyId);
+  const selectedCompany = detailQuery.data?.data ?? null;
+
+  const verifyMutation = useVerifyCompany();
+  const rejectMutation = useRejectCompany();
+  const requestInfoMutation = useRequestCompanyInfo();
+
+  const isMutating =
+    verifyMutation.isPending ||
+    rejectMutation.isPending ||
+    requestInfoMutation.isPending;
+
+  const trimmedReason = reasonInput.trim();
+  const hasValidReason = trimmedReason.length >= 5;
+
+  const handleSelectCompany = (id: string) => {
+    setSelectedId(id);
+    setVerifyNotes("");
+    setReasonInput("");
+  };
+
+  const handleVerify = () => {
+    if (!activeCompanyId) return;
+    verifyMutation.mutate(
+      {
+        companyId: activeCompanyId,
+        payload: verifyNotes.trim() ? { notes: verifyNotes.trim() } : undefined,
+      },
+      {
+        onSuccess: () => {
+          setVerifyNotes("");
+        },
+      },
+    );
+  };
+
+  const handleRequestInfo = () => {
+    if (!activeCompanyId || !hasValidReason) return;
+    requestInfoMutation.mutate(
+      {
+        companyId: activeCompanyId,
+        payload: { reason: trimmedReason },
+      },
+      {
+        onSuccess: () => {
+          setReasonInput("");
+        },
+      },
+    );
+  };
+
+  const handleReject = () => {
+    if (!activeCompanyId || !hasValidReason) return;
+    rejectMutation.mutate(
+      {
+        companyId: activeCompanyId,
+        payload: { rejectionReason: trimmedReason },
+      },
+      {
+        onSuccess: () => {
+          setReasonInput("");
+        },
+      },
+    );
+  };
+
+  const exportAuditLog = () => {
+    const rows = [
+      ["Company", "Website", "Status", "Tier", "Recruiters", "Jobs", "Updated"],
+      ...companies.map((c) => [
+        c.name,
+        c.website || "",
+        c.verificationStatus,
+        c.subscriptionTier,
+        String(c._count.recruiters),
+        String(c._count.jobs),
+        c.updatedAt || c.createdAt,
+      ]),
+    ];
+    const csv = rows
+      .map((row) =>
+        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","),
+      )
+      .join("\n");
+    const url = URL.createObjectURL(
+      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `talentgraph-company-verifications-${statusTab.toLowerCase()}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  const metrics = [
+    {
+      title: "Pending review",
+      value: String(pendingCountQuery.data?.meta?.total ?? 0),
+      detail: "Awaiting governance triage",
+      icon: Clock3,
+    },
+    {
+      title: "Verified companies",
+      value: String(verifiedCountQuery.data?.meta?.total ?? 0),
+      detail: "Approved to publish jobs",
+      icon: CheckCircle2,
+    },
+    {
+      title: "Rejected dossiers",
+      value: String(rejectedCountQuery.data?.meta?.total ?? 0),
+      detail: "Blocked or info-flagged",
+      icon: ShieldAlert,
+    },
+    {
+      title: "Total organizations",
+      value: String(allCountQuery.data?.meta?.total ?? 0),
+      detail: "All verification statuses",
+      icon: Building2,
+    },
+  ];
+
+  const affiliationEntries = useMemo(() => {
+    const proof = selectedCompany?.recruiterAffiliationProof;
+    if (!proof || typeof proof !== "object") return [];
+    return Object.entries(proof).filter(
+      ([, val]) => val !== null && val !== undefined && String(val).trim() !== "",
+    );
+  }, [selectedCompany?.recruiterAffiliationProof]);
 
   return (
-    <div className="flex min-h-screen w-full min-w-0 overflow-hidden bg-[#0D0D0F] font-sans text-[#D4D4D8] selection:bg-[#D4621A] selection:text-white">
-      <aside
-        className={`sticky top-0 flex h-screen flex-shrink-0 flex-col justify-between border-r border-[#222226] bg-[#121215] transition-all duration-300 ${
-          isCollapsed ? "w-16" : "w-64"
-        }`}
-      >
-        <div>
-          <div
-            className={`flex py-3 ${
-              isCollapsed
-                ? "flex-col items-center gap-3 px-2"
-                : "flex-col items-stretch gap-3 px-4"
-            }`}
-          >
-            <button
-              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className={`flex size-8 items-center justify-center rounded-md text-[#A1A1AA] transition-colors hover:bg-[#1A1A1E] hover:text-white ${
-                isCollapsed ? "self-center" : "self-end"
-              }`}
-              onClick={() => setCollapsedOverride(!isCollapsed)}
-              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              type="button"
-            >
-              {isCollapsed ? (
-                <ChevronRight aria-hidden="true" className="size-4" />
-              ) : (
-                <ChevronLeft aria-hidden="true" className="size-4" />
-              )}
-            </button>
-            <div
-              className={`flex min-w-0 items-center ${
-                isCollapsed ? "justify-center" : "gap-3"
-              }`}
-            >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E56218] text-sm font-bold tracking-tight text-white">
-                TG
-              </div>
-              {!isCollapsed && (
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold tracking-tight text-white">
-                      TalentGraph
-                    </span>
-                    <span className="rounded bg-[#2A2A2E] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-[#B3B3B3]">
-                      ADMIN
-                    </span>
-                  </div>
-                  <span className="text-[11px] leading-tight text-[#71717A]">
-                    Operational control
-                  </span>
-                </div>
-              )}
-            </div>
+    <div className="min-w-0 w-full space-y-6 overflow-x-clip font-sans text-[#090D16] dark:text-[#D4D4D8]">
+      <div className="mx-auto w-full max-w-[1440px] min-w-0 space-y-6">
+        <header className="flex min-w-0 flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-1.5">
+            <span className="font-mono text-xs font-medium tracking-wider text-slate-500 dark:text-[#71717A]">
+              ADMIN /{" "}
+              <span className="font-semibold text-[#D4621A]">
+                VERIFICATION QUEUE
+              </span>
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
+              Company Verification Queue
+            </h1>
           </div>
-
-          <nav aria-label="Admin navigation" className="space-y-1 px-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <a
-                  key={item.label}
-                  aria-current={item.active ? "page" : undefined}
-                  aria-label={isCollapsed ? item.label : undefined}
-                  className={`flex items-center rounded-lg py-2 text-[13px] transition-colors ${
-                    isCollapsed
-                      ? "justify-center px-0"
-                      : "justify-between px-3"
-                  } ${
-                    item.active
-                      ? "bg-[#D4621A] font-medium text-white shadow-sm"
-                      : "text-[#A1A1AA] hover:bg-[#1A1A1E] hover:text-white"
-                  }`}
-                  href={item.href}
-                  title={isCollapsed ? item.label : undefined}
-                >
-                  <span
-                    className={`flex min-w-0 items-center ${
-                      isCollapsed ? "justify-center" : "gap-2.5"
-                    }`}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {searchOpen && (
+              <label className="relative flex h-9 items-center rounded-lg border border-slate-200 bg-white px-2.5 dark:border-white/[0.08] dark:bg-[#161619]">
+                <Search
+                  aria-hidden="true"
+                  className="mr-2 size-4 text-slate-500 dark:text-[#71717A]"
+                />
+                <input
+                  aria-label="Search verification queue"
+                  autoFocus
+                  className="w-44 bg-transparent text-xs text-[#090D16] outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-[#71717A]"
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search company or website..."
+                  value={searchTerm}
+                />
+                {searchTerm && (
+                  <button
+                    aria-label="Clear search"
+                    className="ml-1 text-slate-500 hover:text-[#090D16] dark:text-zinc-400 dark:hover:text-white"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setPage(1);
+                    }}
+                    type="button"
                   >
-                    <Icon
-                      aria-hidden="true"
-                      className={`size-[18px] shrink-0 ${
-                        item.active ? "text-white" : "text-[#52525B]"
-                      }`}
-                    />
-                    {!isCollapsed && <span className="truncate">{item.label}</span>}
-                  </span>
-                  {!isCollapsed && item.badge && (
-                    <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
-                      {item.badge}
-                    </span>
-                  )}
-                  {!isCollapsed && item.count && (
-                    <span className="shrink-0 font-mono text-[11px] text-[#71717A]">
-                      {item.count}
-                    </span>
-                  )}
-                  {!isCollapsed && item.flag && (
-                    <StatusPill tone="danger">{item.flag}</StatusPill>
-                  )}
-                  {!isCollapsed && item.health && (
-                    <span className="shrink-0 font-mono text-[11px] font-medium text-[#4ADE80]">
-                      {item.health}
-                    </span>
-                  )}
-                </a>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div
-          className={`border-t border-[#232328] bg-[#121215] p-3 ${
-            isCollapsed ? "flex justify-center" : ""
-          }`}
-        >
-          <div
-            className={`flex items-center gap-2 ${
-              isCollapsed ? "justify-center" : "justify-between"
-            }`}
-          >
-            {!isCollapsed && (
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#3A3A40] bg-[#27272B] text-xs font-semibold text-white">
-                  TC
-                </div>
-                <div className="flex min-w-0 flex-col">
-                  <span className="truncate text-[13px] font-semibold leading-tight text-white">
-                    Tanvir Chowdhury
-                  </span>
-                  <span className="truncate font-mono text-[10px] leading-tight text-[#71717A]">
-                    Platform Admin #01
-                  </span>
-                </div>
-              </div>
+                    <X aria-hidden="true" className="size-3.5" />
+                  </button>
+                )}
+              </label>
             )}
             <button
-              aria-label="Sign out"
-              className="flex size-8 shrink-0 items-center justify-center rounded text-[#52525B] transition-colors hover:bg-[#1A1A1E] hover:text-white"
-              title="Sign out"
+              aria-label={searchOpen ? "Close search" : "Search verification queue"}
+              className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+              onClick={() => setSearchOpen((prev) => !prev)}
+              title="Search verification queue"
               type="button"
             >
-              <LogOut aria-hidden="true" className="size-[18px]" />
+              <Search aria-hidden="true" className="size-4" />
+            </button>
+            <button
+              aria-label="Export verification CSV"
+              className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+              onClick={exportAuditLog}
+              title="Export verification CSV"
+              type="button"
+            >
+              <ArrowDownToLine aria-hidden="true" className="size-4" />
             </button>
           </div>
-        </div>
-      </aside>
+        </header>
 
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <main className="flex-1 min-w-0 w-full p-4 md:p-6 overflow-y-auto overflow-x-hidden">
-          <div className="mx-auto w-full max-w-[1440px] min-w-0">
-          <header className="mb-6 flex min-w-0 flex-col gap-4">
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[11px] font-medium tracking-wider text-[#71717A]">
-                  ADMIN / VERIFICATION QUEUE
-                </span>
-                <h1 className="text-[25px] font-semibold tracking-tight text-white sm:text-[28px]">
-                  Company Verification Queue
-                </h1>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  aria-label="Search"
-                  className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
-                  type="button"
-                >
-                  <Search aria-hidden="true" className="size-[18px]" />
-                </button>
-                <button
-                  aria-label="Export Audit Log"
-                  className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA] transition-colors hover:bg-[#202024] hover:text-white"
-                  type="button"
-                >
-                  <ArrowDownToLine aria-hidden="true" className="size-[18px]" />
-                </button>
-                <button
-                  aria-label="Dark mode enabled"
-                  className="flex size-9 items-center justify-center rounded-lg border border-[#27272C] bg-[#161619] text-[#A1A1AA]"
-                  type="button"
-                >
-                  <span className="size-3 rounded-full bg-[#D4621A]" />
-                </button>
-              </div>
-            </div>
-          </header>
-
-          <section
-            aria-label="Verification queue metrics"
-            className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-          >
-            {metrics.map((metric) => (
-              <MetricCard key={metric.title} metric={metric} />
-            ))}
-          </section>
-
-          <section className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-3">
-            <div className="min-w-0 space-y-4 xl:col-span-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold text-white">
-                    Pending Triage Dossiers (3)
-                  </h2>
-                  <span className="size-1.5 rounded-full bg-[#D4621A]" />
-                </div>
-                <span className="font-mono text-[11px] tracking-wider text-[#71717A]">
-                  SLA: SORTED BY ARRIVAL
-                </span>
-              </div>
-
-              <article className="relative overflow-hidden rounded-xl border-2 border-[#D4621A] bg-[#151518] p-4 pt-8 shadow-lg sm:p-5 sm:pt-8">
-                <div className="absolute right-0 top-0 rounded-bl bg-[#D4621A] px-3 py-0.5 font-mono text-[10px] font-bold text-white">
-                  SELECTED FOR AUDIT
-                </div>
-                <CompanyMeta
-                  company="Therap (BD) Ltd."
-                  domain="therapservices.net"
-                  name="Farhan Ahmed"
-                  plan="Recruiter Starter (৳2,000/mo webhook confirmed)"
-                  role="Lead Tech Recruiter"
-                  submitted="Today, 11:20 AM (Asia/Dhaka)"
-                />
-
-                <div className="mb-4 space-y-3 rounded-lg border border-[#27272C] bg-[#17171B] p-4">
-                  <div className="relative flex items-start gap-3 after:absolute after:bottom-[-12px] after:left-[13px] after:top-7 after:w-px after:bg-[#27272C]">
-                    <span className="z-10 flex size-7 shrink-0 items-center justify-center rounded-full border border-[#1A3D2C] bg-[#13281E] text-[#4ADE80]">
-                      <Check aria-hidden="true" className="size-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-white">
-                          Check 1: Enterprise Legitimacy
-                        </span>
-                        <StatusPill tone="success">PASSED REGISTRY</StatusPill>
-                      </div>
-                      <div className="flex min-w-0 flex-wrap gap-2">
-                        <CheckBadge>
-                          <BadgeCheck aria-hidden="true" className="size-3.5 text-[#4ADE80]" />
-                          Trade License 2026 (#TR-88219)
-                        </CheckBadge>
-                        <CheckBadge>
-                          <Building2 aria-hidden="true" className="size-3.5 text-[#4ADE80]" />
-                          RJSC Incorporation CERTIFIED
-                        </CheckBadge>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="relative flex items-start gap-3">
-                    <span className="z-10 flex size-7 shrink-0 items-center justify-center rounded-full border border-[#44301B] bg-[#2C2114] text-[#E5933A]">
-                      <Hourglass aria-hidden="true" className="size-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[13px] font-semibold text-white">
-                          Check 2: Recruiter Authority &amp; Affiliation
-                        </span>
-                        <StatusPill tone="warning">AUTHORIZATION PENDING</StatusPill>
-                      </div>
-                      <div className="flex min-w-0 flex-wrap gap-2">
-                        <CheckBadge>
-                          <MailCheck aria-hidden="true" className="size-3.5 text-[#4ADE80]" />
-                          Corporate Email Auth CONFIRMED (farhan@therapservices.net)
-                        </CheckBadge>
-                        <CheckBadge tone="warning">
-                          <Hourglass aria-hidden="true" className="size-3.5" />
-                          Authorization Letter: Pending Admin Sign-Off
-                        </CheckBadge>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#222227] pt-2 text-[11px] text-[#71717A]">
-                    <span className="flex min-w-0 flex-wrap items-center gap-2 break-words font-mono">
-                      <Terminal aria-hidden="true" className="size-3.5 shrink-0 text-[#4ADE80]" />
-                      BullMQ DNS TXT Proofline verified:
-                      <code className="break-all text-[#A1A1AA]">_talentgraph-challenge=77f201d4a8</code>
-                    </span>
-                    <span className="font-mono text-[#4ADE80]">Direct Match</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
-                  <button
-                    className="rounded-lg border border-[#27272C] bg-[#161619] px-3.5 py-2 text-[13px] font-medium text-[#D4D4D8] transition-colors hover:bg-[#202024]"
-                    type="button"
-                  >
-                    Request Evidence
-                  </button>
-                  <button
-                    className="rounded-lg border border-[#27272C] bg-[#161619] px-3.5 py-2 text-[13px] font-medium text-[#D4D4D8] transition-colors hover:bg-[#202024]"
-                    type="button"
-                  >
-                    Inspect Documents
-                  </button>
-                  <button
-                    className="flex items-center gap-1.5 rounded-lg bg-[#D4621A] px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[#BF5313]"
-                    type="button"
-                  >
-                    <Lock aria-hidden="true" className="size-4" />
-                    Approve Both &amp; Unlock
-                  </button>
-                </div>
-              </article>
-
-              <article className="rounded-xl border border-[#25252A] bg-[#151518] p-4 transition-colors hover:border-[#333338] sm:p-5">
-                <CompanyMeta
-                  company="TigerIT Bangladesh Ltd."
-                  domain="tigerit.com"
-                  name="Sadia Rahman"
-                  plan="Recruiter Growth (৳5,000/mo webhook confirmed)"
-                  role="VP Engineering & Talent"
-                  submitted="Yesterday, 4:45 PM"
-                />
-                <div className="mb-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-[#25252A] bg-[#17171B] p-2.5">
-                    <span className="text-[#A1A1AA]">Check 1: Enterprise Legitimacy</span>
-                    <StatusPill tone="warning">RJSC PENDING</StatusPill>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-[#25252A] bg-[#17171B] p-2.5">
-                    <span className="text-[#A1A1AA]">Check 2: Recruiter Authority</span>
-                    <StatusPill tone="success">CLEAR</StatusPill>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="font-mono text-[11px] text-[#71717A]">
-                    Missing certified RJSC Form XII filing copy
+        <section
+          aria-label="Verification queue metrics"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {metrics.map((metric) => {
+            const Icon = metric.icon;
+            return (
+              <article
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417]"
+                key={metric.title}
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    {metric.title}
                   </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      className="rounded-lg border border-[#27272C] bg-[#161619] px-3 py-1.5 text-xs font-medium text-[#D4D4D8] transition-colors hover:bg-[#202024]"
-                      type="button"
-                    >
-                      Request More Info
-                    </button>
-                    <button
-                      className="rounded-lg border border-[#27272C] bg-[#161619] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#202024]"
-                      type="button"
-                    >
-                      Review Artifacts
-                    </button>
+                  <div className="flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#D4621A] dark:border-white/[0.08] dark:bg-[#1F1F24]">
+                    <Icon aria-hidden="true" className="size-3.5" />
                   </div>
                 </div>
+                <p className="my-2 font-mono text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
+                  {metric.value}
+                </p>
+                <p className="border-t border-slate-200 pt-2 text-xs text-slate-600 dark:border-white/[0.08] dark:text-zinc-400">
+                  {metric.detail}
+                </p>
               </article>
+            );
+          })}
+        </section>
 
-              <article className="rounded-xl border border-[#25252A] bg-[#151518] p-4 transition-colors hover:border-[#333338] sm:p-5">
-                <CompanyMeta
-                  company="NeuralByte Labs"
-                  domain="neuralbyte.io (founder@gmail.com)"
-                  domainWarning
-                  name="Tanvir Kabir"
-                  plan="Sec 10 Startup Exception Packet"
-                  role="Co-founder"
-                  startup
-                  submitted="Today, 09:10 AM"
-                />
-                <div className="mb-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-[#25252A] bg-[#17171B] p-2.5">
-                    <span className="text-[#A1A1AA]">Check 1: Legitimacy</span>
-                    <StatusPill tone="warning">STARTUP DEED PROVIDED</StatusPill>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-[#25252A] bg-[#17171B] p-2.5">
-                    <span className="text-[#A1A1AA]">Check 2: Recruiter Authority</span>
-                    <StatusPill tone="neutral">GENERIC DOMAIN EXCEPTION</StatusPill>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-[11px] text-[#71717A]">
-                    Requires 2-admin dual sign-off under Sec 10.4 Startup Exemption policy
-                  </span>
+        <section className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-3">
+          <div className="min-w-0 space-y-4 xl:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+              <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+                {(
+                  [
+                    { id: "PENDING", label: "Pending" },
+                    { id: "ALL", label: "All" },
+                    { id: "VERIFIED", label: "Verified" },
+                    { id: "REJECTED", label: "Rejected" },
+                  ] as const
+                ).map((tab) => (
                   <button
-                    className="shrink-0 rounded-lg border border-[#27272C] bg-[#161619] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#202024]"
+                    aria-selected={statusTab === tab.id}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      statusTab === tab.id
+                        ? "bg-[#D4621A] font-semibold text-[#18181B]"
+                        : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-300 dark:hover:bg-[#202024]"
+                    }`}
+                    key={tab.id}
+                    onClick={() => {
+                      setStatusTab(tab.id);
+                      setPage(1);
+                    }}
+                    role="tab"
                     type="button"
                   >
-                    Triage Startup Packet
+                    {tab.label}
                   </button>
-                </div>
-              </article>
+                ))}
+              </div>
+              <span className="font-mono text-xs tracking-wider text-slate-500 dark:text-[#71717A]">
+                {meta?.total ?? companies.length} MATCHING DOSSIERS
+              </span>
             </div>
 
-            <aside className="min-w-0 xl:sticky xl:top-6 xl:col-span-1">
-              <div className="flex flex-col gap-5 rounded-xl border border-[#25252A] bg-[#151518] p-4 shadow-md sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#222227] pb-3">
-                  <div>
-                    <span className="font-mono text-[11px] font-semibold tracking-wider text-[#D4621A]">
-                      DUAL AUDIT INSPECTOR
-                    </span>
-                    <h2 className="mt-0.5 text-[15px] font-semibold text-white">
-                      #TR-89214: Therap (BD) Ltd.
-                    </h2>
-                  </div>
-                  <StatusPill tone="warning">1 of 2 Approved</StatusPill>
-                </div>
-
-                <section aria-labelledby="artifacts-heading" className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h3 id="artifacts-heading" className="text-xs font-medium text-white">
-                      Submitted Verification Artifacts
-                    </h3>
-                    <span className="font-mono text-[11px] text-[#71717A]">3 files</span>
-                  </div>
-                  {artifacts.map((artifact) => {
-                    const Icon = artifact.icon;
-                    return (
-                      <div
-                        key={artifact.file}
-                        className={`flex items-center justify-between gap-2 rounded-lg border bg-[#17171B] p-2.5 text-xs ${
-                          artifact.tone === "warning"
-                            ? "border-[#44301B]"
-                            : "border-[#27272C]"
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className={`flex size-7 shrink-0 items-center justify-center rounded border ${
-                              artifact.tone === "warning"
-                                ? "border-[#44301B] bg-[#2C2114] text-[#E5933A]"
-                                : "border-[#2B2B32] bg-[#1F1F24] text-[#4ADE80]"
-                            }`}
-                          >
-                            <Icon aria-hidden="true" className="size-4" />
-                          </span>
-                          <span className="flex min-w-0 flex-col">
-                            <span className="truncate text-xs font-medium text-white">
-                              {artifact.file}
-                            </span>
-                            <span
-                              className={`font-mono text-[10px] ${
-                                artifact.tone === "warning"
-                                  ? "text-[#E5933A]"
-                                  : "text-[#71717A]"
-                              }`}
-                            >
-                              {artifact.detail}
-                            </span>
-                          </span>
-                        </div>
-                        <button
-                          aria-label={artifact.ariaLabel}
-                          className="flex size-7 shrink-0 items-center justify-center rounded text-[#A1A1AA] transition-colors hover:bg-[#1A1A1E] hover:text-white"
-                          type="button"
-                        >
-                          <Eye aria-hidden="true" className="size-4" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </section>
-
-                <section
-                  aria-labelledby="signoff-heading"
-                  className="space-y-3 border-t border-[#222227] pt-4"
-                >
-                  <h3 id="signoff-heading" className="text-xs font-medium text-white">
-                    Mandatory Dual-Check Signoff
-                  </h3>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#27272C] bg-[#17171B] p-2.5 transition-colors hover:bg-[#1A1A1E]">
-                    <input
-                      checked={legalEntityVerified}
-                      className="mt-0.5 size-4 rounded border-[#3F3F46] bg-[#161619] accent-[#D4621A] focus:ring-0 focus:ring-offset-0"
-                      onChange={(event) => setLegalEntityVerified(event.target.checked)}
-                      type="checkbox"
-                    />
-                    <span className="flex flex-col">
-                      <span className="text-xs font-medium leading-tight text-white">
-                        1. Enterprise Legal Entity Verified
-                      </span>
-                      <span className="mt-0.5 text-[11px] text-[#71717A]">
-                        RJSC &amp; Trade License matched with certified government records.
-                      </span>
-                    </span>
-                  </label>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#44301B] bg-[#17171B] p-2.5 transition-colors hover:bg-[#1A1A1E]">
-                    <input
-                      checked={recruiterAffiliationVerified}
-                      className="mt-0.5 size-4 rounded border-[#3F3F46] bg-[#161619] accent-[#D4621A] focus:ring-0 focus:ring-offset-0"
-                      onChange={(event) =>
-                        setRecruiterAffiliationVerified(event.target.checked)
-                      }
-                      type="checkbox"
-                    />
-                    <span className="flex flex-col">
-                      <span className="text-xs font-medium leading-tight text-white">
-                        2. Recruiter Affiliation Legally Established
-                      </span>
-                      <span className="mt-0.5 text-[11px] text-[#71717A]">
-                        Confirmed corporate domain DNS handshake OR certified company letter.
-                      </span>
-                    </span>
-                  </label>
-                </section>
-
-                <div className="space-y-1.5">
-                  <label
-                    className="flex items-center justify-between gap-2 text-xs font-medium text-white"
-                    htmlFor="audit-rationale"
-                  >
-                    <span>Audit Trail Rationale</span>
-                    <span className="font-mono text-[10px] text-[#71717A]">
-                      Mandatory under ISO-27001
-                    </span>
-                  </label>
-                  <textarea
-                    className="w-full resize-none rounded-lg border border-[#27272C] bg-[#161619] p-2.5 text-xs text-[#D4D4D8] placeholder:text-[#71717A] focus:border-[#D4621A] focus:outline-none"
-                    id="audit-rationale"
-                    onChange={(event) => setRationale(event.target.value)}
-                    placeholder="Enter justification for manual signoff or evidence request..."
-                    rows={3}
-                    value={rationale}
+            {listQuery.isLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#121417]"
+                    key={idx}
                   />
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 border-t border-[#222227] pt-4 sm:grid-cols-2">
-                  <button
-                    className="rounded-lg border border-[#27272C] bg-[#161619] px-3 py-2.5 text-xs font-medium text-[#D4D4D8] transition-colors hover:bg-[#202024]"
-                    type="button"
-                  >
-                    Request Clarification
-                  </button>
-                  <button
-                    className="rounded-lg bg-[#D4621A] px-3 py-2.5 text-center text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#BF5313]"
-                    type="button"
-                  >
-                    Commit Verification Decision
-                  </button>
-                </div>
+                ))}
               </div>
-            </aside>
-          </section>
-          </div>
-        </main>
+            ) : listQuery.isError ? (
+              <div className="rounded-xl border border-rose-300 bg-rose-50 p-6 text-xs text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                Could not load company verification dossiers.
+              </div>
+            ) : companies.length === 0 ? (
+              <div className="flex min-h-56 flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-white/[0.08] dark:bg-[#121417]">
+                <p className="text-sm font-medium text-[#090D16] dark:text-white">
+                  {searchTerm.trim()
+                    ? `No dossiers match "${searchTerm.trim()}"`
+                    : `No ${statusTab === "ALL" ? "" : statusTab.toLowerCase() + " "}company dossiers found`}
+                </p>
+                <p className="mt-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                  Corporate legitimacy and recruiter affiliation submissions
+                  will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {companies.map((company) => {
+                  const selected = company.id === activeCompanyId;
+                  const docsCount = company.verificationDocuments?.length ?? 0;
+                  return (
+                    <button
+                      aria-pressed={selected}
+                      className={`w-full rounded-xl border p-4 text-left transition-colors ${
+                        selected
+                          ? "border-[#F97316] bg-orange-50/50 dark:bg-[#1B1714]"
+                          : "border-slate-200 bg-white hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#121417] dark:hover:border-white/20"
+                      }`}
+                      key={company.id}
+                      onClick={() => handleSelectCompany(company.id)}
+                      type="button"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="text-sm font-semibold text-[#090D16] dark:text-white">
+                              {company.name}
+                            </h2>
+                            <span
+                              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${statusBadgeClasses(
+                                company.verificationStatus,
+                              )}`}
+                            >
+                              {company.verificationStatus}
+                            </span>
+                            <span className="rounded border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10px] text-slate-600 dark:border-white/[0.08] dark:bg-[#181B20] dark:text-zinc-300">
+                              {company.subscriptionTier}
+                            </span>
+                          </div>
+                          <p className="truncate text-xs text-slate-600 dark:text-zinc-400">
+                            {company.website || "No website provided"} ·{" "}
+                            {company.recruiters[0]?.user.email ??
+                              "No primary recruiter email"}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3 font-mono text-xs text-slate-500 dark:text-zinc-400">
+                          <span>{docsCount} doc(s)</span>
+                          <span>{company._count.recruiters} recruiter(s)</span>
+                          <span>{formatDate(company.updatedAt)}</span>
+                        </div>
+                      </div>
+                      {company.rejectionReason && (
+                        <p className="mt-2 rounded border border-amber-200 bg-amber-50/70 px-2.5 py-1.5 text-xs text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+                          Last governance note: {company.rejectionReason}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
 
-        <footer className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 border-t border-[#1C1C20] bg-[#121215] px-4 py-3 text-center text-[11px] text-[#71717A] sm:text-left">
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-white/[0.08] dark:bg-[#121417]">
+                    <span className="font-mono text-slate-600 dark:text-zinc-400">
+                      Page {page} of {totalPages}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        className="rounded-lg border border-slate-200 px-3 py-1 font-medium disabled:opacity-50 dark:border-white/[0.08]"
+                        disabled={page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        type="button"
+                      >
+                        Previous
+                      </button>
+                      <button
+                        className="rounded-lg border border-slate-200 px-3 py-1 font-medium disabled:opacity-50 dark:border-white/[0.08]"
+                        disabled={page >= totalPages}
+                        onClick={() =>
+                          setPage((p) => Math.min(totalPages, p + 1))
+                        }
+                        type="button"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <aside className="min-w-0 xl:col-span-1">
+            <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#121417]">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-white/[0.08]">
+                <span className="font-mono text-xs font-semibold tracking-wider text-[#D4621A]">
+                  DUAL AUDIT INSPECTOR
+                </span>
+                {selectedCompany && (
+                  <span
+                    className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${statusBadgeClasses(
+                      selectedCompany.verificationStatus,
+                    )}`}
+                  >
+                    {selectedCompany.verificationStatus}
+                  </span>
+                )}
+              </div>
+
+              {!activeCompanyId ? (
+                <p className="py-8 text-center text-xs text-slate-600 dark:text-zinc-400">
+                  No company selected — choose a dossier from the queue to
+                  inspect documents and issue a verification decision.
+                </p>
+              ) : detailQuery.isLoading ? (
+                <div className="space-y-3 py-4">
+                  <div className="h-6 w-2/3 animate-pulse rounded bg-slate-200 dark:bg-white/10" />
+                  <div className="h-24 animate-pulse rounded bg-slate-100 dark:bg-white/5" />
+                </div>
+              ) : detailQuery.isError || !selectedCompany ? (
+                <p className="text-xs text-rose-700 dark:text-rose-300">
+                  Unable to load dossier details.
+                </p>
+              ) : (
+                <div className="space-y-5 text-xs">
+                  <div className="space-y-2">
+                    <h3 className="text-base font-semibold text-[#090D16] dark:text-white">
+                      {selectedCompany.name}
+                    </h3>
+                    {selectedCompany.description && (
+                      <p className="leading-relaxed text-slate-600 dark:text-zinc-400">
+                        {selectedCompany.description}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                      {safeHref(selectedCompany.website) ? (
+                        <a
+                          className="inline-flex items-center gap-1 font-medium text-[#D4621A] hover:underline"
+                          href={safeHref(selectedCompany.website)!}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          <Globe aria-hidden="true" className="size-3.5" />
+                          {selectedCompany.website}
+                          <ExternalLink aria-hidden="true" className="size-3" />
+                        </a>
+                      ) : (
+                        <span className="text-slate-500">No website listed</span>
+                      )}
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.06] dark:bg-[#16181D]">
+                      <div>
+                        <dt className="text-[11px] text-slate-500 dark:text-zinc-400">
+                          Recruiters
+                        </dt>
+                        <dd className="font-mono font-semibold text-[#090D16] dark:text-white">
+                          {selectedCompany._count.recruiters}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-[11px] text-slate-500 dark:text-zinc-400">
+                          Posted jobs
+                        </dt>
+                        <dd className="font-mono font-semibold text-[#090D16] dark:text-white">
+                          {selectedCompany._count.jobs}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="flex items-center gap-1.5 font-semibold text-[#090D16] dark:text-white">
+                      <FileText aria-hidden="true" className="size-3.5 text-[#D4621A]" />
+                      Verification Documents (
+                      {selectedCompany.verificationDocuments?.length ?? 0})
+                    </h4>
+                    {selectedCompany.verificationDocuments &&
+                    selectedCompany.verificationDocuments.length > 0 ? (
+                      <ul className="space-y-1.5">
+                        {selectedCompany.verificationDocuments.map((doc) => (
+                          <li
+                            className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 dark:border-white/[0.06] dark:bg-[#16181D]"
+                            key={doc.id || doc.url}
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-[#090D16] dark:text-white">
+                                {doc.label || doc.fileName}
+                              </p>
+                              <p className="truncate font-mono text-[10px] text-slate-500 dark:text-zinc-400">
+                                {doc.fileName} · {formatDate(doc.uploadedAt)}
+                              </p>
+                            </div>
+                            <a
+                              className="inline-flex shrink-0 items-center gap-1 font-medium text-[#D4621A] hover:underline"
+                              href={doc.url}
+                              rel="noopener noreferrer"
+                              target="_blank"
+                            >
+                              Open
+                              <ExternalLink aria-hidden="true" className="size-3" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="rounded-lg border border-dashed border-slate-200 p-3 text-slate-500 dark:border-white/[0.08] dark:text-zinc-400">
+                        No corporate documents uploaded yet.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="flex items-center gap-1.5 font-semibold text-[#090D16] dark:text-white">
+                      <ShieldCheck aria-hidden="true" className="size-3.5 text-[#D4621A]" />
+                      Recruiter Affiliation Proof
+                    </h4>
+                    {affiliationEntries.length > 0 ? (
+                      <dl className="space-y-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.06] dark:bg-[#16181D]">
+                        {affiliationEntries.map(([key, value]) => (
+                          <div
+                            className="flex flex-wrap justify-between gap-2"
+                            key={key}
+                          >
+                            <dt className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+                              {key}
+                            </dt>
+                            <dd className="break-all text-right font-medium text-[#090D16] dark:text-white">
+                              {typeof value === "string"
+                                ? value
+                                : JSON.stringify(value)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : (
+                      <p className="rounded-lg border border-dashed border-slate-200 p-3 text-slate-500 dark:border-white/[0.08] dark:text-zinc-400">
+                        No recruiter affiliation metadata provided yet.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="flex items-center gap-1.5 font-semibold text-[#090D16] dark:text-white">
+                      <Users aria-hidden="true" className="size-3.5 text-[#D4621A]" />
+                      Company Recruiters ({selectedCompany.recruiters.length})
+                    </h4>
+                    <ul className="space-y-1.5">
+                      {selectedCompany.recruiters.map((rec) => (
+                        <li
+                          className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 dark:border-white/[0.06] dark:bg-[#16181D]"
+                          key={rec.id}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-[#090D16] dark:text-white">
+                              {rec.user.name || rec.name}
+                            </p>
+                            <p className="truncate font-mono text-[11px] text-slate-500 dark:text-zinc-400">
+                              {rec.user.email}
+                            </p>
+                          </div>
+                          <span className="shrink-0 font-mono text-[10px] text-slate-600 dark:text-zinc-400">
+                            {rec.user.emailVerified ? "Email verified" : "Unverified"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-white/[0.08]">
+                    <div>
+                      <label
+                        className="mb-1 block font-medium text-[#090D16] dark:text-white"
+                        htmlFor="verify-notes"
+                      >
+                        Approval Notes (optional)
+                      </label>
+                      <input
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-[#090D16] outline-none focus:border-[#F97316] dark:border-white/[0.08] dark:bg-[#161619] dark:text-white"
+                        id="verify-notes"
+                        onChange={(e) => setVerifyNotes(e.target.value)}
+                        placeholder="Optional verification audit note..."
+                        value={verifyNotes}
+                      />
+                    </div>
+                    <button
+                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={
+                        isMutating ||
+                        selectedCompany.verificationStatus === "VERIFIED"
+                      }
+                      onClick={handleVerify}
+                      type="button"
+                    >
+                      <CheckCircle2 aria-hidden="true" className="size-4" />
+                      {selectedCompany.verificationStatus === "VERIFIED"
+                        ? "Already Verified"
+                        : verifyMutation.isPending
+                          ? "Verifying..."
+                          : "Approve & Verify Company"}
+                    </button>
+
+                    <div>
+                      <label
+                        className="mb-1 flex items-center justify-between font-medium text-[#090D16] dark:text-white"
+                        htmlFor="company-governance-reason"
+                      >
+                        <span>Request-Info or Rejection Reason</span>
+                        <span className="font-mono text-[10px] text-slate-500">
+                          Min 5 chars
+                        </span>
+                      </label>
+                      <textarea
+                        className="min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-[#090D16] outline-none focus:border-[#F97316] dark:border-white/[0.08] dark:bg-[#161619] dark:text-white"
+                        id="company-governance-reason"
+                        onChange={(e) => setReasonInput(e.target.value)}
+                        placeholder="Specify missing documents or rejection reason (at least 5 characters)..."
+                        value={reasonInput}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <button
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                        disabled={isMutating || !hasValidReason}
+                        onClick={handleRequestInfo}
+                        type="button"
+                      >
+                        <MessageSquareWarning
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
+                        {requestInfoMutation.isPending
+                          ? "Sending..."
+                          : "Request Info"}
+                      </button>
+                      <button
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 text-xs font-semibold text-rose-800 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                        disabled={isMutating || !hasValidReason}
+                        onClick={handleReject}
+                        type="button"
+                      >
+                        <XCircle aria-hidden="true" className="size-3.5" />
+                        {rejectMutation.isPending ? "Rejecting..." : "Reject"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+        </section>
+
+        <footer className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-center text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A] sm:text-left">
           <div className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-[#4ADE80]" />
+            <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-[#4ADE80]" />
             <span className="min-w-0 break-words">
-              TalentGraph governance shell • All actions are audited with cryptographic
-              SHA-256 integrity
+              TalentGraph governance shell • Corporate verification state synced
+              with backend API
             </span>
           </div>
           <a
-            className="flex flex-wrap items-center justify-center gap-1.5 transition-colors hover:text-[#A1A1AA]"
-            href="mailto:security@talentgraph.example"
+            className="flex flex-wrap items-center justify-center gap-1.5 transition-colors hover:text-[#090D16] dark:hover:text-[#A1A1AA]"
+            href="mailto:governance@talentgraph.com"
           >
             <Lock aria-hidden="true" className="size-3.5" />
             Need help? Contact platform security

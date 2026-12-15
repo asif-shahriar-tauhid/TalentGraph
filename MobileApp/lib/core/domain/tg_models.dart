@@ -32,10 +32,14 @@ class JobDetailModel extends JobBriefModel {
     required super.skillChips,
     required super.evidenceTrailActive,
     required super.evidenceTrailText,
+    super.allSkills,
+    super.skillCategories,
+    super.createdAt,
+    super.workArrangement,
     required this.missionAndScope,
     required this.responsibilities,
     required this.eligibilityNotes,
-    required this.closesAt,
+    this.closesAt,
     required this.postedAt,
     required this.skillRequirements,
   });
@@ -43,7 +47,7 @@ class JobDetailModel extends JobBriefModel {
   final String missionAndScope;
   final List<String> responsibilities;
   final String eligibilityNotes;
-  final DateTime closesAt;
+  final DateTime? closesAt;
   final DateTime postedAt;
   final List<JobSkillRequirementModel> skillRequirements;
 }
@@ -137,27 +141,66 @@ class AssessmentInvitationModel {
 class NotificationItemModel {
   const NotificationItemModel({
     required this.id,
-    required this.type,
+    required this.category,
     required this.title,
-    required this.companyName,
-    required this.roleTitle,
     required this.message,
-    required this.scheduleLabel,
     required this.isRead,
     required this.createdAt,
-    required this.invitationId,
-    required this.applicationId,
+    this.targetUrl,
   });
 
   final String id;
-  final NotificationType type;
+  final String category;
   final String title;
-  final String companyName;
-  final String roleTitle;
   final String message;
-  final String scheduleLabel;
   final bool isRead;
   final DateTime createdAt;
-  final String? invitationId;
-  final String? applicationId;
+  final String? targetUrl;
+
+  factory NotificationItemModel.fromJson(Map<String, dynamic> json) {
+    final rawCreatedAt = json['createdAt'] as String?;
+    return NotificationItemModel(
+      id: json['id'] as String? ?? '',
+      category: (json['category'] as String? ?? 'GENERAL').toUpperCase(),
+      title: json['title'] as String? ?? '',
+      message: json['message'] as String? ?? '',
+      isRead: json['isRead'] as bool? ?? false,
+      createdAt:
+      (rawCreatedAt != null ? DateTime.tryParse(rawCreatedAt) : null)
+          ?.toLocal() ??
+          DateTime.now(),
+      targetUrl: json['targetUrl'] as String?,
+    );
+  }
+
+  NotificationItemModel copyWith({bool? isRead}) {
+    return NotificationItemModel(
+      id: id,
+      category: category,
+      title: title,
+      message: message,
+      isRead: isRead ?? this.isRead,
+      createdAt: createdAt,
+      targetUrl: targetUrl,
+    );
+  }
+
+  String get categoryLabel {
+    switch (category) {
+      case 'ASSESSMENT_INVITE':
+        return 'Assessment Invite';
+      case 'APPLICATION_STATUS':
+        return 'Application Update';
+      case 'APPLICATION':
+        return 'Application';
+      case 'INTERVIEW':
+        return 'Interview';
+      default:
+        return category
+            .split('_')
+            .where((w) => w.isNotEmpty)
+            .map((w) => '${w[0]}${w.substring(1).toLowerCase()}')
+            .join(' ');
+    }
+  }
 }

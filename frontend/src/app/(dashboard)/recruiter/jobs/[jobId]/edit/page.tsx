@@ -1,4 +1,4 @@
-import JobWizardView from "@/components/recruiter/JobWizardView";
+import JobEditWeightsView from "@/components/recruiter/JobEditWeightsView";
 
 export default async function EditRecruiterJobPage({
   params,
@@ -6,5 +6,5 @@ export default async function EditRecruiterJobPage({
   params: Promise<{ jobId: string }>;
 }) {
   const { jobId } = await params;
-  return <JobWizardView jobId={jobId} />;
+  return <JobEditWeightsView jobId={jobId} />;
 }
