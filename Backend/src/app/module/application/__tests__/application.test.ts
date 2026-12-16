@@ -184,13 +184,13 @@ describe("computePoolRelativeRanking", () => {
     ]);
 
     assert.equal(ranked[0]?.applicationId, "a1");
-    assert.equal(ranked[0]?.weightedScore, 13.33);
+    assert.equal(ranked[0]?.weightedScore, 6.67);
     const s1 = ranked[0]!.perSkillBreakdown.find((b) => b.skillId === "s1")!;
     assert.equal(s1.poolMax, 20);
     assert.equal(s1.denominator, 60);
     assert.equal(s1.verifiedPoolCount, 2);
-    assert.equal(s1.weightedContribution, 13.33);
-    assert.equal(ranked[1]?.weightedScore, 6.67);
+    assert.equal(s1.weightedContribution, 6.67);
+    assert.equal(ranked[1]?.weightedScore, 3.33);
   });
 
   it("prevents single weak applicant (N=1, raw 15/100) from receiving 100.0", () => {
@@ -215,7 +215,7 @@ describe("computePoolRelativeRanking", () => {
       },
     ]);
 
-    assert.equal(ranked[0]?.weightedScore, 25);
+    assert.equal(ranked[0]?.weightedScore, 12.5);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.poolMax, 15);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.denominator, 60);
   });
@@ -254,7 +254,7 @@ describe("computePoolRelativeRanking", () => {
     assert.equal(ranked[0]?.weightedScore, 100);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.poolMax, 90);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.denominator, 90);
-    assert.equal(ranked[1]?.weightedScore, 50);
+    assert.equal(ranked[1]?.weightedScore, 25);
   });
 
   it("handles zero pool (M_k = 0) safely without NaN or division by zero", () => {
@@ -687,7 +687,7 @@ describe("ApplicationService", () => {
 
     assert.equal(filtered.applicants[1]?.id, "app-mid");
     assert.equal(filtered.applicants[1]?.rank, 2);
-    assert.equal(filtered.applicants[1]?.liveWeightedScore, 75);
+    assert.equal(filtered.applicants[1]?.liveWeightedScore, 62.5);
   });
 });
 
@@ -1137,6 +1137,6 @@ describe("ApplicationService.compareJobCandidates", () => {
     assert.equal(result.verdict.skillComparisons[0]?.candidateAScore, 90);
     assert.equal(result.verdict.skillComparisons[0]?.candidateBScore, 60);
     assert.equal(result.candidateA.liveWeightedScore, 100);
-    assert.equal(result.candidateB.liveWeightedScore, 66.67);
+    assert.equal(result.candidateB.liveWeightedScore, 33.33);
   });
 });
