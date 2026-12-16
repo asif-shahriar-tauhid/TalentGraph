@@ -10,7 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "seed:demo": "tsx src/app/utils/seedDemoData.ts",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "test": "node scripts/run-tests.mjs --suite=unit"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
