@@ -41,6 +41,11 @@ export type BackgroundJobMinAggregateOutputType = {
   correlationId: string | null
   retryCount: number | null
   errorSummary: string | null
+  leaseOwner: string | null
+  attemptToken: string | null
+  leaseExpiresAt: Date | null
+  heartbeatAt: Date | null
+  quotaChargedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -52,6 +57,11 @@ export type BackgroundJobMaxAggregateOutputType = {
   correlationId: string | null
   retryCount: number | null
   errorSummary: string | null
+  leaseOwner: string | null
+  attemptToken: string | null
+  leaseExpiresAt: Date | null
+  heartbeatAt: Date | null
+  quotaChargedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -64,6 +74,11 @@ export type BackgroundJobCountAggregateOutputType = {
   payload: number
   retryCount: number
   errorSummary: number
+  leaseOwner: number
+  attemptToken: number
+  leaseExpiresAt: number
+  heartbeatAt: number
+  quotaChargedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -85,6 +100,11 @@ export type BackgroundJobMinAggregateInputType = {
   correlationId?: true
   retryCount?: true
   errorSummary?: true
+  leaseOwner?: true
+  attemptToken?: true
+  leaseExpiresAt?: true
+  heartbeatAt?: true
+  quotaChargedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -96,6 +116,11 @@ export type BackgroundJobMaxAggregateInputType = {
   correlationId?: true
   retryCount?: true
   errorSummary?: true
+  leaseOwner?: true
+  attemptToken?: true
+  leaseExpiresAt?: true
+  heartbeatAt?: true
+  quotaChargedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -108,6 +133,11 @@ export type BackgroundJobCountAggregateInputType = {
   payload?: true
   retryCount?: true
   errorSummary?: true
+  leaseOwner?: true
+  attemptToken?: true
+  leaseExpiresAt?: true
+  heartbeatAt?: true
+  quotaChargedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -207,6 +237,11 @@ export type BackgroundJobGroupByOutputType = {
   payload: runtime.JsonValue
   retryCount: number
   errorSummary: string | null
+  leaseOwner: string | null
+  attemptToken: string | null
+  leaseExpiresAt: Date | null
+  heartbeatAt: Date | null
+  quotaChargedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: BackgroundJobCountAggregateOutputType | null
@@ -242,6 +277,11 @@ export type BackgroundJobWhereInput = {
   payload?: Prisma.JsonFilter<"BackgroundJob">
   retryCount?: Prisma.IntFilter<"BackgroundJob"> | number
   errorSummary?: Prisma.StringNullableFilter<"BackgroundJob"> | string | null
+  leaseOwner?: Prisma.StringNullableFilter<"BackgroundJob"> | string | null
+  attemptToken?: Prisma.StringNullableFilter<"BackgroundJob"> | string | null
+  leaseExpiresAt?: Prisma.DateTimeNullableFilter<"BackgroundJob"> | Date | string | null
+  heartbeatAt?: Prisma.DateTimeNullableFilter<"BackgroundJob"> | Date | string | null
+  quotaChargedAt?: Prisma.DateTimeNullableFilter<"BackgroundJob"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"BackgroundJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BackgroundJob"> | Date | string
 }
@@ -254,6 +294,11 @@ export type BackgroundJobOrderByWithRelationInput = {
   payload?: Prisma.SortOrder
   retryCount?: Prisma.SortOrder
   errorSummary?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaseOwner?: Prisma.SortOrderInput | Prisma.SortOrder
+  attemptToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  heartbeatAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  quotaChargedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -269,6 +314,11 @@ export type BackgroundJobWhereUniqueInput = Prisma.AtLeast<{
   payload?: Prisma.JsonFilter<"BackgroundJob">
   retryCount?: Prisma.IntFilter<"BackgroundJob"> | number
   errorSummary?: Prisma.StringNullableFilter<"BackgroundJob"> | string | null
+  leaseOwner?: Prisma.StringNullableFilter<"BackgroundJob"> | string | null
+  attemptToken?: Prisma.StringNullableFilter<"BackgroundJob"> | string | null
+  leaseExpiresAt?: Prisma.DateTimeNullableFilter<"BackgroundJob"> | Date | string | null
+  heartbeatAt?: Prisma.DateTimeNullableFilter<"BackgroundJob"> | Date | string | null
+  quotaChargedAt?: Prisma.DateTimeNullableFilter<"BackgroundJob"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"BackgroundJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BackgroundJob"> | Date | string
 }, "id">
@@ -281,6 +331,11 @@ export type BackgroundJobOrderByWithAggregationInput = {
   payload?: Prisma.SortOrder
   retryCount?: Prisma.SortOrder
   errorSummary?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaseOwner?: Prisma.SortOrderInput | Prisma.SortOrder
+  attemptToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  heartbeatAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  quotaChargedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.BackgroundJobCountOrderByAggregateInput
@@ -301,6 +356,11 @@ export type BackgroundJobScalarWhereWithAggregatesInput = {
   payload?: Prisma.JsonWithAggregatesFilter<"BackgroundJob">
   retryCount?: Prisma.IntWithAggregatesFilter<"BackgroundJob"> | number
   errorSummary?: Prisma.StringNullableWithAggregatesFilter<"BackgroundJob"> | string | null
+  leaseOwner?: Prisma.StringNullableWithAggregatesFilter<"BackgroundJob"> | string | null
+  attemptToken?: Prisma.StringNullableWithAggregatesFilter<"BackgroundJob"> | string | null
+  leaseExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"BackgroundJob"> | Date | string | null
+  heartbeatAt?: Prisma.DateTimeNullableWithAggregatesFilter<"BackgroundJob"> | Date | string | null
+  quotaChargedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"BackgroundJob"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"BackgroundJob"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"BackgroundJob"> | Date | string
 }
@@ -313,6 +373,11 @@ export type BackgroundJobCreateInput = {
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryCount?: number
   errorSummary?: string | null
+  leaseOwner?: string | null
+  attemptToken?: string | null
+  leaseExpiresAt?: Date | string | null
+  heartbeatAt?: Date | string | null
+  quotaChargedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -325,6 +390,11 @@ export type BackgroundJobUncheckedCreateInput = {
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryCount?: number
   errorSummary?: string | null
+  leaseOwner?: string | null
+  attemptToken?: string | null
+  leaseExpiresAt?: Date | string | null
+  heartbeatAt?: Date | string | null
+  quotaChargedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -337,6 +407,11 @@ export type BackgroundJobUpdateInput = {
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryCount?: Prisma.IntFieldUpdateOperationsInput | number
   errorSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseOwner?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  heartbeatAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  quotaChargedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -349,6 +424,11 @@ export type BackgroundJobUncheckedUpdateInput = {
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryCount?: Prisma.IntFieldUpdateOperationsInput | number
   errorSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseOwner?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  heartbeatAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  quotaChargedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -361,6 +441,11 @@ export type BackgroundJobCreateManyInput = {
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryCount?: number
   errorSummary?: string | null
+  leaseOwner?: string | null
+  attemptToken?: string | null
+  leaseExpiresAt?: Date | string | null
+  heartbeatAt?: Date | string | null
+  quotaChargedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -373,6 +458,11 @@ export type BackgroundJobUpdateManyMutationInput = {
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryCount?: Prisma.IntFieldUpdateOperationsInput | number
   errorSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseOwner?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  heartbeatAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  quotaChargedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -385,6 +475,11 @@ export type BackgroundJobUncheckedUpdateManyInput = {
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryCount?: Prisma.IntFieldUpdateOperationsInput | number
   errorSummary?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseOwner?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  attemptToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  leaseExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  heartbeatAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  quotaChargedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -397,6 +492,11 @@ export type BackgroundJobCountOrderByAggregateInput = {
   payload?: Prisma.SortOrder
   retryCount?: Prisma.SortOrder
   errorSummary?: Prisma.SortOrder
+  leaseOwner?: Prisma.SortOrder
+  attemptToken?: Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrder
+  heartbeatAt?: Prisma.SortOrder
+  quotaChargedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -412,6 +512,11 @@ export type BackgroundJobMaxOrderByAggregateInput = {
   correlationId?: Prisma.SortOrder
   retryCount?: Prisma.SortOrder
   errorSummary?: Prisma.SortOrder
+  leaseOwner?: Prisma.SortOrder
+  attemptToken?: Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrder
+  heartbeatAt?: Prisma.SortOrder
+  quotaChargedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -423,6 +528,11 @@ export type BackgroundJobMinOrderByAggregateInput = {
   correlationId?: Prisma.SortOrder
   retryCount?: Prisma.SortOrder
   errorSummary?: Prisma.SortOrder
+  leaseOwner?: Prisma.SortOrder
+  attemptToken?: Prisma.SortOrder
+  leaseExpiresAt?: Prisma.SortOrder
+  heartbeatAt?: Prisma.SortOrder
+  quotaChargedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -445,6 +555,11 @@ export type BackgroundJobSelect<ExtArgs extends runtime.Types.Extensions.Interna
   payload?: boolean
   retryCount?: boolean
   errorSummary?: boolean
+  leaseOwner?: boolean
+  attemptToken?: boolean
+  leaseExpiresAt?: boolean
+  heartbeatAt?: boolean
+  quotaChargedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["backgroundJob"]>
@@ -457,6 +572,11 @@ export type BackgroundJobSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   payload?: boolean
   retryCount?: boolean
   errorSummary?: boolean
+  leaseOwner?: boolean
+  attemptToken?: boolean
+  leaseExpiresAt?: boolean
+  heartbeatAt?: boolean
+  quotaChargedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["backgroundJob"]>
@@ -469,6 +589,11 @@ export type BackgroundJobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   payload?: boolean
   retryCount?: boolean
   errorSummary?: boolean
+  leaseOwner?: boolean
+  attemptToken?: boolean
+  leaseExpiresAt?: boolean
+  heartbeatAt?: boolean
+  quotaChargedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["backgroundJob"]>
@@ -481,11 +606,16 @@ export type BackgroundJobSelectScalar = {
   payload?: boolean
   retryCount?: boolean
   errorSummary?: boolean
+  leaseOwner?: boolean
+  attemptToken?: boolean
+  leaseExpiresAt?: boolean
+  heartbeatAt?: boolean
+  quotaChargedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BackgroundJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "type" | "status" | "correlationId" | "payload" | "retryCount" | "errorSummary" | "createdAt" | "updatedAt", ExtArgs["result"]["backgroundJob"]>
+export type BackgroundJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "type" | "status" | "correlationId" | "payload" | "retryCount" | "errorSummary" | "leaseOwner" | "attemptToken" | "leaseExpiresAt" | "heartbeatAt" | "quotaChargedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["backgroundJob"]>
 
 export type $BackgroundJobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "BackgroundJob"
@@ -498,6 +628,11 @@ export type $BackgroundJobPayload<ExtArgs extends runtime.Types.Extensions.Inter
     payload: runtime.JsonValue
     retryCount: number
     errorSummary: string | null
+    leaseOwner: string | null
+    attemptToken: string | null
+    leaseExpiresAt: Date | null
+    heartbeatAt: Date | null
+    quotaChargedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["backgroundJob"]>
@@ -930,6 +1065,11 @@ export interface BackgroundJobFieldRefs {
   readonly payload: Prisma.FieldRef<"BackgroundJob", 'Json'>
   readonly retryCount: Prisma.FieldRef<"BackgroundJob", 'Int'>
   readonly errorSummary: Prisma.FieldRef<"BackgroundJob", 'String'>
+  readonly leaseOwner: Prisma.FieldRef<"BackgroundJob", 'String'>
+  readonly attemptToken: Prisma.FieldRef<"BackgroundJob", 'String'>
+  readonly leaseExpiresAt: Prisma.FieldRef<"BackgroundJob", 'DateTime'>
+  readonly heartbeatAt: Prisma.FieldRef<"BackgroundJob", 'DateTime'>
+  readonly quotaChargedAt: Prisma.FieldRef<"BackgroundJob", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"BackgroundJob", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"BackgroundJob", 'DateTime'>
 }
