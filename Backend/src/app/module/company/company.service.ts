@@ -12,6 +12,36 @@ import type {
   IUpdateCompanyPayload,
 } from "./company.interface";
 
+export const COMPANY_LIMITS = {
+  MAX_VERIFICATION_DOCS_TOTAL: 10,
+  MAX_EMAIL_LENGTH: 254,
+} as const;
+
+/**
+ * Pure policy: once a company is VERIFIED, its legal identity fields (`name` and `website`)
+ * are locked against recruiter mutation to prevent post-verification impersonation.
+ */
+export const assertCompanyFieldsMutable = (
+  company: { name: string; website: string; verificationStatus: string },
+  payload: IUpdateCompanyPayload,
+): void => {
+  if (company.verificationStatus !== "VERIFIED") {
+    return;
+  }
+
+  const nameChanged =
+    payload.name !== undefined && payload.name.trim() !== company.name;
+  const websiteChanged =
+    payload.website !== undefined && payload.website.trim() !== company.website;
+
+  if (nameChanged || websiteChanged) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Verified company name and website are locked and cannot be modified. Contact an administrator to request a change.",
+    );
+  }
+};
+
 const COMPANY_DETAIL_INCLUDE = {
   _count: {
     select: {
@@ -102,24 +132,51 @@ const getMyCompany = async (userId: string) => {
 const updateMyCompany = async (userId: string, payload: IUpdateCompanyPayload) => {
   const recruiterProfile = await prisma.recruiterProfile.findUnique({
     where: { userId },
-    include: { company: true },
+    select: { id: true, companyId: true },
   });
 
-  if (!recruiterProfile || !recruiterProfile.company) {
+  if (!recruiterProfile || !recruiterProfile.companyId) {
     throw new AppError(
       httpStatus.NOT_FOUND,
       "No company profile found. Please create a company profile first.",
     );
   }
 
-  const updated = await prisma.company.update({
-    where: { id: recruiterProfile.companyId },
-    data: {
-      ...(payload.name !== undefined ? { name: payload.name } : {}),
-      ...(payload.description !== undefined ? { description: payload.description } : {}),
-      ...(payload.website !== undefined ? { website: payload.website } : {}),
-    },
-    include: COMPANY_DETAIL_INCLUDE,
+  const updated = await prisma.$transaction(async (tx) => {
+    // Lock Company row FOR UPDATE so verification approval cannot race with a rename/website edit.
+    const lockedRows = await tx.$queryRaw<
+      Array<{
+        id: string;
+        name: string;
+        website: string;
+        verificationStatus: string;
+      }>
+    >`
+      SELECT "id", "name", "website", "verificationStatus"::text AS "verificationStatus"
+      FROM "Company"
+      WHERE "id" = ${recruiterProfile.companyId}
+      FOR UPDATE
+    `;
+
+    const lockedCompany = lockedRows[0];
+    if (!lockedCompany) {
+      throw new AppError(
+        httpStatus.NOT_FOUND,
+        "No company profile found. Please create a company profile first.",
+      );
+    }
+
+    assertCompanyFieldsMutable(lockedCompany, payload);
+
+    return tx.company.update({
+      where: { id: lockedCompany.id },
+      data: {
+        ...(payload.name !== undefined ? { name: payload.name } : {}),
+        ...(payload.description !== undefined ? { description: payload.description } : {}),
+        ...(payload.website !== undefined ? { website: payload.website } : {}),
+      },
+      include: COMPANY_DETAIL_INCLUDE,
+    });
   });
 
   return updated;
@@ -210,6 +267,21 @@ const submitVerification = async (
   const existingDocs = Array.isArray(company.verificationDocuments)
     ? (company.verificationDocuments as unknown as IStoredVerificationDocument[])
     : [];
+
+  const incomingCount = files.length + (payload.documents?.length ?? 0);
+  const projectedTotalDocs =
+    company.verificationStatus === "NEEDS_MORE_INFO"
+      ? existingDocs.length + incomingCount
+      : incomingCount > 0
+        ? incomingCount
+        : existingDocs.length;
+
+  if (projectedTotalDocs > COMPANY_LIMITS.MAX_VERIFICATION_DOCS_TOTAL) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `At most ${COMPANY_LIMITS.MAX_VERIFICATION_DOCS_TOTAL} verification documents can be attached in total.`,
+    );
+  }
 
   const uploadedDocs: IStoredVerificationDocument[] = [];
   for (let i = 0; i < files.length; i += 1) {

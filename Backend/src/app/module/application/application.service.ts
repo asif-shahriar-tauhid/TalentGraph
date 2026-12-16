@@ -885,6 +885,7 @@ const getJobApplicantsForRecruiter = async (
 
   const integritySummaryMap = await getCandidateIntegritySummaryMap(
     paged.map(({ app }) => app.candidateId),
+    { viewerCompanyId: recruiter.companyId },
   );
 
   const rankedApplicants = paged.map(({ app, ranking }, index) => {

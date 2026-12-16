@@ -112,11 +112,35 @@ export const summarizeCandidateIntegrity = (
   };
 };
 
+export const REDACTED_EXTERNAL_COMPANY_NAME = "Another company";
+export const REDACTED_EXTERNAL_ASSESSMENT_TITLE = "External assessment";
+export const REDACTED_EXTERNAL_JOB_TITLE = "External assessment";
+export const REDACTED_EXTERNAL_FLAG_DESCRIPTION = "Confirmed integrity flag";
+
 /**
- * Batches platform-wide integrity attempt stats across ALL companies for a list of candidateProfileIds.
+ * Pure policy: determines whether an integrity attempt record is visible to `viewerCompanyId`.
+ * - Same company: visible when flagged or CONFIRMED_VIOLATION.
+ * - Cross-company (or unknown viewer): visible ONLY when reviewVerdict === CONFIRMED_VIOLATION.
+ */
+export const isIntegrityAttemptVisibleToCompany = (
+  attemptCompanyId: string | null | undefined,
+  reviewVerdict: IntegrityReviewVerdict,
+  viewerCompanyId?: string,
+): boolean => {
+  if (viewerCompanyId && attemptCompanyId === viewerCompanyId) {
+    return true;
+  }
+  return reviewVerdict === "CONFIRMED_VIOLATION";
+};
+
+/**
+ * Batches integrity attempt stats for a list of candidateProfileIds.
+ * Cross-company attempts are strictly limited to CONFIRMED_VIOLATION; when
+ * `viewerCompanyId` is omitted, fails closed to CONFIRMED_VIOLATION only.
  */
 export const getCandidateIntegritySummaryMap = async (
   candidateIds: string[],
+  options?: { viewerCompanyId?: string },
 ): Promise<Map<string, CandidateIntegritySummaryEntry>> => {
   const uniqueIds = Array.from(new Set(candidateIds.filter((id) => Boolean(id))));
   const result = new Map<string, CandidateIntegritySummaryEntry>();
@@ -125,19 +149,41 @@ export const getCandidateIntegritySummaryMap = async (
     return result;
   }
 
+  const viewerCompanyId = options?.viewerCompanyId;
+  const where: Prisma.AssessmentAttemptWhereInput = viewerCompanyId
+    ? {
+        application: { candidateId: { in: uniqueIds } },
+        OR: [
+          {
+            application: { job: { companyId: viewerCompanyId } },
+            OR: [
+              { integrityFlags: { some: {} } },
+              { reviewVerdict: "CONFIRMED_VIOLATION" },
+            ],
+          },
+          {
+            application: { job: { companyId: { not: viewerCompanyId } } },
+            reviewVerdict: "CONFIRMED_VIOLATION",
+          },
+        ],
+      }
+    : {
+        application: { candidateId: { in: uniqueIds } },
+        reviewVerdict: "CONFIRMED_VIOLATION",
+      };
+
   const rows = await prisma.assessmentAttempt.findMany({
-    where: {
-      application: { candidateId: { in: uniqueIds } },
-      OR: [
-        { integrityFlags: { some: {} } },
-        { reviewVerdict: "CONFIRMED_VIOLATION" },
-      ],
-    },
+    where,
     select: {
       id: true,
       reviewVerdict: true,
       application: {
-        select: { candidateId: true },
+        select: {
+          candidateId: true,
+          job: {
+            select: { companyId: true },
+          },
+        },
       },
       _count: {
         select: { integrityFlags: true },
@@ -148,6 +194,17 @@ export const getCandidateIntegritySummaryMap = async (
   for (const row of rows) {
     const candidateId = row.application?.candidateId;
     if (!candidateId) continue;
+
+    const attemptCompanyId = row.application?.job?.companyId;
+    if (
+      !isIntegrityAttemptVisibleToCompany(
+        attemptCompanyId,
+        row.reviewVerdict,
+        viewerCompanyId,
+      )
+    ) {
+      continue;
+    }
 
     let entry = result.get(candidateId);
     if (!entry) {
@@ -166,8 +223,10 @@ export const getCandidateIntegritySummaryMap = async (
 };
 
 /**
- * Fetches full platform-wide integrity history (including cross-company snapshots,
- * audio evidence, flags, and verdicts) for a single candidateProfileId.
+ * Fetches integrity history for a single candidateProfileId scoped to `viewerCompanyId`:
+ * - Same-company attempts: full details including proctoring media, flags, and recruiter attributions.
+ * - Cross-company attempts: ONLY CONFIRMED_VIOLATION, redacted to strip media, recruiter names,
+ *   company/job/assessment titles, and free-text notes.
  */
 export const getCandidateIntegrityHistory = async (
   candidateProfileId: string,
@@ -178,8 +237,17 @@ export const getCandidateIntegrityHistory = async (
       ...(options.excludeAttemptId ? { id: { not: options.excludeAttemptId } } : {}),
       application: { candidateId: candidateProfileId },
       OR: [
-        { integrityFlags: { some: {} } },
-        { reviewVerdict: "CONFIRMED_VIOLATION" },
+        {
+          application: { job: { companyId: options.viewerCompanyId } },
+          OR: [
+            { integrityFlags: { some: {} } },
+            { reviewVerdict: "CONFIRMED_VIOLATION" },
+          ],
+        },
+        {
+          application: { job: { companyId: { not: options.viewerCompanyId } } },
+          reviewVerdict: "CONFIRMED_VIOLATION",
+        },
       ],
     },
     orderBy: { startedAt: "desc" },
@@ -241,64 +309,93 @@ export const getCandidateIntegrityHistory = async (
   let totalFlags = 0;
   let confirmedViolations = 0;
 
-  const incidents: ICandidateIntegrityIncident[] = attempts.map((attempt) => {
-    const job = attempt.application.job;
-    const assessmentTitle =
-      job.assessment?.title ||
-      extractConfigSnapshotTitle(attempt.configSnapshot) ||
-      job.title;
+  const incidents: ICandidateIntegrityIncident[] = [];
 
-    const flags: ICandidateIntegrityIncidentFlag[] = attempt.integrityFlags.map((f) => ({
-      id: f.id,
-      type: f.type,
-      description: f.description,
-      timestamp: f.timestamp,
-      snapshotId: f.snapshotId,
-      audioSnapshotId: f.audioSnapshotId,
-      snapshot: f.snapshot
+  for (const attempt of attempts) {
+    const job = attempt.application.job;
+    const isSameCompany = job.companyId === options.viewerCompanyId;
+
+    if (
+      !isIntegrityAttemptVisibleToCompany(
+        job.companyId,
+        attempt.reviewVerdict,
+        options.viewerCompanyId,
+      )
+    ) {
+      continue;
+    }
+
+    const assessmentTitle = isSameCompany
+      ? job.assessment?.title ||
+        extractConfigSnapshotTitle(attempt.configSnapshot) ||
+        job.title
+      : REDACTED_EXTERNAL_ASSESSMENT_TITLE;
+
+    const flags: ICandidateIntegrityIncidentFlag[] = attempt.integrityFlags.map((f) =>
+      isSameCompany
         ? {
-            id: f.snapshot.id,
-            imageUrl: f.snapshot.imageUrl,
-            elapsedSecs: f.snapshot.elapsedSecs,
-            timestamp: f.snapshot.timestamp,
+            id: f.id,
+            type: f.type,
+            description: f.description,
+            timestamp: f.timestamp,
+            snapshotId: f.snapshotId,
+            audioSnapshotId: f.audioSnapshotId,
+            snapshot: f.snapshot
+              ? {
+                  id: f.snapshot.id,
+                  imageUrl: f.snapshot.imageUrl,
+                  elapsedSecs: f.snapshot.elapsedSecs,
+                  timestamp: f.snapshot.timestamp,
+                }
+              : null,
+            audioSnapshot: f.audioSnapshot
+              ? {
+                  id: f.audioSnapshot.id,
+                  audioUrl: f.audioSnapshot.audioUrl,
+                  durationSecs: f.audioSnapshot.durationSecs,
+                  elapsedSecs: f.audioSnapshot.elapsedSecs,
+                  timestamp: f.audioSnapshot.timestamp,
+                }
+              : null,
+            flaggedBy: f.flaggedByRecruiter
+              ? {
+                  recruiterProfileId: f.flaggedByRecruiter.id,
+                  name: f.flaggedByRecruiter.name,
+                }
+              : null,
           }
-        : null,
-      audioSnapshot: f.audioSnapshot
-        ? {
-            id: f.audioSnapshot.id,
-            audioUrl: f.audioSnapshot.audioUrl,
-            durationSecs: f.audioSnapshot.durationSecs,
-            elapsedSecs: f.audioSnapshot.elapsedSecs,
-            timestamp: f.audioSnapshot.timestamp,
-          }
-        : null,
-      flaggedBy: f.flaggedByRecruiter
-        ? {
-            recruiterProfileId: f.flaggedByRecruiter.id,
-            name: f.flaggedByRecruiter.name,
-          }
-        : null,
-    }));
+        : {
+            id: f.id,
+            type: f.type,
+            description: REDACTED_EXTERNAL_FLAG_DESCRIPTION,
+            timestamp: f.timestamp,
+            snapshotId: null,
+            audioSnapshotId: null,
+            snapshot: null,
+            audioSnapshot: null,
+            flaggedBy: null,
+          },
+    );
 
     totalFlags += flags.length;
     if (attempt.reviewVerdict === "CONFIRMED_VIOLATION") {
       confirmedViolations += 1;
     }
 
-    return {
+    incidents.push({
       attemptId: attempt.id,
       assessmentTitle,
-      jobTitle: job.title,
-      companyName: job.company.name,
-      isSameCompany: job.companyId === options.viewerCompanyId,
+      jobTitle: isSameCompany ? job.title : REDACTED_EXTERNAL_JOB_TITLE,
+      companyName: isSameCompany ? job.company.name : REDACTED_EXTERNAL_COMPANY_NAME,
+      isSameCompany,
       startedAt: attempt.startedAt,
       completedAt: attempt.completedAt,
       reviewVerdict: attempt.reviewVerdict,
-      reviewReason: attempt.reviewReason,
+      reviewReason: isSameCompany ? attempt.reviewReason : null,
       reviewedAt: attempt.reviewedAt,
       flags,
-    };
-  });
+    });
+  }
 
   return {
     summary: {

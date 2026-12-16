@@ -1064,19 +1064,22 @@ describe("AssessmentService schedule window enforcement", () => {
         {
           id: "att-1",
           reviewVerdict: "PENDING",
-          application: { candidateId: "cand-1" },
+          application: { candidateId: "cand-1", job: { companyId: "comp-viewer" } },
           _count: { integrityFlags: 1 },
         },
         {
           id: "att-2",
           reviewVerdict: "CONFIRMED_VIOLATION",
-          application: { candidateId: "cand-1" },
+          application: { candidateId: "cand-1", job: { companyId: "comp-other" } },
           _count: { integrityFlags: 3 },
         },
       ];
     };
 
-    const summaryMap = await getCandidateIntegritySummaryMap(["cand-1", "cand-1", ""]);
+    const summaryMap = await getCandidateIntegritySummaryMap(
+      ["cand-1", "cand-1", ""],
+      { viewerCompanyId: "comp-viewer" },
+    );
     assert.deepEqual(capturedWhere.application.candidateId.in, ["cand-1"]);
     const candEntry = summaryMap.get("cand-1");
     assert.deepEqual(summarizeCandidateIntegrity(candEntry), {
@@ -1190,22 +1193,18 @@ describe("AssessmentService schedule window enforcement", () => {
     });
     assert.equal(history.incidents.length, 2);
 
-    assert.equal(history.incidents[0]?.companyName, "Company X");
+    // Cross-company CONFIRMED_VIOLATION is redacted (no company name, titles, media, or recruiter names)
+    assert.equal(history.incidents[0]?.companyName, "Another company");
     assert.equal(history.incidents[0]?.isSameCompany, false);
-    assert.equal(history.incidents[0]?.assessmentTitle, "Snapshot Exam Title");
-    assert.equal(
-      history.incidents[0]?.flags[0]?.snapshot?.imageUrl,
-      "https://cdn.example.com/snap-x.jpg",
-    );
-    assert.equal(
-      history.incidents[0]?.flags[0]?.audioSnapshot?.audioUrl,
-      "https://cdn.example.com/aud-x.m4a",
-    );
-    assert.deepEqual(history.incidents[0]?.flags[0]?.flaggedBy, {
-      recruiterProfileId: "rec-x",
-      name: "Other Recruiter",
-    });
+    assert.equal(history.incidents[0]?.assessmentTitle, "External assessment");
+    assert.equal(history.incidents[0]?.reviewReason, null);
+    assert.equal(history.incidents[0]?.flags[0]?.snapshot, null);
+    assert.equal(history.incidents[0]?.flags[0]?.audioSnapshot, null);
+    assert.equal(history.incidents[0]?.flags[0]?.snapshotId, null);
+    assert.equal(history.incidents[0]?.flags[0]?.audioSnapshotId, null);
+    assert.equal(history.incidents[0]?.flags[0]?.flaggedBy, null);
 
+    // Same-company incident retains full details
     assert.equal(history.incidents[1]?.companyName, "Viewer Co");
     assert.equal(history.incidents[1]?.isSameCompany, true);
     assert.equal(history.incidents[1]?.assessmentTitle, "React Coding Test");

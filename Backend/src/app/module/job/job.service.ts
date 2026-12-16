@@ -638,12 +638,18 @@ const setJobRequirements = async (
   return saved;
 };
 
-const getJobRequirements = async (jobId: string, viewerUserId?: string) => {
+const getJobRequirements = async (
+  jobId: string,
+  viewerUserId?: string,
+  deps?: { clock?: Clock },
+) => {
+  const now = (deps?.clock ?? systemClock).now();
   const job = await prisma.job.findUnique({
     where: { id: jobId },
     select: {
       id: true,
       status: true,
+      closesAt: true,
       companyId: true,
       company: { select: { verificationStatus: true } },
     },
@@ -654,16 +660,41 @@ const getJobRequirements = async (jobId: string, viewerUserId?: string) => {
   }
 
   const isPubliclyVisible =
-    job.status === "ACTIVE" && job.company.verificationStatus === "VERIFIED";
+    isJobOpen({ status: job.status, closesAt: job.closesAt }, now) &&
+    job.company.verificationStatus === "VERIFIED";
 
   if (!isPubliclyVisible) {
     let isOwningRecruiter = false;
     if (viewerUserId) {
       const recruiter = await prisma.recruiterProfile.findUnique({
         where: { userId: viewerUserId },
-        select: { companyId: true },
+        select: {
+          companyId: true,
+          user: {
+            select: {
+              status: true,
+              isDeleted: true,
+              role: true,
+            },
+          },
+        },
       });
-      isOwningRecruiter = recruiter?.companyId === job.companyId;
+      if (recruiter?.user) {
+        if (recruiter.user.status === "BLOCKED") {
+          throw new AppError(
+            httpStatus.FORBIDDEN,
+            "Your account has been blocked. Please contact support.",
+          );
+        }
+        if (recruiter.user.isDeleted || recruiter.user.status === "DELETED") {
+          throw new AppError(httpStatus.FORBIDDEN, "This account has been deleted.");
+        }
+        isOwningRecruiter =
+          recruiter.user.status === "ACTIVE" &&
+          recruiter.companyId === job.companyId &&
+          (recruiter.user.role === "RECRUITER" ||
+            recruiter.user.role === "SUB_RECRUITER");
+      }
     }
 
     if (!isOwningRecruiter) {
