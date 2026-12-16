@@ -270,6 +270,7 @@ const getSkillGapsForJob = async (
         candidateScore,
         cohortScores,
         MIN_COHORT_REQUIRED,
+        isVerified,
       ),
     };
   });

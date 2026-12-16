@@ -68,7 +68,7 @@ describe("CandidateProfileService.updateCandidateProfile", () => {
       cvUrl: "",
       subscriptionTier: "FREE",
       githubSyncCount: 1,
-      githubSyncResetAt: null,
+      githubSyncResetAt: new Date(Date.now() + 86_400_000),
       skills: [],
     });
 

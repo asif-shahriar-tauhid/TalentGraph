@@ -3,7 +3,13 @@ import httpStatus from "http-status";
 import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
+import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
+import {
+  MONTHLY_SYNC_LIMIT,
+  computeQuotaWindow,
+  getDhakaMonthDetails,
+} from "../github/github.helpers";
 import type {
   ICandidateProfileResponse,
   IUpdateCandidateProfilePayload,
@@ -51,41 +57,58 @@ const formatCandidateProfile = (
       evidence: unknown[];
     }>;
   },
-): ICandidateProfileResponse => ({
-  id: profile.id,
-  userId: user.id,
-  name: profile.name || user.name,
-  email: user.email,
-  imageUrl: user.imageUrl,
-  headline: profile.headline,
-  education: profile.education,
-  links: profile.links,
-  cvUrl: profile.cvUrl,
-  subscriptionTier: profile.subscriptionTier,
-  syncQuota: {
-    total: 3,
-    used: profile.githubSyncCount,
-    remaining: Math.max(0, 3 - profile.githubSyncCount),
-    resetAt: profile.githubSyncResetAt,
-  },
-  verifiedSkills: profile.skills.map((s) => ({
-    id: s.skillId,
-    name: s.skill.name,
-    category: s.skill.category,
-    overallScore: s.overallScore,
-    evidenceCount: s.evidence.length,
-  })),
-});
+  now: Date = systemClock.now(),
+): ICandidateProfileResponse => {
+  const { nextResetDate } = getDhakaMonthDetails(now);
+  const quotaWindow = computeQuotaWindow(
+    profile.githubSyncCount,
+    profile.githubSyncResetAt,
+    now,
+    nextResetDate,
+  );
+  const verifiedSkills = profile.skills
+    .filter((s) => Array.isArray(s.evidence) && s.evidence.length > 0)
+    .map((s) => ({
+      id: s.skillId,
+      name: s.skill.name,
+      category: s.skill.category,
+      overallScore: s.overallScore,
+      evidenceCount: s.evidence.length,
+    }));
+
+  return {
+    id: profile.id,
+    userId: user.id,
+    name: profile.name || user.name,
+    email: user.email,
+    imageUrl: user.imageUrl,
+    headline: profile.headline,
+    education: profile.education,
+    links: profile.links,
+    cvUrl: profile.cvUrl,
+    subscriptionTier: profile.subscriptionTier,
+    syncQuota: {
+      total: MONTHLY_SYNC_LIMIT,
+      used: quotaWindow.used,
+      remaining: Math.max(0, MONTHLY_SYNC_LIMIT - quotaWindow.used),
+      resetAt: quotaWindow.resetAt,
+    },
+    verifiedSkills,
+  };
+};
 
 const getCandidateProfile = async (
   userId: string,
+  deps?: { clock?: Clock },
 ): Promise<ICandidateProfileResponse> => {
+  const now = (deps?.clock ?? systemClock).now();
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
       candidateProfile: {
         include: {
           skills: {
+            where: { evidence: { some: {} } },
             include: {
               skill: true,
               evidence: true,
@@ -109,6 +132,7 @@ const getCandidateProfile = async (
       },
       include: {
         skills: {
+          where: { evidence: { some: {} } },
           include: {
             skill: true,
             evidence: true,
@@ -118,13 +142,15 @@ const getCandidateProfile = async (
     });
   }
 
-  return formatCandidateProfile(user, profile);
+  return formatCandidateProfile(user, profile, now);
 };
 
 const updateCandidateProfile = async (
   userId: string,
   payload: IUpdateCandidateProfilePayload,
+  deps?: { clock?: Clock },
 ): Promise<ICandidateProfileResponse> => {
+  const now = (deps?.clock ?? systemClock).now();
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, name: true, email: true, imageUrl: true, isDeleted: true },
@@ -160,6 +186,7 @@ const updateCandidateProfile = async (
     },
     include: {
       skills: {
+        where: { evidence: { some: {} } },
         include: {
           skill: true,
           evidence: true,
@@ -168,7 +195,7 @@ const updateCandidateProfile = async (
     },
   });
 
-  return formatCandidateProfile(user, updatedProfile);
+  return formatCandidateProfile(user, updatedProfile, now);
 };
 
 const buildCvReferenceWhere = (
@@ -419,6 +446,7 @@ const getParsedCV = async (userId: string) => {
     where: { userId },
     include: {
       skills: {
+        where: { evidence: { some: {} } },
         include: {
           skill: true,
           evidence: true,

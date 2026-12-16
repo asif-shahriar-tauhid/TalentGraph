@@ -166,15 +166,17 @@ const computePercentilesForApplication = async (
     cohortBySkill.set(row.skillId, list);
   }
 
-  const percentiles = requirements.map((req) =>
-    computeAnonymizedPercentile(
+  const percentiles = requirements.map((req) => {
+    const isVerified = scoreBySkill.has(req.skillId);
+    return computeAnonymizedPercentile(
       req.skillId,
       req.skill.name,
       scoreBySkill.get(req.skillId) ?? 0,
       cohortBySkill.get(req.skillId) ?? [],
       MIN_COHORT_REQUIRED,
-    ),
-  );
+      isVerified,
+    );
+  });
 
   return {
     hasEnoughCohortData: percentiles.some((p) => p.isAvailable),
