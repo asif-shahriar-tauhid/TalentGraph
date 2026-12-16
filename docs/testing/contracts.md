@@ -143,56 +143,56 @@ Covers all **23 direct Dio endpoints** and **1 indirect OAuth redirect callback*
 
 ### 4.1 `POST /api/v1/candidate/assessments/applications/:applicationId/start`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L49-L55` | `Backend/src/app/module/assessment/assessment.service.ts:L607-L771`
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L49-L55` | `Backend/src/app/module/assessment/assessment.service.ts`
 - **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Assessment started successfully.", data: { attemptId, applicationId, status: "STARTED", startedAt, startsAt, endsAt, serverNow, remainingWindowSecs, title, description, overallDurationSecs, totalQuestions, questions: [{ id, text, timeLimitSecs, maxMarks, options: [{ id, text }] }] } }`
-- **Errors**: `400` bad application status / no assessment / unscheduled, `401`, `403` banned / not open yet / window closed, `404`, `409` already started.
+- **Errors**: `400` bad application status / no assessment / empty template / unscheduled, `401`, `403` banned (`isAssessmentBanned`) / job closed (`!isJobOpen`) / not open yet / window closed, `404`, `409` already started or closed.
 
 ### 4.2 `POST /api/v1/candidate/assessments/attempts/:attemptId/answers`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L58-L72` | `Backend/src/app/module/assessment/assessment.service.ts:L773-L847`
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L58-L72` | `Backend/src/app/module/assessment/assessment.service.ts`
 - **Request JSON**: `{ "questionId": uuid, "selectedOptionId": string, "timeTakenSecs": int (0..7200) }`
-- **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Answer recorded successfully.", data: { answerId, questionId, selectedOptionId, timeTakenSecs } }`
-- **Errors**: `400` validation / bad question or option, `401`, `403` past `endsAt + 5000ms` grace, `404`, `409` duplicate answer / attempt closed / rejected.
+- **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Answer recorded successfully.", data: { answerId, questionId, selectedOptionId, timeTakenSecs, clientTimeTakenSecs } }` (`timeTakenSecs` is server-computed; `clientTimeTakenSecs` is untrusted client metadata).
+- **Errors**: `400` validation / bad question or option, `401`, `403` banned (`isAssessmentBanned`) / past `endsAt + 5000ms` grace, `404`, `409` duplicate answer / closed attempt / rejected application.
 
 ### 4.3 `POST /api/v1/candidate/assessments/attempts/:attemptId/snapshots`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio, multipart)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L75-L106` | `Backend/src/app/module/assessment/assessment.service.ts:L849-L894`
-- **Request (`multipart/form-data`)**: `snapshot` (JPEG/PNG/WebP `<= 5 MB`), `elapsedSecs?`
-- **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Camera snapshot uploaded successfully.", data: { id, attemptId, elapsedSecs, timestamp } }`
-- **Errors**: `400` missing/invalid image or magic bytes, `401`, `403`, `404`, `409`, `413` > 5 MB.
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L75-L106` | `Backend/src/app/module/assessment/assessment.service.ts`
+- **Request (`multipart/form-data`)**: `snapshot` (JPEG/PNG/WebP `<= 5 MB`), `elapsedSecs?` (untrusted metadata)
+- **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Camera snapshot uploaded successfully.", data: { id, attemptId, elapsedSecs, clientElapsedSecs, timestamp } }` (`elapsedSecs` is server-computed).
+- **Errors**: `400` missing/invalid image or magic bytes, `401`, `403` banned (`isAssessmentBanned`) / past `endsAt + 5000ms` grace, `404`, `409` closed attempt / rejected application, `413` > 5 MB, `429` per-attempt snapshot cap exceeded.
 
 ### 4.4 `POST /api/v1/candidate/assessments/attempts/:attemptId/audio-snapshots`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio, multipart)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L109-L142` | `Backend/src/app/module/assessment/assessment.service.ts:L896-L952`
-- **Request (`multipart/form-data`)**: `audio` (12 audio MIMEs `<= 10 MB`), `elapsedSecs?`, `durationSecs?`
-- **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Audio clip uploaded successfully.", data: { id, attemptId, durationSecs, elapsedSecs, timestamp } }`
-- **Errors**: `400` missing/invalid audio or magic bytes, `401`, `403`, `404`, `409`, `413` > 10 MB.
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L109-L142` | `Backend/src/app/module/assessment/assessment.service.ts`
+- **Request (`multipart/form-data`)**: `audio` (12 audio MIMEs `<= 10 MB`), `elapsedSecs?` (untrusted metadata), `durationSecs?`
+- **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Audio clip uploaded successfully.", data: { id, attemptId, durationSecs, elapsedSecs, clientElapsedSecs, timestamp } }` (`elapsedSecs` is server-computed).
+- **Errors**: `400` missing/invalid audio or magic bytes, `401`, `403` banned (`isAssessmentBanned`) / past `endsAt + 5000ms` grace, `404`, `409` closed attempt / rejected application, `413` > 10 MB, `429` per-attempt audio cap exceeded.
 
 ### 4.5 `POST /api/v1/candidate/assessments/attempts/:attemptId/flags`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L145-L160` | `Backend/src/app/module/assessment/assessment.service.ts:L954-L995`
-- **Request JSON**: `{ "type": string (2..100), "description": string (2..1000), "audioSnapshotId"?: uuid, "timestamp"?: ISO8601 UTC }`
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L145-L160` | `Backend/src/app/module/assessment/assessment.service.ts`
+- **Request JSON**: `{ "type": string (2..100), "description": string (2..1000), "audioSnapshotId"?: uuid, "timestamp"?: ISO8601 UTC }` (server uses server timestamp).
 - **Response (`201 Created`)**: `{ success: true, statusCode: 201, message: "Integrity flag recorded.", data: { id, attemptId, type, timestamp } }`
-- **Errors**: `400` validation / foreign `audioSnapshotId`, `401`, `403`, `404`, `409`.
+- **Errors**: `400` validation / foreign `audioSnapshotId`, `401`, `403` banned (`isAssessmentBanned`) / past `endsAt + 5000ms` grace, `404`, `409` closed attempt / rejected application.
 
 ### 4.6 `POST /api/v1/candidate/assessments/attempts/:attemptId/submit`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L163-L169` | `Backend/src/app/module/assessment/assessment.service.ts:L997-L1084`
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L163-L169` | `Backend/src/app/module/assessment/assessment.service.ts`
 - **Response (`200 OK`)**: `{ success: true, statusCode: 200, message: "Assessment submitted. Your application is now under review.", data: { attemptId, applicationId, status: "COMPLETED", applicationStatus, completedAt, answeredCount, totalQuestions, isScorePublished } }`
-- **Errors**: `401`, `403`, `404`, `409` already closed or rejected.
+- **Errors**: `401`, `403` banned (`isAssessmentBanned`), `404`, `409` closed attempt / rejected application.
 
 ### 4.7 `POST /api/v1/candidate/assessments/attempts/:attemptId/exit`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L172-L186` | `Backend/src/app/module/assessment/assessment.service.ts:L1086-L1116`
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L172-L186` | `Backend/src/app/module/assessment/assessment.service.ts`
 - **Request JSON**: `{ "flagType"?: string (2..100), "reason"?: string (2..1000) }`
 - **Response (`200 OK`)**: `{ success: true, statusCode: 200, message: "Assessment exited and permanently closed. Your application is now under review.", data: { attemptId, applicationId, status: "COMPLETED", applicationStatus, exitedEarly: true, completedAt, answeredCount, totalQuestions, isScorePublished } }`
-- **Errors**: `400` validation, `401`, `403`, `404`, `409`.
+- **Errors**: `400` validation, `401`, `403` banned (`isAssessmentBanned`), `404`, `409` closed attempt / rejected application.
 
 ### 4.8 `GET /api/v1/candidate/assessments/attempts/:attemptId`
 - **Auth**: Bearer + `CANDIDATE` (`authed` Dio)
-- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L189-L195` | `Backend/src/app/module/assessment/assessment.service.ts:L1118-L1183`
+- **Sources**: `MobileApp/lib/features/assessments/data/dio_assessments_repository.dart:L189-L195` | `Backend/src/app/module/assessment/assessment.service.ts`
 - **Response (`200 OK`)**: `{ success: true, statusCode: 200, message: "Assessment attempt fetched successfully.", data: { attemptId, applicationId, job: { id, title }, applicationStatus, status, startedAt, completedAt, isScorePublished, scorePublishedAt, totalScore, maxPossibleScore, totalQuestions, answeredCount, answers: [...] } }`
-  When `isScorePublished === false`, `totalScore`, `maxPossibleScore`, `scorePublishedAt`, `answer.score`, `answer.maxMarks` are `null`, and `options[]` omit `marks`. When `true`, `options[]` include `marks`.
+  Lazily finalizes `STARTED` attempts once `now > endsAt + 5000ms`. When `isScorePublished === false`, `totalScore`, `maxPossibleScore`, `scorePublishedAt`, `answer.score`, `answer.maxMarks` are `null`, and `options[]` omit `marks`. When `true`, `options[]` include `marks`.
 - **Errors**: `401`, `403`, `404`.
 
 ---
