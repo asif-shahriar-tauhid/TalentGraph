@@ -49,11 +49,20 @@ class DioClient {
   static const String _sessionEpochKey = '_sessionEpoch';
 
   int _sessionEpoch = 0;
+  int _unauthorizedSignaledEpoch = -1;
   int get sessionEpoch => _sessionEpoch;
 
   int advanceSession() {
     _sessionEpoch++;
     return _sessionEpoch;
+  }
+
+  Future<void> _notifyUnauthorizedOnce(int requestEpoch) async {
+    if (requestEpoch != _sessionEpoch) return;
+    if (_unauthorizedSignaledEpoch == requestEpoch) return;
+    _unauthorizedSignaledEpoch = requestEpoch;
+    await tokenStore.clearAll();
+    await refreshHandler.onUnauthorized();
   }
 
   bool _refreshing = false;
@@ -170,28 +179,51 @@ class DioClient {
     final statusCode = response.statusCode ?? 0;
 
     if (statusCode == 401) {
-      if (error.requestOptions.extra[_retryAttemptedKey] == true) {
-        return handler.next(error);
-      }
-      final epochAtStart = reqEpoch ?? _sessionEpoch;
-      final refreshed = await _refreshSingleFlight(epochAtStart: epochAtStart);
-      if (reqEpoch != null && reqEpoch != _sessionEpoch) {
-        return handler.reject(_staleSessionError(error.requestOptions));
-      }
-      if (!refreshed) {
-        return handler.next(error);
-      }
-      final newToken = await refreshHandler.accessToken;
-      if (reqEpoch != null && reqEpoch != _sessionEpoch) {
-        return handler.reject(_staleSessionError(error.requestOptions));
-      }
-      if (newToken == null) {
-        return handler.next(error);
-      }
       final opts = error.requestOptions;
-      if (opts.data is FormData) {
+      final epochAtStart = reqEpoch ?? _sessionEpoch;
+      if (opts.extra[_retryAttemptedKey] == true) {
+        await _notifyUnauthorizedOnce(epochAtStart);
         return handler.next(error);
       }
+
+      final failedAuth = opts.headers['Authorization'] as String?;
+      var newToken = await refreshHandler.accessToken;
+      if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+        return handler.reject(_staleSessionError(opts));
+      }
+
+      final alreadyRefreshed =
+          newToken != null &&
+          newToken.isNotEmpty &&
+          failedAuth != 'Bearer $newToken';
+
+      if (!alreadyRefreshed) {
+        final refreshed = await _refreshSingleFlight(
+          epochAtStart: epochAtStart,
+        );
+        if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+          return handler.reject(_staleSessionError(opts));
+        }
+        if (!refreshed) {
+          return handler.next(error);
+        }
+        newToken = await refreshHandler.accessToken;
+        if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+          return handler.reject(_staleSessionError(opts));
+        }
+        if (newToken == null || newToken.isEmpty) {
+          return handler.next(error);
+        }
+      }
+
+      if (opts.data is FormData) {
+        try {
+          opts.data = (opts.data as FormData).clone();
+        } catch (_) {
+          return handler.next(error);
+        }
+      }
+
       opts.headers['Authorization'] = 'Bearer $newToken';
       opts.extra[_retryAttemptedKey] = true;
       try {
@@ -252,8 +284,7 @@ class DioClient {
       return false;
     }
     if (refreshToken == null || refreshToken.isEmpty) {
-      await tokenStore.clearAll();
-      await refreshHandler.onUnauthorized();
+      await _notifyUnauthorizedOnce(epochAtStart);
       return false;
     }
 
@@ -267,8 +298,7 @@ class DioClient {
       }
       final statusCode = response.statusCode;
       if (statusCode == 401 || statusCode == 403) {
-        await tokenStore.clearAll();
-        await refreshHandler.onUnauthorized();
+        await _notifyUnauthorizedOnce(epochAtStart);
         return false;
       }
       if (statusCode != null && (statusCode < 200 || statusCode >= 300)) {
@@ -295,8 +325,7 @@ class DioClient {
         return false;
       }
       if (_isExplicitAuthRejection(e)) {
-        await tokenStore.clearAll();
-        await refreshHandler.onUnauthorized();
+        await _notifyUnauthorizedOnce(epochAtStart);
       }
       return false;
     }

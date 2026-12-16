@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -94,6 +96,33 @@ class StubAdapter implements HttpClientAdapter {
       }
     }
     return _handler(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _BodyCountingAdapter implements HttpClientAdapter {
+  _BodyCountingAdapter(this._handler);
+
+  final Future<ResponseBody> Function(RequestOptions options, int bodyBytes)
+  _handler;
+  int callCount = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    callCount++;
+    var total = 0;
+    if (requestStream != null) {
+      await for (final chunk in requestStream) {
+        total += chunk.length;
+      }
+    }
+    return _handler(options, total);
   }
 
   @override
@@ -283,7 +312,7 @@ void main() {
 
   group('adapter-based retry hardening', () {
     test(
-      '401 loop prevention: refresh at most once, second 401 surfaces',
+      '401 loop prevention: refresh at most once, second 401 signs out once and surfaces',
       () async {
         final harness = _Harness();
         await harness.seedOldTokens();
@@ -305,7 +334,164 @@ void main() {
 
         expect(refreshAdapter.callCount, 1);
         expect(endpointAdapter.callCount, 2);
+        expect(harness.handler.unauthorizedCallCount, 1);
+        expect(harness.store.clearAllCount, 1);
+        expect(await harness.store.readAccessToken(), isNull);
+        expect(await harness.store.readRefreshToken(), isNull);
+      },
+    );
+
+    test(
+      'STRESS: 20 parallel 401s (including staggered old-token 401s) cause exactly one refresh and all succeed',
+      () async {
+        final harness = _Harness();
+        await harness.seedOldTokens();
+        final refreshAdapter = StubAdapter((options) async {
+          await Future<void>.delayed(const Duration(milliseconds: 40));
+          return _refreshSuccess(options);
+        });
+        final staggeredGate = Completer<void>();
+        final staggeredDispatched = Completer<void>();
+        final endpointAdapter = StubAdapter((options) async {
+          if (options.uri.path.endsWith('/parallel/staggered') &&
+              options.headers['Authorization'] == 'Bearer old-access') {
+            if (!staggeredDispatched.isCompleted) {
+              staggeredDispatched.complete();
+            }
+            await staggeredGate.future;
+            return _jsonBody(_errorEnvelope(401), 401);
+          }
+          if (options.headers['Authorization'] == 'Bearer new-access') {
+            return _jsonBody(
+              _successEnvelope({'ok': true, 'path': options.uri.path}),
+              200,
+            );
+          }
+          return _jsonBody(_errorEnvelope(401), 401);
+        });
+        harness.client.plain.httpClientAdapter = refreshAdapter;
+        harness.client.authed.httpClientAdapter = endpointAdapter;
+
+        final staggeredFuture = harness.client.authed.get('/parallel/staggered');
+        await staggeredDispatched.future;
+
+        final results = await Future.wait(
+          List.generate(
+            20,
+            (i) => harness.client.authed.get('/parallel/$i'),
+          ),
+        );
+
+        expect(refreshAdapter.callCount, 1);
+        expect(endpointAdapter.callCount, 41);
+        for (var i = 0; i < 20; i++) {
+          expect((results[i].data as Map)['ok'], isTrue);
+          expect(
+            ((results[i].data as Map)['path'] as String),
+            endsWith('/parallel/$i'),
+          );
+        }
+        expect(harness.handler.unauthorizedCallCount, 0);
+        expect(harness.store.clearAllCount, 0);
         expect(await harness.store.readAccessToken(), 'new-access');
+
+        // Release the staggered request that originally sent old-access: it
+        // receives 401 after refresh finished and retries with new-access
+        // without triggering a second refresh.
+        staggeredGate.complete();
+        final staggeredResponse = await staggeredFuture;
+        expect((staggeredResponse.data as Map)['ok'], isTrue);
+        expect(refreshAdapter.callCount, 1);
+      },
+    );
+
+    test(
+      'STRESS: 20 parallel persistent 401s trigger one refresh and sign out once on second 401',
+      () async {
+        final harness = _Harness();
+        await harness.seedOldTokens();
+        final refreshAdapter = StubAdapter((options) async {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+          return _refreshSuccess(options);
+        });
+        final endpointAdapter = StubAdapter(_always401);
+        harness.client.plain.httpClientAdapter = refreshAdapter;
+        harness.client.authed.httpClientAdapter = endpointAdapter;
+
+        final results = await Future.wait(
+          List.generate(
+            20,
+            (i) => harness.client.authed
+                .get<dynamic>('/always401/$i')
+                .then<Object?>((r) => r, onError: (Object e) => e),
+          ),
+        );
+
+        expect(refreshAdapter.callCount, 1);
+        expect(endpointAdapter.callCount, 40);
+        for (final result in results) {
+          expect(
+            result,
+            isA<DioException>().having(
+              (e) => e.response?.statusCode,
+              'statusCode',
+              401,
+            ),
+          );
+        }
+        expect(harness.handler.unauthorizedCallCount, 1);
+        expect(harness.store.clearAllCount, 1);
+        expect(await harness.store.readAccessToken(), isNull);
+        expect(await harness.store.readRefreshToken(), isNull);
+      },
+    );
+
+    test(
+      'FormData rebuild: 401 multipart (fromBytes & fromFile) refreshes once, rebuilds FormData, retries and succeeds',
+      () async {
+        final harness = _Harness();
+        await harness.seedOldTokens();
+        final refreshAdapter = StubAdapter(_refreshSuccess);
+        final tempDir = Directory.systemTemp.createTempSync('dio_formdata_test');
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+        final tempFile = File('${tempDir.path}/cv.pdf')
+          ..writeAsBytesSync(utf8.encode('%PDF-1.4 test-cv'));
+
+        final capturedBodies = <int>[];
+        final endpointAdapter = _BodyCountingAdapter((options, bodyBytes) async {
+          capturedBodies.add(bodyBytes);
+          if (options.headers['Authorization'] == 'Bearer new-access') {
+            return _jsonBody(
+              _successEnvelope({'uploaded': true}),
+              200,
+            );
+          }
+          return _jsonBody(_errorEnvelope(401), 401);
+        });
+        harness.client.plain.httpClientAdapter = refreshAdapter;
+        harness.client.authed.httpClientAdapter = endpointAdapter;
+
+        final formData = FormData.fromMap({
+          'jobId': 'job_123',
+          'inline': MultipartFile.fromString('hello', filename: 'hello.txt'),
+          'cv': await MultipartFile.fromFile(
+            tempFile.path,
+            filename: 'cv.pdf',
+          ),
+        });
+
+        final response = await harness.client.authed.post(
+          '/applications',
+          data: formData,
+        );
+
+        expect((response.data as Map)['uploaded'], isTrue);
+        expect(refreshAdapter.callCount, 1);
+        expect(endpointAdapter.callCount, 2);
+        expect(capturedBodies.length, 2);
+        expect(capturedBodies[1], greaterThan(0));
+        expect(capturedBodies[1], capturedBodies[0]);
+        expect(harness.handler.unauthorizedCallCount, 0);
       },
     );
 
@@ -354,7 +540,7 @@ void main() {
     );
 
     test(
-      'FormData safety: 401 multipart forwards DioException without StateError',
+      'FormData safety: persistent 401 multipart retries once, signs out once, forwards DioException without StateError',
       () async {
         final harness = _Harness();
         await harness.seedOldTokens();
@@ -379,7 +565,9 @@ void main() {
         expect(caught, isNot(isA<TypeError>()));
         expect((caught! as DioException).response?.statusCode, 401);
         expect(refreshAdapter.callCount, 1);
-        expect(endpointAdapter.callCount, 1);
+        expect(endpointAdapter.callCount, 2);
+        expect(harness.handler.unauthorizedCallCount, 1);
+        expect(harness.store.clearAllCount, 1);
       },
     );
 
