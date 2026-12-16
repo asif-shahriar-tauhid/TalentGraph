@@ -122,7 +122,7 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
 
   if (error || !code) {
     const errorMsg = encodeURIComponent(error || "github_authorization_cancelled");
-    res.redirect(`${config.frontend_url}/login?error=${errorMsg}`);
+    res.redirect(`${config.primary_frontend_url}/login?error=${errorMsg}`);
     return;
   }
 
@@ -133,11 +133,11 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
     const targetPath = isSafeRedirectPath(state)
       ? state
       : getRoleDashboardPath(result.user.role);
-    res.redirect(`${config.frontend_url}${targetPath}`);
+    res.redirect(`${config.primary_frontend_url}${targetPath}`);
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "github_authentication_failed";
-    res.redirect(`${config.frontend_url}/login?error=${encodeURIComponent(message)}`);
+    res.redirect(`${config.primary_frontend_url}/login?error=${encodeURIComponent(message)}`);
   }
 });
 

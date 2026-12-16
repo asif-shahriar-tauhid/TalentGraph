@@ -173,19 +173,19 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
   const ghProfile = await githubAuth.getGithubUserProfile(ghAccessToken);
   const githubUrl = `https://github.com/${ghProfile.login}`;
 
-  // Match by GitHub id always; match by email ONLY when GitHub says it is verified,
-  // otherwise anyone could take over an account by putting its email on their GitHub profile.
-  let user = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { githubId: ghProfile.id },
-        ...(ghProfile.emailVerified ? [{ email: ghProfile.email }] : []),
-      ],
-    },
-    include: {
-      candidateProfile: true,
-    },
+  // Match by GitHub id first; only if no githubId match exists AND GitHub reports the email
+  // as verified, fall back to email lookup so an unverified email can never hijack an account.
+  let user = await prisma.user.findUnique({
+    where: { githubId: ghProfile.id },
+    include: { candidateProfile: true },
   });
+
+  if (!user && ghProfile.emailVerified) {
+    user = await prisma.user.findUnique({
+      where: { email: ghProfile.email },
+      include: { candidateProfile: true },
+    });
+  }
 
   if (user) {
     if (user.status === "BLOCKED") {
@@ -214,7 +214,7 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
         githubId: user.githubId || ghProfile.id,
         githubToken: encryptToken(ghAccessToken),
         imageUrl: user.imageUrl || ghProfile.avatarUrl,
-        emailVerified: true,
+        emailVerified: user.emailVerified || ghProfile.emailVerified,
         ...(user.role === "CANDIDATE"
           ? {
               candidateProfile: {

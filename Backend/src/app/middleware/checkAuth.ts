@@ -20,13 +20,22 @@ declare global {
   }
 }
 
+export const extractAccessTokenFromRequest = (req: Request): string | undefined => {
+  const authHeader = req.headers?.authorization;
+  if (typeof authHeader === "string" && authHeader.trim().length > 0) {
+    const trimmed = authHeader.trim();
+    const bearerMatch = trimmed.match(/^Bearer\s+(\S+)$/i);
+    return bearerMatch ? bearerMatch[1] : trimmed;
+  }
+  const cookieToken = req.cookies?.accessToken;
+  return typeof cookieToken === "string" && cookieToken.trim().length > 0
+    ? cookieToken.trim()
+    : undefined;
+};
+
 export const auth = (...requiredRoles: string[]) => {
   return catchAsync(async (req: Request, _res: Response, next: NextFunction) => {
-    const token =
-      req.cookies?.accessToken ||
-      (req.headers.authorization?.startsWith("Bearer ")
-        ? req.headers.authorization.split(" ")[1]
-        : req.headers.authorization);
+    const token = extractAccessTokenFromRequest(req);
 
     if (!token) {
       throw new AppError(

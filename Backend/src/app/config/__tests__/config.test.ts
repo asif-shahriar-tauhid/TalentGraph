@@ -10,6 +10,7 @@ const BASE = {
   JWT_REFRESH_SECRET: "prod_refresh_secret_value_9876543210",
   SERVICE_API_KEY: "a-very-long-random-service-key-123456",
   SYSTEM_ADMIN_PASSWORD: "Str0ng&UniqueAdminPass",
+  TOKEN_ENCRYPTION_KEY: "0123456789abcdef".repeat(4),
 };
 
 const saved = { ...process.env };

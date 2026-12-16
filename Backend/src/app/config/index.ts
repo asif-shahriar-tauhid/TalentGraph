@@ -6,6 +6,15 @@ dotenv.config({ path: path.join(process.cwd(), ".env") });
 
 const DEV_ADMIN_PASSWORD = "AdminPassword@123";
 const PLACEHOLDER = /your_|change_me|changeme|example/i;
+const HEX_64 = /^[0-9a-fA-F]{64}$/;
+
+export const resolvePrimaryFrontendUrl = (rawFrontendUrl?: string): string => {
+  const first = (rawFrontendUrl ?? "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .find(Boolean);
+  return first || "http://localhost:3000";
+};
 
 const envSchema = z.object({
   NODE_ENV: z.string().default("development"),
@@ -27,6 +36,7 @@ const isProduction = env.NODE_ENV === "production";
 // No hardcoded fallback: when unset, checkServiceAuth rejects every request.
 const serviceApiKey = process.env.SERVICE_API_KEY || "";
 const systemAdminPassword = process.env.SYSTEM_ADMIN_PASSWORD || DEV_ADMIN_PASSWORD;
+const tokenEncryptionKey = (process.env.TOKEN_ENCRYPTION_KEY || "").trim();
 
 if (isProduction) {
   const problems: string[] = [];
@@ -42,6 +52,9 @@ if (isProduction) {
   if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
     problems.push("JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ");
   }
+  if (!tokenEncryptionKey || !HEX_64.test(tokenEncryptionKey)) {
+    problems.push("TOKEN_ENCRYPTION_KEY must be a 64-character hex string (32 bytes) in production");
+  }
   if (problems.length > 0) {
     throw new Error(`Unsafe production configuration:\n - ${problems.join("\n - ")}`);
   }
@@ -49,13 +62,17 @@ if (isProduction) {
   console.warn("[config] SERVICE_API_KEY is not set: /service endpoints will reject all requests.");
 }
 
+const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+const primaryFrontendUrl = resolvePrimaryFrontendUrl(frontendUrl);
+
 export default {
   node_env: env.NODE_ENV,
   port: env.PORT,
   database_url: env.DATABASE_URL,
   // Number of reverse-proxy hops in front of the app (needed for correct req.ip / rate limits).
   trust_proxy: Number(process.env.TRUST_PROXY) || 0,
-  frontend_url: process.env.FRONTEND_URL || "http://localhost:3000",
+  frontend_url: frontendUrl,
+  primary_frontend_url: primaryFrontendUrl,
   backend_url: process.env.BACKEND_URL || "http://localhost:5000",
   bcrypt_salt_rounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
   jwt_access_secret: env.JWT_ACCESS_SECRET,
@@ -88,5 +105,5 @@ export default {
   openrouter_api_key: process.env.OPENROUTER_API_KEY || "",
   openrouter_model:
     process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
-  token_encryption_key: process.env.TOKEN_ENCRYPTION_KEY || "",
+  token_encryption_key: tokenEncryptionKey,
 };
