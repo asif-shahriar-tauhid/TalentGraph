@@ -1,7 +1,6 @@
 import { Prisma } from "../../../generated/prisma/client";
 import { LlmAdapter } from "../../lib/llmAdapter";
 import { prisma } from "../../lib/prisma";
-import { decryptToken } from "../../lib/tokenCrypto";
 import { computeDeterministicMatch } from "../application/application.helpers";
 import {
   DIGEST_PIPELINE_VERSION,
@@ -32,10 +31,10 @@ import {
 import {
   MONTHLY_SYNC_LIMIT,
   computeQuotaWindow,
-  extractGithubUsername,
   getDhakaMonthDetails,
   parseRepoUrl,
 } from "./github.helpers";
+import { GithubIdentityError, githubIdentityVerifier } from "./github.identity";
 
 const GITHUB_HEADERS = {
   "User-Agent": "TalentGraph-Backend",
@@ -324,46 +323,23 @@ const fetchFileContentAtRef = async (
   return body.content;
 };
 
-const resolveCandidateGithubIdentity = async (params: {
+export const resolveCandidateGithubIdentity = async (params: {
   userId: string;
   encryptedToken: string | null;
   storedGithubId: string | null;
-  profileLinks: unknown;
-}): Promise<{ token: string | null; login: string; githubNumericId: string | null }> => {
-  const token = decryptToken(params.encryptedToken);
-  let login: string | null = null;
-  let githubNumericId: string | null = params.storedGithubId;
-
-  if (token) {
-    const res = await ghFetch("https://api.github.com/user", token, 10_000);
-    if (res.status === 401 || res.status === 403) {
-      await prisma.user.update({
-        where: { id: params.userId },
-        data: { githubToken: null },
-      });
-      throw new GithubReauthError(
-        "GITHUB_REAUTH_REQUIRED: Your GitHub token expired or was revoked. Please reconnect GitHub and retry (no sync quota used).",
-      );
+}): Promise<{ token: string; login: string; githubNumericId: string }> => {
+  try {
+    return await githubIdentityVerifier.verify({
+      userId: params.userId,
+      storedGithubId: params.storedGithubId,
+      encryptedToken: params.encryptedToken,
+    });
+  } catch (err) {
+    if (err instanceof GithubIdentityError && !err.retryable) {
+      throw new GithubReauthError(err.message);
     }
-    if (res.ok) {
-      const data = (await res.json()) as { login?: string; id?: number };
-      if (data.login) login = data.login;
-      if (data.id !== undefined) githubNumericId = String(data.id);
-    }
+    throw err;
   }
-
-  if (!login && params.profileLinks && typeof params.profileLinks === "object" && !Array.isArray(params.profileLinks)) {
-    const gh = (params.profileLinks as Record<string, unknown>).github;
-    if (typeof gh === "string") login = extractGithubUsername(gh);
-  }
-
-  if (!login) {
-    throw new GithubReauthError(
-      "GITHUB_REAUTH_REQUIRED: Connect your GitHub account before syncing repositories.",
-    );
-  }
-
-  return { token, login, githubNumericId };
 };
 
 const updateJobProgress = async (
@@ -1097,7 +1073,6 @@ export const processGithubSyncJob = async (jobId: string): Promise<void> => {
       userId: profile.user.id,
       encryptedToken: profile.user.githubToken,
       storedGithubId: profile.user.githubId,
-      profileLinks: profile.links,
     });
 
     const digests: IRepoDigest[] = [];
