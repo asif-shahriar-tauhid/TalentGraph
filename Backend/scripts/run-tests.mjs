@@ -64,10 +64,13 @@ const localTsx = path.join(
   ".bin",
   process.platform === "win32" ? "tsx.cmd" : "tsx",
 );
+const testFlags =
+  suite === "unit" ? ["--test"] : ["--test", "--test-concurrency=1"];
+
 const command = fs.existsSync(localTsx) ? localTsx : "npx";
 const args = fs.existsSync(localTsx)
-  ? ["--test", ...files]
-  : ["tsx", "--test", ...files];
+  ? [...testFlags, ...files]
+  : ["tsx", ...testFlags, ...files];
 
 const result = spawnSync(command, args, {
   cwd: backendRoot,
