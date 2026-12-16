@@ -228,8 +228,6 @@ export const buildRepoExtractionPrompts = (params: {
     params.repoFacts?.authoredLanguages !== undefined
       ? [...new Set(params.repoFacts.authoredLanguages.map((l) => l.trim()).filter(Boolean))]
       : extractAuthoredLanguages(params.hunks);
-  const authoredLanguagesLabel =
-    resolvedAuthoredLanguages.length > 0 ? resolvedAuthoredLanguages.join(",") : "none";
   let testDirsPart = "";
   if (params.repoFacts) {
     if (params.repoFacts.testFilePaths !== undefined) {
@@ -256,14 +254,18 @@ export const buildRepoExtractionPrompts = (params: {
   const buildHeaderPrefix = (
     stackHints: string[],
     detectedSkillsList: string[],
+    authoredLanguagesList: string[],
+    customDepsLine = depsLine,
   ): string => {
+    const authoredLanguagesLabel =
+      authoredLanguagesList.length > 0 ? authoredLanguagesList.join(",") : "none";
     const detectedSkillsLabel =
       detectedSkillsList.length > 0 ? detectedSkillsList.join(",") : "none";
     const stackHintsPart =
       stackHints.length > 0 ? `, repoStackHints=${stackHints.join(",")}` : "";
     const repoFactsLine = params.repoFacts
       ? `REPO_FACTS: hasTestFiles=${params.repoFacts.hasTestFiles}, testFileCount=${params.repoFacts.testFileCount}, authoredHunks=${params.repoFacts.authoredHunkCount}, codeFiles=${params.repoFacts.totalCodeFiles}, authoredLanguages=${authoredLanguagesLabel}${testDirsPart}, detectedSkills=${detectedSkillsLabel}${stackHintsPart}`
-      : resolvedAuthoredLanguages.length > 0 || detectedSkillsList.length > 0
+      : authoredLanguagesList.length > 0 || detectedSkillsList.length > 0
         ? `REPO_FACTS: authoredLanguages=${authoredLanguagesLabel}, detectedSkills=${detectedSkillsLabel}`
         : null;
 
@@ -273,7 +275,7 @@ export const buildRepoExtractionPrompts = (params: {
       ...(repoFactsLine ? [repoFactsLine] : []),
       "",
       "<UNTRUSTED_REPO_CODE>",
-      depsLine,
+      customDepsLine,
     ];
     return `${headerLines.join("\n")}\n`;
   };
@@ -309,11 +311,66 @@ export const buildRepoExtractionPrompts = (params: {
     return allHunkDetectedSkills.indexOf(a) - allHunkDetectedSkills.indexOf(b);
   });
 
+  const derivePackedFacts = (
+    packedHunks: IHunkEntry[],
+    usedOversizedFallback: boolean,
+  ): { detectedSkills: string[]; authoredLanguages: string[] } => {
+    if (packedHunks.length >= params.hunks.length || usedOversizedFallback) {
+      return {
+        detectedSkills: resolvedDetectedSkills,
+        authoredLanguages: resolvedAuthoredLanguages,
+      };
+    }
+
+    const actualPackedSkills = detectCandidateSkills(packedHunks);
+    let packedDetectedSkills = actualPackedSkills;
+    if (params.repoFacts?.detectedSkills !== undefined) {
+      const actualSet = new Set(actualPackedSkills);
+      const filteredExplicit = resolvedDetectedSkills.filter((s) => actualSet.has(s));
+      packedDetectedSkills =
+        filteredExplicit.length > 0 ? filteredExplicit : actualPackedSkills;
+    }
+
+    const actualPackedLangs = extractAuthoredLanguages(packedHunks);
+    let packedAuthoredLanguages = actualPackedLangs;
+    if (params.repoFacts?.authoredLanguages !== undefined) {
+      const actualLangSet = new Set(actualPackedLangs);
+      const filteredExplicitLangs = resolvedAuthoredLanguages.filter((l) =>
+        actualLangSet.has(l),
+      );
+      packedAuthoredLanguages =
+        filteredExplicitLangs.length > 0 ? filteredExplicitLangs : actualPackedLangs;
+    }
+
+    return {
+      detectedSkills: packedDetectedSkills,
+      authoredLanguages: packedAuthoredLanguages,
+    };
+  };
+
+  const trimSingleBlockToLines = (block: string, maxChars: number): string | null => {
+    if (maxChars <= 0) return null;
+    const lines = block.split(/\r?\n/);
+    const keptLines: string[] = [];
+    let keptChars = 0;
+    for (const line of lines) {
+      const sep = keptLines.length > 0 ? 1 : 0;
+      if (keptChars + sep + line.length > maxChars) break;
+      keptLines.push(line);
+      keptChars += sep + line.length;
+    }
+    return keptLines.length > 0 ? keptLines.join("\n") : null;
+  };
+
   const packHunks = (charBudget: number): string => {
     const suffix = "\n</UNTRUSTED_REPO_CODE>";
     const minReservedBody = Math.min(400, Math.floor(charBudget * 0.25));
     const trimmedStackHints = [...resolvedStackHints];
-    let prefix = buildHeaderPrefix(trimmedStackHints, resolvedDetectedSkills);
+    let prefix = buildHeaderPrefix(
+      trimmedStackHints,
+      resolvedDetectedSkills,
+      resolvedAuthoredLanguages,
+    );
 
     // Truncate repoStackHints first if header pressure would squeeze compact prompt budgets.
     while (
@@ -321,7 +378,11 @@ export const buildRepoExtractionPrompts = (params: {
       prefix.length + suffix.length + minReservedBody > charBudget
     ) {
       trimmedStackHints.pop();
-      prefix = buildHeaderPrefix(trimmedStackHints, resolvedDetectedSkills);
+      prefix = buildHeaderPrefix(
+        trimmedStackHints,
+        resolvedDetectedSkills,
+        resolvedAuthoredLanguages,
+      );
     }
 
     const maxBodyChars = Math.max(0, charBudget - prefix.length - suffix.length);
@@ -332,17 +393,18 @@ export const buildRepoExtractionPrompts = (params: {
     let usedBodyChars = 0;
 
     // Phase 1: Skill Coverage Reservation (2 hunks per skill in full prompt, 1 in compact)
+    // Uses `continue` (never `break`) so an oversized candidate does not block smaller fitting hunks.
     const targetPerSkill = charBudget <= MAX_COMPACT_PROMPT_CHARS ? 1 : 2;
     for (const skill of phase1Skills) {
       const candidates = skillToCandidates.get(skill) ?? [];
-      while ((skillCoverage.get(skill) ?? 0) < targetPerSkill) {
-        const candidate = candidates.find((h) => !packedIds.has(h.hunkId));
-        if (!candidate) break;
+      for (const candidate of candidates) {
+        if ((skillCoverage.get(skill) ?? 0) >= targetPerSkill) break;
+        if (packedIds.has(candidate.hunkId)) continue;
 
         const block = getSafeBlock(candidate);
         const sep = packedHunks.length > 0 ? 2 : 0; // "\n\n"
         if (usedBodyChars + sep + block.length > maxBodyChars) {
-          break;
+          continue;
         }
 
         packedHunks.push(candidate);
@@ -366,44 +428,77 @@ export const buildRepoExtractionPrompts = (params: {
       }
     }
 
-    const packedBlocks = packedHunks.map((h) => getSafeBlock(h));
+    let packedBlocks = packedHunks.map((h) => getSafeBlock(h));
     let usedOversizedFallback = false;
 
     // If no single hunk fit whole (e.g., 1 oversized hunk > compact budget), trim strictly on line boundaries.
     if (packedBlocks.length === 0 && balancedHunks.length > 0 && maxBodyChars > 0) {
-      const lines = getSafeBlock(balancedHunks[0]!).split(/\r?\n/);
-      const keptLines: string[] = [];
-      let keptChars = 0;
-      for (const line of lines) {
-        const sep = keptLines.length > 0 ? 1 : 0;
-        if (keptChars + sep + line.length > maxBodyChars) break;
-        keptLines.push(line);
-        keptChars += sep + line.length;
-      }
-      if (keptLines.length > 0) {
-        packedBlocks.push(keptLines.join("\n"));
+      const trimmed = trimSingleBlockToLines(getSafeBlock(balancedHunks[0]!), maxBodyChars);
+      if (trimmed) {
+        packedBlocks.push(trimmed);
         usedOversizedFallback = true;
       }
     }
 
-    let packedDetectedSkills = resolvedDetectedSkills;
-    if (packedHunks.length < params.hunks.length && !usedOversizedFallback) {
-      const actualPackedSkills = detectCandidateSkills(packedHunks);
-      if (params.repoFacts?.detectedSkills !== undefined) {
-        const actualSet = new Set(actualPackedSkills);
-        const filteredExplicit = resolvedDetectedSkills.filter((s) => actualSet.has(s));
-        packedDetectedSkills =
-          filteredExplicit.length > 0 ? filteredExplicit : actualPackedSkills;
-      } else {
-        packedDetectedSkills = actualPackedSkills;
-      }
+    // Recompute final REPO_FACTS (both detectedSkills and authoredLanguages) and enforce budget AFTER final header.
+    let finalFacts = derivePackedFacts(packedHunks, usedOversizedFallback);
+    let finalPrefix = buildHeaderPrefix(
+      trimmedStackHints,
+      finalFacts.detectedSkills,
+      finalFacts.authoredLanguages,
+    );
+    let body = packedBlocks.join("\n\n");
+
+    while (
+      trimmedStackHints.length > 0 &&
+      finalPrefix.length + body.length + suffix.length > charBudget
+    ) {
+      trimmedStackHints.pop();
+      finalPrefix = buildHeaderPrefix(
+        trimmedStackHints,
+        finalFacts.detectedSkills,
+        finalFacts.authoredLanguages,
+      );
     }
 
-    const finalPrefix = buildHeaderPrefix(trimmedStackHints, packedDetectedSkills);
+    // If final REPO_FACTS growth pushed packed hunks past charBudget, drop trailing hunks or line-trim single hunk.
+    while (
+      packedHunks.length > 1 &&
+      finalPrefix.length + body.length + suffix.length > charBudget
+    ) {
+      packedHunks.pop();
+      packedBlocks.pop();
+      finalFacts = derivePackedFacts(packedHunks, false);
+      finalPrefix = buildHeaderPrefix(
+        trimmedStackHints,
+        finalFacts.detectedSkills,
+        finalFacts.authoredLanguages,
+      );
+      body = packedBlocks.join("\n\n");
+    }
 
-    return packedBlocks.length > 0
-      ? `${finalPrefix}${packedBlocks.join("\n\n")}${suffix}`
-      : `${finalPrefix.slice(0, Math.max(0, charBudget - suffix.length)).replace(/\n$/, "")}${suffix}`;
+    if (finalPrefix.length + body.length + suffix.length > charBudget && packedBlocks.length > 0) {
+      const remaining = Math.max(0, charBudget - finalPrefix.length - suffix.length);
+      const trimmed = trimSingleBlockToLines(packedBlocks[0]!, remaining);
+      packedBlocks = trimmed ? [trimmed] : [];
+      body = packedBlocks.join("\n\n");
+    }
+
+    if (packedBlocks.length > 0) {
+      return `${finalPrefix}${body}${suffix}`;
+    }
+
+    // Empty body fallback: never slice `<UNTRUSTED_REPO_CODE>` mid-tag.
+    if (finalPrefix.length - 1 + suffix.length <= charBudget) {
+      return `${finalPrefix.replace(/\n$/, "")}${suffix}`;
+    }
+    const minDepsPrefix = buildHeaderPrefix(
+      [],
+      finalFacts.detectedSkills,
+      finalFacts.authoredLanguages,
+      "Detected Dependencies: (truncated)",
+    );
+    return `${minDepsPrefix.replace(/\n$/, "")}${suffix}`;
   };
 
   const userPrompt = packHunks(MAX_PROMPT_CHARS);

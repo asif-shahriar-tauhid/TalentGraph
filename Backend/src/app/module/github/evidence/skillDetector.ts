@@ -3,7 +3,6 @@ import {
   type ICanonicalSkillRecord,
   type IHunkEntry,
   extractAuthoredSnippet,
-  extractHunkBody,
   isDockerComposePath,
   isDockerfilePath,
   isGithubWorkflowPath,
@@ -320,6 +319,31 @@ const FRAMEWORK_DETECTION_ORDER = [
   "Shell/Bash",
 ] as const;
 
+const stripCodeComments = (code: string): string =>
+  code
+    // Block comments /* ... */
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    // Single-line // comments (preserve URLs like https:// or http://)
+    .replace(/(^|[^:])\/\/[^\r\n]*/gm, "$1");
+
+const hasNonStaticRestFetch = (code: string): boolean => {
+  const fetchPattern = /\bfetch\s*\(\s*([^)]*)/g;
+  let match: RegExpExecArray | null;
+  while ((match = fetchPattern.exec(code)) !== null) {
+    const argPreview = (match[1] ?? "").trim();
+    if (/["'`][^"'`]*\/graphql\b/i.test(argPreview)) continue;
+    if (
+      /["'`][^"'`]*\.(?:png|jpe?g|gif|webp|svg|ico|css|scss|woff2?|ttf|eot|otf|mp4|mp3|wav|pdf)(?:[?#][^"'`]*)?["'`]/i.test(
+        argPreview,
+      )
+    ) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+};
+
 /**
  * Deterministically detects candidate-authored languages and frameworks/technologies
  * from hunks containing `[A]` lines (`authoredLines.length > 0`).
@@ -333,29 +357,27 @@ export const detectCandidateSkills = (hunks: IHunkEntry[]): string[] => {
 
   for (const hunk of authoredHunks) {
     const normPath = normalizeRepoFilePath(hunk.filePath);
-    const code = extractAuthoredSnippet(hunk);
+    const code = stripCodeComments(extractAuthoredSnippet(hunk));
 
     if (/\.dart$/i.test(normPath) && !isIgnoredRepoFile(normPath)) {
-      const dartBody = extractHunkBody(hunk);
       if (
-        /package:flutter\//i.test(dartBody) ||
+        /package:flutter\//i.test(code) ||
         /\b(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget|HookWidget|BuildContext|ChangeNotifier)\b/.test(
-          dartBody,
+          code,
         ) ||
-        /\bWidget\s+build\s*\(/.test(dartBody) ||
-        /\bState\s*<[^>]+>/.test(dartBody) ||
+        /\bWidget\s+build\s*\(/.test(code) ||
+        /\bState\s*<[^>]+>/.test(code) ||
         /\b(?:Scaffold|MaterialApp|CupertinoApp|ThemeData|ListView\.builder|CustomScrollView)\s*\(/.test(
-          dartBody,
+          code,
         ) ||
-        /\b(?:Navigator|Theme|MediaQuery)\.of\s*\(/.test(dartBody)
+        /\b(?:Navigator|Theme|MediaQuery)\.of\s*\(/.test(code)
       ) {
         detectedFrameworks.add("Flutter");
       }
     }
 
     if (
-      /\.(tsx|jsx)$/i.test(normPath) ||
-      /from\s+["']react(?:\/[^"']*)?["']|require\(\s*["']react["']\s*\)|\b(?:useState|useEffect|useMemo|useCallback|useRef|useContext|useReducer|createContext)\s*(?:<|\()/.test(
+      /from\s+["']react(?:-dom)?(?:\/[^"']*)?["']|require\(\s*["']react(?:-dom)?["']\s*\)|\bReact\.(?:FC|Component|createElement|Fragment|memo|forwardRef)\b|\b(?:useState|useEffect|useMemo|useCallback|useRef|useContext|useReducer|createContext)\s*(?:<|\()/.test(
         code,
       )
     ) {
@@ -363,10 +385,10 @@ export const detectCandidateSkills = (hunks: IHunkEntry[]): string[] => {
     }
 
     if (
-      /from\s+["']next(?:\/[^"']*)?["']|require\(\s*["']next(?:\/[^"']*)?["']\s*\)/.test(code) ||
-      /(?:^|\/)next\.config\.|(?:^|\/)app\/(?:.*\/)?(?:page|layout|route|loading|error)\.(?:tsx?|jsx?)$/i.test(
-        normPath,
-      )
+      /from\s+["']next(?:\/[^"']*)?["']|require\(\s*["']next(?:\/[^"']*)?["']\s*\)|\b(?:NextRequest|NextResponse)\b/.test(
+        code,
+      ) ||
+      /(?:^|\/)next\.config\./i.test(normPath)
     ) {
       detectedFrameworks.add("Next.js");
     }
@@ -378,12 +400,15 @@ export const detectCandidateSkills = (hunks: IHunkEntry[]): string[] => {
       detectedFrameworks.add("Node.js");
     }
 
+    const isFrontendDir =
+      /(^|\/)(frontend|client|web|public|components|pages|hooks|browser)\//i.test(normPath);
     if (
       hasExpress ||
       /from\s+["']node:[^"']+["']|require\(\s*["']node:[^"']+["']\s*\)|\b(?:process\.env|Buffer\.from|setImmediate|AbortSignal\.timeout|module\.exports)\b|\bRouter\s*\(\s*\)/.test(
         code,
       ) ||
-      (/\.(ts|js|mjs|cjs)$/i.test(normPath) &&
+      (!isFrontendDir &&
+        /\.(ts|js|mjs|cjs)$/i.test(normPath) &&
         /(^|\/)(backend|server|api|workers?|services?|controllers?|middleware|routes?)\//i.test(
           normPath,
         ))
@@ -408,9 +433,10 @@ export const detectCandidateSkills = (hunks: IHunkEntry[]): string[] => {
     }
 
     if (
-      /package:dio\/|\bDio\s*\(|\bfetch\s*\(|\baxios(?:\.[a-z]+)?\s*\(|\b(?:router|app)\.(?:get|post|put|patch|delete)\s*\(|\bres\.status\s*\(|\breq\.(?:body|params|query)\b/.test(
+      /package:dio\/|\bDio\s*\(|\baxios(?:\.[a-z]+)?\s*\(|\b(?:router|app)\.(?:get|post|put|patch|delete)\s*\(|\bres\.status\s*\(|\breq\.(?:body|params|query)\b/.test(
         code,
-      )
+      ) ||
+      hasNonStaticRestFetch(code)
     ) {
       detectedFrameworks.add("REST API");
     }
@@ -425,7 +451,7 @@ export const detectCandidateSkills = (hunks: IHunkEntry[]): string[] => {
     }
 
     if (
-      /from\s+["'](?:graphql|@apollo\/|urql)["']|\/graphql\b|\b(?:gql`|GraphQLSchema|buildSchema)\b/.test(
+      /from\s+["'](?:graphql|graphql-tag|@apollo\/|urql)["']|require\(\s*["'](?:graphql|@apollo\/|urql)["']\s*\)|\b(?:gql`|GraphQLSchema|buildSchema)\b/.test(
         code,
       )
     ) {

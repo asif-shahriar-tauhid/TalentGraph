@@ -42,6 +42,7 @@ export {
 } from "./evidence/skillDetector";
 
 export {
+  collectCandidateTestFilePaths,
   extractTestDirsSummary,
   hasSkillScopedTests,
   isRepoTestFile,

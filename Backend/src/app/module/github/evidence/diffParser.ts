@@ -160,6 +160,12 @@ export const extractHunksFromUnifiedPatch = (params: {
   };
 
   for (const rawLine of lines) {
+    if (rawLine.startsWith("diff --git ")) {
+      flush();
+      currentNewLine = 0;
+      continue;
+    }
+
     const headerMatch = rawLine.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
     if (headerMatch) {
       flush();
@@ -170,7 +176,7 @@ export const extractHunksFromUnifiedPatch = (params: {
     if (currentNewLine <= 0) continue;
     if (rawLine.startsWith("\\ No newline at end of file")) continue;
 
-    if (rawLine.startsWith("+") && !rawLine.startsWith("+++")) {
+    if (rawLine.startsWith("+")) {
       const code = rawLine.slice(1);
       currentEntries.push({
         lineNum: currentNewLine,
@@ -178,7 +184,7 @@ export const extractHunksFromUnifiedPatch = (params: {
         rendered: `${currentNewLine} [A] ${code}`,
       });
       currentNewLine += 1;
-    } else if (rawLine.startsWith("-") && !rawLine.startsWith("---")) {
+    } else if (rawLine.startsWith("-")) {
       // Deletions do not advance new-file line numbers; skip to keep line numbers exact.
       continue;
     } else {

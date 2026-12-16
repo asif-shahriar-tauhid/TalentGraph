@@ -13,6 +13,7 @@ import {
   STUCK_SYNC_TIMEOUT_MS,
   aggregateCandidateSkillsFromDigests,
   buildRepoExtractionPrompts,
+  collectCandidateTestFilePaths,
   detectCandidateSkills,
   extractAuthoredLanguages,
   extractHunksFromUnifiedPatch,
@@ -20,7 +21,6 @@ import {
   formatBlameFileAsHunks,
   formatSoloFileAsHunks,
   isIgnoredRepoFile,
-  isRepoTestFile,
   repoExtractionResponseSchema,
   sampleSpreadCommits,
   scoreSoloFilePriority,
@@ -895,31 +895,26 @@ const analyzeSingleRepository = async (params: {
     return { digest: noCodeDigest, fromCache: false };
   }
 
-  const testFilePaths = new Set<string>();
-  for (const b of blobs) {
-    if (isRepoTestFile(b.path)) {
-      testFilePaths.add(b.path.replace(/\\/g, "/"));
-    }
-  }
-  for (const h of hunks) {
-    if (isRepoTestFile(h.filePath)) {
-      testFilePaths.add(h.filePath.replace(/\\/g, "/"));
-    }
-  }
+  const testFilePaths = collectCandidateTestFilePaths({
+    isSoloRepo,
+    blobPaths: blobs.map((b) => b.path),
+    authoredFilePaths: authoredFiles,
+    hunks,
+  });
 
   const authoredLanguages = extractAuthoredLanguages(hunks);
   const repoFacts: IRepoHardFacts | undefined =
-    treeRes.ok || testFilePaths.size > 0
+    treeRes.ok || testFilePaths.length > 0
       ? {
-          hasTestFiles: testFilePaths.size > 0,
-          testFileCount: testFilePaths.size,
+          hasTestFiles: testFilePaths.length > 0,
+          testFileCount: testFilePaths.length,
           authoredHunkCount: hunks.length,
           totalCodeFiles: Math.max(
             blobs.filter((b) => scoreSoloFilePriority(b.path) > 0).length,
             authoredFiles.size,
           ),
           authoredLanguages,
-          testFilePaths: [...testFilePaths],
+          testFilePaths,
           detectedSkills: detectCandidateSkills(hunks),
           repoStackHints,
         }

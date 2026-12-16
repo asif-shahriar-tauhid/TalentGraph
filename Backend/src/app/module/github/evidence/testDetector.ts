@@ -1,4 +1,5 @@
 import {
+  type IHunkEntry,
   type IRepoHardFacts,
   type IValidatedEvidenceItem,
   ROOT_LAYOUT_DIRS,
@@ -15,6 +16,43 @@ export const isRepoTestFile = (filePath: string): boolean => {
   const normalized = normalizeRepoFilePath(filePath);
   if (!normalized || isIgnoredRepoFile(normalized)) return false;
   return TEST_FILE_PATH_PATTERN.test(normalized);
+};
+
+/**
+ * Collects candidate-scoped test file paths.
+ * In solo repos, repository-tree test files belong to the candidate.
+ * In team repos, ONLY test files authored by the candidate (`authoredFilePaths` or `[A]` hunks)
+ * are included so teammates' tests never inflate the candidate's engineeringRigor.
+ */
+export const collectCandidateTestFilePaths = (params: {
+  isSoloRepo: boolean;
+  blobPaths: string[];
+  authoredFilePaths: Iterable<string>;
+  hunks: IHunkEntry[];
+}): string[] => {
+  const testFilePaths = new Set<string>();
+
+  if (params.isSoloRepo) {
+    for (const rawPath of params.blobPaths) {
+      if (isRepoTestFile(rawPath)) {
+        testFilePaths.add(normalizeRepoFilePath(rawPath));
+      }
+    }
+  } else {
+    for (const rawPath of params.authoredFilePaths) {
+      if (isRepoTestFile(rawPath)) {
+        testFilePaths.add(normalizeRepoFilePath(rawPath));
+      }
+    }
+  }
+
+  for (const h of params.hunks) {
+    if (h.authoredLines.length > 0 && isRepoTestFile(h.filePath)) {
+      testFilePaths.add(normalizeRepoFilePath(h.filePath));
+    }
+  }
+
+  return [...testFilePaths];
 };
 
 /**
@@ -40,7 +78,8 @@ export const extractTestDirsSummary = (testFilePaths: string[]): string => {
 
 /**
  * Determines whether a skill's verified evidences have automated tests in their
- * workspace/top-level directory (or matching language family for root-layout repos).
+ * workspace/top-level directory (with compatible language family) or matching
+ * language family for root-layout repos. Fails closed when `repoFacts` is missing.
  */
 export const hasSkillScopedTests = (
   verifiedEvidences: IValidatedEvidenceItem[],
@@ -59,14 +98,18 @@ export const hasSkillScopedTests = (
 
       for (const testPath of repoFacts.testFilePaths) {
         const testDir = getTopLevelDir(testPath)?.toLowerCase() ?? null;
+        const testLang = getLanguageFamily(testPath);
+
         if (evDir !== null && testDir !== null && evDir === testDir) {
+          if (evLang !== null && testLang !== null && evLang !== testLang) {
+            continue;
+          }
           return true;
         }
 
         const evIsRootLayout = evDir === null || ROOT_LAYOUT_DIRS.has(evDir);
         const testIsRootLayout = testDir === null || ROOT_LAYOUT_DIRS.has(testDir);
         if (evIsRootLayout && testIsRootLayout) {
-          const testLang = getLanguageFamily(testPath);
           if (evLang !== null && testLang === evLang) {
             return true;
           }
@@ -77,5 +120,5 @@ export const hasSkillScopedTests = (
     return false;
   }
 
-  return repoFacts?.hasTestFiles !== false;
+  return repoFacts?.hasTestFiles === true;
 };

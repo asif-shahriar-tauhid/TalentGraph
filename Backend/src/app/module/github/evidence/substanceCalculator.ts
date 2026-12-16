@@ -21,6 +21,9 @@ import {
   clamp,
   getLanguageFamily,
   getTopLevelDir,
+  isDockerComposePath,
+  isDockerfilePath,
+  isGithubWorkflowPath,
   normalizeRepoFilePath,
   round2,
 } from "./types";
@@ -165,6 +168,20 @@ export const computeContinuousGitMetrics = (params: {
   };
 };
 
+const getNonLanguageBucket = (filePath: string): string | null => {
+  const norm = normalizeRepoFilePath(filePath);
+  if (isDockerfilePath(norm) || isDockerComposePath(norm)) return "docker";
+  if (isGithubWorkflowPath(norm)) return "github-actions";
+  if (/\.(?:html?|css|scss|sass|less)$/i.test(norm)) return "html-css";
+  if (/\.tf$/i.test(norm)) return "terraform";
+  if (/\.prisma$/i.test(norm)) return "prisma";
+  if (/\.sh$/i.test(norm)) return "shell";
+  const baseName = norm.slice(norm.lastIndexOf("/") + 1);
+  const lastDot = baseName.lastIndexOf(".");
+  if (lastDot > 0) return `ext:${baseName.slice(lastDot).toLowerCase()}`;
+  return null;
+};
+
 /**
  * Computes skill-scoped authored line and file counts from relevant hunks so
  * lightly-authored skills in a monorepo do not inherit repo-wide authored substance.
@@ -198,13 +215,19 @@ export const computeSkillScopedSubstanceInputs = (params: {
 
   const citedFiles = new Set<string>();
   const citedLangFamilies = new Set<string>();
+  const citedNonLangBuckets = new Set<string>();
   const citedWorkspaceDirs = new Set<string>();
 
   for (const ev of params.verifiedEvidences) {
     const normPath = normalizeRepoFilePath(ev.filePath);
     citedFiles.add(normPath);
     const langFamily = getLanguageFamily(normPath);
-    if (langFamily) citedLangFamilies.add(langFamily);
+    if (langFamily) {
+      citedLangFamilies.add(langFamily);
+    } else {
+      const bucket = getNonLanguageBucket(normPath);
+      if (bucket) citedNonLangBuckets.add(bucket);
+    }
     const topDir = getTopLevelDir(normPath)?.toLowerCase();
     if (topDir && !ROOT_LAYOUT_DIRS.has(topDir)) {
       citedWorkspaceDirs.add(topDir);
@@ -225,14 +248,22 @@ export const computeSkillScopedSubstanceInputs = (params: {
     if (citedWorkspaceDirs.size > 0) {
       const hunkDir = getTopLevelDir(normPath)?.toLowerCase();
       if (!hunkDir || !citedWorkspaceDirs.has(hunkDir)) return false;
-      return (
-        citedLangFamilies.size === 0 ||
-        (hunkLangFamily !== null && citedLangFamilies.has(hunkLangFamily))
-      );
+      if (citedLangFamilies.size > 0) {
+        return hunkLangFamily !== null && citedLangFamilies.has(hunkLangFamily);
+      }
+      // Non-language evidence (Dockerfile, CSS, Terraform, etc.): NEVER inherit language hunks!
+      if (hunkLangFamily !== null) return false;
+      const hunkBucket = getNonLanguageBucket(normPath);
+      return hunkBucket !== null && citedNonLangBuckets.has(hunkBucket);
     }
 
     if (citedLangFamilies.size > 0) {
       return hunkLangFamily !== null && citedLangFamilies.has(hunkLangFamily);
+    }
+
+    if (citedNonLangBuckets.size > 0 && hunkLangFamily === null) {
+      const hunkBucket = getNonLanguageBucket(normPath);
+      return hunkBucket !== null && citedNonLangBuckets.has(hunkBucket);
     }
 
     return false;
