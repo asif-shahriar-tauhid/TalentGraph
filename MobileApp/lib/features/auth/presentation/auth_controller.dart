@@ -10,7 +10,7 @@ import 'package:talentgraph/features/auth/data/auth_repository.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
-import 'package:talentgraph/features/subscription/subscription_controller.dart';
+import 'package:talentgraph/features/auth/presentation/session_controller.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) {
   return SecureTokenStore(storage: FlutterSecureStorage());
@@ -21,7 +21,8 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
 );
 
 class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
-  late final AuthRepository _repository;
+  late AuthRepository _repository;
+  bool _repoInitialized = false;
   DioClient? _dioClient;
   bool _bootstrapped = false;
 
@@ -37,6 +38,7 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
   /// Exposed for testing only.
   void setRepositoryForTesting(AuthRepository repo) {
     _repository = repo;
+    _repoInitialized = true;
   }
 
   /// Exposed for testing only.
@@ -59,6 +61,7 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
   Future<void> _init() async {
     final tokenStore = ref.read(tokenStoreProvider);
     _repository = _createRepository(tokenStore);
+    _repoInitialized = true;
     await bootstrap();
   }
 
@@ -70,16 +73,46 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
 
   @override
   Future<String?> get accessToken async {
+    if (!_repoInitialized) {
+      return ref.read(tokenStoreProvider).readAccessToken();
+    }
     final tokens = await _repository.readStoredTokens();
     return tokens?.accessToken;
   }
 
+  Future<void> revokeSessionOnServer() async {
+    if (_repoInitialized) {
+      await _repository.revokeSessionOnServer();
+      return;
+    }
+    final tokenStore = ref.read(tokenStoreProvider);
+    final refreshToken = await tokenStore.readRefreshToken();
+    final accessToken = await tokenStore.readAccessToken();
+    await AuthApi(dioClient).logout(
+      refreshToken: refreshToken,
+      accessToken: accessToken,
+    );
+  }
+
+  Future<void> clearLocalSessionTokens() async {
+    if (_repoInitialized) {
+      await _repository.clearTokens();
+      return;
+    }
+    await ref.read(tokenStoreProvider).clearAll();
+  }
+
+  void markSignedOut({String? notice}) {
+    _bootstrapped = false;
+    state = AuthSignedOut(notice: notice);
+  }
+
   @override
   Future<void> onUnauthorized() async {
-    // Refresh itself failed — force sign out, clear tokens.
-    await _repository.clearTokens();
-    _bootstrapped = false;
-    state = const AuthSignedOut(notice: AuthStrings.unauthorized);
+    await ref.read(sessionControllerProvider.notifier).signOut(
+      notice: AuthStrings.unauthorized,
+      revokeOnServer: false,
+    );
   }
 
   /// Cold start: read stored tokens, validate via /auth/me, role check.
@@ -87,7 +120,9 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
     if (_bootstrapped) return;
     _bootstrapped = true;
 
+    final epoch = ref.read(sessionControllerProvider);
     final tokens = await _repository.readStoredTokens();
+    if (ref.read(sessionControllerProvider) != epoch) return;
     if (tokens == null) {
       state = const AuthSignedOut();
       return;
@@ -95,22 +130,37 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
 
     try {
       final userMap = await _repository.api.getMe();
+      if (ref.read(sessionControllerProvider) != epoch) return;
       final user = TalentGraphUser.fromMap(userMap);
       if (!user.isCandidate) {
-        await _repository.clearTokens();
-        state = const AuthSignedOut(notice: AuthStrings.accessDenied);
+        await ref.read(sessionControllerProvider.notifier).signOut(
+          notice: AuthStrings.accessDenied,
+          revokeOnServer: false,
+        );
         return;
       }
-      // Sync subscription state from user profile
-      ref.read(subscriptionControllerProvider.notifier).syncFromUser(user);
+      if (user.status.isNotEmpty && !user.isActive) {
+        await ref.read(sessionControllerProvider.notifier).signOut(
+          notice: AuthStrings.accountUnavailable,
+          revokeOnServer: false,
+        );
+        return;
+      }
+      ref.read(sessionControllerProvider.notifier).beginSession(user);
       state = AuthSignedIn(user);
     } on DioException catch (e) {
+      if (ref.read(sessionControllerProvider) != epoch) return;
       final failure = mapDioException(e);
       if (_isExplicitAuthRejection(e)) {
-        await _repository.clearTokens();
+        await ref.read(sessionControllerProvider.notifier).signOut(
+          notice: noticeFor(failure),
+          revokeOnServer: false,
+        );
+        return;
       }
       state = AuthSignedOut(notice: noticeFor(failure));
     } on Exception catch (e) {
+      if (ref.read(sessionControllerProvider) != epoch) return;
       debugPrint('AuthController.bootstrap error: ${e.runtimeType}');
       state = const AuthSignedOut(notice: AuthStrings.failed);
     }
@@ -125,9 +175,11 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
   /// GitHub OAuth flow: authorize URL → system browser → verify state →
   /// exchange code → store tokens → role check → signed in.
   Future<void> signIn() async {
+    final epoch = ref.read(sessionControllerProvider);
     state = const AuthSigningIn();
 
     final result = await _repository.signIn();
+    if (ref.read(sessionControllerProvider) != epoch) return;
 
     switch (result) {
       case AuthSuccess(:final user, :final accessToken, :final refreshToken):
@@ -135,14 +187,23 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
           accessToken: accessToken,
           refreshToken: refreshToken,
         );
+        if (ref.read(sessionControllerProvider) != epoch) return;
         final u = TalentGraphUser.fromMap(user);
         if (!u.isCandidate) {
-          await _repository.clearTokens();
-          state = const AuthSignedOut(notice: AuthStrings.accessDenied);
+          await ref.read(sessionControllerProvider.notifier).signOut(
+            notice: AuthStrings.accessDenied,
+            revokeOnServer: false,
+          );
           return;
         }
-        // Sync subscription state from user profile
-        ref.read(subscriptionControllerProvider.notifier).syncFromUser(u);
+        if (u.status.isNotEmpty && !u.isActive) {
+          await ref.read(sessionControllerProvider.notifier).signOut(
+            notice: AuthStrings.accountUnavailable,
+            revokeOnServer: false,
+          );
+          return;
+        }
+        ref.read(sessionControllerProvider.notifier).beginSession(u);
         state = AuthSignedIn(u);
       case AuthFailure(:final failure):
         state = AuthSignedOut(notice: noticeFor(failure));
@@ -151,10 +212,9 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
     }
   }
 
-  /// Sign out: best-effort server logout + local token clear.
+  /// Sign out: delegates to SessionController.
   Future<void> signOut() async {
-    await _repository.signOut();
-    state = const AuthSignedOut();
+    await ref.read(sessionControllerProvider.notifier).signOut();
   }
 
   /// Map a DioException to an AppFailure per contract §6.

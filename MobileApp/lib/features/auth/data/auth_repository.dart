@@ -178,10 +178,20 @@ class AuthRepository {
     await tokenStore.clearAll();
   }
 
+  /// Best-effort server-side session revocation with stored tokens.
+  Future<void> revokeSessionOnServer() async {
+    final refreshToken = await tokenStore.readRefreshToken();
+    final accessToken = await tokenStore.readAccessToken();
+    await api.logout(refreshToken: refreshToken, accessToken: accessToken);
+  }
+
   /// Call POST /auth/logout best-effort, then clear local tokens.
   Future<void> signOut() async {
-    await api.logout();
-    await tokenStore.clearAll();
+    try {
+      await revokeSessionOnServer();
+    } finally {
+      await tokenStore.clearAll();
+    }
   }
 }
 

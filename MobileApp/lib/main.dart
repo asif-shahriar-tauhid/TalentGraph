@@ -1,21 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
 import 'package:talentgraph/app/theme/theme_controller.dart';
+import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
+import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
+import 'package:talentgraph/features/auth/presentation/session_controller.dart';
+import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
+import 'package:talentgraph/features/subscription/subscription_controller.dart';
+
+/// Registers feature-owned cleanup and sign-in sync hooks without coupling auth
+/// to feature internals.
+SessionCleanupRegistry createAppSessionCleanupRegistry({
+  Future<SharedPreferences> Function()? prefsLoader,
+}) {
+  final loadPrefs = prefsLoader ?? SharedPreferences.getInstance;
+  final registry = SessionCleanupRegistry();
+
+  registry.registerCleanup('bookmarks', (ref) async {
+    final prefs = await loadPrefs();
+    await prefs.remove(DioJobsRepository.bookmarksStorageKey);
+    ref.invalidate(jobsListProvider);
+  });
+
+  registry.registerCleanup('subscription', (ref) async {
+    await ref.read(subscriptionControllerProvider.notifier).resetToFree();
+    ref.invalidate(subscriptionControllerProvider);
+  });
+
+  registry.registerOnSignedIn('subscription', (ref, user) {
+    ref.read(subscriptionControllerProvider.notifier).syncFromUser(user);
+  });
+
+  registry.registerCleanup('applications', (ref) {
+    ref.invalidate(applicationsListProvider);
+    ref.invalidate(appliedJobIdsProvider);
+    ref.invalidate(applicationDetailProvider);
+    ref.invalidate(candidateProfileCvUrlProvider);
+  });
+
+  registry.registerCleanup('assessments', (ref) {
+    ref.invalidate(candidateAssessmentsProvider);
+    ref.invalidate(candidateAttemptResultProvider);
+  });
+
+  return registry;
+}
+
+List<Override> buildAppProviderOverrides({
+  Future<SharedPreferences> Function()? prefsLoader,
+}) {
+  return [
+    dioClientProvider.overrideWith(
+      (ref) => ref.watch(authControllerProvider.notifier).dioClient,
+    ),
+    sessionCleanupRegistryProvider.overrideWithValue(
+      createAppSessionCleanupRegistry(prefsLoader: prefsLoader),
+    ),
+  ];
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   runApp(
     ProviderScope(
-      overrides: [
-        dioClientProvider.overrideWith(
-              (ref) => ref.watch(authControllerProvider.notifier).dioClient,
-        ),
-      ],
+      overrides: buildAppProviderOverrides(),
       child: const MyApp(),
     ),
   );
