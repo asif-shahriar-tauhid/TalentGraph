@@ -7,6 +7,7 @@ import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:talentgraph/core/error/app_failure.dart';
 import 'package:talentgraph/core/storage/token_store.dart';
 import 'package:talentgraph/features/auth/data/auth_api.dart';
+import 'package:talentgraph/features/auth/domain/auth_error_mapper.dart';
 
 const _callbackScheme = 'talentgraph';
 
@@ -33,39 +34,7 @@ class AuthRepository {
   }
 
   /// Map a DioException to an AppFailure per contract §6.
-  AppFailure _mapDioException(DioException e) {
-    final statusCode = e.response?.statusCode;
-
-    switch (e.type) {
-      case DioExceptionType.cancel:
-        return const AppFailureCanceled();
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-      case DioExceptionType.unknown:
-        return const AppFailureNetwork();
-      case DioExceptionType.badResponse:
-        switch (statusCode) {
-          case 401:
-            return const AppFailureUnauthorized();
-          case 403:
-            return const AppFailureAccessDenied();
-          case 429:
-            return const AppFailureServer();
-          case 500:
-          case 502:
-          case 503:
-          case 504:
-            return const AppFailureServer();
-          case 400:
-            return const AppFailureFailed();
-          default:
-            return const AppFailureServer();
-        }
-      default:
-        return const AppFailureServer();
-    }
-  }
+  AppFailure _mapDioException(DioException e) => mapAuthDioException(e);
 
   /// Parse query parameters from the callback URL.
   Map<String, String> _parseCallback(String url) {
@@ -138,10 +107,21 @@ class AuthRepository {
         return AuthFailure(_mapDioException(e));
       }
 
+      final rawUser = data['user'];
+      final accessToken = data['accessToken'];
+      final refreshToken = data['refreshToken'];
+      if (rawUser is! Map ||
+          accessToken is! String ||
+          accessToken.isEmpty ||
+          refreshToken is! String ||
+          refreshToken.isEmpty) {
+        return const AuthFailure(AppFailureFailed());
+      }
+
       return AuthSuccess(
-        user: data['user'] as Map<String, dynamic>,
-        accessToken: data['accessToken'] as String,
-        refreshToken: data['refreshToken'] as String,
+        user: Map<String, dynamic>.from(rawUser),
+        accessToken: accessToken,
+        refreshToken: refreshToken,
       );
     } on DioException catch (e) {
       return AuthFailure(_mapDioException(e));

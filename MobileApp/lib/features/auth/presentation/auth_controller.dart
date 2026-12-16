@@ -7,6 +7,7 @@ import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/core/storage/token_store.dart';
 import 'package:talentgraph/features/auth/data/auth_api.dart';
 import 'package:talentgraph/features/auth/data/auth_repository.dart';
+import 'package:talentgraph/features/auth/domain/auth_error_mapper.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
@@ -218,41 +219,7 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
   }
 
   /// Map a DioException to an AppFailure per contract §6.
-  AppFailure mapDioException(DioException e) {
-    final response = e.response;
-    final statusCode = response?.statusCode;
-
-    switch (e.type) {
-      case DioExceptionType.cancel:
-        return const AppFailureCanceled();
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.connectionError:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-      case DioExceptionType.unknown:
-        return const AppFailureNetwork();
-      case DioExceptionType.badResponse:
-        switch (statusCode) {
-          case 401:
-            return const AppFailureUnauthorized();
-          case 403:
-            return const AppFailureAccessDenied();
-          case 429:
-            return const AppFailureServer();
-          case 500:
-          case 502:
-          case 503:
-          case 504:
-            return const AppFailureServer();
-          case 400:
-            return const AppFailureFailed();
-          default:
-            return const AppFailureServer();
-        }
-      default:
-        return const AppFailureServer();
-    }
-  }
+  AppFailure mapDioException(DioException e) => mapAuthDioException(e);
 
   String noticeFor(AppFailure failure) {
     switch (failure) {
