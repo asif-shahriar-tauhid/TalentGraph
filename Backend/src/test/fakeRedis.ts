@@ -70,7 +70,8 @@ export const installFakeRedis = () => {
       // Atomic OTP verify-and-consume script
       if (script.includes("local otpKey = KEYS[1]")) {
         const otpKey = keys[0]!;
-        const attemptsKey = keys[1]!;
+        const expKey = keys[1]!;
+        const attemptsKey = keys[2]!;
         const provided = args[0] ?? "";
         const nowMs = Number(args[1] ?? 0);
         const maxAttempts = Number(args[2] ?? 5);
@@ -80,18 +81,20 @@ export const installFakeRedis = () => {
         if (raw === undefined) return "MISSING";
 
         let storedCode = raw;
+        let expiresAtMs = strings.has(expKey) ? Number(strings.get(expKey)) : Number.NaN;
         const sep = raw.indexOf("|");
         if (sep !== -1) {
           storedCode = raw.slice(0, sep);
-          const expiresAtMs = Number(raw.slice(sep + 1));
-          if (Number.isFinite(expiresAtMs) && nowMs >= expiresAtMs) {
-            delKeys([otpKey, attemptsKey]);
-            return "EXPIRED";
-          }
+          expiresAtMs = Number(raw.slice(sep + 1));
+        }
+
+        if (Number.isFinite(expiresAtMs) && nowMs >= expiresAtMs) {
+          delKeys([otpKey, expKey, attemptsKey]);
+          return "EXPIRED";
         }
 
         if (storedCode === provided) {
-          delKeys([otpKey, attemptsKey]);
+          delKeys([otpKey, expKey, attemptsKey]);
           return "OK";
         }
 

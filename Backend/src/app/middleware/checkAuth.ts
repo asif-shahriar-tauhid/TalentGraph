@@ -3,6 +3,7 @@ import type { JwtPayload } from "jsonwebtoken";
 import httpStatus from "http-status";
 import config from "../config";
 import { prisma } from "../lib/prisma";
+import { SessionService } from "../lib/session";
 import { AppError } from "../utils/AppError";
 import { catchAsync } from "../utils/catchAsync";
 import { jwtUtils } from "../utils/jwt";
@@ -50,7 +51,27 @@ export const auth = (...requiredRoles: string[]) => {
       throw new AppError(httpStatus.UNAUTHORIZED, "Invalid or expired access token.");
     }
 
-    const { userId } = verifiedToken.data as JwtPayload;
+    const { userId, role: tokenRole, iat, iatMs } = verifiedToken.data as JwtPayload & {
+      userId?: string;
+      role?: string;
+      iatMs?: number;
+    };
+
+    if (!userId) {
+      throw new AppError(httpStatus.UNAUTHORIZED, "Invalid or expired access token.");
+    }
+
+    const tokenIssuedAtMs =
+      typeof iatMs === "number" && Number.isFinite(iatMs)
+        ? iatMs
+        : typeof iat === "number" && Number.isFinite(iat)
+          ? iat * 1000
+          : 0;
+
+    const isRevoked = await SessionService.isAccessTokenRevoked(userId, tokenIssuedAtMs);
+    if (isRevoked) {
+      throw new AppError(httpStatus.UNAUTHORIZED, "Session has been revoked. Please log in again.");
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -58,6 +79,13 @@ export const auth = (...requiredRoles: string[]) => {
 
     if (!user) {
       throw new AppError(httpStatus.UNAUTHORIZED, "User account does not exist.");
+    }
+
+    if (tokenRole && tokenRole !== user.role) {
+      throw new AppError(
+        httpStatus.UNAUTHORIZED,
+        "Your account role has changed. Please log in again.",
+      );
     }
 
     if (requiredRoles.length > 0 && !requiredRoles.includes(user.role)) {

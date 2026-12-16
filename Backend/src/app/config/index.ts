@@ -16,6 +16,24 @@ export const resolvePrimaryFrontendUrl = (rawFrontendUrl?: string): string => {
   return first || "http://localhost:3000";
 };
 
+export const parseDurationToMs = (raw: string | undefined, fallbackMs: number): number => {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return fallbackMs;
+  if (/^\d+$/.test(trimmed)) return Number(trimmed) * 1000;
+  const match = trimmed.match(/^(\d+)\s*(ms|s|m|h|d)$/i);
+  if (!match) return fallbackMs;
+  const value = Number(match[1]);
+  const unit = match[2]!.toLowerCase();
+  const multipliers: Record<string, number> = {
+    ms: 1,
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000,
+  };
+  return value * (multipliers[unit] ?? 1000);
+};
+
 const envSchema = z.object({
   NODE_ENV: z.string().default("development"),
   PORT: z.coerce.number().default(5000),
@@ -64,6 +82,10 @@ if (isProduction) {
 
 const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
 const primaryFrontendUrl = resolvePrimaryFrontendUrl(frontendUrl);
+const jwtAccessExpiresIn = process.env.JWT_ACCESS_EXPIRES_IN || "15m";
+const jwtRefreshExpiresIn = process.env.JWT_REFRESH_EXPIRES_IN || "7d";
+const jwtAccessMaxAgeMs = parseDurationToMs(jwtAccessExpiresIn, 15 * 60 * 1000);
+const jwtRefreshMaxAgeMs = parseDurationToMs(jwtRefreshExpiresIn, 7 * 24 * 60 * 60 * 1000);
 
 export default {
   node_env: env.NODE_ENV,
@@ -77,8 +99,10 @@ export default {
   bcrypt_salt_rounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
   jwt_access_secret: env.JWT_ACCESS_SECRET,
   jwt_refresh_secret: env.JWT_REFRESH_SECRET,
-  jwt_access_expires_in: process.env.JWT_ACCESS_EXPIRES_IN || "1d",
-  jwt_refresh_expires_in: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
+  jwt_access_expires_in: jwtAccessExpiresIn,
+  jwt_refresh_expires_in: jwtRefreshExpiresIn,
+  jwt_access_max_age_ms: jwtAccessMaxAgeMs,
+  jwt_refresh_max_age_ms: jwtRefreshMaxAgeMs,
   system_admin_name: process.env.SYSTEM_ADMIN_NAME || "System Admin",
   system_admin_email: process.env.SYSTEM_ADMIN_EMAIL || "admin@talentgraph.com",
   system_admin_password: systemAdminPassword,

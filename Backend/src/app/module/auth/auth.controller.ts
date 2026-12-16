@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import httpStatus from "http-status";
 import config from "../../config";
 import { githubAuth } from "../../lib/githubAuth";
+import { extractAccessTokenFromRequest } from "../../middleware/checkAuth";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import type { IRequestUser } from "./auth.interface";
@@ -20,33 +21,36 @@ import {
 } from "./oauthState";
 
 const setAuthCookies = (res: Response, accessToken: string, refreshToken: string) => {
+  const isProd = config.node_env === "production";
   res.cookie("accessToken", accessToken, {
+    // shortcut: httpOnly deferred until frontend/ stops reading/writing accessToken via document.cookie
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
-    maxAge: 24 * 60 * 60 * 1000, // 1 day
+    maxAge: config.jwt_access_max_age_ms,
   });
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxAge: config.jwt_refresh_max_age_ms,
   });
 };
 
 const clearAuthCookies = (res: Response) => {
+  const isProd = config.node_env === "production";
   res.clearCookie("accessToken", {
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
   });
   res.clearCookie("refreshToken", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
   });
 };
@@ -211,7 +215,7 @@ const disconnectGithubAccount = catchAsync(async (req: Request, res: Response) =
 });
 
 const refreshToken = catchAsync(async (req: Request, res: Response) => {
-  const token = req.cookies?.refreshToken || req.body?.refreshToken;
+  const token = req.body?.refreshToken || req.cookies?.refreshToken;
   const result = await AuthService.refreshToken(token);
   setAuthCookies(res, result.accessToken, result.refreshToken);
   sendResponse(res, {
@@ -257,7 +261,12 @@ const changePassword = catchAsync(async (req: Request, res: Response) => {
 });
 
 const logout = catchAsync(async (req: Request, res: Response) => {
-  await AuthService.logout(req.cookies?.refreshToken || req.body?.refreshToken);
+  await AuthService.logout({
+    bodyRefreshToken: typeof req.body?.refreshToken === "string" ? req.body.refreshToken : undefined,
+    cookieRefreshToken:
+      typeof req.cookies?.refreshToken === "string" ? req.cookies.refreshToken : undefined,
+    accessToken: extractAccessTokenFromRequest(req),
+  });
   clearAuthCookies(res);
   sendResponse(res, {
     statusCode: httpStatus.OK,

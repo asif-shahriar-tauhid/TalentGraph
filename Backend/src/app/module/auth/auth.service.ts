@@ -11,6 +11,7 @@ import { prisma } from "../../lib/prisma";
 import { redisClient } from "../../lib/redis";
 import { AppError } from "../../utils/AppError";
 import { encryptToken } from "../../lib/tokenCrypto";
+import { jwtUtils } from "../../utils/jwt";
 import type {
   IChangePasswordPayload,
   IConnectGithubPayload,
@@ -396,8 +397,42 @@ const refreshToken = async (token: string) => {
   return SessionService.issueTokens(user);
 };
 
-const logout = async (token?: string) => {
-  await SessionService.revokeRefreshToken(token);
+const logout = async (
+  input?:
+    | string
+    | {
+        bodyRefreshToken?: string;
+        cookieRefreshToken?: string;
+        accessToken?: string;
+      },
+) => {
+  if (typeof input === "string" || input === undefined) {
+    const userId = await SessionService.revokeRefreshToken(input);
+    if (userId) {
+      await SessionService.markTokensRevokedBefore(userId);
+    }
+    return;
+  }
+
+  const revokedUserIds = new Set<string>();
+  const refreshTokens = [input.bodyRefreshToken, input.cookieRefreshToken].filter(
+    (t): t is string => typeof t === "string" && t.trim().length > 0,
+  );
+
+  for (const rt of new Set(refreshTokens)) {
+    const uid = await SessionService.revokeRefreshToken(rt);
+    if (uid) revokedUserIds.add(uid);
+  }
+
+  if (typeof input.accessToken === "string" && input.accessToken.trim().length > 0) {
+    const verified = jwtUtils.verifyToken(input.accessToken.trim(), config.jwt_access_secret);
+    const uid = verified.success ? (verified.data as { userId?: string })?.userId : undefined;
+    if (uid) revokedUserIds.add(uid);
+  }
+
+  for (const uid of revokedUserIds) {
+    await SessionService.markTokensRevokedBefore(uid);
+  }
 };
 
 const forgotPassword = async (payload: IForgotPasswordPayload) => {

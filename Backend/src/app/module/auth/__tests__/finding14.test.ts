@@ -1,8 +1,9 @@
 import "../../../../test/setup";
 import assert from "node:assert/strict";
 import os from "node:os";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import { Prisma } from "../../../../generated/prisma/client";
+import { installFakeRedis } from "../../../../test/fakeRedis";
 import config from "../../../config";
 import { githubAuth } from "../../../lib/githubAuth";
 import { prisma } from "../../../lib/prisma";
@@ -43,12 +44,15 @@ const loadConfigWithEnv = async (overrides: Record<string, string | undefined>) 
 };
 
 describe("Finding 14: Config, Header Order, P1000, Encryption Key, OAuth Lookup", () => {
+  const redisStore = installFakeRedis();
   const origUserFindUnique = prisma.user.findUnique;
   const origUserFindFirst = prisma.user.findFirst;
   const origUserUpdate = prisma.user.update;
   const origGetGhToken = githubAuth.getGithubAccessToken;
   const origGetGhProfile = githubAuth.getGithubUserProfile;
   const origIssueTokens = SessionService.issueTokens;
+
+  beforeEach(() => redisStore.reset());
 
   afterEach(() => {
     for (const k of Object.keys(process.env)) if (!(k in savedEnv)) delete process.env[k];

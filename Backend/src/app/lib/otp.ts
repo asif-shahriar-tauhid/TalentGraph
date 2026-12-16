@@ -42,9 +42,10 @@ export interface IOtpStore {
  * Runs single-threaded on Redis so 100 concurrent verifications of one OTP
  * yield at most ONE "OK" across any number of backend instances.
  *
- * KEYS[1] = otpKey
- * KEYS[2] = attemptsKey
- * KEYS[3..N] = relatedKeys (deleted on lockout)
+ * KEYS[1] = otpKey (stores the 6-digit OTP; also supports legacy "code|expiresAtMs")
+ * KEYS[2] = expKey (optional companion key storing exact epoch-ms expiry)
+ * KEYS[3] = attemptsKey
+ * KEYS[4..N] = relatedKeys (deleted on lockout)
  * ARGV[1] = provided OTP
  * ARGV[2] = nowMs
  * ARGV[3] = maxAttempts
@@ -52,7 +53,8 @@ export interface IOtpStore {
  */
 export const VERIFY_AND_CONSUME_OTP_LUA = `
 local otpKey = KEYS[1]
-local attemptsKey = KEYS[2]
+local expKey = KEYS[2]
+local attemptsKey = KEYS[3]
 local provided = ARGV[1]
 local nowMs = tonumber(ARGV[2])
 local maxAttempts = tonumber(ARGV[3])
@@ -64,18 +66,20 @@ if not raw then
 end
 
 local storedCode = raw
+local expiresAtMs = tonumber(redis.call("GET", expKey) or "")
 local sep = string.find(raw, "|", 1, true)
 if sep then
   storedCode = string.sub(raw, 1, sep - 1)
-  local expiresAtMs = tonumber(string.sub(raw, sep + 1))
-  if expiresAtMs and nowMs >= expiresAtMs then
-    redis.call("DEL", otpKey, attemptsKey)
-    return "EXPIRED"
-  end
+  expiresAtMs = tonumber(string.sub(raw, sep + 1))
+end
+
+if expiresAtMs and nowMs >= expiresAtMs then
+  redis.call("DEL", otpKey, expKey, attemptsKey)
+  return "EXPIRED"
 end
 
 if storedCode == provided then
-  redis.call("DEL", otpKey, attemptsKey)
+  redis.call("DEL", otpKey, expKey, attemptsKey)
   return "OK"
 end
 
@@ -95,7 +99,8 @@ return "INVALID"
 export const redisOtpStore: IOtpStore = {
   async store({ otpKey, attemptsKey, otp, ttlSeconds, expiresAtMs }) {
     try {
-      await redisClient.set(otpKey, `${otp}|${expiresAtMs}`, { EX: ttlSeconds });
+      await redisClient.set(otpKey, otp, { EX: ttlSeconds });
+      await redisClient.set(`${otpKey}:exp`, String(expiresAtMs), { EX: ttlSeconds });
       await redisClient.del(attemptsKey);
     } catch (err) {
       console.error("[otp] Redis unavailable while storing OTP:", err);
@@ -117,7 +122,7 @@ export const redisOtpStore: IOtpStore = {
   }) {
     try {
       const result = await redisClient.eval(VERIFY_AND_CONSUME_OTP_LUA, {
-        keys: [otpKey, attemptsKey, ...relatedKeys],
+        keys: [otpKey, `${otpKey}:exp`, attemptsKey, ...relatedKeys],
         arguments: [provided, String(nowMs), String(maxAttempts), String(ttlSeconds)],
       });
       return String(result) as TOtpVerifyStatus;
