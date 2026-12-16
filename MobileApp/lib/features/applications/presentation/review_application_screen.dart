@@ -46,9 +46,9 @@ class _ReviewApplicationScreenState
         allowedExtensions: const ['pdf', 'docx'],
       );
 
-      if (result == null || result.files.isEmpty) return;
+     if (result.isEmpty) return;
 
-      final file = result.files.first;
+      final file = result.first;
       final pickedPath = file.path?.trim();
       if (pickedPath == null || pickedPath.isEmpty) {
         if (!mounted) return;
@@ -82,11 +82,12 @@ class _ReviewApplicationScreenState
       }
 
       int? fileSize;
-      try {
-        fileSize = await File(pickedPath).length();
-      } catch (_) {
-        fileSize = file.size > 0 ? file.size : null;
-      }
+    try {
+      fileSize = await File(pickedPath).length();
+    } catch (_) {
+      final fallbackSize = file.lengthSync() ?? await file.length();
+      fileSize = (fallbackSize != null && fallbackSize > 0) ? fallbackSize : null;
+    }
 
       if (fileSize != null && fileSize > _maxFileBytes) {
         if (!mounted) return;
