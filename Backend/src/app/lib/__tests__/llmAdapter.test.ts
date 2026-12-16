@@ -115,6 +115,7 @@ describe("LlmAdapter resilience and fallback", () => {
       sleepFn: async (ms) => {
         recordedSleeps.push(ms);
       },
+      randomFn: () => 0.5,
     });
 
     assert.equal(result.provider, "gemini");
@@ -152,6 +153,7 @@ describe("LlmAdapter resilience and fallback", () => {
       sleepFn: async (ms) => {
         recordedSleeps.push(ms);
       },
+      randomFn: () => 0.5,
     });
 
     assert.equal(result.provider, "gemini");
@@ -384,5 +386,410 @@ describe("LlmAdapter resilience and fallback", () => {
       /HTTP 413/,
     );
     assert.equal(repeatCalls.length, 2);
+  });
+});
+
+describe("Finding 14: extractJsonText, 400/invalid-key retries, body draining, repair prompt limits, and overall deadline", () => {
+  beforeEach(() => {
+    config.gemini_api_key = "test-gemini-key";
+    config.gemini_model = DEFAULT_GEMINI_MODEL;
+    config.groq_api_key = "test-groq-key";
+    config.groq_model = "openai/gpt-oss-120b";
+    config.openrouter_api_key = "";
+    config.openrouter_model = "meta-llama/llama-3.3-70b-instruct:free";
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    Object.assign(config, savedConfig);
+  });
+
+  it("extractJsonText parses valid JSON arrays of objects directly (raw, fenced, prose-wrapped, empty, unicode)", () => {
+    const rawArray = '[{"ok":true,"note":"first"},{"ok":false,"note":"second"}]';
+    assert.equal(LlmAdapter.extractJsonText(rawArray), rawArray);
+    assert.deepEqual(JSON.parse(LlmAdapter.extractJsonText(rawArray)), [
+      { ok: true, note: "first" },
+      { ok: false, note: "second" },
+    ]);
+
+    const fencedArray = `\`\`\`json\n${rawArray}\n\`\`\``;
+    assert.equal(LlmAdapter.extractJsonText(fencedArray), rawArray);
+
+    const proseArray = `Sure! Here are the items:\n${rawArray}\nHope that helps.`;
+    assert.equal(LlmAdapter.extractJsonText(proseArray), rawArray);
+
+    assert.equal(LlmAdapter.extractJsonText("[]"), "[]");
+    assert.equal(LlmAdapter.extractJsonText('[{"city":"ঢাকা","emoji":"🚀"}]'), '[{"city":"ঢাকা","emoji":"🚀"}]');
+    assert.equal(LlmAdapter.extractJsonText(""), "");
+    assert.equal(LlmAdapter.extractJsonText("   "), "");
+  });
+
+  it("generateStructuredJson accepts valid JSON array responses without triggering repair", async () => {
+    config.gemini_api_key = "test-gemini-key";
+    config.groq_api_key = "";
+
+    const arraySchema = z.array(testSchema);
+    let callCount = 0;
+
+    globalThis.fetch = (async () => {
+      callCount += 1;
+      return makeGeminiOk([
+        { ok: true, note: "one" },
+        { ok: false, note: "two" },
+      ]);
+    }) as typeof fetch;
+
+    const res = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "return array",
+      schema: arraySchema,
+      sleepFn: async () => {},
+    });
+
+    assert.equal(callCount, 1);
+    assert.deepEqual(res.data, [
+      { ok: true, note: "one" },
+      { ok: false, note: "two" },
+    ]);
+  });
+
+  it("does not retry invalid API key on Gemini HTTP 400 across backup models and advances immediately to next provider", async () => {
+    const calls: RecordedFetchCall[] = [];
+    let geminiBodyDrained = false;
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.provider === "gemini") {
+        let emitted = false;
+        const body = new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (!emitted) {
+              emitted = true;
+              controller.enqueue(
+                new TextEncoder().encode(
+                  JSON.stringify({
+                    error: {
+                      code: 400,
+                      message: "API key not valid. Please pass a valid API key.",
+                      details: [{ reason: "API_KEY_INVALID" }],
+                    },
+                  }),
+                ),
+              );
+            } else {
+              geminiBodyDrained = true;
+              controller.close();
+            }
+          },
+          cancel() {
+            geminiBodyDrained = true;
+          },
+        });
+        return new Response(body, { status: 400 });
+      }
+      return makeOpenAiOk({ ok: true, note: "groq-fallback" });
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      sleepFn: async () => {},
+    });
+
+    assert.equal(result.provider, "groq");
+    assert.equal(geminiBodyDrained, true);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.model}`),
+      ["gemini:gemini-4-hydrogen", "groq:openai/gpt-oss-120b"],
+    );
+  });
+
+  it("drains HTTP 400 body on OpenAI-compatible provider, never retries invalid key 400, and only retries without response_format when json_object is unsupported", async () => {
+    config.gemini_api_key = "";
+    config.groq_api_key = "bad-groq-key";
+    config.openrouter_api_key = "good-openrouter-key";
+
+    const calls: Array<{ call: RecordedFetchCall; hasResponseFormat: boolean }> = [];
+    const drainedResponses: boolean[] = [];
+
+    const makeTrackedErrorResponse = (status: number, textPayload: string) => {
+      const idx = drainedResponses.length;
+      drainedResponses.push(false);
+      let consumed = false;
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (!consumed) {
+            consumed = true;
+            controller.enqueue(new TextEncoder().encode(textPayload));
+          } else {
+            drainedResponses[idx] = true;
+            controller.close();
+          }
+        },
+        cancel() {
+          drainedResponses[idx] = true;
+        },
+      });
+      return new Response(stream, { status });
+    };
+
+    // Case 1: Groq returns HTTP 400 invalid API key -> must drain body, must NOT retry Groq without response_format, must advance to OpenRouter
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      const parsedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      calls.push({ call, hasResponseFormat: "response_format" in parsedBody });
+      if (call.provider === "groq") {
+        return makeTrackedErrorResponse(400, '{"error":{"message":"Invalid API Key"}}');
+      }
+      return makeOpenAiOk({ ok: true, note: "openrouter-ok" });
+    }) as typeof fetch;
+
+    const r1 = await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      sleepFn: async () => {},
+    });
+    assert.equal(r1.provider, "openrouter");
+    assert.equal(calls.filter((c) => c.call.provider === "groq").length, 1);
+    assert.equal(drainedResponses[0], true, "Failed 400 response body must be drained");
+
+    // Case 2: Groq rejects response_format=json_object specifically -> must drain first 400 body and retry once without response_format
+    calls.length = 0;
+    drainedResponses.length = 0;
+    config.openrouter_api_key = "";
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      const parsedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      const hasResponseFormat = "response_format" in parsedBody;
+      calls.push({ call, hasResponseFormat });
+      if (hasResponseFormat) {
+        return makeTrackedErrorResponse(
+          400,
+          '{"error":{"message":"response_format json_object is not supported by this model"}}',
+        );
+      }
+      return makeOpenAiOk({ ok: true, note: "retried-without-json-mode" });
+    }) as typeof fetch;
+
+    const r2 = await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      sleepFn: async () => {},
+    });
+    assert.equal(r2.data.note, "retried-without-json-mode");
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]?.hasResponseFormat, true);
+    assert.equal(calls[1]?.hasResponseFormat, false);
+    assert.equal(drainedResponses[0], true, "First 400 body must be drained before retrying without response_format");
+  });
+
+  it("keeps repair prompts strictly within provider limits and preserves </UNTRUSTED_REPO_CODE> delimiters", async () => {
+    config.gemini_api_key = "";
+    config.openrouter_api_key = "";
+    config.groq_api_key = "test-groq-key";
+
+    const calls: RecordedFetchCall[] = [];
+    const nearLimitPrompt = `<UNTRUSTED_REPO_CODE>\n${"A".repeat(19_850)}\n</UNTRUSTED_REPO_CODE>`;
+    let attempt = 0;
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push(parseRecordedCall(input, init));
+      attempt += 1;
+      if (attempt === 1) {
+        // Invalid schema reply to trigger auto-repair
+        return makeOpenAiOk({ ok: "not-a-boolean", extra: "E".repeat(5_000) });
+      }
+      return makeOpenAiOk({ ok: true, note: "repaired-within-limit" });
+    }) as typeof fetch;
+
+    const res = await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: nearLimitPrompt,
+      schema: testSchema,
+      sleepFn: async () => {},
+    });
+
+    assert.equal(res.data.note, "repaired-within-limit");
+    assert.equal(calls.length, 2);
+    const repairPrompt = calls[1]!.userPrompt;
+    assert.ok(
+      repairPrompt.length <= 20_000,
+      `Expected repairPrompt.length <= 20000 for groq, got ${repairPrompt.length}`,
+    );
+    assert.ok(
+      repairPrompt.includes("</UNTRUSTED_REPO_CODE>"),
+      "Trimmed repair prompt must preserve closing </UNTRUSTED_REPO_CODE> delimiter",
+    );
+  });
+
+  it("enforces one overall deadline across the entire provider chain using injected clock", async () => {
+    let nowMs = 1_000_000;
+    const fakeClock = {
+      now: () => new Date(nowMs),
+      nowMs: () => nowMs,
+    };
+
+    const calls: RecordedFetchCall[] = [];
+    const sleeps: number[] = [];
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push(parseRecordedCall(input, init));
+      // Simulate each provider call taking 3,000ms
+      nowMs += 3_000;
+      return new Response("503 overloaded", { status: 503 });
+    }) as typeof fetch;
+
+    await assert.rejects(
+      LlmAdapter.generateStructuredJson({
+        task: "extraction",
+        systemPrompt: "sys",
+        userPrompt: "prompt",
+        schema: testSchema,
+        overallTimeoutMs: 5_000,
+        clock: fakeClock,
+        randomFn: () => 0.5,
+        sleepFn: async (ms) => {
+          sleeps.push(ms);
+          nowMs += ms;
+        },
+      }),
+      /deadline|timed out/i,
+    );
+
+    // Call 1 took 3000ms -> backoff 1200ms (total 4200ms < 5000ms) -> Call 2 took 3000ms (total 7200ms >= 5000ms) -> MUST STOP, never touch remaining 5 Gemini models or Groq!
+    assert.equal(calls.length, 2, `Expected 2 calls before overall deadline stopped chain, got ${calls.length}`);
+    assert.deepEqual(sleeps, [1_200]);
+  });
+
+  it("BVA: handles empty, truncated, and non-JSON LLM replies cleanly via repair or failover", async () => {
+    config.gemini_api_key = "test-gemini-key";
+    config.groq_api_key = "test-groq-key";
+
+    const badReplies = [
+      "", // empty
+      '{"ok": true, "note": "trun', // truncated
+      "Sorry, I cannot provide JSON for this request.", // non-JSON
+    ];
+
+    for (const badReply of badReplies) {
+      let attempt = 0;
+      globalThis.fetch = (async () => {
+        attempt += 1;
+        if (attempt === 1) {
+          return new Response(
+            JSON.stringify({
+              candidates: [{ content: { parts: [{ text: badReply }] } }],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return makeGeminiOk({ ok: true, note: "recovered" });
+      }) as typeof fetch;
+
+      const res = await LlmAdapter.generateStructuredJson({
+        task: "extraction",
+        systemPrompt: "sys",
+        userPrompt: "prompt",
+        schema: testSchema,
+        sleepFn: async () => {},
+      });
+      assert.equal(res.data.ok, true);
+      assert.equal(attempt, 2);
+    }
+  });
+
+  it("enforces maxResponseBytes size limit and cancels oversized response stream", async () => {
+    config.gemini_api_key = "test-gemini-key";
+    config.groq_api_key = "";
+
+    let cancelled = false;
+    globalThis.fetch = (async () => {
+      let chunks = 0;
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (chunks >= 10) {
+            controller.close();
+            return;
+          }
+          chunks += 1;
+          controller.enqueue(new Uint8Array(2048).fill(65));
+        },
+        cancel() {
+          cancelled = true;
+        },
+      });
+      return new Response(stream, { status: 200 });
+    }) as typeof fetch;
+
+    await assert.rejects(
+      LlmAdapter.generateStructuredJson({
+        task: "extraction",
+        systemPrompt: "sys",
+        userPrompt: "prompt",
+        schema: testSchema,
+        maxResponseBytes: 4096,
+        sleepFn: async () => {},
+      }),
+      /size limit|exceeded|too large/i,
+    );
+    assert.equal(cancelled, true, "Oversized response stream must be cancelled");
+  });
+
+  it("applies bounded symmetric jitter on retry delays and handles jitter boundaries cleanly", () => {
+    assert.equal(LlmAdapter.computeJitteredDelayMs(1_000, 0.2, () => 0), 800);
+    assert.equal(LlmAdapter.computeJitteredDelayMs(1_000, 0.2, () => 0.5), 1_000);
+    assert.equal(LlmAdapter.computeJitteredDelayMs(1_000, 0.2, () => 1), 1_200);
+    assert.equal(LlmAdapter.computeJitteredDelayMs(0, 0.2, () => 0.5), 0);
+    assert.equal(LlmAdapter.computeJitteredDelayMs(-100, 0.2, () => 0.5), 0);
+  });
+
+  it("never sleeps past overall deadline when remaining budget is smaller than backoff delay", async () => {
+    let nowMs = 5_000_000;
+    const fakeClock = {
+      now: () => new Date(nowMs),
+      nowMs: () => nowMs,
+    };
+
+    const calls: RecordedFetchCall[] = [];
+    const sleeps: number[] = [];
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.model === "gemini-4-hydrogen") {
+        nowMs += 1_500; // Leaves 500ms < 1200ms retry delay
+        return new Response("503 overloaded", { status: 503 });
+      }
+      nowMs += 100;
+      return makeGeminiOk({ ok: true, note: "backup-model-saved-before-deadline" });
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      overallTimeoutMs: 2_000,
+      clock: fakeClock,
+      randomFn: () => 0.5,
+      sleepFn: async (ms) => {
+        sleeps.push(ms);
+        nowMs += ms;
+      },
+    });
+
+    assert.equal(result.provider, "gemini");
+    assert.equal(result.model, "gemini-3.8-flash");
+    assert.deepEqual(sleeps, [], "Must skip retry sleep when delay >= remaining overall deadline");
   });
 });
