@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useJobApplicants } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import type { RecruiterApplicantItem } from "@/types";
 
 interface CandidateComparisonViewProps {
@@ -58,13 +59,21 @@ function ComparisonSlot({
         </p>
       ) : (
         <div className="space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              {applicant.candidate.name}
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-zinc-400">
-              {applicant.candidate.headline || applicant.candidate.user.email}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <UserAvatar
+              name={applicant.candidate.name}
+              imageUrl={applicant.candidate.user.imageUrl}
+              size="lg"
+              shape="rounded"
+            />
+            <div className="min-w-0">
+              <h2 className="truncate text-lg font-bold text-slate-900 dark:text-white">
+                {applicant.candidate.name}
+              </h2>
+              <p className="truncate text-xs text-slate-600 dark:text-zinc-400">
+                {applicant.candidate.headline || applicant.candidate.user.email}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-baseline justify-between rounded-lg bg-slate-50 p-3 dark:bg-[#0B0C0E]">

@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "@/asset/svg/Logo";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useGithubSyncStatus } from "@/hooks";
@@ -79,18 +80,13 @@ export function DashboardSidebar({
   const isWorkspaceRail = isRecruiterPortal || isAdminPortal;
   const isRail = candidateRail || isWorkspaceRail;
 
-  const userInitials =
-    user?.name
-      ?.split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "";
-
-  const recruiterInitials = userInitials || "RC";
-  const adminInitials = userInitials || "SA";
   const recruiterName = user?.name || "Recruiter Account";
   const adminName = user?.name || "System Admin";
+  const sidebarAccountName = candidateRail
+    ? user?.name || "Candidate Account"
+    : isAdminPortal
+      ? adminName
+      : recruiterName;
 
   const workspaceName =
     user?.recruiterProfile?.company?.name ||
@@ -733,35 +729,12 @@ export function DashboardSidebar({
                 collapsed && !isOpen && "lg:flex-col lg:justify-center",
               )}
             >
-              <div
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-xs font-semibold text-[#090D16] dark:border-[#1F2329] dark:bg-[#121417] dark:text-white",
-                  collapsed && "lg:mx-auto",
-                )}
-                role="img"
-                aria-label={
-                  candidateRail
-                    ? user?.name || "Candidate Account"
-                    : isAdminPortal
-                      ? adminName
-                      : recruiterName
-                }
-                title={
-                  candidateRail
-                    ? user?.name || "Candidate Account"
-                    : isAdminPortal
-                      ? adminName
-                      : recruiterName
-                }
-              >
-                {candidateRail
-                  ? user?.name
-                    ? userInitials
-                    : "CA"
-                  : isAdminPortal
-                    ? adminInitials
-                    : recruiterInitials}
-              </div>
+              <UserAvatar
+                name={sidebarAccountName}
+                imageUrl={user?.imageUrl}
+                shape="rounded"
+                className={cn("size-9", collapsed && "lg:mx-auto")}
+              />
               <div
                 className={cn(
                   "min-w-0 flex-1 text-left",

@@ -545,13 +545,21 @@ export function CandidateProfileView() {
               </div>
 
               <form className="space-y-5" onSubmit={handleSaveProfile}>
-                <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
-                  <div className="flex flex-col items-start gap-2">
-                    <UserAvatar
-                      name={draft.name || user?.name}
-                      imageUrl={remoteProfile?.imageUrl || user?.imageUrl}
-                      size="lg"
-                    />
+                <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start">
+                  <div className="flex w-full max-w-[168px] shrink-0 flex-col gap-2.5 sm:w-40">
+                    <div
+                      data-testid="profile-photo-frame"
+                      className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] shadow-sm dark:border-white/10 dark:bg-[#0B0C0E]"
+                    >
+                      <UserAvatar
+                        name={draft.name || user?.name}
+                        imageUrl={remoteProfile?.imageUrl || user?.imageUrl}
+                        size="fill"
+                        shape="rounded"
+                        sizes="168px"
+                        className="rounded-none border-0 text-3xl"
+                      />
+                    </div>
                     <input
                       ref={avatarInputRef}
                       type="file"
@@ -564,14 +572,21 @@ export function CandidateProfileView() {
                         e.currentTarget.value = "";
                       }}
                     />
-                    <div className="flex flex-wrap gap-1.5">
+                    <div
+                      data-testid="profile-photo-actions"
+                      className="grid w-full grid-cols-2 gap-1.5"
+                    >
                       <button
                         type="button"
                         disabled={isUploadingAvatar}
                         onClick={() => avatarInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:bg-[#1B1E22]"
+                        className={`inline-flex min-h-8 w-full items-center justify-center gap-1 rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:bg-[#1B1E22] ${
+                          remoteProfile?.imageUrl || user?.imageUrl
+                            ? ""
+                            : "col-span-2"
+                        }`}
                       >
-                        <Camera aria-hidden="true" className="size-3" />
+                        <Camera aria-hidden="true" className="size-3.5 shrink-0" />
                         {isUploadingAvatar ? "Uploading..." : "Photo"}
                       </button>
                       {(remoteProfile?.imageUrl || user?.imageUrl) && (
@@ -579,7 +594,7 @@ export function CandidateProfileView() {
                           type="button"
                           disabled={isDeletingAvatar}
                           onClick={() => deleteAvatar()}
-                          className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-red-300 dark:hover:bg-red-950/40"
+                          className="inline-flex min-h-8 w-full items-center justify-center gap-1 rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-red-300 dark:hover:bg-red-950/40"
                         >
                           Remove
                         </button>
@@ -1356,17 +1371,26 @@ export function CandidateProfileView() {
             role="dialog"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className={eyebrowClass}>Profile preview</p>
-                <h2
-                  className="mt-1 text-xl font-bold"
-                  id="profile-preview-heading"
-                >
-                  {draft.name.trim() || "Name not added"}
-                </h2>
-                <p className="mt-1 text-sm text-[#B94F0B] dark:text-orange-300">
-                  {draft.headline.trim() || "Professional headline not added"}
-                </p>
+              <div className="flex min-w-0 items-center gap-3.5">
+                <UserAvatar
+                  name={draft.name || user?.name}
+                  imageUrl={remoteProfile?.imageUrl || user?.imageUrl}
+                  size="xl"
+                  shape="rounded"
+                  className="size-14"
+                />
+                <div className="min-w-0">
+                  <p className={eyebrowClass}>Profile preview</p>
+                  <h2
+                    className="mt-1 truncate text-xl font-bold"
+                    id="profile-preview-heading"
+                  >
+                    {draft.name.trim() || "Name not added"}
+                  </h2>
+                  <p className="mt-1 truncate text-sm text-[#B94F0B] dark:text-orange-300">
+                    {draft.headline.trim() || "Professional headline not added"}
+                  </p>
+                </div>
               </div>
               <button
                 aria-label="Close profile preview"

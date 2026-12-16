@@ -21,6 +21,7 @@ import {
 } from "@/hooks";
 import { getApiErrorMessage } from "@/hooks/hookUtils";
 import { useAuth } from "@/providers/authProvider";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import type {
   ApplicationStatus,
   RecruiterPipelineStatus,
@@ -576,23 +577,32 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                         #{applicant.rank}
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="font-semibold text-slate-900 dark:text-white">
-                            {applicant.candidate.name}
-                          </p>
-                          <CandidateIntegrityBadge
-                            context="platform"
-                            summary={applicant.integritySummary}
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <UserAvatar
+                            name={applicant.candidate.name}
+                            imageUrl={applicant.candidate.user.imageUrl}
+                            size="md"
                           />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-semibold text-slate-900 dark:text-white">
+                                {applicant.candidate.name}
+                              </p>
+                              <CandidateIntegrityBadge
+                                context="platform"
+                                summary={applicant.integritySummary}
+                              />
+                            </div>
+                            <p className="truncate text-slate-600 dark:text-zinc-400">
+                              {applicant.candidate.user.email}
+                            </p>
+                            {applicant.candidate.headline && (
+                              <p className="mt-0.5 max-w-xs truncate text-slate-500 dark:text-zinc-400">
+                                {applicant.candidate.headline}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                        <p className="text-slate-600 dark:text-zinc-400">
-                          {applicant.candidate.user.email}
-                        </p>
-                        {applicant.candidate.headline && (
-                          <p className="mt-0.5 max-w-xs truncate text-slate-500 dark:text-zinc-400">
-                            {applicant.candidate.headline}
-                          </p>
-                        )}
                       </td>
                       <td className="px-4 py-3.5">
                         <p className="font-mono text-sm font-bold text-[#090D16] dark:text-white">

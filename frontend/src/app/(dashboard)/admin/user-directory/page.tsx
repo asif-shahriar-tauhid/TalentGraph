@@ -27,6 +27,7 @@ import {
   useUpdateUserStatus,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import type { User, UserRole } from "@/types/auth.types";
 
 type DirectoryTab = "all" | "candidates" | "recruiters";
@@ -49,16 +50,6 @@ function getRoleLabel(role: UserRole) {
     case "ADMIN":
       return "Admin";
   }
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0] ?? "")
-    .join("")
-    .toUpperCase();
 }
 
 function formatDate(value?: string | null) {
@@ -553,9 +544,12 @@ export default function UserDirectoryPage() {
                         >
                           <td className="px-4 py-3.5">
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-xs font-bold text-zinc-600 dark:text-[#A1A1AA]">
-                                {getInitials(directoryUser.name)}
-                              </span>
+                              <UserAvatar
+                                name={directoryUser.name}
+                                imageUrl={directoryUser.imageUrl}
+                                size="sm"
+                                className="size-8"
+                              />
                               <span className="min-w-0">
                                 <span className="block truncate font-medium text-zinc-950 dark:text-white">
                                   {directoryUser.name}
@@ -661,9 +655,13 @@ export default function UserDirectoryPage() {
               <div className="grid grid-cols-1 gap-6 pt-4 xl:grid-cols-3">
                 <div className="space-y-4 xl:col-span-1">
                   <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#D4621A]/20 text-sm font-bold text-[#E47735]">
-                      {getInitials(selectedUser.name)}
-                    </span>
+                    <UserAvatar
+                      name={selectedUser.name}
+                      imageUrl={selectedUser.imageUrl}
+                      size="xl"
+                      shape="rounded"
+                      className="size-12"
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">
                         {selectedUser.name}

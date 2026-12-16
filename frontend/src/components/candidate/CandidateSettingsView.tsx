@@ -7,7 +7,6 @@ import {
   Copy,
   Download,
   FileText,
-  Fingerprint,
   GitBranch,
   KeyRound,
   Laptop,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import {
   useChangePassword,
   useDeleteMyAccount,
@@ -561,26 +561,14 @@ export function CandidateSettingsView() {
               id="identity-settings"
             >
               <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-label={
-                      user?.name?.trim()
-                        ? `${user.name.trim()} avatar`
-                        : "Candidate fingerprint"
-                    }
-                    className="flex size-12 shrink-0 items-center justify-center rounded-full border border-orange-200 bg-orange-50 text-sm font-bold text-orange-800 dark:border-orange-400/20 dark:bg-orange-500/10 dark:text-orange-300"
-                    role="img"
-                  >
-                    {user?.name?.trim()
-                      ? user.name
-                          .trim()
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((part) => part[0])
-                          .join("")
-                          .toUpperCase()
-                      : <Fingerprint aria-hidden="true" className="size-6" />}
-                  </span>
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <UserAvatar
+                    name={user?.name}
+                    imageUrl={candidateProfileResponse?.data?.imageUrl || user?.imageUrl}
+                    size="xl"
+                    shape="rounded"
+                    className="size-14"
+                  />
                   <div className="min-w-0">
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-300">
                       MOD_ID: IDN-01

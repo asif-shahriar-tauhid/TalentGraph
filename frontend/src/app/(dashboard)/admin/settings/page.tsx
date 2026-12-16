@@ -11,6 +11,7 @@ import {
   Sun,
 } from "lucide-react";
 import { useAuth } from "@/providers/authProvider";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { useTheme, type Theme } from "@/providers/themeProvider";
 
 const approvedPlans = [
@@ -208,6 +209,23 @@ export default function AdminSettingsPage() {
             <h2 className="text-sm font-semibold text-[#090D16] dark:text-white">
               Administrator Account
             </h2>
+            <div className="mt-3 flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.06] dark:bg-[#0B0C0E]">
+              <UserAvatar
+                name={user?.name}
+                imageUrl={user?.imageUrl}
+                size="xl"
+                shape="rounded"
+                className="size-14"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#090D16] dark:text-white">
+                  {user?.name ?? "System Administrator"}
+                </p>
+                <p className="truncate font-mono text-xs text-slate-500 dark:text-zinc-400">
+                  {user?.email ?? "—"}
+                </p>
+              </div>
+            </div>
             <dl className="mt-3 space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-white/[0.06]">
                 <dt className="text-slate-500 dark:text-zinc-400">Name</dt>

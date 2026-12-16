@@ -121,43 +121,67 @@ export default function RecruiterSettingsView() {
           <h2 className="text-base font-bold">Profile &amp; Identity</h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <UserAvatar
-            name={displayName}
-            imageUrl={user?.imageUrl}
-            size="lg"
-          />
-          <input
-            ref={avatarInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0];
-              if (file) uploadAvatar(file);
-              e.currentTarget.value = "";
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={isUploadingAvatar}
-              onClick={() => avatarInputRef.current?.click()}
-              className={secondaryBtnClass}
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="flex w-full max-w-[168px] shrink-0 flex-col gap-2.5 sm:w-40">
+            <div
+              data-testid="recruiter-photo-frame"
+              className="relative aspect-square w-full overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] shadow-sm dark:border-white/10 dark:bg-[#0B0C0E]"
             >
-              <Camera className="size-4" />
-              {isUploadingAvatar ? "Uploading..." : "Upload Photo"}
-            </button>
-            {user?.imageUrl && (
+              <UserAvatar
+                name={displayName}
+                imageUrl={user?.imageUrl}
+                size="fill"
+                shape="rounded"
+                sizes="168px"
+                className="rounded-none border-0 text-3xl"
+              />
+            </div>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              aria-label="Upload recruiter profile image"
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                if (file) uploadAvatar(file);
+                e.currentTarget.value = "";
+              }}
+            />
+            <div
+              data-testid="recruiter-photo-actions"
+              className="grid w-full grid-cols-2 gap-1.5"
+            >
               <button
                 type="button"
-                disabled={isDeletingAvatar}
-                onClick={() => deleteAvatar()}
-                className={secondaryBtnClass}
+                disabled={isUploadingAvatar}
+                onClick={() => avatarInputRef.current?.click()}
+                className={`${secondaryBtnClass} min-h-8 w-full px-2 py-1 ${
+                  user?.imageUrl ? "" : "col-span-2"
+                }`}
               >
-                Remove Photo
+                <Camera className="size-3.5 shrink-0" />
+                {isUploadingAvatar ? "Uploading..." : "Photo"}
               </button>
-            )}
+              {user?.imageUrl && (
+                <button
+                  type="button"
+                  disabled={isDeletingAvatar}
+                  onClick={() => deleteAvatar()}
+                  className="inline-flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-red-300 dark:hover:bg-red-950/40"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <p className="text-sm font-semibold text-[#090D16] dark:text-white">
+              {displayName}
+            </p>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
+              PNG, JPG, or WebP portrait photo shown across your recruiter workspace, sidebar, and team directory.
+            </p>
           </div>
         </div>
 
