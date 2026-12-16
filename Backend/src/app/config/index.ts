@@ -82,7 +82,7 @@ export default {
   cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET,
   service_api_key: serviceApiKey,
   gemini_api_key: process.env.GEMINI_API_KEY || "",
-  gemini_model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+  gemini_model: process.env.GEMINI_MODEL || "gemini-4-hydrogen",
   groq_api_key: process.env.GROQ_API_KEY || "",
   groq_model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
   openrouter_api_key: process.env.OPENROUTER_API_KEY || "",

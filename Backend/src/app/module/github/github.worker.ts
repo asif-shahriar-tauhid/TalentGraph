@@ -9,18 +9,24 @@ import {
   type IHunkEntry,
   type IRepoDigest,
   type IRepoGitMetricsInput,
+  type IRepoHardFacts,
   RUBRIC_VERSION,
   STUCK_SYNC_TIMEOUT_MS,
   aggregateCandidateSkillsFromDigests,
   buildRepoExtractionPrompts,
+  detectCandidateSkills,
+  extractAuthoredLanguages,
   extractHunksFromUnifiedPatch,
+  extractRepoStackHints,
   formatBlameFileAsHunks,
   formatSoloFileAsHunks,
   isIgnoredRepoFile,
+  isRepoTestFile,
   repoExtractionResponseSchema,
   sampleSpreadCommits,
   scoreSoloFilePriority,
   selectDiverseFiles,
+  selectManifestPaths,
   validateAndScoreRepoExtraction,
 } from "./github.evidence";
 import {
@@ -597,27 +603,32 @@ const analyzeSingleRepository = async (params: {
     : { tree: [] };
   const blobs = (treeData.tree ?? []).filter((item) => item.type === "blob");
 
-  const manifestFiles = blobs
-    .filter(
-      (b) =>
-        /(^|\/)(package\.json|requirements\.txt|pubspec\.yaml)$/i.test(b.path) &&
-        !isIgnoredRepoFile(b.path),
+  const allBlobPaths = blobs.map((b) => b.path);
+  const selectedManifestPaths = selectManifestPaths(allBlobPaths, 6);
+  const fetchedManifests = (
+    await Promise.all(
+      selectedManifestPaths.map(async (mfPath) => {
+        try {
+          const content = await fetchFileContentAtRef(
+            parsed.owner,
+            parsed.repo,
+            mfPath,
+            headCommitSha,
+            params.token,
+          );
+          return content ? { path: mfPath, content } : null;
+        } catch {
+          return null;
+        }
+      }),
     )
-    .slice(0, 3);
+  ).filter((m): m is { path: string; content: string } => m !== null);
 
-  for (const mf of manifestFiles) {
-    const content = await fetchFileContentAtRef(
-      parsed.owner,
-      parsed.repo,
-      mf.path,
-      headCommitSha,
-      params.token,
-    );
-    if (content) {
-      dependencies.push(...extractDependenciesFromFile(mf.path, content));
-    }
+  for (const mf of fetchedManifests) {
+    dependencies.push(...extractDependenciesFromFile(mf.path, mf.content));
   }
   dependencies = [...new Set(dependencies)].slice(0, 50);
+  const repoStackHints = extractRepoStackHints(fetchedManifests, allBlobPaths);
 
   if (isSoloRepo) {
     // Path A: Verified Solo Repo -> diverse file selection across monorepo/stack folders
@@ -908,6 +919,36 @@ const analyzeSingleRepository = async (params: {
     return { digest: noCodeDigest, fromCache: false };
   }
 
+  const testFilePaths = new Set<string>();
+  for (const b of blobs) {
+    if (isRepoTestFile(b.path)) {
+      testFilePaths.add(b.path.replace(/\\/g, "/"));
+    }
+  }
+  for (const h of hunks) {
+    if (isRepoTestFile(h.filePath)) {
+      testFilePaths.add(h.filePath.replace(/\\/g, "/"));
+    }
+  }
+
+  const authoredLanguages = extractAuthoredLanguages(hunks);
+  const repoFacts: IRepoHardFacts | undefined =
+    treeRes.ok || testFilePaths.size > 0
+      ? {
+          hasTestFiles: testFilePaths.size > 0,
+          testFileCount: testFilePaths.size,
+          authoredHunkCount: hunks.length,
+          totalCodeFiles: Math.max(
+            blobs.filter((b) => scoreSoloFilePriority(b.path) > 0).length,
+            authoredFiles.size,
+          ),
+          authoredLanguages,
+          testFilePaths: [...testFilePaths],
+          detectedSkills: detectCandidateSkills(hunks),
+          repoStackHints,
+        }
+      : undefined;
+
   const prompts = buildRepoExtractionPrompts({
     repoName: repoData.name,
     repoUrl: params.repoRecord.repoUrl,
@@ -915,13 +956,14 @@ const analyzeSingleRepository = async (params: {
     dependencies,
     canonicalSkills: params.canonicalSkills,
     hunks,
+    repoFacts,
   });
 
   const llmResult = await LlmAdapter.generateStructuredJson({
     task: "extraction",
     systemPrompt: prompts.systemPrompt,
     userPrompt: prompts.userPrompt,
-    fallbackUserPrompt: prompts.fallbackUserPrompt,
+    compactUserPrompt: prompts.compactUserPrompt,
     schema: repoExtractionResponseSchema,
     temperature: 0,
     maxOutputTokens: 8192,
@@ -934,6 +976,7 @@ const analyzeSingleRepository = async (params: {
     hunks,
     canonicalSkills: params.canonicalSkills,
     gitMetrics: gitMetricsInput,
+    repoFacts,
   });
 
   const digest: IRepoDigest = {

@@ -4,11 +4,25 @@ import config from "../config";
 export type LlmProviderName = "gemini" | "groq" | "openrouter";
 export type LlmTaskType = "extraction" | "comparison";
 
+export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+export const GEMINI_FALLBACK_MODELS = [
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3-flash-preview",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+] as const;
+export const GEMINI_TRANSIENT_RETRY_DELAYS = [1_200];
+export const GROQ_COMPACT_PROMPT_THRESHOLD_CHARS = 20_000;
+
 export interface LlmJsonCallOptions<T> {
   task: LlmTaskType;
   systemPrompt: string;
   userPrompt: string;
-  /** Trimmed prompt used automatically if extraction falls back to tighter-TPM providers. */
+  /** Compact prompt used automatically for tighter-TPM providers like Groq when `userPrompt.length > 20_000`, or on HTTP 413 retry for any provider. */
+  compactUserPrompt?: string;
+  /** Backward-compatible alias for `compactUserPrompt`. */
   fallbackUserPrompt?: string;
   schema: z.ZodType<T>;
   temperature?: number;
@@ -16,6 +30,8 @@ export interface LlmJsonCallOptions<T> {
   timeoutMs?: number;
   /** Override backoff delays in ms (useful for unit tests). */
   retryDelaysMs?: number[];
+  /** Override sleep implementation (useful for unit tests). */
+  sleepFn?: (ms: number) => Promise<void>;
 }
 
 export interface LlmJsonCallResult<T> {
@@ -35,15 +51,25 @@ class LlmProviderHttpError extends Error {
     this.name = "LlmProviderHttpError";
   }
 
+  get isTransient(): boolean {
+    return (
+      this.status === 500 ||
+      this.status === 502 ||
+      this.status === 503 ||
+      this.status === 504
+    );
+  }
+
   get isRetryable(): boolean {
-    return this.status === 429 || this.status === 500 || this.status === 502 || this.status === 503 || this.status === 504;
+    return this.status === 429 || this.isTransient;
   }
 }
 
 const DEFAULT_EXTRACTION_RETRY_DELAYS = [5_000, 15_000, 45_000];
 const DEFAULT_COMPARISON_RETRY_DELAYS = [1_500];
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 export const extractJsonText = (raw: string): string => {
   const trimmed = raw.trim();
@@ -65,14 +91,16 @@ export const extractJsonText = (raw: string): string => {
   return candidate;
 };
 
-const getProviderModel = (provider: LlmProviderName): string => {
+const getModelsForProvider = (provider: LlmProviderName): string[] => {
   switch (provider) {
-    case "gemini":
-      return config.gemini_model;
+    case "gemini": {
+      const primary = config.gemini_model.trim() || DEFAULT_GEMINI_MODEL;
+      return [primary, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== primary)];
+    }
     case "groq":
-      return config.groq_model;
+      return [config.groq_model];
     case "openrouter":
-      return config.openrouter_model;
+      return [config.openrouter_model];
   }
 };
 
@@ -267,41 +295,45 @@ const invokeProviderRaw = async (
   });
 };
 
-const invokeWithBackoff = async (
-  provider: LlmProviderName,
-  model: string,
-  systemPrompt: string,
-  userPrompt: string,
-  temperature: number,
-  maxOutputTokens: number,
-  timeoutMs: number,
-  retryDelaysMs: number[],
-): Promise<string> => {
+const invokeWithBackoff = async (params: {
+  provider: LlmProviderName;
+  model: string;
+  systemPrompt: string;
+  userPrompt: string;
+  temperature: number;
+  maxOutputTokens: number;
+  timeoutMs: number;
+  retryDelaysMs: number[];
+  retryOn429: boolean;
+  sleepFn: (ms: number) => Promise<void>;
+}): Promise<string> => {
   let attempt = 0;
   while (true) {
     try {
       return await invokeProviderRaw(
-        provider,
-        model,
-        systemPrompt,
-        userPrompt,
-        temperature,
-        maxOutputTokens,
-        timeoutMs,
+        params.provider,
+        params.model,
+        params.systemPrompt,
+        params.userPrompt,
+        params.temperature,
+        params.maxOutputTokens,
+        params.timeoutMs,
       );
     } catch (error) {
       const isRetryable =
         error instanceof LlmProviderHttpError
-          ? error.isRetryable
+          ? params.retryOn429
+            ? error.isRetryable
+            : error.isTransient
           : error instanceof Error && error.name === "TimeoutError";
 
-      if (!isRetryable || attempt >= retryDelaysMs.length) {
+      if (!isRetryable || attempt >= params.retryDelaysMs.length) {
         throw error;
       }
 
-      const delay = retryDelaysMs[attempt]!;
+      const delay = params.retryDelaysMs[attempt]!;
       attempt += 1;
-      await sleep(delay);
+      await params.sleepFn(delay);
     }
   }
 };
@@ -340,6 +372,8 @@ export const generateStructuredJson = async <T>(
     );
   }
 
+  const compactPrompt = options.compactUserPrompt ?? options.fallbackUserPrompt;
+  const sleepFn = options.sleepFn ?? sleep;
   const temperature = options.temperature ?? (options.task === "extraction" ? 0 : 0.2);
   const maxOutputTokens =
     options.maxOutputTokens ?? (options.task === "extraction" ? 8192 : 4096);
@@ -348,79 +382,120 @@ export const generateStructuredJson = async <T>(
   const errors: string[] = [];
 
   for (const provider of providers) {
-    const model = getProviderModel(provider);
     const isFallback = provider !== primaryProvider;
-    const promptForProvider =
-      options.task === "extraction" && isFallback && options.fallbackUserPrompt
-        ? options.fallbackUserPrompt
-        : options.userPrompt;
+    const models = getModelsForProvider(provider);
 
-    // Give primary provider full exponential backoff retries; fallbacks get at most 1 short retry.
-    const retryDelays =
-      options.retryDelaysMs ??
-      (isFallback
-        ? [2_000]
-        : options.task === "extraction"
-          ? DEFAULT_EXTRACTION_RETRY_DELAYS
-          : DEFAULT_COMPARISON_RETRY_DELAYS);
+    let useCompactForProvider =
+      provider === "groq" &&
+      Boolean(compactPrompt) &&
+      options.userPrompt.length > GROQ_COMPACT_PROMPT_THRESHOLD_CHARS;
+    let triedCompactForProvider = useCompactForProvider;
 
-    try {
-      const firstRaw = await invokeWithBackoff(
-        provider,
-        model,
-        options.systemPrompt,
-        promptForProvider,
-        temperature,
-        maxOutputTokens,
-        timeoutMs,
-        retryDelays,
-      );
+    for (let modelIndex = 0; modelIndex < models.length; modelIndex += 1) {
+      const model = models[modelIndex]!;
+      const retryOn429 = provider !== "gemini";
+      const retryDelays =
+        provider === "gemini"
+          ? (options.retryDelaysMs ?? GEMINI_TRANSIENT_RETRY_DELAYS)
+          : (options.retryDelaysMs ??
+              (isFallback
+                ? [2_000]
+                : options.task === "extraction"
+                  ? DEFAULT_EXTRACTION_RETRY_DELAYS
+                  : DEFAULT_COMPARISON_RETRY_DELAYS));
 
-      const firstCheck = parseAndValidate(firstRaw, options.schema);
-      if (firstCheck.ok) {
-        return {
-          data: firstCheck.data,
-          provider,
-          model,
-          isFallbackScored: isFallback,
-        };
+      let advanceToNextProvider = false;
+
+      while (true) {
+        const promptForCall =
+          useCompactForProvider && compactPrompt ? compactPrompt : options.userPrompt;
+
+        try {
+          const firstRaw = await invokeWithBackoff({
+            provider,
+            model,
+            systemPrompt: options.systemPrompt,
+            userPrompt: promptForCall,
+            temperature,
+            maxOutputTokens,
+            timeoutMs,
+            retryDelaysMs: retryDelays,
+            retryOn429,
+            sleepFn,
+          });
+
+          const firstCheck = parseAndValidate(firstRaw, options.schema);
+          if (firstCheck.ok) {
+            return {
+              data: firstCheck.data,
+              provider,
+              model,
+              isFallbackScored: isFallback,
+            };
+          }
+
+          // Single auto-repair retry on malformed/schema-invalid JSON.
+          const repairPrompt = [
+            promptForCall,
+            "",
+            "Your previous JSON output failed validation:",
+            firstCheck.errorMessage,
+            "Return ONLY a single valid JSON object matching the exact schema with no markdown fences or extra text.",
+          ].join("\n");
+
+          const repairedRaw = await invokeWithBackoff({
+            provider,
+            model,
+            systemPrompt: options.systemPrompt,
+            userPrompt: repairPrompt,
+            temperature: 0,
+            maxOutputTokens,
+            timeoutMs,
+            retryDelaysMs: options.retryDelaysMs ? options.retryDelaysMs.slice(0, 1) : [1_000],
+            retryOn429,
+            sleepFn,
+          });
+
+          const secondCheck = parseAndValidate(repairedRaw, options.schema);
+          if (secondCheck.ok) {
+            return {
+              data: secondCheck.data,
+              provider,
+              model,
+              isFallbackScored: isFallback,
+            };
+          }
+
+          errors.push(`${provider}(${model}): ${secondCheck.errorMessage}`);
+          break;
+        } catch (err) {
+          if (
+            err instanceof LlmProviderHttpError &&
+            err.status === 413 &&
+            compactPrompt &&
+            !triedCompactForProvider &&
+            compactPrompt !== promptForCall
+          ) {
+            triedCompactForProvider = true;
+            useCompactForProvider = true;
+            continue;
+          }
+
+          errors.push(
+            `${provider}(${model}): ${err instanceof Error ? err.message : String(err)}`,
+          );
+
+          if (
+            err instanceof LlmProviderHttpError &&
+            (err.status === 401 || err.status === 403 || err.status === 413)
+          ) {
+            advanceToNextProvider = true;
+          }
+          break;
+        }
       }
 
-      // Single auto-repair retry on malformed/schema-invalid JSON.
-      const repairPrompt = [
-        promptForProvider,
-        "",
-        "Your previous JSON output failed validation:",
-        firstCheck.errorMessage,
-        "Return ONLY a single valid JSON object matching the exact schema with no markdown fences or extra text.",
-      ].join("\n");
-
-      const repairedRaw = await invokeWithBackoff(
-        provider,
-        model,
-        options.systemPrompt,
-        repairPrompt,
-        0,
-        maxOutputTokens,
-        timeoutMs,
-        [1_000],
-      );
-
-      const secondCheck = parseAndValidate(repairedRaw, options.schema);
-      if (secondCheck.ok) {
-        return {
-          data: secondCheck.data,
-          provider,
-          model,
-          isFallbackScored: isFallback,
-        };
-      }
-
-      errors.push(`${provider}(${model}): ${secondCheck.errorMessage}`);
-    } catch (err) {
-      errors.push(
-        `${provider}(${model}): ${err instanceof Error ? err.message : String(err)}`,
-      );
+      if (advanceToNextProvider) break;
     }
   }
 
