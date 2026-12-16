@@ -5,7 +5,7 @@ import httpStatus from "http-status";
 import config from "../../config";
 import { githubAuth } from "../../lib/githubAuth";
 import { transporter } from "../../lib/nodemailer";
-import { OTP_EXPIRY_SECONDS, generateOtp, verifyOtp } from "../../lib/otp";
+import { OTP_EXPIRY_SECONDS, generateOtp, storeOtp, verifyOtp } from "../../lib/otp";
 import { SessionService } from "../../lib/session";
 import { prisma } from "../../lib/prisma";
 import { redisClient } from "../../lib/redis";
@@ -38,7 +38,7 @@ const registerUser = async (payload: IRegisterUserPayload) => {
   const dataKey = `registration-data:${email}`;
   const attemptsKey = `registration-otp-attempts:${email}`;
 
-  await redisClient.set(otpKey, otp, { EX: OTP_EXPIRY_SECONDS });
+  await storeOtp({ otpKey, attemptsKey, otp, ttlSeconds: OTP_EXPIRY_SECONDS });
   await redisClient.set(
     dataKey,
     JSON.stringify({
@@ -49,7 +49,6 @@ const registerUser = async (payload: IRegisterUserPayload) => {
     }),
     { EX: OTP_EXPIRY_SECONDS },
   );
-  await redisClient.del(attemptsKey);
 
   try {
     const templatePath = path.join(process.cwd(), "src/app/templates/registrationOTP.ejs");
@@ -123,7 +122,7 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
     },
   });
 
-  await redisClient.del([otpKey, dataKey]);
+  await redisClient.del(dataKey);
 
   const { accessToken, refreshToken } = await SessionService.issueTokens(newUser);
 
@@ -412,8 +411,7 @@ const forgotPassword = async (payload: IForgotPasswordPayload) => {
   const otp = generateOtp();
   const otpKey = `forgot-password-otp:${email}`;
   const attemptsKey = `forgot-password-otp-attempts:${email}`;
-  await redisClient.set(otpKey, otp, { EX: OTP_EXPIRY_SECONDS });
-  await redisClient.del(attemptsKey);
+  await storeOtp({ otpKey, attemptsKey, otp, ttlSeconds: OTP_EXPIRY_SECONDS });
 
   const templatePath = path.join(process.cwd(), "src/app/templates/forgot-password.ejs");
   const html = await ejs.renderFile(templatePath, {
@@ -458,7 +456,6 @@ const resetPassword = async (payload: IResetPasswordPayload) => {
     data: { password: hashedPassword, needPasswordChange: false },
   });
 
-  await redisClient.del(otpKey);
   await SessionService.revokeAllSessions(updated.id);
 };
 
