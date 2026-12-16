@@ -64,12 +64,27 @@ List<Override> buildAppProviderOverrides({
   ];
 }
 
+Future<ProviderContainer> bootstrapAppContainer({
+  List<Override> extraOverrides = const [],
+  Future<SharedPreferences> Function()? prefsLoader,
+}) async {
+  final container = ProviderContainer(
+    overrides: [
+      ...buildAppProviderOverrides(prefsLoader: prefsLoader),
+      ...extraOverrides,
+    ],
+  );
+  await container.read(themeControllerProvider.notifier).init();
+  return container;
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final container = await bootstrapAppContainer();
 
   runApp(
-    ProviderScope(
-      overrides: buildAppProviderOverrides(),
+    UncontrolledProviderScope(
+      container: container,
       child: const MyApp(),
     ),
   );

@@ -100,7 +100,9 @@ class _SkillPercentilesScreenState
             );
           }
 
-          final isInProgress = _isInProgress(model.status);
+          final hasPercentileData = model.percentiles.isNotEmpty;
+          final showInProgressPlaceholder =
+              _isInProgress(model.status) && !hasPercentileData;
 
           return SafeArea(
             child: SingleChildScrollView(
@@ -179,12 +181,12 @@ class _SkillPercentilesScreenState
                                   ),
                                   decoration: BoxDecoration(
                                     color:
-                                        isInProgress
+                                        showInProgressPlaceholder
                                             ? palette.warningTint
                                             : palette.successTint,
                                     border: Border.all(
                                       color:
-                                          isInProgress
+                                          showInProgressPlaceholder
                                               ? palette.warningBorder
                                               : palette.successBorder,
                                     ),
@@ -198,7 +200,7 @@ class _SkillPercentilesScreenState
                                         height: 6,
                                         decoration: BoxDecoration(
                                           color:
-                                              isInProgress
+                                              showInProgressPlaceholder
                                                   ? palette.warning
                                                   : palette.success,
                                           shape: BoxShape.circle,
@@ -206,12 +208,12 @@ class _SkillPercentilesScreenState
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        isInProgress
+                                        showInProgressPlaceholder
                                             ? 'In Progress'
                                             : 'Evaluated',
                                         style: TextStyle(
                                           color:
-                                              isInProgress
+                                              showInProgressPlaceholder
                                                   ? palette.warning
                                                   : palette.success,
                                           fontSize: 12,
@@ -245,7 +247,7 @@ class _SkillPercentilesScreenState
                         ),
                       ),
                       const SizedBox(height: 12),
-                      if (isInProgress)
+                      if (showInProgressPlaceholder)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
