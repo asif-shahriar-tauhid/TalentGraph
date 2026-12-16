@@ -1200,10 +1200,10 @@ export function CandidateSettingsView() {
                   {themeOptions.map(({ value, label, icon: Icon }) => (
                     <button
                       aria-pressed={theme === value}
-                      className={`flex flex-col items-center justify-center space-y-1.5 rounded-lg p-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                      className={`flex flex-col items-center justify-center gap-1.5 rounded-lg p-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                         theme === value
-                          ? "bg-orange-50 font-semibold text-orange-900 dark:bg-white/10 dark:text-slate-100"
-                          : "bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:bg-[#0B0C0E] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+                          ? "border border-orange-400/80 bg-orange-50 font-semibold text-orange-900 dark:border-orange-500/50 dark:bg-orange-500/10 dark:text-slate-100"
+                          : "border border-slate-200 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
                       }`}
                       key={value}
                       onClick={() => setTheme(value)}
@@ -1217,15 +1217,7 @@ export function CandidateSettingsView() {
                             : ""
                         }`}
                       />
-                      {label}
-                      <span
-                        aria-hidden="true"
-                        className={`size-1.5 rounded-full ${
-                          theme === value
-                            ? "bg-orange-500"
-                            : "bg-transparent"
-                        }`}
-                      />
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>
