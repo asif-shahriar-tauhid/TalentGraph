@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import config from "../config";
+import { type Clock, systemClock } from "../shared/clock";
 
 export type LlmProviderName = "gemini" | "groq" | "openrouter";
 export type LlmTaskType = "extraction" | "comparison";
@@ -16,6 +17,30 @@ export const GEMINI_FALLBACK_MODELS = [
 export const GEMINI_TRANSIENT_RETRY_DELAYS = [1_200];
 export const GROQ_COMPACT_PROMPT_THRESHOLD_CHARS = 20_000;
 
+export const DEFAULT_PER_CALL_TIMEOUT_MS = 60_000;
+export const DEFAULT_OVERALL_EXTRACTION_TIMEOUT_MS = 120_000;
+export const DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS = 45_000;
+export const DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MiB
+export const MAX_ERROR_BODY_BYTES = 8 * 1024; // 8 KiB
+export const MAX_REPAIR_ERROR_CHARS = 600;
+export const DEFAULT_RETRY_JITTER_RATIO = 0.2;
+
+export const PROVIDER_MAX_PROMPT_CHARS: Record<LlmProviderName, number> = {
+  gemini: 80_000,
+  openrouter: 80_000,
+  groq: GROQ_COMPACT_PROMPT_THRESHOLD_CHARS,
+};
+
+export interface LlmAdapterConfig {
+  geminiApiKey: string;
+  geminiModel: string;
+  groqApiKey: string;
+  groqModel: string;
+  openrouterApiKey: string;
+  openrouterModel: string;
+  frontendUrl: string;
+}
+
 export interface LlmJsonCallOptions<T> {
   task: LlmTaskType;
   systemPrompt: string;
@@ -28,10 +53,26 @@ export interface LlmJsonCallOptions<T> {
   temperature?: number;
   maxOutputTokens?: number;
   timeoutMs?: number;
+  /** Single overall deadline across the entire provider/model/retry chain. */
+  overallTimeoutMs?: number;
+  /** Maximum response body size in bytes before cancelling the stream. */
+  maxResponseBytes?: number;
+  /** Maximum characters allowed for repair prompts (defaults to provider limit). */
+  maxRepairPromptChars?: number;
+  /** Symmetric jitter ratio in [0, 1] applied to retry backoffs (default 0.2). */
+  retryJitterRatio?: number;
   /** Override backoff delays in ms (useful for unit tests). */
   retryDelaysMs?: number[];
   /** Override sleep implementation (useful for unit tests). */
   sleepFn?: (ms: number) => Promise<void>;
+  /** Injectable clock for deadline enforcement (defaults to systemClock). */
+  clock?: Clock;
+  /** Injectable PRNG in [0, 1) for retry jitter (defaults to Math.random). */
+  randomFn?: () => number;
+  /** Injectable fetch implementation (defaults to globalThis.fetch). */
+  fetchFn?: typeof globalThis.fetch;
+  /** Injectable provider config overrides (defaults to app config). */
+  adapterConfig?: Partial<LlmAdapterConfig>;
 }
 
 export interface LlmJsonCallResult<T> {
@@ -41,7 +82,23 @@ export interface LlmJsonCallResult<T> {
   isFallbackScored: boolean;
 }
 
+export class LlmDeadlineExceededError extends Error {
+  constructor(overallTimeoutMs: number) {
+    super(`LLM provider chain exceeded overall deadline of ${overallTimeoutMs}ms.`);
+    this.name = "LlmDeadlineExceededError";
+  }
+}
+
+export class LlmResponseSizeError extends Error {
+  constructor(provider: LlmProviderName, maxBytes: number) {
+    super(`[${provider}] Response exceeded maximum size limit of ${maxBytes} bytes.`);
+    this.name = "LlmResponseSizeError";
+  }
+}
+
 class LlmProviderHttpError extends Error {
+  public readonly isAuthError: boolean;
+
   constructor(
     public readonly provider: LlmProviderName,
     public readonly status: number,
@@ -49,6 +106,7 @@ class LlmProviderHttpError extends Error {
   ) {
     super(`[${provider}] HTTP ${status}: ${message}`);
     this.name = "LlmProviderHttpError";
+    this.isAuthError = isInvalidApiKeyError(status, message);
   }
 
   get isTransient(): boolean {
@@ -61,66 +119,291 @@ class LlmProviderHttpError extends Error {
   }
 
   get isRetryable(): boolean {
-    return this.status === 429 || this.isTransient;
+    return !this.isAuthError && (this.status === 429 || this.isTransient);
   }
 }
 
 const DEFAULT_EXTRACTION_RETRY_DELAYS = [5_000, 15_000, 45_000];
 const DEFAULT_COMPARISON_RETRY_DELAYS = [1_500];
 
+const INVALID_KEY_PATTERN =
+  /api[_\s-]*key[_\s-]*(?:not[_\s-]*valid|invalid|expired|missing|revoked)|api_key_invalid|invalid[_\s-]*api[_\s-]*key|invalid[_\s-]*key|unauthorized|authentication[_\s-]*failed|invalid[_\s-]*credentials|incorrect[_\s-]*api[_\s-]*key/i;
+
+const JSON_MODE_UNSUPPORTED_PATTERN =
+  /response_format|json_object|json[_\s-]*mode|structured[_\s-]*output/i;
+
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
+const resolveAdapterConfig = (overrides?: Partial<LlmAdapterConfig>): LlmAdapterConfig => ({
+  geminiApiKey: overrides?.geminiApiKey ?? config.gemini_api_key,
+  geminiModel: overrides?.geminiModel ?? config.gemini_model,
+  groqApiKey: overrides?.groqApiKey ?? config.groq_api_key,
+  groqModel: overrides?.groqModel ?? config.groq_model,
+  openrouterApiKey: overrides?.openrouterApiKey ?? config.openrouter_api_key,
+  openrouterModel: overrides?.openrouterModel ?? config.openrouter_model,
+  frontendUrl: overrides?.frontendUrl ?? config.frontend_url,
+});
+
+export const isInvalidApiKeyError = (status: number, errorBody: string): boolean => {
+  if (status === 401 || status === 403) return true;
+  if (status === 400 && INVALID_KEY_PATTERN.test(errorBody)) return true;
+  return false;
+};
+
+export const isJsonModeUnsupportedError = (status: number, errorBody: string): boolean => {
+  if (status !== 400) return false;
+  if (isInvalidApiKeyError(status, errorBody)) return false;
+  return JSON_MODE_UNSUPPORTED_PATTERN.test(errorBody);
+};
+
+export const computeJitteredDelayMs = (
+  baseMs: number,
+  jitterRatio = DEFAULT_RETRY_JITTER_RATIO,
+  randomFn: () => number = Math.random,
+): number => {
+  if (!Number.isFinite(baseMs) || baseMs <= 0) return 0;
+  const clampedRatio = Math.min(1, Math.max(0, Number.isFinite(jitterRatio) ? jitterRatio : 0));
+  if (clampedRatio === 0) return Math.round(baseMs);
+  const sample = Math.min(1, Math.max(0, randomFn()));
+  const offset = (sample * 2 - 1) * baseMs * clampedRatio;
+  return Math.max(0, Math.round(baseMs + offset));
+};
+
+const tryParseJson = (text: string): boolean => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const extractJsonText = (raw: string): string => {
-  const trimmed = raw.trim();
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return "";
+
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced?.[1]?.trim() ?? trimmed;
+  const candidate = (fenced?.[1] ?? trimmed).trim();
+  if (!candidate) return "";
+
+  // Parse valid JSON objects, arrays, or primitives directly without destructive slicing.
+  if (tryParseJson(candidate)) {
+    return candidate;
+  }
 
   const firstObj = candidate.indexOf("{");
   const lastObj = candidate.lastIndexOf("}");
-  if (firstObj !== -1 && lastObj > firstObj) {
-    return candidate.slice(firstObj, lastObj + 1);
-  }
+  const objSlice =
+    firstObj !== -1 && lastObj > firstObj ? candidate.slice(firstObj, lastObj + 1) : null;
 
   const firstArr = candidate.indexOf("[");
   const lastArr = candidate.lastIndexOf("]");
-  if (firstArr !== -1 && lastArr > firstArr) {
-    return candidate.slice(firstArr, lastArr + 1);
+  const arrSlice =
+    firstArr !== -1 && lastArr > firstArr ? candidate.slice(firstArr, lastArr + 1) : null;
+
+  const orderedSlices: string[] = [];
+  if (arrSlice && objSlice) {
+    if (firstArr < firstObj) {
+      orderedSlices.push(arrSlice, objSlice);
+    } else {
+      orderedSlices.push(objSlice, arrSlice);
+    }
+  } else if (arrSlice) {
+    orderedSlices.push(arrSlice);
+  } else if (objSlice) {
+    orderedSlices.push(objSlice);
   }
 
-  return candidate;
+  for (const slice of orderedSlices) {
+    if (tryParseJson(slice)) {
+      return slice;
+    }
+  }
+
+  return orderedSlices[0] ?? candidate;
 };
 
-const getModelsForProvider = (provider: LlmProviderName): string[] => {
+export const buildBoundedRepairPrompt = (params: {
+  basePrompt: string;
+  compactPrompt?: string;
+  errorMessage: string;
+  maxChars: number;
+}): string => {
+  const safeMaxChars = Math.max(128, Math.floor(params.maxChars));
+  const cappedError = params.errorMessage.trim().slice(0, MAX_REPAIR_ERROR_CHARS);
+  const suffix = [
+    "",
+    "Your previous JSON output failed validation:",
+    cappedError,
+    "Return ONLY valid JSON matching the exact schema with no markdown fences or extra text.",
+  ].join("\n");
+
+  if (suffix.length >= safeMaxChars) {
+    return suffix.slice(suffix.length - safeMaxChars);
+  }
+
+  const preferredBase =
+    params.basePrompt.length + suffix.length <= safeMaxChars
+      ? params.basePrompt
+      : params.compactPrompt && params.compactPrompt.length + suffix.length <= safeMaxChars
+        ? params.compactPrompt
+        : params.compactPrompt && params.compactPrompt.length < params.basePrompt.length
+          ? params.compactPrompt
+          : params.basePrompt;
+
+  const availableForBase = safeMaxChars - suffix.length;
+  if (preferredBase.length <= availableForBase) {
+    return `${preferredBase}${suffix}`;
+  }
+
+  const closingTag = "</UNTRUSTED_REPO_CODE>";
+  const closingIdx = preferredBase.lastIndexOf(closingTag);
+  const truncationNotice = "\n...[truncated for repair]...\n";
+
+  if (closingIdx !== -1) {
+    const tail = `${truncationNotice}${closingTag}`;
+    if (tail.length <= availableForBase) {
+      const headBudget = availableForBase - tail.length;
+      return `${preferredBase.slice(0, headBudget)}${tail}${suffix}`;
+    }
+  }
+
+  if (truncationNotice.length < availableForBase) {
+    return `${preferredBase.slice(0, availableForBase - truncationNotice.length)}${truncationNotice}${suffix}`;
+  }
+
+  return `${preferredBase.slice(0, availableForBase)}${suffix}`;
+};
+
+const drainResponseBody = async (response: Response): Promise<void> => {
+  try {
+    if (response.body && !response.bodyUsed) {
+      await response.body.cancel();
+    }
+  } catch {
+    // Ignore stream cancellation errors during cleanup.
+  }
+};
+
+const readResponseTextBounded = async (
+  response: Response,
+  provider: LlmProviderName,
+  maxBytes: number,
+  truncateOnLimit: boolean,
+): Promise<string> => {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (!truncateOnLimit && contentLengthHeader) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      await drainResponseBody(response);
+      throw new LlmResponseSizeError(provider, maxBytes);
+    }
+  }
+
+  if (!response.body) {
+    const text = await response.text().catch(() => "");
+    const bytes = Buffer.byteLength(text, "utf8");
+    if (!truncateOnLimit && bytes > maxBytes) {
+      throw new LlmResponseSizeError(provider, maxBytes);
+    }
+    return truncateOnLimit ? text.slice(0, maxBytes) : text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+
+      if (totalBytes + value.byteLength > maxBytes) {
+        if (truncateOnLimit) {
+          const remaining = Math.max(0, maxBytes - totalBytes);
+          if (remaining > 0) {
+            chunks.push(value.subarray(0, remaining));
+            totalBytes += remaining;
+          }
+          await reader.cancel().catch(() => {});
+          break;
+        }
+        await reader.cancel().catch(() => {});
+        throw new LlmResponseSizeError(provider, maxBytes);
+      }
+
+      chunks.push(value);
+      totalBytes += value.byteLength;
+    }
+  } catch (err) {
+    await reader.cancel().catch(() => {});
+    throw err;
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(combined);
+};
+
+const getModelsForProvider = (
+  provider: LlmProviderName,
+  adapterConfig: LlmAdapterConfig,
+): string[] => {
   switch (provider) {
     case "gemini": {
-      const primary = config.gemini_model.trim() || DEFAULT_GEMINI_MODEL;
+      const primary = adapterConfig.geminiModel.trim() || DEFAULT_GEMINI_MODEL;
       return [primary, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== primary)];
     }
     case "groq":
-      return [config.groq_model];
+      return [adapterConfig.groqModel];
     case "openrouter":
-      return [config.openrouter_model];
+      return [adapterConfig.openrouterModel];
   }
 };
 
-const isProviderConfigured = (provider: LlmProviderName): boolean => {
+const isProviderConfigured = (
+  provider: LlmProviderName,
+  adapterConfig: LlmAdapterConfig,
+): boolean => {
   switch (provider) {
     case "gemini":
-      return Boolean(config.gemini_api_key.trim());
+      return Boolean(adapterConfig.geminiApiKey.trim());
     case "groq":
-      return Boolean(config.groq_api_key.trim());
+      return Boolean(adapterConfig.groqApiKey.trim());
     case "openrouter":
-      return Boolean(config.openrouter_api_key.trim());
+      return Boolean(adapterConfig.openrouterApiKey.trim());
   }
 };
 
-const getProviderOrder = (task: LlmTaskType): LlmProviderName[] => {
+const getProviderOrder = (
+  task: LlmTaskType,
+  adapterConfig: LlmAdapterConfig,
+): LlmProviderName[] => {
   const order: LlmProviderName[] =
     task === "extraction"
       ? ["gemini", "openrouter", "groq"]
       : ["groq", "gemini", "openrouter"];
-  return order.filter(isProviderConfigured);
+  return order.filter((p) => isProviderConfigured(p, adapterConfig));
+};
+
+const getRemainingDeadlineMs = (
+  deadlineAtMs: number,
+  overallTimeoutMs: number,
+  clock: Clock,
+): number => {
+  const remaining = deadlineAtMs - clock.nowMs();
+  if (remaining <= 0) {
+    throw new LlmDeadlineExceededError(overallTimeoutMs);
+  }
+  return remaining;
 };
 
 const callGemini = async (params: {
@@ -130,14 +413,17 @@ const callGemini = async (params: {
   temperature: number;
   maxOutputTokens: number;
   timeoutMs: number;
+  maxResponseBytes: number;
+  apiKey: string;
+  fetchFn: typeof globalThis.fetch;
 }): Promise<string> => {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(params.model)}:generateContent`;
 
-  const response = await fetch(url, {
+  const response = await params.fetchFn(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-goog-api-key": config.gemini_api_key.trim(),
+      "x-goog-api-key": params.apiKey,
     },
     body: JSON.stringify({
       systemInstruction: {
@@ -159,11 +445,22 @@ const callGemini = async (params: {
   });
 
   if (!response.ok) {
-    const errText = await response.text().catch(() => "");
+    const errText = await readResponseTextBounded(
+      response,
+      "gemini",
+      MAX_ERROR_BODY_BYTES,
+      true,
+    ).catch(() => "");
     throw new LlmProviderHttpError("gemini", response.status, errText.slice(0, 400));
   }
 
-  const json = (await response.json()) as {
+  const rawBody = await readResponseTextBounded(
+    response,
+    "gemini",
+    params.maxResponseBytes,
+    false,
+  );
+  const json = JSON.parse(rawBody) as {
     candidates?: Array<{
       content?: { parts?: Array<{ text?: string }> };
     }>;
@@ -185,12 +482,18 @@ const callOpenAiCompatible = async (params: {
   provider: "groq" | "openrouter";
   endpoint: string;
   apiKey: string;
+  frontendUrl: string;
   model: string;
   systemPrompt: string;
   userPrompt: string;
   temperature: number;
   maxOutputTokens: number;
   timeoutMs: number;
+  deadlineAtMs: number;
+  overallTimeoutMs: number;
+  clock: Clock;
+  maxResponseBytes: number;
+  fetchFn: typeof globalThis.fetch;
   useJsonMode?: boolean;
 }): Promise<string> => {
   const headers: Record<string, string> = {
@@ -199,7 +502,7 @@ const callOpenAiCompatible = async (params: {
   };
 
   if (params.provider === "openrouter") {
-    headers["HTTP-Referer"] = config.frontend_url;
+    headers["HTTP-Referer"] = params.frontendUrl;
     headers["X-Title"] = "TalentGraph";
   }
 
@@ -217,24 +520,47 @@ const callOpenAiCompatible = async (params: {
     body.response_format = { type: "json_object" };
   }
 
-  const response = await fetch(params.endpoint, {
+  const remainingMs = getRemainingDeadlineMs(
+    params.deadlineAtMs,
+    params.overallTimeoutMs,
+    params.clock,
+  );
+  const effectiveTimeoutMs = Math.max(1, Math.min(params.timeoutMs, remainingMs));
+
+  const response = await params.fetchFn(params.endpoint, {
     method: "POST",
     headers,
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(params.timeoutMs),
+    signal: AbortSignal.timeout(effectiveTimeoutMs),
   });
 
-  // Some models reject response_format=json_object with HTTP 400; retry once without it.
-  if (!response.ok && response.status === 400 && params.useJsonMode !== false) {
-    return callOpenAiCompatible({ ...params, useJsonMode: false });
-  }
-
   if (!response.ok) {
-    const errText = await response.text().catch(() => "");
+    // Always drain failed response bodies before deciding whether to retry or throw.
+    const errText = await readResponseTextBounded(
+      response,
+      params.provider,
+      MAX_ERROR_BODY_BYTES,
+      true,
+    ).catch(() => "");
+
+    // Retry once without response_format ONLY when the 400 error specifically rejects json_object/json mode.
+    if (
+      params.useJsonMode !== false &&
+      isJsonModeUnsupportedError(response.status, errText)
+    ) {
+      return callOpenAiCompatible({ ...params, useJsonMode: false });
+    }
+
     throw new LlmProviderHttpError(params.provider, response.status, errText.slice(0, 400));
   }
 
-  const json = (await response.json()) as {
+  const rawBody = await readResponseTextBounded(
+    response,
+    params.provider,
+    params.maxResponseBytes,
+    false,
+  );
+  const json = JSON.parse(rawBody) as {
     choices?: Array<{
       message?: { content?: string | null };
     }>;
@@ -248,50 +574,78 @@ const callOpenAiCompatible = async (params: {
   return text;
 };
 
-const invokeProviderRaw = async (
-  provider: LlmProviderName,
-  model: string,
-  systemPrompt: string,
-  userPrompt: string,
-  temperature: number,
-  maxOutputTokens: number,
-  timeoutMs: number,
-): Promise<string> => {
-  if (provider === "gemini") {
+const invokeProviderRaw = async (params: {
+  provider: LlmProviderName;
+  model: string;
+  systemPrompt: string;
+  userPrompt: string;
+  temperature: number;
+  maxOutputTokens: number;
+  timeoutMs: number;
+  deadlineAtMs: number;
+  overallTimeoutMs: number;
+  clock: Clock;
+  maxResponseBytes: number;
+  adapterConfig: LlmAdapterConfig;
+  fetchFn: typeof globalThis.fetch;
+}): Promise<string> => {
+  const remainingMs = getRemainingDeadlineMs(
+    params.deadlineAtMs,
+    params.overallTimeoutMs,
+    params.clock,
+  );
+  const effectiveTimeoutMs = Math.max(1, Math.min(params.timeoutMs, remainingMs));
+
+  if (params.provider === "gemini") {
     return callGemini({
-      model,
-      systemPrompt,
-      userPrompt,
-      temperature,
-      maxOutputTokens,
-      timeoutMs,
+      model: params.model,
+      systemPrompt: params.systemPrompt,
+      userPrompt: params.userPrompt,
+      temperature: params.temperature,
+      maxOutputTokens: params.maxOutputTokens,
+      timeoutMs: effectiveTimeoutMs,
+      maxResponseBytes: params.maxResponseBytes,
+      apiKey: params.adapterConfig.geminiApiKey.trim(),
+      fetchFn: params.fetchFn,
     });
   }
 
-  if (provider === "groq") {
+  if (params.provider === "groq") {
     return callOpenAiCompatible({
       provider: "groq",
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
-      apiKey: config.groq_api_key.trim(),
-      model,
-      systemPrompt,
-      userPrompt,
-      temperature,
-      maxOutputTokens,
-      timeoutMs,
+      apiKey: params.adapterConfig.groqApiKey.trim(),
+      frontendUrl: params.adapterConfig.frontendUrl,
+      model: params.model,
+      systemPrompt: params.systemPrompt,
+      userPrompt: params.userPrompt,
+      temperature: params.temperature,
+      maxOutputTokens: params.maxOutputTokens,
+      timeoutMs: effectiveTimeoutMs,
+      deadlineAtMs: params.deadlineAtMs,
+      overallTimeoutMs: params.overallTimeoutMs,
+      clock: params.clock,
+      maxResponseBytes: params.maxResponseBytes,
+      fetchFn: params.fetchFn,
     });
   }
 
   return callOpenAiCompatible({
     provider: "openrouter",
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
-    apiKey: config.openrouter_api_key.trim(),
-    model,
-    systemPrompt,
-    userPrompt,
-    temperature,
-    maxOutputTokens,
-    timeoutMs,
+    apiKey: params.adapterConfig.openrouterApiKey.trim(),
+    frontendUrl: params.adapterConfig.frontendUrl,
+    model: params.model,
+    systemPrompt: params.systemPrompt,
+    userPrompt: params.userPrompt,
+    temperature: params.temperature,
+    maxOutputTokens: params.maxOutputTokens,
+    timeoutMs: effectiveTimeoutMs,
+    deadlineAtMs: params.deadlineAtMs,
+    overallTimeoutMs: params.overallTimeoutMs,
+    clock: params.clock,
+    maxResponseBytes: params.maxResponseBytes,
+    fetchFn: params.fetchFn,
   });
 };
 
@@ -303,35 +657,68 @@ const invokeWithBackoff = async (params: {
   temperature: number;
   maxOutputTokens: number;
   timeoutMs: number;
+  deadlineAtMs: number;
+  overallTimeoutMs: number;
+  clock: Clock;
+  maxResponseBytes: number;
+  adapterConfig: LlmAdapterConfig;
+  fetchFn: typeof globalThis.fetch;
   retryDelaysMs: number[];
   retryOn429: boolean;
+  retryJitterRatio: number;
+  randomFn: () => number;
   sleepFn: (ms: number) => Promise<void>;
 }): Promise<string> => {
   let attempt = 0;
   while (true) {
+    // Enforce overall deadline before each attempt.
+    getRemainingDeadlineMs(params.deadlineAtMs, params.overallTimeoutMs, params.clock);
+
     try {
-      return await invokeProviderRaw(
-        params.provider,
-        params.model,
-        params.systemPrompt,
-        params.userPrompt,
-        params.temperature,
-        params.maxOutputTokens,
-        params.timeoutMs,
-      );
+      return await invokeProviderRaw({
+        provider: params.provider,
+        model: params.model,
+        systemPrompt: params.systemPrompt,
+        userPrompt: params.userPrompt,
+        temperature: params.temperature,
+        maxOutputTokens: params.maxOutputTokens,
+        timeoutMs: params.timeoutMs,
+        deadlineAtMs: params.deadlineAtMs,
+        overallTimeoutMs: params.overallTimeoutMs,
+        clock: params.clock,
+        maxResponseBytes: params.maxResponseBytes,
+        adapterConfig: params.adapterConfig,
+        fetchFn: params.fetchFn,
+      });
     } catch (error) {
+      if (error instanceof LlmDeadlineExceededError) {
+        throw error;
+      }
+
+      const remainingAfterAttempt = params.deadlineAtMs - params.clock.nowMs();
+      if (remainingAfterAttempt <= 0) {
+        throw new LlmDeadlineExceededError(params.overallTimeoutMs);
+      }
+
       const isRetryable =
         error instanceof LlmProviderHttpError
           ? params.retryOn429
             ? error.isRetryable
-            : error.isTransient
+            : !error.isAuthError && error.isTransient
           : error instanceof Error && error.name === "TimeoutError";
 
       if (!isRetryable || attempt >= params.retryDelaysMs.length) {
         throw error;
       }
 
-      const delay = params.retryDelaysMs[attempt]!;
+      const baseDelay = params.retryDelaysMs[attempt]!;
+      const delay = computeJitteredDelayMs(baseDelay, params.retryJitterRatio, params.randomFn);
+
+      // Never sleep past the overall deadline.
+      if (delay >= remainingAfterAttempt) {
+        throw error;
+      }
+
       attempt += 1;
       await params.sleepFn(delay);
     }
@@ -365,25 +752,42 @@ const parseAndValidate = <T>(
 export const generateStructuredJson = async <T>(
   options: LlmJsonCallOptions<T>,
 ): Promise<LlmJsonCallResult<T>> => {
-  const providers = getProviderOrder(options.task);
+  const adapterConfig = resolveAdapterConfig(options.adapterConfig);
+  const providers = getProviderOrder(options.task, adapterConfig);
   if (providers.length === 0) {
     throw new Error(
       "No LLM provider API keys are configured. Set GEMINI_API_KEY and/or GROQ_API_KEY in Backend/.env.",
     );
   }
 
+  const clock = options.clock ?? systemClock;
+  const fetchFn = options.fetchFn ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
+  const randomFn = options.randomFn ?? Math.random;
+  const retryJitterRatio = options.retryJitterRatio ?? DEFAULT_RETRY_JITTER_RATIO;
+  const maxResponseBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
   const compactPrompt = options.compactUserPrompt ?? options.fallbackUserPrompt;
   const sleepFn = options.sleepFn ?? sleep;
   const temperature = options.temperature ?? (options.task === "extraction" ? 0 : 0.2);
   const maxOutputTokens =
     options.maxOutputTokens ?? (options.task === "extraction" ? 8192 : 4096);
-  const timeoutMs = options.timeoutMs ?? 60_000;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_PER_CALL_TIMEOUT_MS;
+  const overallTimeoutMs =
+    options.overallTimeoutMs ??
+    (options.task === "extraction"
+      ? DEFAULT_OVERALL_EXTRACTION_TIMEOUT_MS
+      : DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS);
+  const deadlineAtMs = clock.nowMs() + overallTimeoutMs;
+
   const primaryProvider = providers[0]!;
   const errors: string[] = [];
 
   for (const provider of providers) {
+    getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
+
     const isFallback = provider !== primaryProvider;
-    const models = getModelsForProvider(provider);
+    const models = getModelsForProvider(provider, adapterConfig);
+    const providerMaxPromptChars =
+      options.maxRepairPromptChars ?? PROVIDER_MAX_PROMPT_CHARS[provider];
 
     let useCompactForProvider =
       provider === "groq" &&
@@ -392,6 +796,8 @@ export const generateStructuredJson = async <T>(
     let triedCompactForProvider = useCompactForProvider;
 
     for (let modelIndex = 0; modelIndex < models.length; modelIndex += 1) {
+      getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
+
       const model = models[modelIndex]!;
       const retryOn429 = provider !== "gemini";
       const retryDelays =
@@ -407,6 +813,8 @@ export const generateStructuredJson = async <T>(
       let advanceToNextProvider = false;
 
       while (true) {
+        getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
+
         const promptForCall =
           useCompactForProvider && compactPrompt ? compactPrompt : options.userPrompt;
 
@@ -419,8 +827,16 @@ export const generateStructuredJson = async <T>(
             temperature,
             maxOutputTokens,
             timeoutMs,
+            deadlineAtMs,
+            overallTimeoutMs,
+            clock,
+            maxResponseBytes,
+            adapterConfig,
+            fetchFn,
             retryDelaysMs: retryDelays,
             retryOn429,
+            retryJitterRatio,
+            randomFn,
             sleepFn,
           });
 
@@ -434,14 +850,13 @@ export const generateStructuredJson = async <T>(
             };
           }
 
-          // Single auto-repair retry on malformed/schema-invalid JSON.
-          const repairPrompt = [
-            promptForCall,
-            "",
-            "Your previous JSON output failed validation:",
-            firstCheck.errorMessage,
-            "Return ONLY a single valid JSON object matching the exact schema with no markdown fences or extra text.",
-          ].join("\n");
+          // Single auto-repair retry on malformed/schema-invalid JSON, bounded within provider limits.
+          const repairPrompt = buildBoundedRepairPrompt({
+            basePrompt: promptForCall,
+            compactPrompt,
+            errorMessage: firstCheck.errorMessage,
+            maxChars: providerMaxPromptChars,
+          });
 
           const repairedRaw = await invokeWithBackoff({
             provider,
@@ -451,8 +866,16 @@ export const generateStructuredJson = async <T>(
             temperature: 0,
             maxOutputTokens,
             timeoutMs,
+            deadlineAtMs,
+            overallTimeoutMs,
+            clock,
+            maxResponseBytes,
+            adapterConfig,
+            fetchFn,
             retryDelaysMs: options.retryDelaysMs ? options.retryDelaysMs.slice(0, 1) : [1_000],
             retryOn429,
+            retryJitterRatio,
+            randomFn,
             sleepFn,
           });
 
@@ -469,6 +892,10 @@ export const generateStructuredJson = async <T>(
           errors.push(`${provider}(${model}): ${secondCheck.errorMessage}`);
           break;
         } catch (err) {
+          if (err instanceof LlmDeadlineExceededError) {
+            throw err;
+          }
+
           if (
             err instanceof LlmProviderHttpError &&
             err.status === 413 &&
@@ -487,7 +914,7 @@ export const generateStructuredJson = async <T>(
 
           if (
             err instanceof LlmProviderHttpError &&
-            (err.status === 401 || err.status === 403 || err.status === 413)
+            (err.isAuthError || err.status === 413)
           ) {
             advanceToNextProvider = true;
           }
@@ -505,4 +932,8 @@ export const generateStructuredJson = async <T>(
 export const LlmAdapter = {
   generateStructuredJson,
   extractJsonText,
+  buildBoundedRepairPrompt,
+  computeJitteredDelayMs,
+  isInvalidApiKeyError,
+  isJsonModeUnsupportedError,
 };

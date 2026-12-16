@@ -191,12 +191,24 @@ void main() {
       },
     );
 
-    test('logout calls POST /auth/logout and swallows errors', () async {
+    test('logout calls POST /auth/logout on plain client with refreshToken and swallows errors', () async {
+      bool calledAuthed = false;
       dioClient.authed.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            calledAuthed = true;
+            return handler.next(options);
+          },
+        ),
+      );
+
+      dioClient.plain.interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
             expect(options.method, 'POST');
             expect(options.path, '/auth/logout');
+            expect(options.data, {'refreshToken': 'rt-456'});
+            expect(options.headers['Authorization'], 'Bearer at-123');
             return handler.resolve(
               Response(data: null, requestOptions: options, statusCode: 200),
             );
@@ -204,7 +216,26 @@ void main() {
         ),
       );
 
-      await api.logout(); // should not throw
+      await api.logout(refreshToken: 'rt-456', accessToken: 'at-123');
+      expect(calledAuthed, isFalse);
+    });
+
+    test('logout swallows offline connectionError on plain client', () async {
+      dioClient.plain.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.connectionError,
+                error: 'offline',
+              ),
+            );
+          },
+        ),
+      );
+
+      await api.logout(refreshToken: 'rt-456', accessToken: 'at-123');
     });
   });
 }

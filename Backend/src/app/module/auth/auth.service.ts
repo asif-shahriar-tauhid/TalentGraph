@@ -5,12 +5,13 @@ import httpStatus from "http-status";
 import config from "../../config";
 import { githubAuth } from "../../lib/githubAuth";
 import { transporter } from "../../lib/nodemailer";
-import { OTP_EXPIRY_SECONDS, generateOtp, verifyOtp } from "../../lib/otp";
+import { OTP_EXPIRY_SECONDS, generateOtp, storeOtp, verifyOtp } from "../../lib/otp";
 import { SessionService } from "../../lib/session";
 import { prisma } from "../../lib/prisma";
 import { redisClient } from "../../lib/redis";
 import { AppError } from "../../utils/AppError";
 import { encryptToken } from "../../lib/tokenCrypto";
+import { jwtUtils } from "../../utils/jwt";
 import type {
   IChangePasswordPayload,
   IConnectGithubPayload,
@@ -38,7 +39,7 @@ const registerUser = async (payload: IRegisterUserPayload) => {
   const dataKey = `registration-data:${email}`;
   const attemptsKey = `registration-otp-attempts:${email}`;
 
-  await redisClient.set(otpKey, otp, { EX: OTP_EXPIRY_SECONDS });
+  await storeOtp({ otpKey, attemptsKey, otp, ttlSeconds: OTP_EXPIRY_SECONDS });
   await redisClient.set(
     dataKey,
     JSON.stringify({
@@ -49,7 +50,6 @@ const registerUser = async (payload: IRegisterUserPayload) => {
     }),
     { EX: OTP_EXPIRY_SECONDS },
   );
-  await redisClient.del(attemptsKey);
 
   try {
     const templatePath = path.join(process.cwd(), "src/app/templates/registrationOTP.ejs");
@@ -123,7 +123,7 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
     },
   });
 
-  await redisClient.del([otpKey, dataKey]);
+  await redisClient.del(dataKey);
 
   const { accessToken, refreshToken } = await SessionService.issueTokens(newUser);
 
@@ -173,19 +173,19 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
   const ghProfile = await githubAuth.getGithubUserProfile(ghAccessToken);
   const githubUrl = `https://github.com/${ghProfile.login}`;
 
-  // Match by GitHub id always; match by email ONLY when GitHub says it is verified,
-  // otherwise anyone could take over an account by putting its email on their GitHub profile.
-  let user = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { githubId: ghProfile.id },
-        ...(ghProfile.emailVerified ? [{ email: ghProfile.email }] : []),
-      ],
-    },
-    include: {
-      candidateProfile: true,
-    },
+  // Match by GitHub id first; only if no githubId match exists AND GitHub reports the email
+  // as verified, fall back to email lookup so an unverified email can never hijack an account.
+  let user = await prisma.user.findUnique({
+    where: { githubId: ghProfile.id },
+    include: { candidateProfile: true },
   });
+
+  if (!user && ghProfile.emailVerified) {
+    user = await prisma.user.findUnique({
+      where: { email: ghProfile.email },
+      include: { candidateProfile: true },
+    });
+  }
 
   if (user) {
     if (user.status === "BLOCKED") {
@@ -214,7 +214,7 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
         githubId: user.githubId || ghProfile.id,
         githubToken: encryptToken(ghAccessToken),
         imageUrl: user.imageUrl || ghProfile.avatarUrl,
-        emailVerified: true,
+        emailVerified: user.emailVerified || ghProfile.emailVerified,
         ...(user.role === "CANDIDATE"
           ? {
               candidateProfile: {
@@ -397,8 +397,42 @@ const refreshToken = async (token: string) => {
   return SessionService.issueTokens(user);
 };
 
-const logout = async (token?: string) => {
-  await SessionService.revokeRefreshToken(token);
+const logout = async (
+  input?:
+    | string
+    | {
+        bodyRefreshToken?: string;
+        cookieRefreshToken?: string;
+        accessToken?: string;
+      },
+) => {
+  if (typeof input === "string" || input === undefined) {
+    const userId = await SessionService.revokeRefreshToken(input);
+    if (userId) {
+      await SessionService.markTokensRevokedBefore(userId);
+    }
+    return;
+  }
+
+  const revokedUserIds = new Set<string>();
+  const refreshTokens = [input.bodyRefreshToken, input.cookieRefreshToken].filter(
+    (t): t is string => typeof t === "string" && t.trim().length > 0,
+  );
+
+  for (const rt of new Set(refreshTokens)) {
+    const uid = await SessionService.revokeRefreshToken(rt);
+    if (uid) revokedUserIds.add(uid);
+  }
+
+  if (typeof input.accessToken === "string" && input.accessToken.trim().length > 0) {
+    const verified = jwtUtils.verifyToken(input.accessToken.trim(), config.jwt_access_secret);
+    const uid = verified.success ? (verified.data as { userId?: string })?.userId : undefined;
+    if (uid) revokedUserIds.add(uid);
+  }
+
+  for (const uid of revokedUserIds) {
+    await SessionService.markTokensRevokedBefore(uid);
+  }
 };
 
 const forgotPassword = async (payload: IForgotPasswordPayload) => {
@@ -412,8 +446,7 @@ const forgotPassword = async (payload: IForgotPasswordPayload) => {
   const otp = generateOtp();
   const otpKey = `forgot-password-otp:${email}`;
   const attemptsKey = `forgot-password-otp-attempts:${email}`;
-  await redisClient.set(otpKey, otp, { EX: OTP_EXPIRY_SECONDS });
-  await redisClient.del(attemptsKey);
+  await storeOtp({ otpKey, attemptsKey, otp, ttlSeconds: OTP_EXPIRY_SECONDS });
 
   const templatePath = path.join(process.cwd(), "src/app/templates/forgot-password.ejs");
   const html = await ejs.renderFile(templatePath, {
@@ -458,7 +491,6 @@ const resetPassword = async (payload: IResetPasswordPayload) => {
     data: { password: hashedPassword, needPasswordChange: false },
   });
 
-  await redisClient.del(otpKey);
   await SessionService.revokeAllSessions(updated.id);
 };
 

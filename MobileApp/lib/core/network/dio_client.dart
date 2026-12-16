@@ -21,6 +21,13 @@ import 'package:talentgraph/core/storage/token_store.dart';
 // DioClient itself only handles 401 (single-flight refresh). All other status
 // codes are mapped to AppFailure by the auth controller in T04.
 
+class StaleSessionException implements Exception {
+  const StaleSessionException();
+
+  @override
+  String toString() => 'StaleSessionException: response belongs to a previous session';
+}
+
 abstract class AuthRefreshHandler {
   Future<String?> get accessToken;
   Future<void> onUnauthorized();
@@ -39,6 +46,24 @@ class DioClient {
   final Dio authed = Dio();
 
   static const String _retryAttemptedKey = '_retried401';
+  static const String _sessionEpochKey = '_sessionEpoch';
+
+  int _sessionEpoch = 0;
+  int _unauthorizedSignaledEpoch = -1;
+  int get sessionEpoch => _sessionEpoch;
+
+  int advanceSession() {
+    _sessionEpoch++;
+    return _sessionEpoch;
+  }
+
+  Future<void> _notifyUnauthorizedOnce(int requestEpoch) async {
+    if (requestEpoch != _sessionEpoch) return;
+    if (_unauthorizedSignaledEpoch == requestEpoch) return;
+    _unauthorizedSignaledEpoch = requestEpoch;
+    await tokenStore.clearAll();
+    await refreshHandler.onUnauthorized();
+  }
 
   bool _refreshing = false;
   Completer<bool>? _refreshCompleter;
@@ -79,6 +104,7 @@ class DioClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           _logRequest(options);
+          options.extra.putIfAbsent(_sessionEpochKey, () => _sessionEpoch);
           final token = await refreshHandler.accessToken;
           if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -86,6 +112,16 @@ class DioClient {
           return handler.next(options);
         },
         onResponse: (response, handler) {
+          final reqEpoch = response.requestOptions.extra[_sessionEpochKey] as int?;
+          if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+            return handler.reject(
+              DioException(
+                requestOptions: response.requestOptions,
+                type: DioExceptionType.cancel,
+                error: const StaleSessionException(),
+              ),
+            );
+          }
           _unwrapResponse(response, handler);
         },
         onError: (error, handler) async {
@@ -118,10 +154,23 @@ class DioClient {
     return handler.next(response);
   }
 
+  DioException _staleSessionError(RequestOptions options) {
+    return DioException(
+      requestOptions: options,
+      type: DioExceptionType.cancel,
+      error: const StaleSessionException(),
+    );
+  }
+
   Future<void> _handleAuthedError(
     DioException error,
     ErrorInterceptorHandler handler,
   ) async {
+    final reqEpoch = error.requestOptions.extra[_sessionEpochKey] as int?;
+    if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+      return handler.reject(_staleSessionError(error.requestOptions));
+    }
+
     final response = error.response;
     if (response == null) {
       return handler.next(error);
@@ -130,21 +179,51 @@ class DioClient {
     final statusCode = response.statusCode ?? 0;
 
     if (statusCode == 401) {
-      if (error.requestOptions.extra[_retryAttemptedKey] == true) {
-        return handler.next(error);
-      }
-      final refreshed = await _refreshSingleFlight();
-      if (!refreshed) {
-        return handler.next(error);
-      }
-      final newToken = await refreshHandler.accessToken;
-      if (newToken == null) {
-        return handler.next(error);
-      }
       final opts = error.requestOptions;
-      if (opts.data is FormData) {
+      final epochAtStart = reqEpoch ?? _sessionEpoch;
+      if (opts.extra[_retryAttemptedKey] == true) {
+        await _notifyUnauthorizedOnce(epochAtStart);
         return handler.next(error);
       }
+
+      final failedAuth = opts.headers['Authorization'] as String?;
+      var newToken = await refreshHandler.accessToken;
+      if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+        return handler.reject(_staleSessionError(opts));
+      }
+
+      final alreadyRefreshed =
+          newToken != null &&
+          newToken.isNotEmpty &&
+          failedAuth != 'Bearer $newToken';
+
+      if (!alreadyRefreshed) {
+        final refreshed = await _refreshSingleFlight(
+          epochAtStart: epochAtStart,
+        );
+        if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+          return handler.reject(_staleSessionError(opts));
+        }
+        if (!refreshed) {
+          return handler.next(error);
+        }
+        newToken = await refreshHandler.accessToken;
+        if (reqEpoch != null && reqEpoch != _sessionEpoch) {
+          return handler.reject(_staleSessionError(opts));
+        }
+        if (newToken == null || newToken.isEmpty) {
+          return handler.next(error);
+        }
+      }
+
+      if (opts.data is FormData) {
+        try {
+          opts.data = (opts.data as FormData).clone();
+        } catch (_) {
+          return handler.next(error);
+        }
+      }
+
       opts.headers['Authorization'] = 'Bearer $newToken';
       opts.extra[_retryAttemptedKey] = true;
       try {
@@ -168,10 +247,10 @@ class DioClient {
   }
 
   Future<void> performSingleFlightRefresh() async {
-    await _refreshSingleFlight();
+    await _refreshSingleFlight(epochAtStart: _sessionEpoch);
   }
 
-  Future<bool> _refreshSingleFlight() async {
+  Future<bool> _refreshSingleFlight({required int epochAtStart}) async {
     if (_refreshing) {
       final result = await _refreshCompleter?.future;
       return result ?? false;
@@ -180,7 +259,7 @@ class DioClient {
     _refreshing = true;
     _refreshCompleter = Completer<bool>();
     try {
-      final result = await _attemptRefresh();
+      final result = await _attemptRefresh(epochAtStart);
       if (!_refreshCompleter!.isCompleted) {
         _refreshCompleter!.complete(result);
       }
@@ -196,11 +275,16 @@ class DioClient {
     }
   }
 
-  Future<bool> _attemptRefresh() async {
+  Future<bool> _attemptRefresh(int epochAtStart) async {
+    if (_sessionEpoch != epochAtStart) {
+      return false;
+    }
     final refreshToken = await tokenStore.readRefreshToken();
+    if (_sessionEpoch != epochAtStart) {
+      return false;
+    }
     if (refreshToken == null || refreshToken.isEmpty) {
-      await tokenStore.clearAll();
-      await refreshHandler.onUnauthorized();
+      await _notifyUnauthorizedOnce(epochAtStart);
       return false;
     }
 
@@ -209,10 +293,12 @@ class DioClient {
         '/auth/refresh-token',
         data: {'refreshToken': refreshToken},
       );
+      if (_sessionEpoch != epochAtStart) {
+        return false;
+      }
       final statusCode = response.statusCode;
       if (statusCode == 401 || statusCode == 403) {
-        await tokenStore.clearAll();
-        await refreshHandler.onUnauthorized();
+        await _notifyUnauthorizedOnce(epochAtStart);
         return false;
       }
       if (statusCode != null && (statusCode < 200 || statusCode >= 300)) {
@@ -226,15 +312,20 @@ class DioClient {
       if (accessToken == null || accessToken.isEmpty) {
         return false;
       }
+      if (_sessionEpoch != epochAtStart) {
+        return false;
+      }
       await tokenStore.writeAccessToken(accessToken);
       if (newRefreshToken != null) {
         await tokenStore.writeRefreshToken(newRefreshToken);
       }
       return true;
     } catch (e) {
+      if (_sessionEpoch != epochAtStart) {
+        return false;
+      }
       if (_isExplicitAuthRejection(e)) {
-        await tokenStore.clearAll();
-        await refreshHandler.onUnauthorized();
+        await _notifyUnauthorizedOnce(epochAtStart);
       }
       return false;
     }

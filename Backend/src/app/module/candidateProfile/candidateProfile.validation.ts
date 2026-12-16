@@ -18,17 +18,37 @@ const cvFileSchema = z.object({
     .max(10 * 1024 * 1024, "CV file size cannot exceed 10MB (10,485,760 bytes)."),
 });
 
-const educationItemSchema = z
-  .object({
-    institution: z.string().trim().min(1, "Institution name is required"),
-    degree: z.string().trim().optional(),
-    fieldOfStudy: z.string().trim().optional(),
-    startDate: z.string().trim().optional(),
-    endDate: z.string().trim().optional(),
-    current: z.boolean().optional(),
-    description: z.string().trim().max(1000).optional(),
-  })
-  .passthrough();
+export const CANDIDATE_PROFILE_LIMITS = {
+  MAX_EDUCATION_ITEMS: 30,
+  MAX_EDUCATION_INSTITUTION_LENGTH: 200,
+  MAX_EDUCATION_FIELD_LENGTH: 150,
+  MAX_PROFILE_LINKS: 20,
+} as const;
+
+const educationItemSchema = z.object({
+  institution: z
+    .string()
+    .trim()
+    .min(1, "Institution name is required")
+    .max(
+      CANDIDATE_PROFILE_LIMITS.MAX_EDUCATION_INSTITUTION_LENGTH,
+      `Institution name cannot exceed ${CANDIDATE_PROFILE_LIMITS.MAX_EDUCATION_INSTITUTION_LENGTH} characters`,
+    ),
+  degree: z
+    .string()
+    .trim()
+    .max(CANDIDATE_PROFILE_LIMITS.MAX_EDUCATION_FIELD_LENGTH)
+    .optional(),
+  fieldOfStudy: z
+    .string()
+    .trim()
+    .max(CANDIDATE_PROFILE_LIMITS.MAX_EDUCATION_FIELD_LENGTH)
+    .optional(),
+  startDate: z.string().trim().max(50).optional(),
+  endDate: z.string().trim().max(50).optional(),
+  current: z.boolean().optional(),
+  description: z.string().trim().max(1000).optional(),
+});
 
 const isHttpUrl = (value: string): boolean => {
   if (value === "") return true;
@@ -50,6 +70,12 @@ const linkValueSchema = z
 
 const linksRecordSchema = z
   .record(z.string().trim().min(1).max(50), linkValueSchema)
+  .refine(
+    (record) => Object.keys(record).length <= CANDIDATE_PROFILE_LIMITS.MAX_PROFILE_LINKS,
+    {
+      message: `At most ${CANDIDATE_PROFILE_LIMITS.MAX_PROFILE_LINKS} profile links are allowed.`,
+    },
+  )
   .transform((record) =>
     Object.fromEntries(Object.entries(record).filter(([, value]) => value !== "")),
   );
@@ -61,7 +87,13 @@ const updateCandidateProfileZodSchema = z
       .trim()
       .max(250, "Headline cannot exceed 250 characters")
       .optional(),
-    education: z.array(educationItemSchema).optional(),
+    education: z
+      .array(educationItemSchema)
+      .max(
+        CANDIDATE_PROFILE_LIMITS.MAX_EDUCATION_ITEMS,
+        `At most ${CANDIDATE_PROFILE_LIMITS.MAX_EDUCATION_ITEMS} education entries are allowed.`,
+      )
+      .optional(),
     links: linksRecordSchema.optional(),
   })
   .refine(

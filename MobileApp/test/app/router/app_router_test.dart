@@ -4,20 +4,73 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
+import 'package:talentgraph/core/data/mock_repositories.dart';
 import 'package:talentgraph/core/data/repositories.dart';
+import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/features/applications/presentation/applied_jobs_screen.dart';
+import 'package:talentgraph/features/applications/presentation/review_application_screen.dart';
+import 'package:talentgraph/features/applications/presentation/skill_percentiles_screen.dart';
+import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
+import 'package:talentgraph/features/assessments/presentation/assessment_center_screen.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
+import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
+import 'package:talentgraph/features/shell/job_brief_model.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
+import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
 
 class _FixedAuthNotifier extends AuthController {
   _FixedAuthNotifier(this._state);
   final AuthState _state;
   @override
   AuthState build() => _state;
+}
+
+class _CountingJobsRepo extends MockJobsRepository {
+  int listJobsCallCount = 0;
+
+  @override
+  Future<List<JobBriefModel>> listJobs({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) {
+    listJobsCallCount++;
+    return super.listJobs(
+      searchTerm: searchTerm,
+      category: category,
+      skills: skills,
+      companyId: companyId,
+      page: page,
+      limit: limit,
+    );
+  }
+}
+
+class _CountingAssessmentsRepo extends MockAssessmentsRepository {
+  int listCallCount = 0;
+
+  @override
+  Future<List<CandidateAssessmentOverview>> listCandidateAssessments() {
+    listCallCount++;
+    return super.listCandidateAssessments();
+  }
+}
+
+class _CountingNotificationsRepo extends MockNotificationsRepository {
+  int listCallCount = 0;
+
+  @override
+  Future<List<NotificationItemModel>> listNotifications() {
+    listCallCount++;
+    return super.listNotifications();
+  }
 }
 
 /// Pumps a [MaterialApp.router] wired to [container]'s router and returns
@@ -542,5 +595,119 @@ void main() {
         expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'STRESS: 100 tab switches preserve tab state and cause no extra fetches or leaks',
+      (WidgetTester tester) async {
+        final jobsRepo = _CountingJobsRepo();
+        final assessmentsRepo = _CountingAssessmentsRepo();
+        final notificationsRepo = _CountingNotificationsRepo();
+
+        final container = ProviderContainer(
+          overrides: [
+            useMockApiProvider.overrideWithValue(true),
+            jobsRepositoryProvider.overrideWithValue(jobsRepo),
+            assessmentsRepositoryProvider.overrideWithValue(assessmentsRepo),
+            notificationsRepositoryProvider.overrideWithValue(
+              notificationsRepo,
+            ),
+            authControllerProvider.overrideWith(
+              () => _FixedAuthNotifier(AuthSignedIn(testUser)),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await _pumpRouterApp(tester, container);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(StatefulNavigationShell), findsOneWidget);
+        expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+        expect(jobsRepo.listJobsCallCount, 1);
+        expect(assessmentsRepo.listCallCount, 0);
+        expect(notificationsRepo.listCallCount, 0);
+
+        // Enter a search query on the Jobs tab and verify it survives tab switches.
+        await tester.enterText(find.byType(TextField).first, 'Distributed');
+        await tester.pump();
+        expect(find.text('Distributed'), findsOneWidget);
+
+        final destinations = [
+          find.text('Assessments').last,
+          find.text('Notifications').last,
+          find.text('Jobs').last,
+        ];
+
+        for (var i = 0; i < 100; i++) {
+          await tester.tap(destinations[i % destinations.length]);
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+
+        // End back on Jobs tab so its preserved state is visible.
+        await tester.tap(find.text('Jobs').last);
+        await tester.pumpAndSettle();
+
+        expect(jobsRepo.listJobsCallCount, 1);
+        expect(assessmentsRepo.listCallCount, 1);
+        expect(notificationsRepo.listCallCount, 1);
+        expect(find.text('Distributed'), findsOneWidget);
+      },
+    );
+
+    testWidgets('all existing paths and deep links resolve cleanly', (
+      WidgetTester tester,
+    ) async {
+      final container = ProviderContainer(
+        overrides: [
+          useMockApiProvider.overrideWithValue(true),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthNotifier(AuthSignedIn(testUser)),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = await _pumpRouterApp(tester, container);
+      await tester.pumpAndSettle();
+
+      expect(_currentLocation(router), '/jobs');
+      expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+
+      router.go('/assessments');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/assessments');
+      expect(find.byType(AssessmentCenterScreen), findsOneWidget);
+
+      router.go('/notifications');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/notifications');
+      expect(find.byType(NotificationsScreen), findsOneWidget);
+
+      router.go('/jobs/job_001');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/jobs/job_001');
+      expect(find.byType(JobDetailScreen), findsOneWidget);
+
+      router.go('/jobs/job_001/apply');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/jobs/job_001/apply');
+      expect(find.byType(ReviewApplicationScreen), findsOneWidget);
+
+      router.go('/applied-jobs');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/applied-jobs');
+      expect(find.byType(AppliedJobsScreen), findsOneWidget);
+
+      router.go('/applied-jobs/app_001/percentiles');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/applied-jobs/app_001/percentiles');
+      expect(find.byType(SkillPercentilesScreen), findsOneWidget);
+
+      router.go('/subscription');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/subscription');
+      expect(find.byType(SubscriptionComparisonScreen), findsOneWidget);
+    });
   });
 }

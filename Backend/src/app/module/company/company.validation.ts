@@ -91,9 +91,16 @@ const verificationDocumentInputSchema = z.object({
   fileName: z.string().trim().max(255).optional(),
 });
 
+const MAX_EMAIL_LENGTH = 254;
+
 const affiliationProofSchema = z
   .object({
-    officialEmail: z.string().trim().email("Invalid official email address").optional(),
+    officialEmail: z
+      .string()
+      .trim()
+      .max(MAX_EMAIL_LENGTH, `Official email cannot exceed ${MAX_EMAIL_LENGTH} characters`)
+      .email("Invalid official email address")
+      .optional(),
     registrationReference: z.string().trim().max(120).optional(),
     affiliationRole: z.string().trim().max(100).optional(),
     notes: z.string().trim().max(1000).optional(),
@@ -107,7 +114,12 @@ const submitVerificationZodSchema = z.object({
   documentLabels: z
     .preprocess(parseJsonIfString, z.array(z.string().trim().max(100)).max(5).optional())
     .optional(),
-  officialEmail: z.string().trim().email("Invalid official email address").optional(),
+  officialEmail: z
+    .string()
+    .trim()
+    .max(MAX_EMAIL_LENGTH, `Official email cannot exceed ${MAX_EMAIL_LENGTH} characters`)
+    .email("Invalid official email address")
+    .optional(),
   registrationReference: z.string().trim().max(120).optional(),
   affiliationRole: z.string().trim().max(100).optional(),
   notes: z.string().trim().max(1000).optional(),

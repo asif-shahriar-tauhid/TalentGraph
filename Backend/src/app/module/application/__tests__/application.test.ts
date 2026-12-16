@@ -184,13 +184,13 @@ describe("computePoolRelativeRanking", () => {
     ]);
 
     assert.equal(ranked[0]?.applicationId, "a1");
-    assert.equal(ranked[0]?.weightedScore, 13.33);
+    assert.equal(ranked[0]?.weightedScore, 6.67);
     const s1 = ranked[0]!.perSkillBreakdown.find((b) => b.skillId === "s1")!;
     assert.equal(s1.poolMax, 20);
     assert.equal(s1.denominator, 60);
     assert.equal(s1.verifiedPoolCount, 2);
-    assert.equal(s1.weightedContribution, 13.33);
-    assert.equal(ranked[1]?.weightedScore, 6.67);
+    assert.equal(s1.weightedContribution, 6.67);
+    assert.equal(ranked[1]?.weightedScore, 3.33);
   });
 
   it("prevents single weak applicant (N=1, raw 15/100) from receiving 100.0", () => {
@@ -215,7 +215,7 @@ describe("computePoolRelativeRanking", () => {
       },
     ]);
 
-    assert.equal(ranked[0]?.weightedScore, 25);
+    assert.equal(ranked[0]?.weightedScore, 12.5);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.poolMax, 15);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.denominator, 60);
   });
@@ -254,7 +254,7 @@ describe("computePoolRelativeRanking", () => {
     assert.equal(ranked[0]?.weightedScore, 100);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.poolMax, 90);
     assert.equal(ranked[0]?.perSkillBreakdown[0]?.denominator, 90);
-    assert.equal(ranked[1]?.weightedScore, 50);
+    assert.equal(ranked[1]?.weightedScore, 25);
   });
 
   it("handles zero pool (M_k = 0) safely without NaN or division by zero", () => {
@@ -327,6 +327,7 @@ describe("ApplicationService", () => {
   const origRecruiterFind = prisma.recruiterProfile.findUnique;
   const origNotifCreate = prisma.notification.create;
   const origNotifCreateMany = prisma.notification.createMany;
+  const origTransaction = prisma.$transaction;
 
   afterEach(() => {
     (prisma.user as any).findUnique = origUserFind;
@@ -341,6 +342,7 @@ describe("ApplicationService", () => {
     (prisma.recruiterProfile as any).findUnique = origRecruiterFind;
     (prisma.notification as any).create = origNotifCreate;
     (prisma.notification as any).createMany = origNotifCreateMany;
+    (prisma as any).$transaction = origTransaction;
   });
 
   it("rejects duplicate application (409) and missing CV (400)", async () => {
@@ -358,6 +360,8 @@ describe("ApplicationService", () => {
     (prisma.job as any).findFirst = async () => ({
       id: "job-1",
       title: "Backend Eng",
+      status: "ACTIVE",
+      closesAt: null,
       assessmentId: null,
       company: { id: "c1", name: "Acme", logoUrl: "" },
       recruiter: { userId: "rec-1" },
@@ -371,6 +375,19 @@ describe("ApplicationService", () => {
     );
 
     (prisma.application as any).findUnique = async () => null;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async (strings: TemplateStringsArray) => {
+          const sql = strings.join(" ");
+          if (sql.includes("CandidateProfile")) {
+            return [{ id: "cp1", name: "Ayesha", cvUrl: "" }];
+          }
+          return [{ id: "job-1", status: "ACTIVE", closesAt: null, assessmentId: null }];
+        },
+        application: {
+          findUnique: async () => null,
+        },
+      });
     await assert.rejects(
       ApplicationService.applyToJob("u1", { jobId: "job-1" }),
       (e: AppError) => e.statusCode === 400,
@@ -392,6 +409,8 @@ describe("ApplicationService", () => {
     (prisma.job as any).findFirst = async () => ({
       id: "job-1",
       title: "Backend Eng",
+      status: "ACTIVE",
+      closesAt: null,
       assessmentId: null,
       company: { id: "c1", name: "Acme", logoUrl: "" },
       recruiter: { userId: "rec-1" },
@@ -435,6 +454,8 @@ describe("ApplicationService", () => {
     (prisma.job as any).findFirst = async () => ({
       id: "job-1",
       title: "Backend Eng",
+      status: "ACTIVE",
+      closesAt: null,
       assessmentId: "assess-1",
       company: { id: "c1", name: "Acme", logoUrl: "" },
       recruiter: { userId: "rec-1" },
@@ -449,10 +470,36 @@ describe("ApplicationService", () => {
       ],
     });
     (prisma.application as any).findUnique = async () => null;
-    (prisma.application as any).create = async ({ data }: any) => {
-      createdPayload = data;
-      return { id: "app-1", ...data };
-    };
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async (strings: TemplateStringsArray) => {
+          const sql = strings.join(" ");
+          if (sql.includes("CandidateProfile")) {
+            return [
+              {
+                id: "cp1",
+                name: "Ayesha",
+                cvUrl: "https://cdn.example.com/saved-cv.pdf",
+              },
+            ];
+          }
+          return [
+            {
+              id: "job-1",
+              status: "ACTIVE",
+              closesAt: null,
+              assessmentId: "assess-1",
+            },
+          ];
+        },
+        application: {
+          findUnique: async () => null,
+          create: async ({ data }: any) => {
+            createdPayload = data;
+            return { id: "app-1", ...data };
+          },
+        },
+      });
     (prisma.notification as any).createMany = async ({ data }: any) => {
       notificationsSent = data;
       return { count: data.length };
@@ -474,7 +521,10 @@ describe("ApplicationService", () => {
       companyId: "c1",
     });
 
-    (prisma.application as any).findFirst = async () => null;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [],
+      });
     await assert.rejects(
       ApplicationService.updateApplicationStatus("rec-1", "other-app", {
         status: "SHORTLISTED",
@@ -482,15 +532,24 @@ describe("ApplicationService", () => {
       (e: AppError) => e.statusCode === 404,
     );
 
-    (prisma.application as any).findFirst = async () => ({
-      id: "app-1",
-      job: { title: "Backend Eng", company: { name: "Acme" } },
-      candidate: { userId: "cand-1" },
-    });
-    (prisma.application as any).update = async ({ data }: any) => ({
-      id: "app-1",
-      status: data.status,
-    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "app-1",
+            status: "UNDER_REVIEW",
+            jobTitle: "Backend Eng",
+            companyName: "Acme",
+            candidateUserId: "cand-1",
+          },
+        ],
+        application: {
+          update: async ({ data }: any) => ({
+            id: "app-1",
+            status: data.status,
+          }),
+        },
+      });
     (prisma.notification as any).create = async ({ data }: any) => {
       notifiedUserId = data.userId;
       return { id: "n1", ...data };
@@ -640,7 +699,7 @@ describe("ApplicationService", () => {
 
     assert.equal(filtered.applicants[1]?.id, "app-mid");
     assert.equal(filtered.applicants[1]?.rank, 2);
-    assert.equal(filtered.applicants[1]?.liveWeightedScore, 75);
+    assert.equal(filtered.applicants[1]?.liveWeightedScore, 62.5);
   });
 });
 
@@ -1090,6 +1149,6 @@ describe("ApplicationService.compareJobCandidates", () => {
     assert.equal(result.verdict.skillComparisons[0]?.candidateAScore, 90);
     assert.equal(result.verdict.skillComparisons[0]?.candidateBScore, 60);
     assert.equal(result.candidateA.liveWeightedScore, 100);
-    assert.equal(result.candidateB.liveWeightedScore, 66.67);
+    assert.equal(result.candidateB.liveWeightedScore, 33.33);
   });
 });

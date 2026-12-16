@@ -16,6 +16,7 @@ import {
   parseNextLinkHeader,
   parseRepoUrl,
 } from "./github.helpers";
+import { githubIdentityVerifier } from "./github.identity";
 import type {
   IGitHubRepoResponse,
   ISelectRepositoriesPayload,
@@ -39,29 +40,6 @@ const githubFetch = (url: string, token?: string | null) => {
     },
     signal: AbortSignal.timeout(8000),
   });
-};
-
-/** The candidate's own GitHub login: from their connected token if any, else their profile link. */
-const resolveGithubLogin = async (
-  token: string | null,
-  links: unknown,
-): Promise<string | null> => {
-  if (token) {
-    try {
-      const res = await githubFetch("https://api.github.com/user", token);
-      if (res.ok) {
-        const body = (await res.json()) as { login?: string };
-        if (body.login) return body.login;
-      }
-    } catch {
-      // fall through to the profile link
-    }
-  }
-  if (links && typeof links === "object" && !Array.isArray(links)) {
-    const gh = (links as Record<string, unknown>).github;
-    if (typeof gh === "string") return extractGithubUsername(gh);
-  }
-  return null;
 };
 
 /** Facts come from GitHub, never from the client. */
@@ -119,17 +97,31 @@ const hasAuthoredCommitInRepo = async (
   login: string,
   token: string | null,
 ): Promise<boolean> => {
+  let res: Response;
   try {
-    const res = await githubFetch(
+    res = await githubFetch(
       `https://api.github.com/repos/${owner}/${repo}/commits?author=${encodeURIComponent(login)}&per_page=1`,
       token,
     );
-    if (!res.ok) return false;
-    const data = (await res.json()) as unknown;
-    return Array.isArray(data) && data.length > 0;
   } catch {
+    throw new AppError(
+      httpStatus.SERVICE_UNAVAILABLE,
+      "Could not reach GitHub to verify commit authorship. Please retry shortly.",
+    );
+  }
+  if (res.status === 404 || res.status === 409) {
+    await res.body?.cancel().catch(() => {});
     return false;
   }
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => {});
+    throw new AppError(
+      res.status === 429 ? httpStatus.TOO_MANY_REQUESTS : httpStatus.SERVICE_UNAVAILABLE,
+      "GitHub temporarily failed while verifying commit authorship. Please retry shortly.",
+    );
+  }
+  const data = (await res.json()) as unknown;
+  return Array.isArray(data) && data.length > 0;
 };
 
 const getPublicRepositories = async (
@@ -308,38 +300,55 @@ const selectRepositories = async (
   const byUrl = new Map(payload.repositories.map((r) => [r.repoUrl, r]));
   const items = [...byUrl.values()];
 
-  const existing = await prisma.gitHubRepo.findMany({
-    where: { candidateId: profile.id, repoUrl: { in: items.map((i) => i.repoUrl) } },
+  const existingAll = await prisma.gitHubRepo.findMany({
+    where: { candidateId: profile.id },
   });
-  const existingByUrl = new Map(existing.map((r) => [r.repoUrl, r]));
+  const existingByUrl = new Map(existingAll.map((r) => [r.repoUrl.toLowerCase(), r]));
 
-  // Only brand-new selections need verification against GitHub.
-  const toCreate = items.filter((i) => i.isSelected && !existingByUrl.has(i.repoUrl));
+  // Fast pre-check before outbound GitHub calls so oversized requests cannot amplify API traffic.
+  const projectedSelected = new Set(
+    existingAll.filter((r) => r.isSelected).map((r) => r.repoUrl.toLowerCase()),
+  );
+  for (const item of items) {
+    const key = item.repoUrl.toLowerCase();
+    if (item.isSelected) {
+      projectedSelected.add(key);
+    } else {
+      projectedSelected.delete(key);
+    }
+  }
+  if (projectedSelected.size > MAX_SELECTED_REPOS) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `You can select at most ${MAX_SELECTED_REPOS} repositories for GitHub verification.`,
+    );
+  }
+
+  // Every selected repo (including already-stored rows) must pass live identity + ownership checks.
+  const toSelect = items.filter((i) => i.isSelected);
   const factsByUrl = new Map<string, Awaited<ReturnType<typeof fetchRepoFacts>>>();
 
-  if (toCreate.length > 0) {
-    const login = await resolveGithubLogin(user.githubToken, profile.links);
-    if (!login) {
-      throw new AppError(
-        httpStatus.BAD_REQUEST,
-        "Connect your GitHub account or add your GitHub profile link before selecting repositories.",
-      );
-    }
+  if (toSelect.length > 0) {
+    const identity = await githubIdentityVerifier.verify({
+      userId: user.id,
+      storedGithubId: user.githubId,
+      encryptedToken: user.githubToken,
+    });
 
-    for (const item of toCreate) {
+    for (const item of toSelect) {
       const parsed = parseRepoUrl(item.repoUrl)!;
       const facts = await fetchRepoFacts(parsed.owner, parsed.repo, user.githubToken);
-      if (facts.ownerLogin.toLowerCase() !== login.toLowerCase()) {
+      if (facts.ownerLogin.toLowerCase() !== identity.login.toLowerCase()) {
         const hasAuthored = await hasAuthoredCommitInRepo(
           parsed.owner,
           parsed.repo,
-          login,
+          identity.login,
           user.githubToken,
         );
         if (!hasAuthored) {
           throw new AppError(
             httpStatus.FORBIDDEN,
-            `No commits authored by your GitHub account (${login}) were found in ${parsed.owner}/${parsed.repo}. You can select public repositories you own or have contributed commits to.`,
+            `No commits authored by your GitHub account (${identity.login}) were found in ${parsed.owner}/${parsed.repo}. You can select public repositories you own or have contributed commits to.`,
           );
         }
       }
@@ -347,41 +356,63 @@ const selectRepositories = async (
     }
   }
 
-  return prisma.$transaction(async (tx) => {
-    const results = [];
-    for (const item of items) {
-      const facts = factsByUrl.get(item.repoUrl);
-      if (!item.isSelected && !existingByUrl.has(item.repoUrl)) continue;
+  return prisma.$transaction(
+    async (tx) => {
+      // Lock candidate row so concurrent selections cannot bypass MAX_SELECTED_REPOS.
+      await tx.$queryRaw`SELECT "id" FROM "CandidateProfile" WHERE "id" = ${profile.id} FOR UPDATE`;
 
-      results.push(
-        await tx.gitHubRepo.upsert({
-          where: { candidateId_repoUrl: { candidateId: profile.id, repoUrl: item.repoUrl } },
-          update: { isSelected: item.isSelected },
-          create: {
-            candidateId: profile.id,
-            repoName: facts?.repoName ?? item.repoName,
-            repoUrl: item.repoUrl,
-            isSelected: item.isSelected,
-            languages: (facts?.languages ?? {}) as Prisma.InputJsonValue,
-            dependencies: {} as Prisma.InputJsonValue,
-            stargazers: facts?.stargazers ?? 0,
-            lastCommitAt: facts?.lastCommitAt ?? new Date(),
-          },
-        }),
-      );
-    }
-    const totalSelectedAfter = await tx.gitHubRepo.count({
-      where: { candidateId: profile.id, isSelected: true },
-    });
-    if (totalSelectedAfter > MAX_SELECTED_REPOS) {
-      throw new AppError(
-        httpStatus.BAD_REQUEST,
-        `You can select at most ${MAX_SELECTED_REPOS} repositories for GitHub verification.`,
-      );
-    }
+      const results = [];
+      for (const item of items) {
+        const facts = factsByUrl.get(item.repoUrl);
+        const existingRow = existingByUrl.get(item.repoUrl.toLowerCase());
+        if (!item.isSelected && !existingRow) continue;
 
-    return results;
-  });
+        results.push(
+          await tx.gitHubRepo.upsert({
+            where: {
+              candidateId_repoUrl: {
+                candidateId: profile.id,
+                repoUrl: existingRow?.repoUrl ?? item.repoUrl,
+              },
+            },
+            update: {
+              isSelected: item.isSelected,
+              ...(facts
+                ? {
+                    repoName: facts.repoName,
+                    languages: facts.languages as Prisma.InputJsonValue,
+                    stargazers: facts.stargazers,
+                    lastCommitAt: facts.lastCommitAt,
+                  }
+                : {}),
+            },
+            create: {
+              candidateId: profile.id,
+              repoName: facts?.repoName ?? item.repoName,
+              repoUrl: item.repoUrl,
+              isSelected: item.isSelected,
+              languages: (facts?.languages ?? {}) as Prisma.InputJsonValue,
+              dependencies: {} as Prisma.InputJsonValue,
+              stargazers: facts?.stargazers ?? 0,
+              lastCommitAt: facts?.lastCommitAt ?? new Date(),
+            },
+          }),
+        );
+      }
+      const totalSelectedAfter = await tx.gitHubRepo.count({
+        where: { candidateId: profile.id, isSelected: true },
+      });
+      if (totalSelectedAfter > MAX_SELECTED_REPOS) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          `You can select at most ${MAX_SELECTED_REPOS} repositories for GitHub verification.`,
+        );
+      }
+
+      return results;
+    },
+    { timeout: 30_000 },
+  );
 };
 
 const quotaDetails = (used: number, resetAt: Date | null) => ({

@@ -6,6 +6,8 @@ import type {
   WorkArrangement,
 } from "../../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
+import { type Clock, systemClock } from "../../shared/clock";
+import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
 import { extractSkillsDeterministically, parseJDWithGemini } from "./job.helpers";
 import type {
@@ -16,6 +18,42 @@ import type {
   ISetJobRequirementsPayload,
   IUpdateJobPayload,
 } from "./job.interface";
+
+export const JOB_LIMITS = {
+  MAX_SEARCH_TERM_LENGTH: 100,
+  MAX_PAGINATION_PAGE: 10_000,
+  MAX_PAGINATION_LIMIT: 100,
+} as const;
+
+const parseSafePagination = (
+  pageRaw?: string | number,
+  limitRaw?: string | number,
+  defaultLimit = 10,
+) => {
+  const rawPage = Number(pageRaw);
+  const rawLimit = Number(limitRaw);
+  const page =
+    Number.isFinite(rawPage) && rawPage >= 1
+      ? Math.min(JOB_LIMITS.MAX_PAGINATION_PAGE, Math.trunc(rawPage))
+      : 1;
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit >= 1
+      ? Math.min(JOB_LIMITS.MAX_PAGINATION_LIMIT, Math.trunc(rawLimit))
+      : defaultLimit;
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+};
+
+const validateSearchTerm = (raw?: string): string => {
+  const term = typeof raw === "string" ? raw.trim() : "";
+  if (term.length > JOB_LIMITS.MAX_SEARCH_TERM_LENGTH) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Search term cannot exceed ${JOB_LIMITS.MAX_SEARCH_TERM_LENGTH} characters.`,
+    );
+  }
+  return term;
+};
 
 const VALID_JOB_STATUSES = new Set<JobStatus>([
   "DRAFT",
@@ -235,27 +273,32 @@ const parseJobDescription = async (payload: IParseJDPayload) => {
   return extractSkillsDeterministically(fullText, skills);
 };
 
-const getPublicJobs = async (filters: IPublicJobFilter) => {
-  const page = Math.max(1, Number(filters.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(filters.limit) || 10));
-  const skip = (page - 1) * limit;
+const getPublicJobs = async (
+  filters: IPublicJobFilter,
+  deps?: { clock?: Clock },
+) => {
+  const now = (deps?.clock ?? systemClock).now();
+  const { page, limit, skip } = parseSafePagination(filters.page, filters.limit, 10);
+  const searchTerm = validateSearchTerm(filters.searchTerm);
 
   const andConditions: Record<string, unknown>[] = [
     { status: "ACTIVE" },
     { company: { verificationStatus: "VERIFIED" } },
+    {
+      OR: [{ closesAt: null }, { closesAt: { gt: now } }],
+    },
   ];
 
   if (filters.companyId?.trim()) {
     andConditions.push({ companyId: filters.companyId.trim() });
   }
 
-  if (filters.searchTerm?.trim()) {
-    const term = filters.searchTerm.trim();
+  if (searchTerm) {
     andConditions.push({
       OR: [
-        { title: { contains: term, mode: "insensitive" } },
-        { description: { contains: term, mode: "insensitive" } },
-        { company: { name: { contains: term, mode: "insensitive" } } },
+        { title: { contains: searchTerm, mode: "insensitive" } },
+        { description: { contains: searchTerm, mode: "insensitive" } },
+        { company: { name: { contains: searchTerm, mode: "insensitive" } } },
       ],
     });
   }
@@ -319,7 +362,7 @@ const getPublicJobs = async (filters: IPublicJobFilter) => {
   const where = { AND: andConditions };
   const sortOrder = filters.sortOrder === "asc" ? "asc" : "desc";
 
-  const [jobs, total] = await Promise.all([
+  const [rawJobs, total] = await Promise.all([
     prisma.job.findMany({
       where,
       skip,
@@ -329,6 +372,11 @@ const getPublicJobs = async (filters: IPublicJobFilter) => {
     }),
     prisma.job.count({ where }),
   ]);
+
+  // Pure policy guard in case a record expires mid-query or in stubbed unit tests.
+  const jobs = rawJobs.filter((job) =>
+    isJobOpen({ status: job.status, closesAt: job.closesAt }, now),
+  );
 
   return {
     jobs,
@@ -341,7 +389,8 @@ const getPublicJobs = async (filters: IPublicJobFilter) => {
   };
 };
 
-const getPublicJobById = async (jobId: string) => {
+const getPublicJobById = async (jobId: string, deps?: { clock?: Clock }) => {
+  const now = (deps?.clock ?? systemClock).now();
   const job = await prisma.job.findFirst({
     where: {
       id: jobId,
@@ -351,7 +400,7 @@ const getPublicJobById = async (jobId: string) => {
     include: JOB_DETAIL_INCLUDE,
   });
 
-  if (!job) {
+  if (!job || !isJobOpen({ status: job.status, closesAt: job.closesAt }, now)) {
     throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
   }
 
@@ -360,9 +409,8 @@ const getPublicJobById = async (jobId: string) => {
 
 const getRecruiterJobs = async (userId: string, filters: IRecruiterJobFilter) => {
   const recruiter = await getRecruiterContext(userId);
-  const page = Math.max(1, Number(filters.page) || 1);
-  const limit = Math.min(100, Math.max(1, Number(filters.limit) || 10));
-  const skip = (page - 1) * limit;
+  const { page, limit, skip } = parseSafePagination(filters.page, filters.limit, 10);
+  const searchTerm = validateSearchTerm(filters.searchTerm);
 
   const andConditions: Record<string, unknown>[] = [{ companyId: recruiter.companyId }];
 
@@ -373,12 +421,11 @@ const getRecruiterJobs = async (userId: string, filters: IRecruiterJobFilter) =>
     andConditions.push({ status: filters.status });
   }
 
-  if (filters.searchTerm?.trim()) {
-    const term = filters.searchTerm.trim();
+  if (searchTerm) {
     andConditions.push({
       OR: [
-        { title: { contains: term, mode: "insensitive" } },
-        { description: { contains: term, mode: "insensitive" } },
+        { title: { contains: searchTerm, mode: "insensitive" } },
+        { description: { contains: searchTerm, mode: "insensitive" } },
       ],
     });
   }
@@ -427,56 +474,84 @@ const updateJob = async (
   payload: IUpdateJobPayload,
 ) => {
   const recruiter = await getRecruiterContext(userId);
-  const existing = await prisma.job.findFirst({
-    where: { id: jobId, companyId: recruiter.companyId },
-    include: { _count: { select: { requirements: true } } },
-  });
-
-  if (!existing) {
-    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
-  }
-
-  if (payload.status === "ACTIVE") {
-    enforcePublishGate(
-      recruiter.company.verificationStatus,
-      existing._count.requirements,
-    );
-  }
 
   if (payload.assessmentId) {
     await verifyAssessmentOwnership(payload.assessmentId, recruiter.companyId);
   }
 
-  const updated = await prisma.job.update({
-    where: { id: existing.id },
-    data: {
-      ...(payload.title !== undefined ? { title: payload.title } : {}),
-      ...(payload.description !== undefined ? { description: payload.description } : {}),
-      ...(payload.assessmentId !== undefined
-        ? { assessmentId: payload.assessmentId }
-        : {}),
-      ...(payload.status !== undefined ? { status: payload.status } : {}),
-      ...(payload.workArrangement !== undefined
-        ? { workArrangement: payload.workArrangement }
-        : {}),
-      ...(payload.location !== undefined
-        ? { location: payload.location?.trim() || null }
-        : {}),
-      ...(payload.jobType !== undefined ? { jobType: payload.jobType } : {}),
-      ...(payload.experienceLevel !== undefined
-        ? { experienceLevel: payload.experienceLevel }
-        : {}),
-      ...(payload.responsibilities !== undefined
-        ? { responsibilities: payload.responsibilities }
-        : {}),
-      ...(payload.eligibilityNotes !== undefined
-        ? { eligibilityNotes: payload.eligibilityNotes?.trim() || null }
-        : {}),
-      ...(payload.closesAt !== undefined
-        ? { closesAt: payload.closesAt ? new Date(payload.closesAt) : null }
-        : {}),
-    },
-    include: JOB_DETAIL_INCLUDE,
+  const updated = await prisma.$transaction(async (tx) => {
+    // Lock Job row FOR UPDATE (serializes against applyToJob's FOR SHARE lock)
+    // so assessmentId cannot be swapped concurrently with the first application.
+    const lockedRows = await tx.$queryRaw<
+      Array<{ id: string; status: JobStatus; assessmentId: string | null }>
+    >`
+      SELECT "id", "status"::text AS "status", "assessmentId"
+      FROM "Job"
+      WHERE "id" = ${jobId} AND "companyId" = ${recruiter.companyId}
+      FOR UPDATE
+    `;
+
+    const existing = lockedRows[0];
+    if (!existing) {
+      throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
+    }
+
+    if (payload.status === "ACTIVE") {
+      const requirementsCount = await tx.jobSkillRequirement.count({
+        where: { jobId: existing.id },
+      });
+      enforcePublishGate(
+        recruiter.company.verificationStatus,
+        requirementsCount,
+      );
+    }
+
+    if (
+      payload.assessmentId !== undefined &&
+      payload.assessmentId !== existing.assessmentId
+    ) {
+      const applicationCount = await tx.application.count({
+        where: { jobId: existing.id },
+      });
+      if (applicationCount > 0) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "Cannot change or detach the assessment once applications exist for this job.",
+        );
+      }
+    }
+
+    return tx.job.update({
+      where: { id: existing.id },
+      data: {
+        ...(payload.title !== undefined ? { title: payload.title } : {}),
+        ...(payload.description !== undefined ? { description: payload.description } : {}),
+        ...(payload.assessmentId !== undefined
+          ? { assessmentId: payload.assessmentId }
+          : {}),
+        ...(payload.status !== undefined ? { status: payload.status } : {}),
+        ...(payload.workArrangement !== undefined
+          ? { workArrangement: payload.workArrangement }
+          : {}),
+        ...(payload.location !== undefined
+          ? { location: payload.location?.trim() || null }
+          : {}),
+        ...(payload.jobType !== undefined ? { jobType: payload.jobType } : {}),
+        ...(payload.experienceLevel !== undefined
+          ? { experienceLevel: payload.experienceLevel }
+          : {}),
+        ...(payload.responsibilities !== undefined
+          ? { responsibilities: payload.responsibilities }
+          : {}),
+        ...(payload.eligibilityNotes !== undefined
+          ? { eligibilityNotes: payload.eligibilityNotes?.trim() || null }
+          : {}),
+        ...(payload.closesAt !== undefined
+          ? { closesAt: payload.closesAt ? new Date(payload.closesAt) : null }
+          : {}),
+      },
+      include: JOB_DETAIL_INCLUDE,
+    });
   });
 
   return updated;
@@ -563,12 +638,18 @@ const setJobRequirements = async (
   return saved;
 };
 
-const getJobRequirements = async (jobId: string, viewerUserId?: string) => {
+const getJobRequirements = async (
+  jobId: string,
+  viewerUserId?: string,
+  deps?: { clock?: Clock },
+) => {
+  const now = (deps?.clock ?? systemClock).now();
   const job = await prisma.job.findUnique({
     where: { id: jobId },
     select: {
       id: true,
       status: true,
+      closesAt: true,
       companyId: true,
       company: { select: { verificationStatus: true } },
     },
@@ -579,16 +660,41 @@ const getJobRequirements = async (jobId: string, viewerUserId?: string) => {
   }
 
   const isPubliclyVisible =
-    job.status === "ACTIVE" && job.company.verificationStatus === "VERIFIED";
+    isJobOpen({ status: job.status, closesAt: job.closesAt }, now) &&
+    job.company.verificationStatus === "VERIFIED";
 
   if (!isPubliclyVisible) {
     let isOwningRecruiter = false;
     if (viewerUserId) {
       const recruiter = await prisma.recruiterProfile.findUnique({
         where: { userId: viewerUserId },
-        select: { companyId: true },
+        select: {
+          companyId: true,
+          user: {
+            select: {
+              status: true,
+              isDeleted: true,
+              role: true,
+            },
+          },
+        },
       });
-      isOwningRecruiter = recruiter?.companyId === job.companyId;
+      if (recruiter?.user) {
+        if (recruiter.user.status === "BLOCKED") {
+          throw new AppError(
+            httpStatus.FORBIDDEN,
+            "Your account has been blocked. Please contact support.",
+          );
+        }
+        if (recruiter.user.isDeleted || recruiter.user.status === "DELETED") {
+          throw new AppError(httpStatus.FORBIDDEN, "This account has been deleted.");
+        }
+        isOwningRecruiter =
+          recruiter.user.status === "ACTIVE" &&
+          recruiter.companyId === job.companyId &&
+          (recruiter.user.role === "RECRUITER" ||
+            recruiter.user.role === "SUB_RECRUITER");
+      }
     }
 
     if (!isOwningRecruiter) {

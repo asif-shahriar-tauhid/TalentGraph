@@ -11,6 +11,9 @@ const passwordSchema = z
 /** Only these can be self-selected; SUB_RECRUITER is created by a recruiter, SYSTEM_ADMIN is seeded. */
 const publicRoleSchema = z.enum(["CANDIDATE", "RECRUITER"]);
 
+const otpSchema = z.string().regex(/^\d{6}$/, "OTP must be exactly 6 digits");
+const emailSchema = z.string().trim().email("Invalid email address");
+
 const RegisterZodSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(60),
   email: z.string().trim().email("Invalid email address format"),
@@ -19,12 +22,12 @@ const RegisterZodSchema = z.object({
 });
 
 const VerifyEmailZodSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  otp: z.string().length(6, "OTP must be exactly 6 digits"),
+  email: emailSchema,
+  otp: otpSchema,
 });
 
 const LoginZodSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: emailSchema,
   password: z.string().min(1, "Password is required"),
 });
 
@@ -38,13 +41,13 @@ const ConnectGithubZodSchema = z.object({
 });
 
 const ForgotPasswordZodSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: emailSchema,
 });
 
 const ResetPasswordZodSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: emailSchema,
   newPassword: passwordSchema,
-  otp: z.string().length(6, "OTP must be exactly 6 digits"),
+  otp: otpSchema,
 });
 
 const ChangePasswordZodSchema = z.object({
