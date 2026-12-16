@@ -36,6 +36,10 @@ import {
   orientVerdictForCaller,
   sanitizeVerdictPermalinks,
 } from "./application.helpers";
+import {
+  assertApplicationStatusTransition,
+  isTerminalApplicationStatus,
+} from "./application.stateMachine";
 import type {
   IApplicantFilter,
   ICandidateApplicationFilter,
@@ -1011,46 +1015,103 @@ const updateApplicationStatus = async (
   userId: string,
   applicationId: string,
   payload: IUpdateApplicationStatusPayload,
+  deps?: { clock?: Clock },
 ) => {
+  const clock = deps?.clock ?? systemClock;
   const recruiter = await getRecruiterCompanyId(userId);
+  const terminalTarget = isTerminalApplicationStatus(payload.status);
 
-  const existing = await prisma.application.findFirst({
-    where: {
-      id: applicationId,
-      job: { companyId: recruiter.companyId },
-    },
-    include: {
-      job: {
-        select: {
-          title: true,
-          company: { select: { name: true } },
+  const txResult = await prisma.$transaction(async (tx) => {
+    // Match finalizeAttempt's lock ordering (AssessmentAttempt -> Application)
+    // whenever we may close an open attempt on a terminal transition to avoid deadlocks.
+    let openAttemptId: string | null = null;
+    if (terminalTarget) {
+      const lockedAttempts = await tx.$queryRaw<
+        Array<{ id: string; status: string }>
+      >`
+        SELECT "id", "status"::text AS "status"
+        FROM "AssessmentAttempt"
+        WHERE "applicationId" = ${applicationId}
+        FOR UPDATE
+      `;
+      if (lockedAttempts[0]?.status === "STARTED") {
+        openAttemptId = lockedAttempts[0].id;
+      }
+    }
+
+    const lockedApps = await tx.$queryRaw<
+      Array<{
+        id: string;
+        status: ApplicationStatus;
+        jobTitle: string;
+        companyName: string;
+        candidateUserId: string;
+      }>
+    >`
+      SELECT
+        a."id",
+        a."status"::text AS "status",
+        j."title" AS "jobTitle",
+        c."name" AS "companyName",
+        cp."userId" AS "candidateUserId"
+      FROM "Application" a
+      INNER JOIN "Job" j ON j."id" = a."jobId"
+      INNER JOIN "Company" c ON c."id" = j."companyId"
+      INNER JOIN "CandidateProfile" cp ON cp."id" = a."candidateId"
+      WHERE a."id" = ${applicationId} AND j."companyId" = ${recruiter.companyId}
+      FOR UPDATE OF a
+    `;
+
+    const lockedApp = lockedApps[0];
+    if (!lockedApp) {
+      throw new AppError(
+        httpStatus.NOT_FOUND,
+        "Application not found in your company.",
+      );
+    }
+
+    assertApplicationStatusTransition(lockedApp.status, payload.status);
+
+    const updated = await tx.application.update({
+      where: { id: lockedApp.id },
+      data: { status: payload.status },
+    });
+
+    if (terminalTarget && openAttemptId) {
+      const answers = await tx.assessmentAnswer.findMany({
+        where: { attemptId: openAttemptId },
+        select: { score: true },
+      });
+      const totalScore = Number(
+        answers.reduce((sum, ans) => sum + ans.score, 0).toFixed(2),
+      );
+      await tx.assessmentAttempt.updateMany({
+        where: { id: openAttemptId, status: "STARTED" },
+        data: {
+          status: "COMPLETED",
+          totalScore,
+          completedAt: clock.now(),
         },
-      },
-      candidate: { select: { userId: true } },
-    },
-  });
+      });
+    }
 
-  if (!existing) {
-    throw new AppError(
-      httpStatus.NOT_FOUND,
-      "Application not found in your company.",
-    );
-  }
-
-  const updated = await prisma.application.update({
-    where: { id: existing.id },
-    data: { status: payload.status },
+    return {
+      updated,
+      jobTitle: lockedApp.jobTitle,
+      companyName: lockedApp.companyName,
+      candidateUserId: lockedApp.candidateUserId,
+    };
   });
 
   await NotificationService.send({
-    userId: existing.candidate.userId,
+    userId: txResult.candidateUserId,
     category: "APPLICATION_STATUS",
-    title: `Application Update: ${existing.job.title}`,
-    message: `Your application to ${existing.job.company.name} for ${existing.job.title} is now ${payload.status}.`,
+    title: `Application Update: ${txResult.jobTitle}`,
+    message: `Your application to ${txResult.companyName} for ${txResult.jobTitle} is now ${payload.status}.`,
     targetUrl: "/candidate/applications",
   });
 
-  return updated;
+  return txResult.updated;
 };
 
 const fetchApplicationCvOrThrow = async (cvSnapshotUrl: string | null | undefined) => {

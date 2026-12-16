@@ -521,7 +521,10 @@ describe("ApplicationService", () => {
       companyId: "c1",
     });
 
-    (prisma.application as any).findFirst = async () => null;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [],
+      });
     await assert.rejects(
       ApplicationService.updateApplicationStatus("rec-1", "other-app", {
         status: "SHORTLISTED",
@@ -529,15 +532,24 @@ describe("ApplicationService", () => {
       (e: AppError) => e.statusCode === 404,
     );
 
-    (prisma.application as any).findFirst = async () => ({
-      id: "app-1",
-      job: { title: "Backend Eng", company: { name: "Acme" } },
-      candidate: { userId: "cand-1" },
-    });
-    (prisma.application as any).update = async ({ data }: any) => ({
-      id: "app-1",
-      status: data.status,
-    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "app-1",
+            status: "UNDER_REVIEW",
+            jobTitle: "Backend Eng",
+            companyName: "Acme",
+            candidateUserId: "cand-1",
+          },
+        ],
+        application: {
+          update: async ({ data }: any) => ({
+            id: "app-1",
+            status: data.status,
+          }),
+        },
+      });
     (prisma.notification as any).create = async ({ data }: any) => {
       notifiedUserId = data.userId;
       return { id: "n1", ...data };
