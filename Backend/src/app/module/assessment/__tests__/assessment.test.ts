@@ -476,6 +476,8 @@ describe("AssessmentService schedule window enforcement", () => {
       status: "ASSESSMENT_PENDING",
       assessmentAttempt: null,
       job: {
+        status: "ACTIVE",
+        closesAt: null,
         assessment: {
           id: "tpl-1",
           title: "Strict Exam",
@@ -1216,6 +1218,8 @@ describe("AssessmentService schedule window enforcement", () => {
       status: "ASSESSMENT_PENDING",
       assessmentAttempt: null,
       job: {
+        status: "ACTIVE",
+        closesAt: null,
         assessment: {
           id: "tpl-1",
           title: "Strict Exam",

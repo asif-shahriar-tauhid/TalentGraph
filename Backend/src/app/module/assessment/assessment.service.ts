@@ -1,9 +1,11 @@
 import crypto from "node:crypto";
 import httpStatus from "http-status";
 import type { Prisma } from "../../../generated/prisma/client";
-import { uploadToCloudinary } from "../../lib/cloudinary";
+import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
+import { type Clock, systemClock } from "../../shared/clock";
+import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
 import {
   assertAnswerSubmitWindow,
@@ -13,6 +15,15 @@ import {
   computeOverallDurationSecs,
   parseScheduleDateOrThrow,
 } from "./assessment.helpers";
+import {
+  PROCTORING_LIMITS,
+  assertAttemptActiveForWrite,
+  assertExamWriteOpen,
+  assertNotAssessmentBanned,
+  computeProctoringCaps,
+  computeServerElapsedSecs,
+  isAttemptExpiredForLazyFinalize,
+} from "./assessment.stateMachine";
 import type {
   IAttemptConfigSnapshot,
   ICreateIntegrityFlagPayload,
@@ -97,12 +108,14 @@ const parseConfigSnapshot = (raw: Prisma.JsonValue): IAttemptConfigSnapshot | nu
 const sanitizeOptionsForCandidate = (options: IMcqOption[]): ISanitizedMcqOption[] =>
   options.map(({ id, text }) => ({ id, text }));
 
-const computeElapsedSecs = (startedAt: Date, provided?: number): number => {
-  if (typeof provided === "number" && Number.isFinite(provided) && provided >= 0) {
-    return Math.floor(provided);
-  }
-  return Math.max(0, Math.floor((Date.now() - startedAt.getTime()) / 1000));
+let serviceClock: Clock = systemClock;
+
+export const setAssessmentServiceClock = (clock: Clock): void => {
+  serviceClock = clock;
 };
+
+const getNow = (): Date => serviceClock.now();
+const getNowMs = (): number => serviceClock.nowMs();
 
 const getRecruiterProfileOrThrow = async (userId: string) => {
   const recruiter = await prisma.recruiterProfile.findUnique({
@@ -150,15 +163,19 @@ const lockActiveAttemptOrThrow = async (
       status: string;
       applicationId: string;
       applicationStatus: string;
+      isAssessmentBanned?: boolean;
     }>
   >`
     SELECT
       aa."id",
       aa."status"::text AS "status",
       aa."applicationId",
-      a."status"::text AS "applicationStatus"
+      a."status"::text AS "applicationStatus",
+      u."isAssessmentBanned" AS "isAssessmentBanned"
     FROM "AssessmentAttempt" aa
     INNER JOIN "Application" a ON a."id" = aa."applicationId"
+    INNER JOIN "CandidateProfile" cp ON cp."id" = a."candidateId"
+    INNER JOIN "User" u ON u."id" = cp."userId"
     WHERE aa."id" = ${attemptId}
     FOR UPDATE OF aa
   `;
@@ -168,25 +185,15 @@ const lockActiveAttemptOrThrow = async (
     throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
   }
 
-  if (locked.applicationStatus === "REJECTED") {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "Your application has been rejected. This assessment can no longer be modified.",
-    );
-  }
-
-  if (locked.status !== "STARTED") {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "This assessment is already closed and can no longer be modified.",
-    );
-  }
+  assertNotAssessmentBanned(Boolean(locked.isAssessmentBanned));
+  assertAttemptActiveForWrite(locked.status, locked.applicationStatus);
 
   return locked;
 };
 
 const getOwnedActiveAttemptOrThrow = async (userId: string, attemptId: string) => {
   const candidate = await getCandidateProfileOrThrow(userId);
+  assertNotAssessmentBanned(candidate.user.isAssessmentBanned);
 
   const attempt = await prisma.assessmentAttempt.findUnique({
     where: { id: attemptId },
@@ -206,19 +213,7 @@ const getOwnedActiveAttemptOrThrow = async (userId: string, attemptId: string) =
     throw new AppError(httpStatus.NOT_FOUND, "Assessment attempt not found.");
   }
 
-  if (attempt.application.status === "REJECTED") {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "Your application has been rejected. This assessment can no longer be modified.",
-    );
-  }
-
-  if (attempt.status !== "STARTED") {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "This assessment is already closed and can no longer be modified.",
-    );
-  }
+  assertAttemptActiveForWrite(attempt.status, attempt.application.status);
 
   return attempt;
 };
@@ -644,6 +639,13 @@ const startAssessment = async (userId: string, applicationId: string) => {
     );
   }
 
+  if (!isJobOpen({ status: application.job.status, closesAt: application.job.closesAt }, getNow())) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "This job opening is closed and its assessment can no longer be started.",
+    );
+  }
+
   if (!["APPLIED", "ASSESSMENT_PENDING"].includes(application.status)) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
@@ -659,7 +661,7 @@ const startAssessment = async (userId: string, applicationId: string) => {
     );
   }
 
-  const windowState = assertAssessmentStartWindow(template, new Date());
+  const windowState = assertAssessmentStartWindow(template, getNow());
 
   const snapshotQuestions: ISnapshotQuestion[] = template.questions.map((q) => {
     const options = parseMcqOptions(q.options);
@@ -793,12 +795,15 @@ const submitAnswer = async (
 
   const earnedScore = selectedOption.marks;
   const isCorrect = earnedScore > 0;
+  const serverElapsedSecs = computeServerElapsedSecs(attempt.startedAt ?? getNow(), getNowMs());
+  const maxDurationSecs = snapshot?.overallDurationSecs ?? 7200;
+  const authoritativeTimeTakenSecs = Math.min(serverElapsedSecs, Math.max(0, maxDurationSecs));
 
   let saved;
   try {
     saved = await prisma.$transaction(async (tx) => {
       await lockActiveAttemptOrThrow(tx, attemptId);
-      assertAnswerSubmitWindow(snapshot?.endsAt, new Date());
+      assertAnswerSubmitWindow(snapshot?.endsAt, getNow());
 
       const existingAnswer = await tx.assessmentAnswer.findUnique({
         where: {
@@ -823,7 +828,7 @@ const submitAnswer = async (
           providedAnswer: selectedOption.id,
           isCorrect,
           score: earnedScore,
-          timeTakenSecs: payload.timeTakenSecs,
+          timeTakenSecs: authoritativeTimeTakenSecs,
         },
       });
     });
@@ -837,12 +842,13 @@ const submitAnswer = async (
     throw err;
   }
 
-  // Hide score/isCorrect until recruiter publishes marks
+  // Hide score/isCorrect until recruiter publishes marks; preserve client time only as untrusted metadata.
   return {
     answerId: saved.id,
     questionId: saved.questionId,
     selectedOptionId: saved.providedAnswer,
     timeTakenSecs: saved.timeTakenSecs,
+    clientTimeTakenSecs: payload.timeTakenSecs,
   };
 };
 
@@ -864,7 +870,7 @@ const uploadCameraSnapshot = async (
   }
 
   const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
-  const elapsedSecs = computeElapsedSecs(attempt.startedAt, elapsedSecsInput);
+  const elapsedSecs = computeServerElapsedSecs(attempt.startedAt, getNowMs());
 
   const uploaded = await uploadToCloudinary(
     file.buffer,
@@ -880,7 +886,7 @@ const uploadCameraSnapshot = async (
         attemptId,
         imageUrl: uploaded.secure_url,
         elapsedSecs,
-        timestamp: new Date(),
+        timestamp: getNow(),
       },
     });
   });
@@ -889,6 +895,7 @@ const uploadCameraSnapshot = async (
     id: snapshot.id,
     attemptId: snapshot.attemptId,
     elapsedSecs: snapshot.elapsedSecs,
+    clientElapsedSecs: elapsedSecsInput ?? null,
     timestamp: snapshot.timestamp,
   };
 };
@@ -912,10 +919,10 @@ const uploadAudioSnapshot = async (
   }
 
   const attempt = await getOwnedActiveAttemptOrThrow(userId, attemptId);
-  const elapsedSecs = computeElapsedSecs(attempt.startedAt, elapsedSecsInput);
+  const elapsedSecs = computeServerElapsedSecs(attempt.startedAt, getNowMs());
   const durationSecs =
     typeof durationSecsInput === "number" && Number.isFinite(durationSecsInput) && durationSecsInput > 0
-      ? Math.min(Math.floor(durationSecsInput), 120)
+      ? Math.min(Math.floor(durationSecsInput), PROCTORING_LIMITS.MAX_AUDIO_DURATION_SECS)
       : 30;
 
   // Cloudinary stores and streams audio clips under resource_type: "video"
@@ -937,7 +944,7 @@ const uploadAudioSnapshot = async (
         decibelLevel: 0,
         detectedVoiceCount: 0,
         transcription: "",
-        timestamp: new Date(),
+        timestamp: getNow(),
       },
     });
   });
@@ -947,6 +954,7 @@ const uploadAudioSnapshot = async (
     attemptId: audioSnapshot.attemptId,
     durationSecs: audioSnapshot.durationSecs,
     elapsedSecs: audioSnapshot.elapsedSecs,
+    clientElapsedSecs: elapsedSecsInput ?? null,
     timestamp: audioSnapshot.timestamp,
   };
 };
@@ -981,7 +989,7 @@ const reportIntegrityFlag = async (
         audioSnapshotId: payload.audioSnapshotId ?? null,
         type: payload.type,
         description: payload.description,
-        timestamp: payload.timestamp ? new Date(payload.timestamp) : new Date(),
+        timestamp: getNow(),
       },
     });
   });
