@@ -468,29 +468,56 @@ const updateTemplate = async (
 ) => {
   const recruiter = await getRecruiterProfileOrThrow(userId);
 
-  const existing = await prisma.assessmentTemplate.findFirst({
-    where: {
-      id: templateId,
-      companyId: recruiter.companyId,
-    },
-    include: {
-      questions: {
-        select: { id: true, timeLimitSecs: true },
-      },
-    },
-  });
-
-  if (!existing) {
-    throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
-  }
-
   return prisma.$transaction(async (tx) => {
+    // Lock the AssessmentTemplate row FOR UPDATE (same lock taken by startAssessment & deleteTemplate)
+    // so concurrent startAssessment cannot snapshot question IDs that are about to be deleted.
+    const lockedTemplates = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "AssessmentTemplate"
+      WHERE "id" = ${templateId} AND "companyId" = ${recruiter.companyId}
+      FOR UPDATE
+    `;
+
+    if (!lockedTemplates[0]) {
+      throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+    }
+
+    const existing = await tx.assessmentTemplate.findFirst({
+      where: {
+        id: templateId,
+        companyId: recruiter.companyId,
+      },
+      include: {
+        questions: {
+          select: { id: true, timeLimitSecs: true },
+        },
+      },
+    });
+
+    if (!existing) {
+      throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+    }
+
     let nextOverallDuration =
       existing.questions.length > 0
         ? computeOverallDurationSecs(existing.questions)
         : existing.overallDurationSecs;
 
     if (payload.questions) {
+      const attemptCount = await tx.assessmentAttempt.count({
+        where: {
+          application: {
+            job: { assessmentId: templateId },
+          },
+        },
+      });
+      if (attemptCount > 0) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "Cannot modify questions on a template once any candidate attempt exists. Create a new template instead.",
+        );
+      }
+
       const existingQuestionIds = existing.questions.map((q) => q.id);
       if (existingQuestionIds.length > 0) {
         const answeredCount = await tx.assessmentAnswer.count({
@@ -554,42 +581,67 @@ const updateTemplate = async (
 const deleteTemplate = async (userId: string, templateId: string) => {
   const recruiter = await getRecruiterProfileOrThrow(userId);
 
-  const existing = await prisma.assessmentTemplate.findFirst({
-    where: {
-      id: templateId,
-      companyId: recruiter.companyId,
-    },
-    include: {
-      questions: { select: { id: true } },
-      _count: { select: { jobs: true } },
-    },
-  });
+  await prisma.$transaction(async (tx) => {
+    const lockedTemplates = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "AssessmentTemplate"
+      WHERE "id" = ${templateId} AND "companyId" = ${recruiter.companyId}
+      FOR UPDATE
+    `;
 
-  if (!existing) {
-    throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
-  }
+    if (!lockedTemplates[0]) {
+      throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+    }
 
-  if (existing._count.jobs > 0) {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "Cannot delete a template that is currently attached to one or more jobs.",
-    );
-  }
-
-  const questionIds = existing.questions.map((q) => q.id);
-  if (questionIds.length > 0) {
-    const answerCount = await prisma.assessmentAnswer.count({
-      where: { questionId: { in: questionIds } },
+    const existing = await tx.assessmentTemplate.findFirst({
+      where: {
+        id: templateId,
+        companyId: recruiter.companyId,
+      },
+      include: {
+        questions: { select: { id: true } },
+        _count: { select: { jobs: true } },
+      },
     });
-    if (answerCount > 0) {
+
+    if (!existing) {
+      throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+    }
+
+    if (existing._count.jobs > 0) {
       throw new AppError(
         httpStatus.CONFLICT,
-        "Cannot delete a template with existing candidate answers.",
+        "Cannot delete a template that is currently attached to one or more jobs.",
       );
     }
-  }
 
-  await prisma.$transaction(async (tx) => {
+    const attemptCount = await tx.assessmentAttempt.count({
+      where: {
+        application: {
+          job: { assessmentId: templateId },
+        },
+      },
+    });
+    if (attemptCount > 0) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Cannot delete a template that has existing candidate attempts.",
+      );
+    }
+
+    const questionIds = existing.questions.map((q) => q.id);
+    if (questionIds.length > 0) {
+      const answerCount = await tx.assessmentAnswer.count({
+        where: { questionId: { in: questionIds } },
+      });
+      if (answerCount > 0) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "Cannot delete a template with existing candidate answers.",
+        );
+      }
+    }
+
     await tx.question.deleteMany({ where: { templateId } });
     await tx.assessmentTemplate.delete({ where: { id: templateId } });
   });
@@ -661,36 +713,34 @@ const startAssessment = async (userId: string, applicationId: string) => {
     );
   }
 
-  const windowState = assertAssessmentStartWindow(template, getNow());
+  assertAssessmentStartWindow(template, getNow());
 
-  const snapshotQuestions: ISnapshotQuestion[] = template.questions.map((q) => {
-    const options = parseMcqOptions(q.options);
-    const optionMaxMarks =
-      options.length > 0 ? Math.max(0, ...options.map((o) => o.marks)) : 0;
-    const maxMarks = optionMaxMarks > 0 ? optionMaxMarks : Math.max(0, q.points);
-    return {
-      id: q.id,
-      text: q.text,
-      timeLimitSecs: q.timeLimitSecs,
-      maxMarks,
-      options,
-    };
-  });
-
-  const configSnapshot: IAttemptConfigSnapshot = {
-    templateId: template.id,
-    title: template.title,
-    description: template.description,
-    overallDurationSecs: template.overallDurationSecs,
-    startsAt: windowState.startsAt.toISOString(),
-    endsAt: windowState.endsAt.toISOString(),
-    maxPossibleScore: snapshotQuestions.reduce((sum, q) => sum + q.maxMarks, 0),
-    questions: snapshotQuestions,
+  let startedResult: {
+    attempt: { id: string; applicationId: string; status: string; startedAt: Date };
+    windowState: ReturnType<typeof assertAssessmentStartWindow>;
+    snapshotQuestions: ISnapshotQuestion[];
+    templateTitle: string;
+    templateDescription: string;
+    overallDurationSecs: number;
   };
-
-  let attempt;
   try {
-    attempt = await prisma.$transaction(async (tx) => {
+    startedResult = await prisma.$transaction(async (tx) => {
+      // Lock AssessmentTemplate row FIRST (same lock taken by updateTemplate / deleteTemplate)
+      // to eliminate the edit-vs-start race that would otherwise orphan question IDs.
+      const lockedTemplates = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
+        FROM "AssessmentTemplate"
+        WHERE "id" = ${template.id}
+        FOR UPDATE
+      `;
+
+      if (!lockedTemplates[0]) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "This job does not have an active assessment configured.",
+        );
+      }
+
       const lockedApps = await tx.$queryRaw<Array<{ id: string; status: string }>>`
         SELECT "id", "status"::text AS "status"
         FROM "Application"
@@ -722,6 +772,48 @@ const startAssessment = async (userId: string, applicationId: string) => {
         );
       }
 
+      // Re-read the live template & questions UNDER the AssessmentTemplate FOR UPDATE lock
+      // so every questionId stored in configSnapshot is guaranteed to exist in Question.
+      const liveTemplate =
+        (await tx.assessmentTemplate?.findUnique?.({
+          where: { id: template.id },
+          include: { questions: true },
+        })) ?? template;
+
+      if (!liveTemplate || liveTemplate.questions.length === 0) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "This job does not have an active assessment configured.",
+        );
+      }
+
+      const windowState = assertAssessmentStartWindow(liveTemplate, getNow());
+
+      const snapshotQuestions: ISnapshotQuestion[] = liveTemplate.questions.map((q) => {
+        const options = parseMcqOptions(q.options);
+        const optionMaxMarks =
+          options.length > 0 ? Math.max(0, ...options.map((o) => o.marks)) : 0;
+        const maxMarks = optionMaxMarks > 0 ? optionMaxMarks : Math.max(0, q.points);
+        return {
+          id: q.id,
+          text: q.text,
+          timeLimitSecs: q.timeLimitSecs,
+          maxMarks,
+          options,
+        };
+      });
+
+      const configSnapshot: IAttemptConfigSnapshot = {
+        templateId: liveTemplate.id,
+        title: liveTemplate.title,
+        description: liveTemplate.description,
+        overallDurationSecs: liveTemplate.overallDurationSecs,
+        startsAt: windowState.startsAt.toISOString(),
+        endsAt: windowState.endsAt.toISOString(),
+        maxPossibleScore: snapshotQuestions.reduce((sum, q) => sum + q.maxMarks, 0),
+        questions: snapshotQuestions,
+      };
+
       if (lockedApp.status === "APPLIED") {
         await tx.application.update({
           where: { id: application.id },
@@ -729,13 +821,22 @@ const startAssessment = async (userId: string, applicationId: string) => {
         });
       }
 
-      return tx.assessmentAttempt.create({
+      const createdAttempt = await tx.assessmentAttempt.create({
         data: {
           applicationId: application.id,
           status: "STARTED",
           configSnapshot: configSnapshot as unknown as Prisma.InputJsonValue,
         },
       });
+
+      return {
+        attempt: createdAttempt,
+        windowState,
+        snapshotQuestions,
+        templateTitle: liveTemplate.title,
+        templateDescription: liveTemplate.description,
+        overallDurationSecs: liveTemplate.overallDurationSecs,
+      };
     });
   } catch (err) {
     if (isPrismaUniqueConstraintError(err)) {
@@ -746,6 +847,15 @@ const startAssessment = async (userId: string, applicationId: string) => {
     }
     throw err;
   }
+
+  const {
+    attempt,
+    windowState,
+    snapshotQuestions,
+    templateTitle,
+    templateDescription,
+    overallDurationSecs,
+  } = startedResult;
 
   // Never expose per-option marks or total maxPossibleScore to the candidate during the exam;
   // question-level maxMarks is safe to display.
@@ -758,9 +868,9 @@ const startAssessment = async (userId: string, applicationId: string) => {
     endsAt: windowState.endsAt.toISOString(),
     serverNow: windowState.serverNow,
     remainingWindowSecs: windowState.remainingWindowSecs,
-    title: template.title,
-    description: template.description,
-    overallDurationSecs: template.overallDurationSecs,
+    title: templateTitle,
+    description: templateDescription,
+    overallDurationSecs,
     totalQuestions: snapshotQuestions.length,
     questions: snapshotQuestions.map((q) => ({
       id: q.id,

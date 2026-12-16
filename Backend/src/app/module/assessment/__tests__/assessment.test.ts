@@ -339,7 +339,7 @@ describe("AssessmentService schedule window enforcement", () => {
       companyId: "comp-1",
     });
 
-    (prisma.assessmentTemplate as any).findFirst = async () => ({
+    const legacyTpl = {
       id: "tpl-legacy",
       companyId: "comp-1",
       title: "Legacy",
@@ -348,12 +348,17 @@ describe("AssessmentService schedule window enforcement", () => {
       startsAt: null,
       endsAt: null,
       questions: [{ id: "q1", timeLimitSecs: 60 }],
-    });
+    };
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn({
+        $queryRaw: async () => [{ id: "tpl-legacy" }],
+        assessmentAttempt: { count: async () => 0 },
         assessmentAnswer: { count: async () => 0 },
         question: { deleteMany: async () => ({}), createMany: async () => ({}) },
-        assessmentTemplate: { update: async ({ data }: any) => data },
+        assessmentTemplate: {
+          findFirst: async () => legacyTpl,
+          update: async ({ data }: any) => data,
+        },
       });
 
     await assert.rejects(
@@ -364,7 +369,7 @@ describe("AssessmentService schedule window enforcement", () => {
     );
 
     let updatedData: any;
-    (prisma.assessmentTemplate as any).findFirst = async () => ({
+    const strictTpl = {
       id: "tpl-1",
       companyId: "comp-1",
       title: "Strict",
@@ -373,12 +378,15 @@ describe("AssessmentService schedule window enforcement", () => {
       startsAt: new Date("2026-12-20T10:00:00.000Z"),
       endsAt: new Date("2026-12-20T10:01:30.000Z"),
       questions: [{ id: "q1", timeLimitSecs: 90 }],
-    });
+    };
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn({
+        $queryRaw: async () => [{ id: "tpl-1" }],
+        assessmentAttempt: { count: async () => 0 },
         assessmentAnswer: { count: async () => 0 },
         question: { deleteMany: async () => ({}), createMany: async () => ({}) },
         assessmentTemplate: {
+          findFirst: async () => strictTpl,
           update: async ({ data }: any) => {
             updatedData = data;
             return { id: "tpl-1", ...data, questions: [] };
