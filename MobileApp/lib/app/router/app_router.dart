@@ -11,6 +11,7 @@ import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/applications/presentation/applied_jobs_screen.dart';
 import 'package:talentgraph/features/applications/presentation/skill_percentiles_screen.dart';
 import 'package:talentgraph/features/shell/shell.dart';
+import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
 import 'package:talentgraph/shared/widgets/primary_button.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
@@ -64,12 +65,10 @@ String? redirectFor(String currentLocation, AuthState authState) {
 }
 
 final goRouterProvider = Provider<GoRouter>((ref) {
-  // Re-create GoRouter when auth state changes so redirect re-evaluates.
-  ref.watch(authControllerProvider);
-
-  // Notify GoRouter's refreshListenable so redirect re-evaluates
-  // even without a full GoRouter re-creation (e.g. cached session resolved,
-  // OAuth completed, sign-out).
+  // GoRouter is constructed once per container. Auth changes only notify
+  // its refreshListenable so redirect re-evaluates (e.g. cached session
+  // resolved, OAuth completed, sign-out) without recreating the router
+  // or resetting the active navigation stack.
   ref.listen(authControllerProvider, (previous, next) {
     _authRefresh.notify();
   });
@@ -134,6 +133,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             (context, state) => SkillPercentilesScreen(
               applicationId: state.pathParameters['id']!,
             ),
+      ),
+      GoRoute(
+        path: '/subscription',
+        builder: (context, state) => const SubscriptionComparisonScreen(),
       ),
     ],
   );
@@ -568,6 +571,7 @@ class WelcomeScreen extends ConsumerWidget {
                         role: 'CANDIDATE',
                         status: 'ACTIVE',
                         imageUrl: null,
+                        subscriptionPlan: SubscriptionPlan.free,
                       ),
                     ),
                   );

@@ -21,7 +21,6 @@ export default function CandidateLayout({ children }: { children: ReactNode }) {
       roleTitle="Candidate Workspace"
       roleBadge="CANDIDATE"
       roleBadgeClassName="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-      allowDevelopmentPreview={process.env.NODE_ENV === "development"}
       alwaysVisibleSidebar
       candidateRail
       navGroups={[

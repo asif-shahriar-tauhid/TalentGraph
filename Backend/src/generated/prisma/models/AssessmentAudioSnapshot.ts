@@ -28,12 +28,14 @@ export type AggregateAssessmentAudioSnapshot = {
 
 export type AssessmentAudioSnapshotAvgAggregateOutputType = {
   durationSecs: number | null
+  elapsedSecs: number | null
   decibelLevel: number | null
   detectedVoiceCount: number | null
 }
 
 export type AssessmentAudioSnapshotSumAggregateOutputType = {
   durationSecs: number | null
+  elapsedSecs: number | null
   decibelLevel: number | null
   detectedVoiceCount: number | null
 }
@@ -43,6 +45,7 @@ export type AssessmentAudioSnapshotMinAggregateOutputType = {
   attemptId: string | null
   audioUrl: string | null
   durationSecs: number | null
+  elapsedSecs: number | null
   decibelLevel: number | null
   detectedVoiceCount: number | null
   transcription: string | null
@@ -54,6 +57,7 @@ export type AssessmentAudioSnapshotMaxAggregateOutputType = {
   attemptId: string | null
   audioUrl: string | null
   durationSecs: number | null
+  elapsedSecs: number | null
   decibelLevel: number | null
   detectedVoiceCount: number | null
   transcription: string | null
@@ -65,6 +69,7 @@ export type AssessmentAudioSnapshotCountAggregateOutputType = {
   attemptId: number
   audioUrl: number
   durationSecs: number
+  elapsedSecs: number
   decibelLevel: number
   detectedVoiceCount: number
   transcription: number
@@ -75,12 +80,14 @@ export type AssessmentAudioSnapshotCountAggregateOutputType = {
 
 export type AssessmentAudioSnapshotAvgAggregateInputType = {
   durationSecs?: true
+  elapsedSecs?: true
   decibelLevel?: true
   detectedVoiceCount?: true
 }
 
 export type AssessmentAudioSnapshotSumAggregateInputType = {
   durationSecs?: true
+  elapsedSecs?: true
   decibelLevel?: true
   detectedVoiceCount?: true
 }
@@ -90,6 +97,7 @@ export type AssessmentAudioSnapshotMinAggregateInputType = {
   attemptId?: true
   audioUrl?: true
   durationSecs?: true
+  elapsedSecs?: true
   decibelLevel?: true
   detectedVoiceCount?: true
   transcription?: true
@@ -101,6 +109,7 @@ export type AssessmentAudioSnapshotMaxAggregateInputType = {
   attemptId?: true
   audioUrl?: true
   durationSecs?: true
+  elapsedSecs?: true
   decibelLevel?: true
   detectedVoiceCount?: true
   transcription?: true
@@ -112,6 +121,7 @@ export type AssessmentAudioSnapshotCountAggregateInputType = {
   attemptId?: true
   audioUrl?: true
   durationSecs?: true
+  elapsedSecs?: true
   decibelLevel?: true
   detectedVoiceCount?: true
   transcription?: true
@@ -210,6 +220,7 @@ export type AssessmentAudioSnapshotGroupByOutputType = {
   attemptId: string
   audioUrl: string
   durationSecs: number
+  elapsedSecs: number
   decibelLevel: number
   detectedVoiceCount: number
   transcription: string
@@ -244,6 +255,7 @@ export type AssessmentAudioSnapshotWhereInput = {
   attemptId?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
   audioUrl?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
   durationSecs?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
+  elapsedSecs?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
   decibelLevel?: Prisma.FloatFilter<"AssessmentAudioSnapshot"> | number
   detectedVoiceCount?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
   transcription?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
@@ -257,6 +269,7 @@ export type AssessmentAudioSnapshotOrderByWithRelationInput = {
   attemptId?: Prisma.SortOrder
   audioUrl?: Prisma.SortOrder
   durationSecs?: Prisma.SortOrder
+  elapsedSecs?: Prisma.SortOrder
   decibelLevel?: Prisma.SortOrder
   detectedVoiceCount?: Prisma.SortOrder
   transcription?: Prisma.SortOrder
@@ -273,6 +286,7 @@ export type AssessmentAudioSnapshotWhereUniqueInput = Prisma.AtLeast<{
   attemptId?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
   audioUrl?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
   durationSecs?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
+  elapsedSecs?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
   decibelLevel?: Prisma.FloatFilter<"AssessmentAudioSnapshot"> | number
   detectedVoiceCount?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
   transcription?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
@@ -286,6 +300,7 @@ export type AssessmentAudioSnapshotOrderByWithAggregationInput = {
   attemptId?: Prisma.SortOrder
   audioUrl?: Prisma.SortOrder
   durationSecs?: Prisma.SortOrder
+  elapsedSecs?: Prisma.SortOrder
   decibelLevel?: Prisma.SortOrder
   detectedVoiceCount?: Prisma.SortOrder
   transcription?: Prisma.SortOrder
@@ -305,6 +320,7 @@ export type AssessmentAudioSnapshotScalarWhereWithAggregatesInput = {
   attemptId?: Prisma.StringWithAggregatesFilter<"AssessmentAudioSnapshot"> | string
   audioUrl?: Prisma.StringWithAggregatesFilter<"AssessmentAudioSnapshot"> | string
   durationSecs?: Prisma.IntWithAggregatesFilter<"AssessmentAudioSnapshot"> | number
+  elapsedSecs?: Prisma.IntWithAggregatesFilter<"AssessmentAudioSnapshot"> | number
   decibelLevel?: Prisma.FloatWithAggregatesFilter<"AssessmentAudioSnapshot"> | number
   detectedVoiceCount?: Prisma.IntWithAggregatesFilter<"AssessmentAudioSnapshot"> | number
   transcription?: Prisma.StringWithAggregatesFilter<"AssessmentAudioSnapshot"> | string
@@ -314,11 +330,12 @@ export type AssessmentAudioSnapshotScalarWhereWithAggregatesInput = {
 export type AssessmentAudioSnapshotCreateInput = {
   id?: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
   attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutAudioSnapshotsInput
   flags?: Prisma.IntegrityFlagCreateNestedManyWithoutAudioSnapshotInput
 }
@@ -327,11 +344,12 @@ export type AssessmentAudioSnapshotUncheckedCreateInput = {
   id?: string
   attemptId: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
   flags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutAudioSnapshotInput
 }
 
@@ -339,6 +357,7 @@ export type AssessmentAudioSnapshotUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -352,6 +371,7 @@ export type AssessmentAudioSnapshotUncheckedUpdateInput = {
   attemptId?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -363,17 +383,19 @@ export type AssessmentAudioSnapshotCreateManyInput = {
   id?: string
   attemptId: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
 }
 
 export type AssessmentAudioSnapshotUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -385,6 +407,7 @@ export type AssessmentAudioSnapshotUncheckedUpdateManyInput = {
   attemptId?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -406,6 +429,7 @@ export type AssessmentAudioSnapshotCountOrderByAggregateInput = {
   attemptId?: Prisma.SortOrder
   audioUrl?: Prisma.SortOrder
   durationSecs?: Prisma.SortOrder
+  elapsedSecs?: Prisma.SortOrder
   decibelLevel?: Prisma.SortOrder
   detectedVoiceCount?: Prisma.SortOrder
   transcription?: Prisma.SortOrder
@@ -414,6 +438,7 @@ export type AssessmentAudioSnapshotCountOrderByAggregateInput = {
 
 export type AssessmentAudioSnapshotAvgOrderByAggregateInput = {
   durationSecs?: Prisma.SortOrder
+  elapsedSecs?: Prisma.SortOrder
   decibelLevel?: Prisma.SortOrder
   detectedVoiceCount?: Prisma.SortOrder
 }
@@ -423,6 +448,7 @@ export type AssessmentAudioSnapshotMaxOrderByAggregateInput = {
   attemptId?: Prisma.SortOrder
   audioUrl?: Prisma.SortOrder
   durationSecs?: Prisma.SortOrder
+  elapsedSecs?: Prisma.SortOrder
   decibelLevel?: Prisma.SortOrder
   detectedVoiceCount?: Prisma.SortOrder
   transcription?: Prisma.SortOrder
@@ -434,6 +460,7 @@ export type AssessmentAudioSnapshotMinOrderByAggregateInput = {
   attemptId?: Prisma.SortOrder
   audioUrl?: Prisma.SortOrder
   durationSecs?: Prisma.SortOrder
+  elapsedSecs?: Prisma.SortOrder
   decibelLevel?: Prisma.SortOrder
   detectedVoiceCount?: Prisma.SortOrder
   transcription?: Prisma.SortOrder
@@ -442,6 +469,7 @@ export type AssessmentAudioSnapshotMinOrderByAggregateInput = {
 
 export type AssessmentAudioSnapshotSumOrderByAggregateInput = {
   durationSecs?: Prisma.SortOrder
+  elapsedSecs?: Prisma.SortOrder
   decibelLevel?: Prisma.SortOrder
   detectedVoiceCount?: Prisma.SortOrder
 }
@@ -512,22 +540,24 @@ export type AssessmentAudioSnapshotUpdateOneWithoutFlagsNestedInput = {
 export type AssessmentAudioSnapshotCreateWithoutAttemptInput = {
   id?: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
   flags?: Prisma.IntegrityFlagCreateNestedManyWithoutAudioSnapshotInput
 }
 
 export type AssessmentAudioSnapshotUncheckedCreateWithoutAttemptInput = {
   id?: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
   flags?: Prisma.IntegrityFlagUncheckedCreateNestedManyWithoutAudioSnapshotInput
 }
 
@@ -565,6 +595,7 @@ export type AssessmentAudioSnapshotScalarWhereInput = {
   attemptId?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
   audioUrl?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
   durationSecs?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
+  elapsedSecs?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
   decibelLevel?: Prisma.FloatFilter<"AssessmentAudioSnapshot"> | number
   detectedVoiceCount?: Prisma.IntFilter<"AssessmentAudioSnapshot"> | number
   transcription?: Prisma.StringFilter<"AssessmentAudioSnapshot"> | string
@@ -574,11 +605,12 @@ export type AssessmentAudioSnapshotScalarWhereInput = {
 export type AssessmentAudioSnapshotCreateWithoutFlagsInput = {
   id?: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
   attempt: Prisma.AssessmentAttemptCreateNestedOneWithoutAudioSnapshotsInput
 }
 
@@ -586,11 +618,12 @@ export type AssessmentAudioSnapshotUncheckedCreateWithoutFlagsInput = {
   id?: string
   attemptId: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
 }
 
 export type AssessmentAudioSnapshotCreateOrConnectWithoutFlagsInput = {
@@ -613,6 +646,7 @@ export type AssessmentAudioSnapshotUpdateWithoutFlagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -625,6 +659,7 @@ export type AssessmentAudioSnapshotUncheckedUpdateWithoutFlagsInput = {
   attemptId?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -634,17 +669,19 @@ export type AssessmentAudioSnapshotUncheckedUpdateWithoutFlagsInput = {
 export type AssessmentAudioSnapshotCreateManyAttemptInput = {
   id?: string
   audioUrl: string
-  durationSecs: number
-  decibelLevel: number
-  detectedVoiceCount: number
-  transcription: string
-  timestamp: Date | string
+  durationSecs?: number
+  elapsedSecs?: number
+  decibelLevel?: number
+  detectedVoiceCount?: number
+  transcription?: string
+  timestamp?: Date | string
 }
 
 export type AssessmentAudioSnapshotUpdateWithoutAttemptInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -656,6 +693,7 @@ export type AssessmentAudioSnapshotUncheckedUpdateWithoutAttemptInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -667,6 +705,7 @@ export type AssessmentAudioSnapshotUncheckedUpdateManyWithoutAttemptInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   audioUrl?: Prisma.StringFieldUpdateOperationsInput | string
   durationSecs?: Prisma.IntFieldUpdateOperationsInput | number
+  elapsedSecs?: Prisma.IntFieldUpdateOperationsInput | number
   decibelLevel?: Prisma.FloatFieldUpdateOperationsInput | number
   detectedVoiceCount?: Prisma.IntFieldUpdateOperationsInput | number
   transcription?: Prisma.StringFieldUpdateOperationsInput | string
@@ -709,6 +748,7 @@ export type AssessmentAudioSnapshotSelect<ExtArgs extends runtime.Types.Extensio
   attemptId?: boolean
   audioUrl?: boolean
   durationSecs?: boolean
+  elapsedSecs?: boolean
   decibelLevel?: boolean
   detectedVoiceCount?: boolean
   transcription?: boolean
@@ -723,6 +763,7 @@ export type AssessmentAudioSnapshotSelectCreateManyAndReturn<ExtArgs extends run
   attemptId?: boolean
   audioUrl?: boolean
   durationSecs?: boolean
+  elapsedSecs?: boolean
   decibelLevel?: boolean
   detectedVoiceCount?: boolean
   transcription?: boolean
@@ -735,6 +776,7 @@ export type AssessmentAudioSnapshotSelectUpdateManyAndReturn<ExtArgs extends run
   attemptId?: boolean
   audioUrl?: boolean
   durationSecs?: boolean
+  elapsedSecs?: boolean
   decibelLevel?: boolean
   detectedVoiceCount?: boolean
   transcription?: boolean
@@ -747,13 +789,14 @@ export type AssessmentAudioSnapshotSelectScalar = {
   attemptId?: boolean
   audioUrl?: boolean
   durationSecs?: boolean
+  elapsedSecs?: boolean
   decibelLevel?: boolean
   detectedVoiceCount?: boolean
   transcription?: boolean
   timestamp?: boolean
 }
 
-export type AssessmentAudioSnapshotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "attemptId" | "audioUrl" | "durationSecs" | "decibelLevel" | "detectedVoiceCount" | "transcription" | "timestamp", ExtArgs["result"]["assessmentAudioSnapshot"]>
+export type AssessmentAudioSnapshotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "attemptId" | "audioUrl" | "durationSecs" | "elapsedSecs" | "decibelLevel" | "detectedVoiceCount" | "transcription" | "timestamp", ExtArgs["result"]["assessmentAudioSnapshot"]>
 export type AssessmentAudioSnapshotInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attempt?: boolean | Prisma.AssessmentAttemptDefaultArgs<ExtArgs>
   flags?: boolean | Prisma.AssessmentAudioSnapshot$flagsArgs<ExtArgs>
@@ -777,6 +820,7 @@ export type $AssessmentAudioSnapshotPayload<ExtArgs extends runtime.Types.Extens
     attemptId: string
     audioUrl: string
     durationSecs: number
+    elapsedSecs: number
     decibelLevel: number
     detectedVoiceCount: number
     transcription: string
@@ -1210,6 +1254,7 @@ export interface AssessmentAudioSnapshotFieldRefs {
   readonly attemptId: Prisma.FieldRef<"AssessmentAudioSnapshot", 'String'>
   readonly audioUrl: Prisma.FieldRef<"AssessmentAudioSnapshot", 'String'>
   readonly durationSecs: Prisma.FieldRef<"AssessmentAudioSnapshot", 'Int'>
+  readonly elapsedSecs: Prisma.FieldRef<"AssessmentAudioSnapshot", 'Int'>
   readonly decibelLevel: Prisma.FieldRef<"AssessmentAudioSnapshot", 'Float'>
   readonly detectedVoiceCount: Prisma.FieldRef<"AssessmentAudioSnapshot", 'Int'>
   readonly transcription: Prisma.FieldRef<"AssessmentAudioSnapshot", 'String'>

@@ -1,4 +1,9 @@
-import type { JobStatus } from "../../../generated/prisma/client";
+import type {
+  ExperienceLevel,
+  JobStatus,
+  JobType,
+  WorkArrangement,
+} from "../../../generated/prisma/client";
 
 export interface IJobSkillRequirementInput {
   skillId: string;
@@ -13,6 +18,13 @@ export interface ICreateJobPayload {
   assessmentId?: string | null;
   status?: Extract<JobStatus, "DRAFT" | "ACTIVE">;
   requirements?: IJobSkillRequirementInput[];
+  workArrangement?: WorkArrangement | null;
+  location?: string | null;
+  jobType?: JobType | null;
+  experienceLevel?: ExperienceLevel | null;
+  responsibilities?: string[];
+  eligibilityNotes?: string | null;
+  closesAt?: string | Date | null;
 }
 
 export interface IUpdateJobPayload {
@@ -20,6 +32,13 @@ export interface IUpdateJobPayload {
   description?: string;
   assessmentId?: string | null;
   status?: Extract<JobStatus, "DRAFT" | "ACTIVE" | "CLOSED" | "ARCHIVED">;
+  workArrangement?: WorkArrangement | null;
+  location?: string | null;
+  jobType?: JobType | null;
+  experienceLevel?: ExperienceLevel | null;
+  responsibilities?: string[];
+  eligibilityNotes?: string | null;
+  closesAt?: string | Date | null;
 }
 
 export interface ISetJobRequirementsPayload {
@@ -36,6 +55,9 @@ export interface IPublicJobFilter {
   category?: string;
   skills?: string;
   companyId?: string;
+  workArrangement?: string;
+  jobType?: string;
+  experienceLevel?: string;
   page?: string | number;
   limit?: string | number;
   sortOrder?: "asc" | "desc";

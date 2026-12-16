@@ -50,6 +50,44 @@ class AuthStrings {
   static const String privacyPolicy = 'Privacy Policy';
   static const String candidateTerms = 'Candidate Terms';
 
+  // Subscription & bKash Checkout
+  static const String getPremium = 'Get Premium';
+  static const String upgradePlan = 'Upgrade Plan';
+  static const String currentPlan = 'Current Plan';
+  static const String freePlan = 'Free';
+  static const String premiumPlan = 'Premium';
+  static const String activePlan = 'Active';
+  static const String freePlanPrice = '0 BDT';
+  static const String premiumPlanPrice = '299 BDT / month';
+  static const String freePlanSubtitle = 'For candidates getting started';
+  static const String premiumPlanSubtitle = 'For candidates who want to grow faster';
+  static const String getPremiumSubtitle = 'Unlock detailed skill analysis & roadmap · 299 BDT/mo';
+  static const String premiumPlanBilled = '299 BDT/mo · Billed via bKash';
+  static const String fairnessNote =
+      'Payment never improves your score, percentile, or rank. Employer-required assessments remain free.';
+  static const String payWithBkash = 'Pay 299 BDT with bKash';
+  static const String bkashMerchant = 'TalentGraph BD';
+  static const String bkashAmount = '299.00 BDT';
+  static const String bkashWalletLabel = 'bKash wallet number';
+  static const String bkashPinLabel = '4-digit bKash PIN';
+  static const String confirmBkashPayment = 'Confirm bKash Payment';
+  static const String paymentProcessing = 'Processing payment…';
+  static const String paymentSuccess = 'Payment Successful!';
+  static const String paymentFailed = 'Payment Failed';
+  static const String transactionIdPrefix = 'TrxID: BKH';
+  static const String receiptTitle = 'Receipt';
+  static const String resetToFree = 'Reset to Free (Demo)';
+  static const String premiumFeaturesInclude = 'Includes all Free features';
+  static const String detailedSkillAnalysis = 'Detailed skill analysis';
+  static const String personalizedRoadmap = 'Personalized improvement roadmap';
+  static const String advancedPracticeAssessments = 'Advanced practice assessments';
+  static const String enhancedCareerInsights = 'Enhanced career insights';
+  static const String basicSkillGraph = 'Basic SkillGraph';
+  static const String cvGithubConnection = 'CV and GitHub connection';
+  static const String jobDiscoveryApplications = 'Job discovery and applications';
+  static const String applicationTracking = 'Application tracking';
+  static const String basicSkillGapInsights = 'Basic skill-gap insights';
+
   static const String cancelledDescription =
       'Your GitHub connection was not completed. You can try again whenever you\'re ready.';
 

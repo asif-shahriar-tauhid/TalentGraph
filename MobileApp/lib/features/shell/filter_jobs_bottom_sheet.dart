@@ -1,16 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:talentgraph/app/theme/tg_colors.dart';
 
+abstract final class JobFilterKeys {
+  static const workArrangement = 'workArrangement';
+  static const experienceLevel = 'experienceLevel';
+  static const jobType = 'jobType';
+  static const assessmentFormat = 'assessmentFormat';
+  static const datePosted = 'datePosted';
+  static const skillCategory = 'skillCategory';
+}
+
+abstract final class JobFilterOptions {
+  static const remote = 'Remote';
+  static const hybrid = 'Hybrid';
+  static const onsite = 'On-site';
+
+  static const entry = 'Entry';
+  static const midLevel = 'Mid-level';
+  static const senior = 'Senior';
+  static const staffPrincipal = 'Staff & Principal';
+
+  static const fullTime = 'Full-time';
+  static const contract = 'Contract';
+  static const partTime = 'Part-time';
+  static const internship = 'Internship';
+
+  static const timedAssessment = 'Timed Assessment';
+  static const profileReviewOnly = 'Profile Review Only';
+
+  static const last24Hours = 'Last 24 hours';
+  static const last7Days = 'Last 7 days';
+  static const last30Days = 'Last 30 days';
+
+  static const workArrangementOptions = [remote, hybrid, onsite];
+  static const experienceLevelOptions = [
+    entry,
+    midLevel,
+    senior,
+    staffPrincipal,
+  ];
+  static const jobTypeOptions = [fullTime, contract, partTime, internship];
+  static const assessmentFormatOptions = [
+    timedAssessment,
+    profileReviewOnly,
+  ];
+  static const datePostedOptions = [last24Hours, last7Days, last30Days];
+}
+
 class FilterJobsBottomSheet extends StatefulWidget {
   const FilterJobsBottomSheet({
     super.key,
     required this.activeFilters,
-    required this.onRemoveFilterChip,
-    required this.onApplyFilters,
-    required this.onResetFilters,
+    this.availableCategories = const [],
+    this.totalRolesCount,
+    this.onRemoveFilterChip,
+    this.onApplyFilters,
+    this.onResetFilters,
   });
 
   final Map<String, Set<String>> activeFilters;
+  final List<String> availableCategories;
+  final int? totalRolesCount;
   final ValueChanged<String>? onRemoveFilterChip;
   final ValueChanged<Map<String, Set<String>>>? onApplyFilters;
   final VoidCallback? onResetFilters;
@@ -22,50 +72,38 @@ class FilterJobsBottomSheet extends StatefulWidget {
 class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
   late Map<String, Set<String>> _filters;
 
-  static const _workArrangementOptions = ['Remote', 'Hybrid', 'On-site'];
-  static const _experienceLevelOptions = [
-    'Entry',
-    'Mid-level',
-    'Senior',
-    'Staff & Principal',
-  ];
-  static const _jobTypeOptions = ['Full-time', 'Contract', 'Part-time'];
-  static const _requiredSkillsOptions = [
-    'TypeScript',
-    'Go',
-    'Rust',
-    'Python',
-    'Distributed Systems',
-    'Kubernetes',
-    'AWS',
-  ];
-  static const _companyCriteriaOptions = [
-    'All Companies',
-    'Verified Teams Only',
-  ];
-  static const _datePostedOptions = [
-    'Any time',
-    'Past 24h',
-    'Past week',
-    'Past month',
-  ];
-
   @override
   void initState() {
     super.initState();
-    _filters = Map.from(widget.activeFilters);
-    _filters.updateAll((_, set) => Set.from(set));
+    _filters = _copyFilters(widget.activeFilters);
   }
 
-  void _toggle(String category, String value) {
+  Map<String, Set<String>> _copyFilters(Map<String, Set<String>> source) {
+    final copy = <String, Set<String>>{};
+    source.forEach((key, values) {
+      if (values.isNotEmpty) {
+        copy[key] = Set<String>.from(values);
+      }
+    });
+    return copy;
+  }
+
+  void _toggle(String category, String value, {bool singleSelect = false}) {
     setState(() {
       final set = Set<String>.from(_filters[category] ?? {});
       if (set.contains(value)) {
         set.remove(value);
       } else {
+        if (singleSelect) {
+          set.clear();
+        }
         set.add(value);
       }
-      _filters[category] = set;
+      if (set.isEmpty) {
+        _filters.remove(category);
+      } else {
+        _filters[category] = set;
+      }
     });
   }
 
@@ -81,10 +119,11 @@ class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
     BuildContext context,
     String title,
     List<String> options,
-    String category,
-  ) {
+    String category, {
+    bool singleSelect = false,
+  }) {
     final tokens = Theme.of(context).extension<TgColors>()!;
-    final selected = _filters[category] ?? {};
+    final selected = _filters[category] ?? const <String>{};
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +155,12 @@ class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
                     ),
                   ),
                   selected: isSelected,
-                  onSelected: (_) => _toggle(category, option),
+                  onSelected:
+                      (_) => _toggle(
+                        category,
+                        option,
+                        singleSelect: singleSelect,
+                      ),
                   showCheckmark: false,
                   backgroundColor: tokens.surfaceContainer,
                   selectedColor: tokens.brand,
@@ -145,6 +189,10 @@ class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<TgColors>()!;
+    final applyLabel =
+        widget.totalRolesCount != null
+            ? 'Show ${widget.totalRolesCount} Roles →'
+            : 'Apply Filters →';
 
     return DraggableScrollableSheet(
       expand: false,
@@ -227,44 +275,47 @@ class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
                       _buildSection(
                         context,
                         'Work Arrangement',
-                        _workArrangementOptions,
-                        'workArrangement',
+                        JobFilterOptions.workArrangementOptions,
+                        JobFilterKeys.workArrangement,
                       ),
                       const SizedBox(height: 20),
                       _buildSection(
                         context,
                         'Experience Level',
-                        _experienceLevelOptions,
-                        'experienceLevel',
+                        JobFilterOptions.experienceLevelOptions,
+                        JobFilterKeys.experienceLevel,
                       ),
                       const SizedBox(height: 20),
                       _buildSection(
                         context,
                         'Job Type',
-                        _jobTypeOptions,
-                        'jobType',
+                        JobFilterOptions.jobTypeOptions,
+                        JobFilterKeys.jobType,
                       ),
                       const SizedBox(height: 20),
                       _buildSection(
                         context,
-                        'Required Skills',
-                        _requiredSkillsOptions,
-                        'requiredSkills',
-                      ),
-                      const SizedBox(height: 20),
-                      _buildSection(
-                        context,
-                        'Company Criteria',
-                        _companyCriteriaOptions,
-                        'companyCriteria',
+                        'Assessment Format',
+                        JobFilterOptions.assessmentFormatOptions,
+                        JobFilterKeys.assessmentFormat,
                       ),
                       const SizedBox(height: 20),
                       _buildSection(
                         context,
                         'Date Posted',
-                        _datePostedOptions,
-                        'datePosted',
+                        JobFilterOptions.datePostedOptions,
+                        JobFilterKeys.datePosted,
+                        singleSelect: true,
                       ),
+                      if (widget.availableCategories.isNotEmpty) ...[
+                        const SizedBox(height: 20),
+                        _buildSection(
+                          context,
+                          'Skill Category',
+                          widget.availableCategories,
+                          JobFilterKeys.skillCategory,
+                        ),
+                      ],
                       const SizedBox(height: 32),
                     ],
                   ),
@@ -281,8 +332,13 @@ class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
                         flex: 2,
                         child: OutlinedButton(
                           onPressed: () {
+                            setState(() => _filters.clear());
                             widget.onResetFilters?.call();
-                            Navigator.of(context).pop();
+                            Navigator.of(
+                              context,
+                            ).pop<Map<String, Set<String>>>(
+                              <String, Set<String>>{},
+                            );
                           },
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 48),
@@ -311,8 +367,11 @@ class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
                         flex: 3,
                         child: FilledButton(
                           onPressed: () {
-                            widget.onApplyFilters?.call(_filters);
-                            Navigator.of(context).pop();
+                            final applied = _copyFilters(_filters);
+                            widget.onApplyFilters?.call(applied);
+                            Navigator.of(
+                              context,
+                            ).pop<Map<String, Set<String>>>(applied);
                           },
                           style: FilledButton.styleFrom(
                             backgroundColor: tokens.brand,
@@ -323,13 +382,13 @@ class _FilterJobsBottomSheetState extends State<FilterJobsBottomSheet> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          child: const Text(
-                            'Show 38 Verified Roles →',
+                          child: Text(
+                            applyLabel,
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),

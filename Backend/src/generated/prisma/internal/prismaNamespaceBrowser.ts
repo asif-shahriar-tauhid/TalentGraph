@@ -72,6 +72,7 @@ export const ModelName = {
   Transaction: 'Transaction',
   Notification: 'Notification',
   BackgroundJob: 'BackgroundJob',
+  CandidateComparison: 'CandidateComparison',
   User: 'User'
 } as const
 
@@ -151,7 +152,12 @@ export const CandidateSkillScalarFieldEnum = {
   id: 'id',
   candidateId: 'candidateId',
   skillId: 'skillId',
-  overallScore: 'overallScore'
+  overallScore: 'overallScore',
+  dossier: 'dossier',
+  scoredByModel: 'scoredByModel',
+  isFallbackScored: 'isFallbackScored',
+  rubricVersion: 'rubricVersion',
+  lastSyncedAt: 'lastSyncedAt'
 } as const
 
 export type CandidateSkillScalarFieldEnum = (typeof CandidateSkillScalarFieldEnum)[keyof typeof CandidateSkillScalarFieldEnum]
@@ -178,6 +184,9 @@ export const GitHubRepoScalarFieldEnum = {
   repoUrl: 'repoUrl',
   isSelected: 'isSelected',
   lastSyncCommitSha: 'lastSyncCommitSha',
+  repoDigest: 'repoDigest',
+  digestRubricVersion: 'digestRubricVersion',
+  lastSyncedAt: 'lastSyncedAt',
   languages: 'languages',
   dependencies: 'dependencies',
   stargazers: 'stargazers',
@@ -195,6 +204,13 @@ export const JobScalarFieldEnum = {
   description: 'description',
   status: 'status',
   assessmentId: 'assessmentId',
+  workArrangement: 'workArrangement',
+  location: 'location',
+  jobType: 'jobType',
+  experienceLevel: 'experienceLevel',
+  responsibilities: 'responsibilities',
+  eligibilityNotes: 'eligibilityNotes',
+  closesAt: 'closesAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -236,7 +252,9 @@ export const AssessmentTemplateScalarFieldEnum = {
   createdById: 'createdById',
   title: 'title',
   description: 'description',
-  overallDurationSecs: 'overallDurationSecs'
+  overallDurationSecs: 'overallDurationSecs',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt'
 } as const
 
 export type AssessmentTemplateScalarFieldEnum = (typeof AssessmentTemplateScalarFieldEnum)[keyof typeof AssessmentTemplateScalarFieldEnum]
@@ -261,6 +279,8 @@ export const AssessmentAttemptScalarFieldEnum = {
   applicationId: 'applicationId',
   status: 'status',
   totalScore: 'totalScore',
+  isScorePublished: 'isScorePublished',
+  scorePublishedAt: 'scorePublishedAt',
   configSnapshot: 'configSnapshot',
   reviewVerdict: 'reviewVerdict',
   reviewerId: 'reviewerId',
@@ -290,6 +310,7 @@ export const AssessmentSnapshotScalarFieldEnum = {
   id: 'id',
   attemptId: 'attemptId',
   imageUrl: 'imageUrl',
+  elapsedSecs: 'elapsedSecs',
   timestamp: 'timestamp'
 } as const
 
@@ -301,6 +322,7 @@ export const AssessmentAudioSnapshotScalarFieldEnum = {
   attemptId: 'attemptId',
   audioUrl: 'audioUrl',
   durationSecs: 'durationSecs',
+  elapsedSecs: 'elapsedSecs',
   decibelLevel: 'decibelLevel',
   detectedVoiceCount: 'detectedVoiceCount',
   transcription: 'transcription',
@@ -313,7 +335,9 @@ export type AssessmentAudioSnapshotScalarFieldEnum = (typeof AssessmentAudioSnap
 export const IntegrityFlagScalarFieldEnum = {
   id: 'id',
   attemptId: 'attemptId',
+  snapshotId: 'snapshotId',
   audioSnapshotId: 'audioSnapshotId',
+  flaggedByRecruiterId: 'flaggedByRecruiterId',
   type: 'type',
   description: 'description',
   timestamp: 'timestamp'
@@ -385,6 +409,25 @@ export const BackgroundJobScalarFieldEnum = {
 export type BackgroundJobScalarFieldEnum = (typeof BackgroundJobScalarFieldEnum)[keyof typeof BackgroundJobScalarFieldEnum]
 
 
+export const CandidateComparisonScalarFieldEnum = {
+  id: 'id',
+  jobId: 'jobId',
+  candidateAId: 'candidateAId',
+  candidateBId: 'candidateBId',
+  jobWeightsHash: 'jobWeightsHash',
+  syncVersionA: 'syncVersionA',
+  syncVersionB: 'syncVersionB',
+  rubricVersion: 'rubricVersion',
+  provider: 'provider',
+  modelUsed: 'modelUsed',
+  verdict: 'verdict',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CandidateComparisonScalarFieldEnum = (typeof CandidateComparisonScalarFieldEnum)[keyof typeof CandidateComparisonScalarFieldEnum]
+
+
 export const UserScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -422,6 +465,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

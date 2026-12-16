@@ -156,3 +156,32 @@ export const BackgroundJobStatus = {
 } as const
 
 export type BackgroundJobStatus = (typeof BackgroundJobStatus)[keyof typeof BackgroundJobStatus]
+
+
+export const WorkArrangement = {
+  REMOTE: 'REMOTE',
+  HYBRID: 'HYBRID',
+  ONSITE: 'ONSITE'
+} as const
+
+export type WorkArrangement = (typeof WorkArrangement)[keyof typeof WorkArrangement]
+
+
+export const JobType = {
+  FULL_TIME: 'FULL_TIME',
+  CONTRACT: 'CONTRACT',
+  PART_TIME: 'PART_TIME',
+  INTERNSHIP: 'INTERNSHIP'
+} as const
+
+export type JobType = (typeof JobType)[keyof typeof JobType]
+
+
+export const ExperienceLevel = {
+  ENTRY: 'ENTRY',
+  MID: 'MID',
+  SENIOR: 'SENIOR',
+  STAFF: 'STAFF'
+} as const
+
+export type ExperienceLevel = (typeof ExperienceLevel)[keyof typeof ExperienceLevel]

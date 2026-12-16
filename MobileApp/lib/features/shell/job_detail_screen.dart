@@ -20,6 +20,7 @@ class JobDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = Theme.of(context).extension<TgColors>()!;
     final detailAsync = ref.watch(jobDetailProvider(jobId));
+    final appliedJobIds = ref.watch(appliedJobIdsProvider);
 
     return Scaffold(
       backgroundColor: tokens.canvas,
@@ -42,6 +43,8 @@ class JobDetailScreen extends ConsumerWidget {
               );
             }
 
+            final isApplied = appliedJobIds.contains(job.jobId);
+
             return Column(
               children: [
                 _TopActionRow(
@@ -49,15 +52,16 @@ class JobDetailScreen extends ConsumerWidget {
                   isBookmarked: job.isBookmarked,
                   onBack: () => _goBack(context),
                   onToggleBookmark: () async {
+                    final wasBookmarked = job.isBookmarked;
                     await ref
-                        .read(jobsRepositoryProvider)
+                        .read(jobsListProvider.notifier)
                         .toggleBookmark(job.jobId);
                     ref.invalidate(jobDetailProvider(jobId));
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          job.isBookmarked
+                          wasBookmarked
                               ? 'Removed from saved jobs'
                               : 'Saved to your jobs',
                         ),
@@ -66,8 +70,10 @@ class JobDetailScreen extends ConsumerWidget {
                     );
                   },
                   onShare: () async {
+                    final locationPart =
+                        job.location.isNotEmpty ? ' (${job.location})' : '';
                     final shareText =
-                        '${job.title} at ${job.company} (${job.location}) — TalentGraph';
+                        '${job.title} at ${job.company}$locationPart — TalentGraph';
                     await Clipboard.setData(ClipboardData(text: shareText));
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -84,7 +90,11 @@ class JobDetailScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _HeroCard(tokens: tokens, job: job),
+                        _HeroCard(
+                          tokens: tokens,
+                          job: job,
+                          isApplied: isApplied,
+                        ),
                         const SizedBox(height: 14),
                         _AccentSectionCard(
                           tokens: tokens,
@@ -98,64 +108,73 @@ class JobDetailScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        _AccentSectionCard(
-                          tokens: tokens,
-                          title: 'Responsibilities',
-                          child: Column(
-                            children:
-                                job.responsibilities
-                                    .map(
-                                      (item) => Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 10,
-                                        ),
-                                        child: Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                top: 6,
-                                              ),
-                                              child: Container(
-                                                width: 5,
-                                                height: 5,
-                                                decoration: BoxDecoration(
-                                                  color: tokens.brand,
-                                                  shape: BoxShape.circle,
+                        if (job.responsibilities.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          _AccentSectionCard(
+                            tokens: tokens,
+                            title: 'Responsibilities',
+                            child: Column(
+                              children:
+                                  job.responsibilities
+                                      .map(
+                                        (item) => Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 10,
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: 6,
+                                                ),
+                                                child: Container(
+                                                  width: 5,
+                                                  height: 5,
+                                                  decoration: BoxDecoration(
+                                                    color: tokens.brand,
+                                                    shape: BoxShape.circle,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: Text(
-                                                item,
-                                                style: TextStyle(
-                                                  fontSize: 13.5,
-                                                  height: 1.5,
-                                                  color: tokens.textSecondary,
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Text(
+                                                  item,
+                                                  style: TextStyle(
+                                                    fontSize: 13.5,
+                                                    height: 1.5,
+                                                    color: tokens.textSecondary,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                    )
-                                    .toList(),
+                                      )
+                                      .toList(),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        _RoleRequirementsCard(tokens: tokens, job: job),
-                        const SizedBox(height: 14),
-                        _EvaluationCard(tokens: tokens, job: job),
+                        ],
+                        if (job.skillRequirements.isNotEmpty ||
+                            job.eligibilityNotes.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          _RoleRequirementsCard(tokens: tokens, job: job),
+                        ],
+                        if (job.skillRequirements.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          _EvaluationCard(tokens: tokens, job: job),
+                        ],
                       ],
                     ),
                   ),
                 ),
                 _ApplyBottomBar(
                   tokens: tokens,
+                  isApplied: isApplied,
                   onApply: () => context.push('/jobs/${job.jobId}/apply'),
+                  onViewAppliedJobs: () => context.go('/applied-jobs'),
                 ),
               ],
             );
@@ -282,10 +301,15 @@ class _SquareActionButton extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.tokens, required this.job});
+  const _HeroCard({
+    required this.tokens,
+    required this.job,
+    required this.isApplied,
+  });
 
   final TgColors tokens;
   final JobDetailModel job;
+  final bool isApplied;
 
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
@@ -313,46 +337,91 @@ class _HeroCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: tokens.surfaceContainer,
-                  border: Border.all(color: tokens.border),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  _initials(job.company),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.text,
-                  ),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: tokens.surfaceContainer,
+                        border: Border.all(color: tokens.border),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _initials(job.company),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        job.company,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.text,
+                        ),
+                      ),
+                    ),
+                    if (job.isVerified) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: tokens.success.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.check,
+                          size: 12,
+                          color: tokens.success,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  job.company,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.text,
-                  ),
-                ),
-              ),
-              if (job.isVerified) ...[
+              if (isApplied) ...[
                 const SizedBox(width: 8),
                 Container(
-                  width: 18,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: tokens.success.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
                   ),
-                  child: Icon(Icons.check, size: 12, color: tokens.success),
+                  decoration: BoxDecoration(
+                    color: tokens.success.withValues(alpha: 0.14),
+                    border: Border.all(
+                      color: tokens.success.withValues(alpha: 0.35),
+                    ),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle,
+                        size: 13,
+                        color: tokens.success,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Applied',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.success,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ],
@@ -372,27 +441,40 @@ class _HeroCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _PillBadge(
-                tokens: tokens,
-                icon: Icons.public,
-                label: job.location,
-              ),
-              _PillBadge(
-                tokens: tokens,
-                icon: Icons.schedule,
-                label: job.jobType,
-              ),
-              _PillBadge(
-                tokens: tokens,
-                icon: Icons.workspace_premium_outlined,
-                label: job.level,
-              ),
-              _PillBadge(
-                tokens: tokens,
-                icon: Icons.event_available_outlined,
-                label: 'Closes ${_formatShortDate(job.closesAt)}',
-                accentColor: tokens.success,
-              ),
+              if (job.location.isNotEmpty)
+                _PillBadge(
+                  tokens: tokens,
+                  icon: Icons.public,
+                  label: job.location,
+                ),
+              if (job.workArrangement.isNotEmpty &&
+                  !job.location.toLowerCase().contains(
+                    job.workArrangement.toLowerCase(),
+                  ))
+                _PillBadge(
+                  tokens: tokens,
+                  icon: Icons.work_outline,
+                  label: job.workArrangement,
+                ),
+              if (job.jobType.isNotEmpty)
+                _PillBadge(
+                  tokens: tokens,
+                  icon: Icons.schedule,
+                  label: job.jobType,
+                ),
+              if (job.level.isNotEmpty)
+                _PillBadge(
+                  tokens: tokens,
+                  icon: Icons.workspace_premium_outlined,
+                  label: job.level,
+                ),
+              if (job.closesAt != null)
+                _PillBadge(
+                  tokens: tokens,
+                  icon: Icons.event_available_outlined,
+                  label: 'Closes ${_formatShortDate(job.closesAt!)}',
+                  accentColor: tokens.success,
+                ),
               _PillBadge(
                 tokens: tokens,
                 icon: Icons.calendar_today_outlined,
@@ -435,12 +517,16 @@ class _PillBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: tint),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: accentColor == null ? tokens.textSecondary : tokens.text,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: accentColor == null ? tokens.textSecondary : tokens.text,
+              ),
             ),
           ),
         ],
@@ -484,12 +570,14 @@ class _AccentSectionCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.text,
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.text,
+                  ),
                 ),
               ),
             ],
@@ -533,10 +621,20 @@ class _RoleRequirementsCard extends StatelessWidget {
                     color: tokens.brand,
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  'Expected day one',
-                  style: TextStyle(fontSize: 11, color: tokens.textSecondary),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Expected day one',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -571,8 +669,9 @@ class _RoleRequirementsCard extends StatelessWidget {
                       )
                       .toList(),
             ),
-            const SizedBox(height: 16),
           ],
+          if (requiredSkills.isNotEmpty && preferredSkills.isNotEmpty)
+            const SizedBox(height: 16),
           if (preferredSkills.isNotEmpty) ...[
             Row(
               children: [
@@ -585,10 +684,20 @@ class _RoleRequirementsCard extends StatelessWidget {
                     color: Color(0xFF60A5FA),
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  'Breadth across & depth',
-                  style: TextStyle(fontSize: 11, color: tokens.textSecondary),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'Breadth across & depth',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -627,39 +736,43 @@ class _RoleRequirementsCard extends StatelessWidget {
                       )
                       .toList(),
             ),
-            const SizedBox(height: 16),
           ],
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: tokens.surfaceContainer,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: tokens.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Eligibility & Prerequisites',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.text,
+          if ((requiredSkills.isNotEmpty || preferredSkills.isNotEmpty) &&
+              job.eligibilityNotes.isNotEmpty)
+            const SizedBox(height: 16),
+          if (job.eligibilityNotes.isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: tokens.surfaceContainer,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: tokens.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Eligibility & Prerequisites',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.text,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  job.eligibilityNotes,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.5,
-                    color: tokens.textSecondary,
+                  const SizedBox(height: 10),
+                  Text(
+                    job.eligibilityNotes,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.5,
+                      color: tokens.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -716,15 +829,17 @@ class _EvaluationCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Text(
-                        'Total Evaluation Weight',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.text,
+                      Expanded(
+                        child: Text(
+                          'Total Evaluation Weight',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.text,
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         '$totalWeight%',
                         style: TextStyle(
@@ -825,10 +940,17 @@ class _EvaluationSkillBar extends StatelessWidget {
 }
 
 class _ApplyBottomBar extends StatelessWidget {
-  const _ApplyBottomBar({required this.tokens, required this.onApply});
+  const _ApplyBottomBar({
+    required this.tokens,
+    required this.isApplied,
+    required this.onApply,
+    required this.onViewAppliedJobs,
+  });
 
   final TgColors tokens;
+  final bool isApplied;
   final VoidCallback onApply;
+  final VoidCallback onViewAppliedJobs;
 
   @override
   Widget build(BuildContext context) {
@@ -842,36 +964,93 @@ class _ApplyBottomBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: FilledButton(
-              onPressed: onApply,
-              style: FilledButton.styleFrom(
-                backgroundColor: tokens.brand,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+          if (isApplied) ...[
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: FilledButton(
+                onPressed: null,
+                style: FilledButton.styleFrom(
+                  disabledBackgroundColor: tokens.success.withValues(alpha: 0.14),
+                  disabledForegroundColor: tokens.success,
+                  side: BorderSide(
+                    color: tokens.success.withValues(alpha: 0.35),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.check_circle, size: 18, color: tokens.success),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Applied',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.success,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Apply with Saved CV & Profile',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            InkWell(
+              onTap: onViewAppliedJobs,
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                child: Text(
+                  'View in Applied Jobs',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.brand,
                   ),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward, size: 18),
-                ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'One-click apply with your saved profile',
-            style: TextStyle(fontSize: 11, color: tokens.textSecondary),
-          ),
+          ] else ...[
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: FilledButton(
+                onPressed: onApply,
+                style: FilledButton.styleFrom(
+                  backgroundColor: tokens.brand,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Apply with Saved CV & Profile',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Icon(Icons.arrow_forward, size: 18),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'One-click apply with your saved profile',
+              style: TextStyle(fontSize: 11, color: tokens.textSecondary),
+            ),
+          ],
         ],
       ),
     );

@@ -2,6 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/error/app_failure.dart';
+import 'package:talentgraph/core/network/dio_client.dart';
+import 'package:talentgraph/core/storage/token_store.dart';
+import 'package:talentgraph/features/auth/data/auth_api.dart';
 import 'package:talentgraph/features/auth/data/auth_repository.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
@@ -32,6 +35,80 @@ class TestAuthController extends AuthController {
         break;
     }
   }
+}
+
+class CountingTokenStore implements TokenStore {
+  final Map<String, String> _store = {};
+  int clearAllCount = 0;
+
+  @override
+  Future<String?> readAccessToken() async => _store['access_token'];
+
+  @override
+  Future<void> writeAccessToken(String token) async {
+    _store['access_token'] = token;
+  }
+
+  @override
+  Future<void> deleteAccessToken() async {
+    _store.remove('access_token');
+  }
+
+  @override
+  Future<String?> readRefreshToken() async => _store['refresh_token'];
+
+  @override
+  Future<void> writeRefreshToken(String token) async {
+    _store['refresh_token'] = token;
+  }
+
+  @override
+  Future<void> deleteRefreshToken() async {
+    _store.remove('refresh_token');
+  }
+
+  @override
+  Future<void> clearAll() async {
+    clearAllCount++;
+    _store.clear();
+  }
+}
+
+class _NoopRefreshHandler implements AuthRefreshHandler {
+  @override
+  Future<String?> get accessToken async => null;
+
+  @override
+  Future<void> onUnauthorized() async {}
+}
+
+class FakeAuthApiForBootstrap extends AuthApi {
+  FakeAuthApiForBootstrap(super.client, this._error);
+
+  final DioException _error;
+
+  @override
+  Future<Map<String, dynamic>> getMe() async => throw _error;
+}
+
+class FakeAuthRepositoryForBootstrap extends AuthRepository {
+  FakeAuthRepositoryForBootstrap({
+    required super.api,
+    required super.tokenStore,
+  });
+
+  int clearTokensCount = 0;
+
+  @override
+  Future<void> clearTokens() async {
+    clearTokensCount++;
+    await super.clearTokens();
+  }
+}
+
+class BootstrapTestController extends AuthController {
+  @override
+  AuthState build() => const AuthBootstrapping();
 }
 
 void main() {
@@ -229,6 +306,134 @@ void main() {
         (controller.state as AuthSignedOut).notice,
         'Session expired. Please sign in again.',
       );
+    });
+  });
+
+  group('bootstrap transient preservation', () {
+    Future<
+      ({
+        BootstrapTestController controller,
+        CountingTokenStore store,
+        FakeAuthRepositoryForBootstrap repo,
+      })
+    >
+    runBootstrap(WidgetTester tester, DioException error) async {
+      final store = CountingTokenStore();
+      await store.writeAccessToken('access-123');
+      await store.writeRefreshToken('refresh-123');
+      final client = DioClient(
+        tokenStore: store,
+        refreshHandler: _NoopRefreshHandler(),
+      );
+      final repo = FakeAuthRepositoryForBootstrap(
+        api: FakeAuthApiForBootstrap(client, error),
+        tokenStore: store,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authControllerProvider.overrideWith(() => BootstrapTestController()),
+        ],
+      );
+      addTearDown(container.dispose);
+      final controller =
+          container.read(authControllerProvider.notifier)
+              as BootstrapTestController;
+      controller.setRepositoryForTesting(repo);
+      await controller.bootstrap();
+      return (controller: controller, store: store, repo: repo);
+    }
+
+    DioException badResponse(int statusCode) => DioException(
+      requestOptions: RequestOptions(path: '/auth/me'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/auth/me'),
+        statusCode: statusCode,
+        data: {
+          'success': false,
+          'statusCode': statusCode,
+          'message': 'error $statusCode',
+        },
+      ),
+      type: DioExceptionType.badResponse,
+    );
+
+    testWidgets('offline connectionError on /auth/me preserves tokens', (
+      WidgetTester tester,
+    ) async {
+      final error = DioException(
+        requestOptions: RequestOptions(path: '/auth/me'),
+        type: DioExceptionType.connectionError,
+        error: 'socket closed',
+      );
+      final result = await runBootstrap(tester, error);
+
+      expect(result.repo.clearTokensCount, 0);
+      expect(result.store.clearAllCount, 0);
+      expect(await result.store.readAccessToken(), 'access-123');
+      expect(await result.store.readRefreshToken(), 'refresh-123');
+      expect(result.controller.state, isA<AuthSignedOut>());
+      expect(
+        (result.controller.state as AuthSignedOut).notice,
+        AuthStrings.network,
+      );
+    });
+
+    testWidgets('timeout on /auth/me preserves tokens', (
+      WidgetTester tester,
+    ) async {
+      final error = DioException(
+        requestOptions: RequestOptions(path: '/auth/me'),
+        type: DioExceptionType.connectionTimeout,
+      );
+      final result = await runBootstrap(tester, error);
+
+      expect(result.repo.clearTokensCount, 0);
+      expect(await result.store.readAccessToken(), 'access-123');
+      expect(await result.store.readRefreshToken(), 'refresh-123');
+      expect(
+        (result.controller.state as AuthSignedOut).notice,
+        AuthStrings.network,
+      );
+    });
+
+    testWidgets('HTTP 500 on /auth/me preserves tokens', (
+      WidgetTester tester,
+    ) async {
+      final result = await runBootstrap(tester, badResponse(500));
+
+      expect(result.repo.clearTokensCount, 0);
+      expect(result.store.clearAllCount, 0);
+      expect(await result.store.readAccessToken(), 'access-123');
+      expect(await result.store.readRefreshToken(), 'refresh-123');
+      expect(result.controller.state, isA<AuthSignedOut>());
+      expect(
+        (result.controller.state as AuthSignedOut).notice,
+        AuthStrings.server,
+      );
+    });
+
+    testWidgets('explicit 401 on /auth/me clears tokens', (
+      WidgetTester tester,
+    ) async {
+      final result = await runBootstrap(tester, badResponse(401));
+
+      expect(result.repo.clearTokensCount, 1);
+      expect(await result.store.readAccessToken(), isNull);
+      expect(await result.store.readRefreshToken(), isNull);
+      expect(
+        (result.controller.state as AuthSignedOut).notice,
+        AuthStrings.unauthorized,
+      );
+    });
+
+    testWidgets('explicit 403 on /auth/me clears tokens', (
+      WidgetTester tester,
+    ) async {
+      final result = await runBootstrap(tester, badResponse(403));
+
+      expect(result.repo.clearTokensCount, 1);
+      expect(await result.store.readAccessToken(), isNull);
+      expect(await result.store.readRefreshToken(), isNull);
     });
   });
 

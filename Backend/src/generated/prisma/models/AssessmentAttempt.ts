@@ -39,6 +39,8 @@ export type AssessmentAttemptMinAggregateOutputType = {
   applicationId: string | null
   status: $Enums.AttemptStatus | null
   totalScore: number | null
+  isScorePublished: boolean | null
+  scorePublishedAt: Date | null
   reviewVerdict: $Enums.IntegrityReviewVerdict | null
   reviewerId: string | null
   reviewReason: string | null
@@ -52,6 +54,8 @@ export type AssessmentAttemptMaxAggregateOutputType = {
   applicationId: string | null
   status: $Enums.AttemptStatus | null
   totalScore: number | null
+  isScorePublished: boolean | null
+  scorePublishedAt: Date | null
   reviewVerdict: $Enums.IntegrityReviewVerdict | null
   reviewerId: string | null
   reviewReason: string | null
@@ -65,6 +69,8 @@ export type AssessmentAttemptCountAggregateOutputType = {
   applicationId: number
   status: number
   totalScore: number
+  isScorePublished: number
+  scorePublishedAt: number
   configSnapshot: number
   reviewVerdict: number
   reviewerId: number
@@ -89,6 +95,8 @@ export type AssessmentAttemptMinAggregateInputType = {
   applicationId?: true
   status?: true
   totalScore?: true
+  isScorePublished?: true
+  scorePublishedAt?: true
   reviewVerdict?: true
   reviewerId?: true
   reviewReason?: true
@@ -102,6 +110,8 @@ export type AssessmentAttemptMaxAggregateInputType = {
   applicationId?: true
   status?: true
   totalScore?: true
+  isScorePublished?: true
+  scorePublishedAt?: true
   reviewVerdict?: true
   reviewerId?: true
   reviewReason?: true
@@ -115,6 +125,8 @@ export type AssessmentAttemptCountAggregateInputType = {
   applicationId?: true
   status?: true
   totalScore?: true
+  isScorePublished?: true
+  scorePublishedAt?: true
   configSnapshot?: true
   reviewVerdict?: true
   reviewerId?: true
@@ -216,6 +228,8 @@ export type AssessmentAttemptGroupByOutputType = {
   applicationId: string
   status: $Enums.AttemptStatus
   totalScore: number
+  isScorePublished: boolean
+  scorePublishedAt: Date | null
   configSnapshot: runtime.JsonValue
   reviewVerdict: $Enums.IntegrityReviewVerdict
   reviewerId: string | null
@@ -253,6 +267,8 @@ export type AssessmentAttemptWhereInput = {
   applicationId?: Prisma.StringFilter<"AssessmentAttempt"> | string
   status?: Prisma.EnumAttemptStatusFilter<"AssessmentAttempt"> | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFilter<"AssessmentAttempt"> | number
+  isScorePublished?: Prisma.BoolFilter<"AssessmentAttempt"> | boolean
+  scorePublishedAt?: Prisma.DateTimeNullableFilter<"AssessmentAttempt"> | Date | string | null
   configSnapshot?: Prisma.JsonFilter<"AssessmentAttempt">
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFilter<"AssessmentAttempt"> | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.StringNullableFilter<"AssessmentAttempt"> | string | null
@@ -272,6 +288,8 @@ export type AssessmentAttemptOrderByWithRelationInput = {
   applicationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   totalScore?: Prisma.SortOrder
+  isScorePublished?: Prisma.SortOrder
+  scorePublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   configSnapshot?: Prisma.SortOrder
   reviewVerdict?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -288,12 +306,14 @@ export type AssessmentAttemptOrderByWithRelationInput = {
 
 export type AssessmentAttemptWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  applicationId?: string
   AND?: Prisma.AssessmentAttemptWhereInput | Prisma.AssessmentAttemptWhereInput[]
   OR?: Prisma.AssessmentAttemptWhereInput[]
   NOT?: Prisma.AssessmentAttemptWhereInput | Prisma.AssessmentAttemptWhereInput[]
-  applicationId?: Prisma.StringFilter<"AssessmentAttempt"> | string
   status?: Prisma.EnumAttemptStatusFilter<"AssessmentAttempt"> | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFilter<"AssessmentAttempt"> | number
+  isScorePublished?: Prisma.BoolFilter<"AssessmentAttempt"> | boolean
+  scorePublishedAt?: Prisma.DateTimeNullableFilter<"AssessmentAttempt"> | Date | string | null
   configSnapshot?: Prisma.JsonFilter<"AssessmentAttempt">
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFilter<"AssessmentAttempt"> | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.StringNullableFilter<"AssessmentAttempt"> | string | null
@@ -306,13 +326,15 @@ export type AssessmentAttemptWhereUniqueInput = Prisma.AtLeast<{
   snapshots?: Prisma.AssessmentSnapshotListRelationFilter
   audioSnapshots?: Prisma.AssessmentAudioSnapshotListRelationFilter
   integrityFlags?: Prisma.IntegrityFlagListRelationFilter
-}, "id">
+}, "id" | "applicationId">
 
 export type AssessmentAttemptOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   applicationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   totalScore?: Prisma.SortOrder
+  isScorePublished?: Prisma.SortOrder
+  scorePublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   configSnapshot?: Prisma.SortOrder
   reviewVerdict?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -335,6 +357,8 @@ export type AssessmentAttemptScalarWhereWithAggregatesInput = {
   applicationId?: Prisma.StringWithAggregatesFilter<"AssessmentAttempt"> | string
   status?: Prisma.EnumAttemptStatusWithAggregatesFilter<"AssessmentAttempt"> | $Enums.AttemptStatus
   totalScore?: Prisma.FloatWithAggregatesFilter<"AssessmentAttempt"> | number
+  isScorePublished?: Prisma.BoolWithAggregatesFilter<"AssessmentAttempt"> | boolean
+  scorePublishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AssessmentAttempt"> | Date | string | null
   configSnapshot?: Prisma.JsonWithAggregatesFilter<"AssessmentAttempt">
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictWithAggregatesFilter<"AssessmentAttempt"> | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.StringNullableWithAggregatesFilter<"AssessmentAttempt"> | string | null
@@ -348,6 +372,8 @@ export type AssessmentAttemptCreateInput = {
   id?: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -355,7 +381,7 @@ export type AssessmentAttemptCreateInput = {
   reviewedAt?: Date | string | null
   startedAt?: Date | string
   completedAt?: Date | string | null
-  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptsInput
+  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptInput
   answers?: Prisma.AssessmentAnswerCreateNestedManyWithoutAttemptInput
   snapshots?: Prisma.AssessmentSnapshotCreateNestedManyWithoutAttemptInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotCreateNestedManyWithoutAttemptInput
@@ -367,6 +393,8 @@ export type AssessmentAttemptUncheckedCreateInput = {
   applicationId: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -384,6 +412,8 @@ export type AssessmentAttemptUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -391,7 +421,7 @@ export type AssessmentAttemptUpdateInput = {
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptsNestedInput
+  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptNestedInput
   answers?: Prisma.AssessmentAnswerUpdateManyWithoutAttemptNestedInput
   snapshots?: Prisma.AssessmentSnapshotUpdateManyWithoutAttemptNestedInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotUpdateManyWithoutAttemptNestedInput
@@ -403,6 +433,8 @@ export type AssessmentAttemptUncheckedUpdateInput = {
   applicationId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -421,6 +453,8 @@ export type AssessmentAttemptCreateManyInput = {
   applicationId: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -434,6 +468,8 @@ export type AssessmentAttemptUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -448,6 +484,8 @@ export type AssessmentAttemptUncheckedUpdateManyInput = {
   applicationId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -457,14 +495,9 @@ export type AssessmentAttemptUncheckedUpdateManyInput = {
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
-export type AssessmentAttemptListRelationFilter = {
-  every?: Prisma.AssessmentAttemptWhereInput
-  some?: Prisma.AssessmentAttemptWhereInput
-  none?: Prisma.AssessmentAttemptWhereInput
-}
-
-export type AssessmentAttemptOrderByRelationAggregateInput = {
-  _count?: Prisma.SortOrder
+export type AssessmentAttemptNullableScalarRelationFilter = {
+  is?: Prisma.AssessmentAttemptWhereInput | null
+  isNot?: Prisma.AssessmentAttemptWhereInput | null
 }
 
 export type AssessmentAttemptCountOrderByAggregateInput = {
@@ -472,6 +505,8 @@ export type AssessmentAttemptCountOrderByAggregateInput = {
   applicationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   totalScore?: Prisma.SortOrder
+  isScorePublished?: Prisma.SortOrder
+  scorePublishedAt?: Prisma.SortOrder
   configSnapshot?: Prisma.SortOrder
   reviewVerdict?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrder
@@ -490,6 +525,8 @@ export type AssessmentAttemptMaxOrderByAggregateInput = {
   applicationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   totalScore?: Prisma.SortOrder
+  isScorePublished?: Prisma.SortOrder
+  scorePublishedAt?: Prisma.SortOrder
   reviewVerdict?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrder
   reviewReason?: Prisma.SortOrder
@@ -503,6 +540,8 @@ export type AssessmentAttemptMinOrderByAggregateInput = {
   applicationId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   totalScore?: Prisma.SortOrder
+  isScorePublished?: Prisma.SortOrder
+  scorePublishedAt?: Prisma.SortOrder
   reviewVerdict?: Prisma.SortOrder
   reviewerId?: Prisma.SortOrder
   reviewReason?: Prisma.SortOrder
@@ -520,46 +559,36 @@ export type AssessmentAttemptScalarRelationFilter = {
   isNot?: Prisma.AssessmentAttemptWhereInput
 }
 
-export type AssessmentAttemptCreateNestedManyWithoutApplicationInput = {
-  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput> | Prisma.AssessmentAttemptCreateWithoutApplicationInput[] | Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput[]
-  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput | Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput[]
-  createMany?: Prisma.AssessmentAttemptCreateManyApplicationInputEnvelope
-  connect?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
+export type AssessmentAttemptCreateNestedOneWithoutApplicationInput = {
+  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput>
+  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput
+  connect?: Prisma.AssessmentAttemptWhereUniqueInput
 }
 
-export type AssessmentAttemptUncheckedCreateNestedManyWithoutApplicationInput = {
-  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput> | Prisma.AssessmentAttemptCreateWithoutApplicationInput[] | Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput[]
-  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput | Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput[]
-  createMany?: Prisma.AssessmentAttemptCreateManyApplicationInputEnvelope
-  connect?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
+export type AssessmentAttemptUncheckedCreateNestedOneWithoutApplicationInput = {
+  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput>
+  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput
+  connect?: Prisma.AssessmentAttemptWhereUniqueInput
 }
 
-export type AssessmentAttemptUpdateManyWithoutApplicationNestedInput = {
-  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput> | Prisma.AssessmentAttemptCreateWithoutApplicationInput[] | Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput[]
-  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput | Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput[]
-  upsert?: Prisma.AssessmentAttemptUpsertWithWhereUniqueWithoutApplicationInput | Prisma.AssessmentAttemptUpsertWithWhereUniqueWithoutApplicationInput[]
-  createMany?: Prisma.AssessmentAttemptCreateManyApplicationInputEnvelope
-  set?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  disconnect?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  delete?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  connect?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  update?: Prisma.AssessmentAttemptUpdateWithWhereUniqueWithoutApplicationInput | Prisma.AssessmentAttemptUpdateWithWhereUniqueWithoutApplicationInput[]
-  updateMany?: Prisma.AssessmentAttemptUpdateManyWithWhereWithoutApplicationInput | Prisma.AssessmentAttemptUpdateManyWithWhereWithoutApplicationInput[]
-  deleteMany?: Prisma.AssessmentAttemptScalarWhereInput | Prisma.AssessmentAttemptScalarWhereInput[]
+export type AssessmentAttemptUpdateOneWithoutApplicationNestedInput = {
+  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput>
+  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput
+  upsert?: Prisma.AssessmentAttemptUpsertWithoutApplicationInput
+  disconnect?: Prisma.AssessmentAttemptWhereInput | boolean
+  delete?: Prisma.AssessmentAttemptWhereInput | boolean
+  connect?: Prisma.AssessmentAttemptWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssessmentAttemptUpdateToOneWithWhereWithoutApplicationInput, Prisma.AssessmentAttemptUpdateWithoutApplicationInput>, Prisma.AssessmentAttemptUncheckedUpdateWithoutApplicationInput>
 }
 
-export type AssessmentAttemptUncheckedUpdateManyWithoutApplicationNestedInput = {
-  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput> | Prisma.AssessmentAttemptCreateWithoutApplicationInput[] | Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput[]
-  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput | Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput[]
-  upsert?: Prisma.AssessmentAttemptUpsertWithWhereUniqueWithoutApplicationInput | Prisma.AssessmentAttemptUpsertWithWhereUniqueWithoutApplicationInput[]
-  createMany?: Prisma.AssessmentAttemptCreateManyApplicationInputEnvelope
-  set?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  disconnect?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  delete?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  connect?: Prisma.AssessmentAttemptWhereUniqueInput | Prisma.AssessmentAttemptWhereUniqueInput[]
-  update?: Prisma.AssessmentAttemptUpdateWithWhereUniqueWithoutApplicationInput | Prisma.AssessmentAttemptUpdateWithWhereUniqueWithoutApplicationInput[]
-  updateMany?: Prisma.AssessmentAttemptUpdateManyWithWhereWithoutApplicationInput | Prisma.AssessmentAttemptUpdateManyWithWhereWithoutApplicationInput[]
-  deleteMany?: Prisma.AssessmentAttemptScalarWhereInput | Prisma.AssessmentAttemptScalarWhereInput[]
+export type AssessmentAttemptUncheckedUpdateOneWithoutApplicationNestedInput = {
+  create?: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput>
+  connectOrCreate?: Prisma.AssessmentAttemptCreateOrConnectWithoutApplicationInput
+  upsert?: Prisma.AssessmentAttemptUpsertWithoutApplicationInput
+  disconnect?: Prisma.AssessmentAttemptWhereInput | boolean
+  delete?: Prisma.AssessmentAttemptWhereInput | boolean
+  connect?: Prisma.AssessmentAttemptWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.AssessmentAttemptUpdateToOneWithWhereWithoutApplicationInput, Prisma.AssessmentAttemptUpdateWithoutApplicationInput>, Prisma.AssessmentAttemptUncheckedUpdateWithoutApplicationInput>
 }
 
 export type EnumAttemptStatusFieldUpdateOperationsInput = {
@@ -630,6 +659,8 @@ export type AssessmentAttemptCreateWithoutApplicationInput = {
   id?: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -647,6 +678,8 @@ export type AssessmentAttemptUncheckedCreateWithoutApplicationInput = {
   id?: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -665,48 +698,61 @@ export type AssessmentAttemptCreateOrConnectWithoutApplicationInput = {
   create: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput>
 }
 
-export type AssessmentAttemptCreateManyApplicationInputEnvelope = {
-  data: Prisma.AssessmentAttemptCreateManyApplicationInput | Prisma.AssessmentAttemptCreateManyApplicationInput[]
-  skipDuplicates?: boolean
-}
-
-export type AssessmentAttemptUpsertWithWhereUniqueWithoutApplicationInput = {
-  where: Prisma.AssessmentAttemptWhereUniqueInput
+export type AssessmentAttemptUpsertWithoutApplicationInput = {
   update: Prisma.XOR<Prisma.AssessmentAttemptUpdateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedUpdateWithoutApplicationInput>
   create: Prisma.XOR<Prisma.AssessmentAttemptCreateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedCreateWithoutApplicationInput>
+  where?: Prisma.AssessmentAttemptWhereInput
 }
 
-export type AssessmentAttemptUpdateWithWhereUniqueWithoutApplicationInput = {
-  where: Prisma.AssessmentAttemptWhereUniqueInput
+export type AssessmentAttemptUpdateToOneWithWhereWithoutApplicationInput = {
+  where?: Prisma.AssessmentAttemptWhereInput
   data: Prisma.XOR<Prisma.AssessmentAttemptUpdateWithoutApplicationInput, Prisma.AssessmentAttemptUncheckedUpdateWithoutApplicationInput>
 }
 
-export type AssessmentAttemptUpdateManyWithWhereWithoutApplicationInput = {
-  where: Prisma.AssessmentAttemptScalarWhereInput
-  data: Prisma.XOR<Prisma.AssessmentAttemptUpdateManyMutationInput, Prisma.AssessmentAttemptUncheckedUpdateManyWithoutApplicationInput>
+export type AssessmentAttemptUpdateWithoutApplicationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
+  totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
+  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  answers?: Prisma.AssessmentAnswerUpdateManyWithoutAttemptNestedInput
+  snapshots?: Prisma.AssessmentSnapshotUpdateManyWithoutAttemptNestedInput
+  audioSnapshots?: Prisma.AssessmentAudioSnapshotUpdateManyWithoutAttemptNestedInput
+  integrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutAttemptNestedInput
 }
 
-export type AssessmentAttemptScalarWhereInput = {
-  AND?: Prisma.AssessmentAttemptScalarWhereInput | Prisma.AssessmentAttemptScalarWhereInput[]
-  OR?: Prisma.AssessmentAttemptScalarWhereInput[]
-  NOT?: Prisma.AssessmentAttemptScalarWhereInput | Prisma.AssessmentAttemptScalarWhereInput[]
-  id?: Prisma.StringFilter<"AssessmentAttempt"> | string
-  applicationId?: Prisma.StringFilter<"AssessmentAttempt"> | string
-  status?: Prisma.EnumAttemptStatusFilter<"AssessmentAttempt"> | $Enums.AttemptStatus
-  totalScore?: Prisma.FloatFilter<"AssessmentAttempt"> | number
-  configSnapshot?: Prisma.JsonFilter<"AssessmentAttempt">
-  reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFilter<"AssessmentAttempt"> | $Enums.IntegrityReviewVerdict
-  reviewerId?: Prisma.StringNullableFilter<"AssessmentAttempt"> | string | null
-  reviewReason?: Prisma.StringNullableFilter<"AssessmentAttempt"> | string | null
-  reviewedAt?: Prisma.DateTimeNullableFilter<"AssessmentAttempt"> | Date | string | null
-  startedAt?: Prisma.DateTimeFilter<"AssessmentAttempt"> | Date | string
-  completedAt?: Prisma.DateTimeNullableFilter<"AssessmentAttempt"> | Date | string | null
+export type AssessmentAttemptUncheckedUpdateWithoutApplicationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
+  totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
+  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  answers?: Prisma.AssessmentAnswerUncheckedUpdateManyWithoutAttemptNestedInput
+  snapshots?: Prisma.AssessmentSnapshotUncheckedUpdateManyWithoutAttemptNestedInput
+  audioSnapshots?: Prisma.AssessmentAudioSnapshotUncheckedUpdateManyWithoutAttemptNestedInput
+  integrityFlags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutAttemptNestedInput
 }
 
 export type AssessmentAttemptCreateWithoutAnswersInput = {
   id?: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -714,7 +760,7 @@ export type AssessmentAttemptCreateWithoutAnswersInput = {
   reviewedAt?: Date | string | null
   startedAt?: Date | string
   completedAt?: Date | string | null
-  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptsInput
+  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptInput
   snapshots?: Prisma.AssessmentSnapshotCreateNestedManyWithoutAttemptInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotCreateNestedManyWithoutAttemptInput
   integrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutAttemptInput
@@ -725,6 +771,8 @@ export type AssessmentAttemptUncheckedCreateWithoutAnswersInput = {
   applicationId: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -757,6 +805,8 @@ export type AssessmentAttemptUpdateWithoutAnswersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -764,7 +814,7 @@ export type AssessmentAttemptUpdateWithoutAnswersInput = {
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptsNestedInput
+  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptNestedInput
   snapshots?: Prisma.AssessmentSnapshotUpdateManyWithoutAttemptNestedInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotUpdateManyWithoutAttemptNestedInput
   integrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutAttemptNestedInput
@@ -775,6 +825,8 @@ export type AssessmentAttemptUncheckedUpdateWithoutAnswersInput = {
   applicationId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -791,6 +843,8 @@ export type AssessmentAttemptCreateWithoutSnapshotsInput = {
   id?: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -798,7 +852,7 @@ export type AssessmentAttemptCreateWithoutSnapshotsInput = {
   reviewedAt?: Date | string | null
   startedAt?: Date | string
   completedAt?: Date | string | null
-  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptsInput
+  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptInput
   answers?: Prisma.AssessmentAnswerCreateNestedManyWithoutAttemptInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotCreateNestedManyWithoutAttemptInput
   integrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutAttemptInput
@@ -809,6 +863,8 @@ export type AssessmentAttemptUncheckedCreateWithoutSnapshotsInput = {
   applicationId: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -841,6 +897,8 @@ export type AssessmentAttemptUpdateWithoutSnapshotsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -848,7 +906,7 @@ export type AssessmentAttemptUpdateWithoutSnapshotsInput = {
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptsNestedInput
+  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptNestedInput
   answers?: Prisma.AssessmentAnswerUpdateManyWithoutAttemptNestedInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotUpdateManyWithoutAttemptNestedInput
   integrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutAttemptNestedInput
@@ -859,6 +917,8 @@ export type AssessmentAttemptUncheckedUpdateWithoutSnapshotsInput = {
   applicationId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -875,6 +935,8 @@ export type AssessmentAttemptCreateWithoutAudioSnapshotsInput = {
   id?: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -882,7 +944,7 @@ export type AssessmentAttemptCreateWithoutAudioSnapshotsInput = {
   reviewedAt?: Date | string | null
   startedAt?: Date | string
   completedAt?: Date | string | null
-  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptsInput
+  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptInput
   answers?: Prisma.AssessmentAnswerCreateNestedManyWithoutAttemptInput
   snapshots?: Prisma.AssessmentSnapshotCreateNestedManyWithoutAttemptInput
   integrityFlags?: Prisma.IntegrityFlagCreateNestedManyWithoutAttemptInput
@@ -893,6 +955,8 @@ export type AssessmentAttemptUncheckedCreateWithoutAudioSnapshotsInput = {
   applicationId: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -925,6 +989,8 @@ export type AssessmentAttemptUpdateWithoutAudioSnapshotsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -932,7 +998,7 @@ export type AssessmentAttemptUpdateWithoutAudioSnapshotsInput = {
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptsNestedInput
+  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptNestedInput
   answers?: Prisma.AssessmentAnswerUpdateManyWithoutAttemptNestedInput
   snapshots?: Prisma.AssessmentSnapshotUpdateManyWithoutAttemptNestedInput
   integrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutAttemptNestedInput
@@ -943,6 +1009,8 @@ export type AssessmentAttemptUncheckedUpdateWithoutAudioSnapshotsInput = {
   applicationId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -959,6 +1027,8 @@ export type AssessmentAttemptCreateWithoutIntegrityFlagsInput = {
   id?: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -966,7 +1036,7 @@ export type AssessmentAttemptCreateWithoutIntegrityFlagsInput = {
   reviewedAt?: Date | string | null
   startedAt?: Date | string
   completedAt?: Date | string | null
-  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptsInput
+  application: Prisma.ApplicationCreateNestedOneWithoutAssessmentAttemptInput
   answers?: Prisma.AssessmentAnswerCreateNestedManyWithoutAttemptInput
   snapshots?: Prisma.AssessmentSnapshotCreateNestedManyWithoutAttemptInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotCreateNestedManyWithoutAttemptInput
@@ -977,6 +1047,8 @@ export type AssessmentAttemptUncheckedCreateWithoutIntegrityFlagsInput = {
   applicationId: string
   status?: $Enums.AttemptStatus
   totalScore?: number
+  isScorePublished?: boolean
+  scorePublishedAt?: Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: $Enums.IntegrityReviewVerdict
   reviewerId?: string | null
@@ -1009,6 +1081,8 @@ export type AssessmentAttemptUpdateWithoutIntegrityFlagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1016,7 +1090,7 @@ export type AssessmentAttemptUpdateWithoutIntegrityFlagsInput = {
   reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptsNestedInput
+  application?: Prisma.ApplicationUpdateOneRequiredWithoutAssessmentAttemptNestedInput
   answers?: Prisma.AssessmentAnswerUpdateManyWithoutAttemptNestedInput
   snapshots?: Prisma.AssessmentSnapshotUpdateManyWithoutAttemptNestedInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotUpdateManyWithoutAttemptNestedInput
@@ -1027,6 +1101,8 @@ export type AssessmentAttemptUncheckedUpdateWithoutIntegrityFlagsInput = {
   applicationId?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
   totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  isScorePublished?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  scorePublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
   reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1037,66 +1113,6 @@ export type AssessmentAttemptUncheckedUpdateWithoutIntegrityFlagsInput = {
   answers?: Prisma.AssessmentAnswerUncheckedUpdateManyWithoutAttemptNestedInput
   snapshots?: Prisma.AssessmentSnapshotUncheckedUpdateManyWithoutAttemptNestedInput
   audioSnapshots?: Prisma.AssessmentAudioSnapshotUncheckedUpdateManyWithoutAttemptNestedInput
-}
-
-export type AssessmentAttemptCreateManyApplicationInput = {
-  id?: string
-  status?: $Enums.AttemptStatus
-  totalScore?: number
-  configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  reviewVerdict?: $Enums.IntegrityReviewVerdict
-  reviewerId?: string | null
-  reviewReason?: string | null
-  reviewedAt?: Date | string | null
-  startedAt?: Date | string
-  completedAt?: Date | string | null
-}
-
-export type AssessmentAttemptUpdateWithoutApplicationInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
-  totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
-  configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
-  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  reviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  answers?: Prisma.AssessmentAnswerUpdateManyWithoutAttemptNestedInput
-  snapshots?: Prisma.AssessmentSnapshotUpdateManyWithoutAttemptNestedInput
-  audioSnapshots?: Prisma.AssessmentAudioSnapshotUpdateManyWithoutAttemptNestedInput
-  integrityFlags?: Prisma.IntegrityFlagUpdateManyWithoutAttemptNestedInput
-}
-
-export type AssessmentAttemptUncheckedUpdateWithoutApplicationInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
-  totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
-  configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
-  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  reviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  answers?: Prisma.AssessmentAnswerUncheckedUpdateManyWithoutAttemptNestedInput
-  snapshots?: Prisma.AssessmentSnapshotUncheckedUpdateManyWithoutAttemptNestedInput
-  audioSnapshots?: Prisma.AssessmentAudioSnapshotUncheckedUpdateManyWithoutAttemptNestedInput
-  integrityFlags?: Prisma.IntegrityFlagUncheckedUpdateManyWithoutAttemptNestedInput
-}
-
-export type AssessmentAttemptUncheckedUpdateManyWithoutApplicationInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.EnumAttemptStatusFieldUpdateOperationsInput | $Enums.AttemptStatus
-  totalScore?: Prisma.FloatFieldUpdateOperationsInput | number
-  configSnapshot?: Prisma.JsonNullValueInput | runtime.InputJsonValue
-  reviewVerdict?: Prisma.EnumIntegrityReviewVerdictFieldUpdateOperationsInput | $Enums.IntegrityReviewVerdict
-  reviewerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  reviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  reviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -1162,6 +1178,8 @@ export type AssessmentAttemptSelect<ExtArgs extends runtime.Types.Extensions.Int
   applicationId?: boolean
   status?: boolean
   totalScore?: boolean
+  isScorePublished?: boolean
+  scorePublishedAt?: boolean
   configSnapshot?: boolean
   reviewVerdict?: boolean
   reviewerId?: boolean
@@ -1182,6 +1200,8 @@ export type AssessmentAttemptSelectCreateManyAndReturn<ExtArgs extends runtime.T
   applicationId?: boolean
   status?: boolean
   totalScore?: boolean
+  isScorePublished?: boolean
+  scorePublishedAt?: boolean
   configSnapshot?: boolean
   reviewVerdict?: boolean
   reviewerId?: boolean
@@ -1197,6 +1217,8 @@ export type AssessmentAttemptSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   applicationId?: boolean
   status?: boolean
   totalScore?: boolean
+  isScorePublished?: boolean
+  scorePublishedAt?: boolean
   configSnapshot?: boolean
   reviewVerdict?: boolean
   reviewerId?: boolean
@@ -1212,6 +1234,8 @@ export type AssessmentAttemptSelectScalar = {
   applicationId?: boolean
   status?: boolean
   totalScore?: boolean
+  isScorePublished?: boolean
+  scorePublishedAt?: boolean
   configSnapshot?: boolean
   reviewVerdict?: boolean
   reviewerId?: boolean
@@ -1221,7 +1245,7 @@ export type AssessmentAttemptSelectScalar = {
   completedAt?: boolean
 }
 
-export type AssessmentAttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "applicationId" | "status" | "totalScore" | "configSnapshot" | "reviewVerdict" | "reviewerId" | "reviewReason" | "reviewedAt" | "startedAt" | "completedAt", ExtArgs["result"]["assessmentAttempt"]>
+export type AssessmentAttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "applicationId" | "status" | "totalScore" | "isScorePublished" | "scorePublishedAt" | "configSnapshot" | "reviewVerdict" | "reviewerId" | "reviewReason" | "reviewedAt" | "startedAt" | "completedAt", ExtArgs["result"]["assessmentAttempt"]>
 export type AssessmentAttemptInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   application?: boolean | Prisma.ApplicationDefaultArgs<ExtArgs>
   answers?: boolean | Prisma.AssessmentAttempt$answersArgs<ExtArgs>
@@ -1251,6 +1275,8 @@ export type $AssessmentAttemptPayload<ExtArgs extends runtime.Types.Extensions.I
     applicationId: string
     status: $Enums.AttemptStatus
     totalScore: number
+    isScorePublished: boolean
+    scorePublishedAt: Date | null
     configSnapshot: runtime.JsonValue
     reviewVerdict: $Enums.IntegrityReviewVerdict
     reviewerId: string | null
@@ -1690,6 +1716,8 @@ export interface AssessmentAttemptFieldRefs {
   readonly applicationId: Prisma.FieldRef<"AssessmentAttempt", 'String'>
   readonly status: Prisma.FieldRef<"AssessmentAttempt", 'AttemptStatus'>
   readonly totalScore: Prisma.FieldRef<"AssessmentAttempt", 'Float'>
+  readonly isScorePublished: Prisma.FieldRef<"AssessmentAttempt", 'Boolean'>
+  readonly scorePublishedAt: Prisma.FieldRef<"AssessmentAttempt", 'DateTime'>
   readonly configSnapshot: Prisma.FieldRef<"AssessmentAttempt", 'Json'>
   readonly reviewVerdict: Prisma.FieldRef<"AssessmentAttempt", 'IntegrityReviewVerdict'>
   readonly reviewerId: Prisma.FieldRef<"AssessmentAttempt", 'String'>

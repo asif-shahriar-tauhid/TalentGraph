@@ -13,6 +13,10 @@ class JobBriefModel {
     required this.skillChips,
     required this.evidenceTrailActive,
     required this.evidenceTrailText,
+    this.allSkills = const [],
+    this.skillCategories = const [],
+    this.createdAt,
+    this.workArrangement = '',
   });
 
   final String jobId;
@@ -28,9 +32,41 @@ class JobBriefModel {
   final List<String> skillChips;
   final bool evidenceTrailActive;
   final String evidenceTrailText;
+  final List<String> allSkills;
+  final List<String> skillCategories;
+  final DateTime? createdAt;
+  final String workArrangement;
+
+  List<String> get searchableSkills =>
+      allSkills.isNotEmpty ? allSkills : skillChips;
+
+  JobBriefModel copyWith({
+    bool? isBookmarked,
+    DateTime? createdAt,
+    String? workArrangement,
+  }) {
+    return JobBriefModel(
+      jobId: jobId,
+      title: title,
+      company: company,
+      isVerified: isVerified,
+      isBookmarked: isBookmarked ?? this.isBookmarked,
+      location: location,
+      jobType: jobType,
+      level: level,
+      postedAgo: postedAgo,
+      summary: summary,
+      skillChips: skillChips,
+      evidenceTrailActive: evidenceTrailActive,
+      evidenceTrailText: evidenceTrailText,
+      allSkills: allSkills,
+      skillCategories: skillCategories,
+      createdAt: createdAt ?? this.createdAt,
+      workArrangement: workArrangement ?? this.workArrangement,
+    );
+  }
 }
 
-// TODO(jobs-api): Replace kDummyJobs with repository/provider stream
 const List<JobBriefModel> kDummyJobs = [
   JobBriefModel(
     jobId: 'job_001',
@@ -39,12 +75,21 @@ const List<JobBriefModel> kDummyJobs = [
     isVerified: true,
     isBookmarked: false,
     location: 'Remote (US / EU)',
+    workArrangement: 'Remote',
     jobType: 'Full-time',
-    level: 'Staff Level',
+    level: 'Staff & Principal',
     postedAgo: '2d ago',
     summary:
         'Lead the consensus layer re-architecture for high-throughput distributed protocols handling enterprise state synchronization.',
     skillChips: ['Go', 'Distributed Consensus', 'Kubernetes', '+2 more'],
+    allSkills: [
+      'Go',
+      'Distributed Consensus',
+      'Kubernetes',
+      'gRPC',
+      'Observability',
+    ],
+    skillCategories: ['Backend', 'Infrastructure'],
     evidenceTrailActive: true,
     evidenceTrailText: '45m timed assessment path unlocked',
   ),
@@ -55,12 +100,21 @@ const List<JobBriefModel> kDummyJobs = [
     isVerified: true,
     isBookmarked: true,
     location: 'London / Hybrid',
+    workArrangement: 'Hybrid',
     jobType: 'Full-time',
     level: 'Senior',
     postedAgo: '3d ago',
     summary:
         'Build cryptographic verification services and zero-trust session enforcement pipelines for enterprise identity routing clusters.',
     skillChips: ['TypeScript', 'Node.js', 'OAuth 2.1', '+2 more'],
+    allSkills: [
+      'TypeScript',
+      'Node.js',
+      'OAuth 2.1',
+      'PostgreSQL',
+      'Cryptography',
+    ],
+    skillCategories: ['Full Stack', 'Security'],
     evidenceTrailActive: false,
     evidenceTrailText: 'Telemetry evidence record preferred',
   ),
@@ -71,12 +125,15 @@ const List<JobBriefModel> kDummyJobs = [
     isVerified: false,
     isBookmarked: false,
     location: 'Remote (Worldwide)',
-    jobType: 'Contract (6mo)',
+    workArrangement: 'Remote',
+    jobType: 'Contract',
     level: 'Senior',
     postedAgo: '5d ago',
     summary:
         'Optimize high-frequency query pipelines compiled to WebAssembly runtimes for decentralized edge evaluation nodes.',
     skillChips: ['Rust', 'Wasm', 'Async Tokio', '+1 more'],
+    allSkills: ['Rust', 'Wasm', 'Async Tokio', 'LLVM'],
+    skillCategories: ['Systems', 'Backend'],
     evidenceTrailActive: true,
     evidenceTrailText: 'Take-home execution kernel challenge',
   ),

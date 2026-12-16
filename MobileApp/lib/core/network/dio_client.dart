@@ -38,8 +38,16 @@ class DioClient {
   final Dio plain = Dio();
   final Dio authed = Dio();
 
+  static const String _retryAttemptedKey = '_retried401';
+
   bool _refreshing = false;
-  Completer<void>? _refreshCompleter;
+  Completer<bool>? _refreshCompleter;
+
+  bool _isExplicitAuthRejection(Object error) {
+    return error is DioException &&
+        (error.response?.statusCode == 401 ||
+            error.response?.statusCode == 403);
+  }
 
   void _setupPlain() {
     plain.options
@@ -122,20 +130,37 @@ class DioClient {
     final statusCode = response.statusCode ?? 0;
 
     if (statusCode == 401) {
-      await performSingleFlightRefresh();
-      final newToken = await refreshHandler.accessToken;
-      if (newToken != null) {
-        final opts = error.requestOptions;
-        opts.headers['Authorization'] = 'Bearer $newToken';
-        try {
-          final retry = await authed.fetch(opts);
-          return handler.resolve(retry);
-        } catch (e) {
-          return handler.next(e as DioException);
-        }
-      } else {
-        await refreshHandler.onUnauthorized();
+      if (error.requestOptions.extra[_retryAttemptedKey] == true) {
         return handler.next(error);
+      }
+      final refreshed = await _refreshSingleFlight();
+      if (!refreshed) {
+        return handler.next(error);
+      }
+      final newToken = await refreshHandler.accessToken;
+      if (newToken == null) {
+        return handler.next(error);
+      }
+      final opts = error.requestOptions;
+      if (opts.data is FormData) {
+        return handler.next(error);
+      }
+      opts.headers['Authorization'] = 'Bearer $newToken';
+      opts.extra[_retryAttemptedKey] = true;
+      try {
+        final retry = await authed.fetch(opts);
+        return handler.resolve(retry);
+      } catch (e) {
+        if (e is DioException) {
+          return handler.next(e);
+        }
+        return handler.next(
+          DioException(
+            requestOptions: opts,
+            error: e,
+            type: DioExceptionType.unknown,
+          ),
+        );
       }
     }
 
@@ -143,44 +168,75 @@ class DioClient {
   }
 
   Future<void> performSingleFlightRefresh() async {
+    await _refreshSingleFlight();
+  }
+
+  Future<bool> _refreshSingleFlight() async {
     if (_refreshing) {
-      await _refreshCompleter?.future;
-      return;
+      final result = await _refreshCompleter?.future;
+      return result ?? false;
     }
 
     _refreshing = true;
-    _refreshCompleter = Completer<void>();
+    _refreshCompleter = Completer<bool>();
     try {
-      final refreshToken = await tokenStore.readRefreshToken();
-      if (refreshToken == null) {
-        await refreshHandler.onUnauthorized();
-        return;
+      final result = await _attemptRefresh();
+      if (!_refreshCompleter!.isCompleted) {
+        _refreshCompleter!.complete(result);
       }
+      return result;
+    } catch (_) {
+      if (!_refreshCompleter!.isCompleted) {
+        _refreshCompleter!.complete(false);
+      }
+      return false;
+    } finally {
+      _refreshing = false;
+      _refreshCompleter = null;
+    }
+  }
 
-      try {
-        final response = await plain.post(
-          '/auth/refresh-token',
-          data: {'refreshToken': refreshToken},
-        );
-        final envelope = response.data as Map<String, dynamic>;
-        final responseData = envelope['data'] as Map<String, dynamic>;
-        final accessToken = responseData['accessToken'] as String?;
-        final newRefreshToken = responseData['refreshToken'] as String?;
+  Future<bool> _attemptRefresh() async {
+    final refreshToken = await tokenStore.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await tokenStore.clearAll();
+      await refreshHandler.onUnauthorized();
+      return false;
+    }
 
-        if (accessToken != null) {
-          await tokenStore.writeAccessToken(accessToken);
-        }
-        if (newRefreshToken != null) {
-          await tokenStore.writeRefreshToken(newRefreshToken);
-        }
-      } catch (_) {
+    try {
+      final response = await plain.post(
+        '/auth/refresh-token',
+        data: {'refreshToken': refreshToken},
+      );
+      final statusCode = response.statusCode;
+      if (statusCode == 401 || statusCode == 403) {
+        await tokenStore.clearAll();
+        await refreshHandler.onUnauthorized();
+        return false;
+      }
+      if (statusCode != null && (statusCode < 200 || statusCode >= 300)) {
+        return false;
+      }
+      final envelope = response.data as Map<String, dynamic>;
+      final responseData = envelope['data'] as Map<String, dynamic>;
+      final accessToken = responseData['accessToken'] as String?;
+      final newRefreshToken = responseData['refreshToken'] as String?;
+
+      if (accessToken == null || accessToken.isEmpty) {
+        return false;
+      }
+      await tokenStore.writeAccessToken(accessToken);
+      if (newRefreshToken != null) {
+        await tokenStore.writeRefreshToken(newRefreshToken);
+      }
+      return true;
+    } catch (e) {
+      if (_isExplicitAuthRejection(e)) {
         await tokenStore.clearAll();
         await refreshHandler.onUnauthorized();
       }
-    } finally {
-      _refreshing = false;
-      _refreshCompleter?.complete();
-      _refreshCompleter = null;
+      return false;
     }
   }
 }

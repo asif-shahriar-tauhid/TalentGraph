@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useMyCompany, useRecruiterJobs } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 
 type Timeframe = "7D" | "30D" | "90D";
@@ -171,9 +172,54 @@ function downloadCsv(filename: string, rows: string[][]) {
 
 export default function RecruiterDashboardPage() {
   const { user } = useAuth();
-  const isCompanyVerified =
-    user?.recruiterProfile?.company?.verificationStatus === "VERIFIED";
-  const [data] = useState<RecruiterDashboardData>(INITIAL_EMPTY_DATA);
+  const { data: companyRes } = useMyCompany(Boolean(user));
+  const { data: jobsRes, isLoading: isJobsLoading } = useRecruiterJobs(
+    { limit: 100 },
+    Boolean(user),
+  );
+  const company = companyRes?.data ?? user?.recruiterProfile?.company;
+  const isCompanyVerified = company?.verificationStatus === "VERIFIED";
+  const backendJobs = useMemo(() => jobsRes?.data ?? [], [jobsRes?.data]);
+
+  const data = useMemo<RecruiterDashboardData>(() => {
+    const activeJobsList = backendJobs.filter((j) => j.status === "ACTIVE");
+    const totalApplicants = backendJobs.reduce(
+      (sum, j) => sum + j._count.applications,
+      0,
+    );
+    const nowMs = Date.parse(
+      backendJobs[0]?.updatedAt || "2026-12-01T00:00:00.000Z",
+    );
+    const jobOpenings: JobOpening[] = activeJobsList.map((job) => {
+      const closesMs = job.closesAt ? Date.parse(job.closesAt) : NaN;
+      const daysRemaining = Number.isFinite(closesMs)
+        ? Math.max(0, Math.ceil((closesMs - nowMs) / 86_400_000))
+        : 30;
+      return {
+        id: job.id,
+        title: job.title,
+        skills: job.requirements.map((r) => `${r.skill.name} ${r.weight}%`),
+        applicants: job._count.applications,
+        daysRemaining,
+        status: "Active",
+      };
+    });
+
+    return {
+      ...INITIAL_EMPTY_DATA,
+      activeJobs: {
+        value: activeJobsList.length,
+        description: `${backendJobs.length} total postings`,
+        badge: isCompanyVerified ? "Verified Company" : "Verification Needed",
+      },
+      newApplicants: {
+        value: totalApplicants,
+        description: "Across all company jobs",
+        badge: `${activeJobsList.length} Active Roles`,
+      },
+      jobOpenings,
+    };
+  }, [backendJobs, isCompanyVerified]);
   const [timeframe, setTimeframe] = useState<Timeframe>("7D");
   const [search, setSearch] = useState("");
   const [jobWindow, setJobWindow] = useState<JobWindow>("All");
@@ -250,8 +296,9 @@ export default function RecruiterDashboardPage() {
               Recruitment Operations &amp; Pipeline
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-              No recruiter data connected yet. Dashboard metrics populate when jobs
-              and candidates are connected.
+              {isJobsLoading
+                ? "Loading company jobs and applicant queues..."
+                : `${company?.name ? `${company.name} · ` : ""}Live job and applicant counts from your workspace.`}
             </p>
           </div>
 

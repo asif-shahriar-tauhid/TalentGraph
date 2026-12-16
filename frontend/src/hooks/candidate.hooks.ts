@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getCandidateCVStatus,
@@ -82,6 +83,10 @@ export const useCandidateCVStatus = (enabled = true) => {
     queryFn: () => getCandidateCVStatus(),
     enabled,
     retry: false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.data?.status;
+      return status === "PENDING" || status === "PROCESSING" ? 5000 : false;
+    },
   });
 };
 
@@ -158,9 +163,45 @@ export const useSyncGithubRepos = () => {
 };
 
 export const useGithubSyncStatus = (enabled = true) => {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const previousJobRef = useRef<{ jobId: string | null; status: string | null }>({
+    jobId: null,
+    status: null,
+  });
+
+  const query = useQuery({
     queryKey: ["github-sync-status"],
     queryFn: () => getGithubSyncStatus(),
     enabled,
+    refetchInterval: (q) => {
+      const status = q.state.data?.data?.activeJob?.status;
+      return status === "PENDING" || status === "PROCESSING" ? 3000 : false;
+    },
   });
+
+  const activeJob = query.data?.data?.activeJob;
+  const activeJobId = activeJob?.jobId ?? null;
+  const activeJobStatus = activeJob?.status ?? null;
+
+  useEffect(() => {
+    const prev = previousJobRef.current;
+
+    if (
+      activeJobStatus === "COMPLETED" &&
+      (prev.status === "PENDING" || prev.status === "PROCESSING")
+    ) {
+      queryClient.invalidateQueries({ queryKey: ["candidate-skillgraph"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-skill-evidence"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-skill-gaps"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["github-repos"] });
+    }
+
+    previousJobRef.current = {
+      jobId: activeJobId,
+      status: activeJobStatus,
+    };
+  }, [activeJobId, activeJobStatus, queryClient]);
+
+  return query;
 };

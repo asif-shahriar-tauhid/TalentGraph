@@ -22,6 +22,8 @@ import {
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
+import { useCandidateApplications } from "@/hooks";
+import { useAuth } from "@/providers/authProvider";
 
 const pairingUri = "TG://ASSESSMENTS/PAIR-INIT";
 const cardClassName =
@@ -142,8 +144,27 @@ function CharterBlock({
 }
 
 export function CandidateAssessmentsView() {
+  const { user } = useAuth();
+  const { data: appsRes } = useCandidateApplications(
+    { limit: 50 },
+    Boolean(user),
+  );
   const [actionMessage, setActionMessage] = useState("");
   const [isPairingQrOpen, setIsPairingQrOpen] = useState(false);
+
+  const applications = appsRes?.data ?? [];
+  const pendingAssessments = applications.filter(
+    (app) => app.status === "ASSESSMENT_PENDING" || Boolean(app.job.assessment),
+  );
+  const completedAttempts = applications.flatMap((app) =>
+    app.assessmentAttempts
+      .filter((attempt) => attempt.isScorePublished || attempt.status === "REVIEWED")
+      .map((attempt) => ({
+        ...attempt,
+        jobTitle: app.job.title,
+        companyName: app.job.company.name,
+      })),
+  );
 
   const showActionMessage = (message: string) => {
     setActionMessage(message);
@@ -160,7 +181,7 @@ export function CandidateAssessmentsView() {
                   aria-hidden="true"
                   className="size-1.5 rounded-full bg-amber-600 dark:bg-amber-400"
                 />
-                0 Required Assessments Pending
+                {pendingAssessments.length} Required Assessments Pending
               </span>
               <span className="font-mono text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-400">
                 CLIENT_ENFORCED_SANDBOX
@@ -222,16 +243,16 @@ export function CandidateAssessmentsView() {
             icon={ClipboardList}
             iconClassName="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
             label="Active Invitation"
-            status="None Pending"
-            value="00"
+            status={pendingAssessments.length > 0 ? "Pending Mobile" : "None Pending"}
+            value={String(pendingAssessments.length).padStart(2, "0")}
           />
           <MetricCard
-            detail="No transcripts yet"
+            detail="Published assessment scores"
             icon={BadgeCheck}
             iconClassName="bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300"
             label="Completed Evals"
-            status="0 Released"
-            value="00"
+            status={`${completedAttempts.length} Released`}
+            value={String(completedAttempts.length).padStart(2, "0")}
           />
           <MetricCard
             detail="0/0 Snapshots Verified"
@@ -274,10 +295,12 @@ export function CandidateAssessmentsView() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-[#F8FAFC] px-4 py-3 dark:border-white/10 dark:bg-[#191C20] sm:px-5">
                 <span className="inline-flex items-center gap-1.5 rounded bg-amber-100 px-2 py-1 text-xs font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                   <ClipboardList aria-hidden="true" className="size-3.5" />
-                  No active invitation
+                  {pendingAssessments.length > 0
+                    ? `${pendingAssessments.length} active invitation(s)`
+                    : "No active invitation"}
                 </span>
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                  0 required assessments
+                  {pendingAssessments.length} required assessments
                 </span>
               </div>
 
@@ -287,14 +310,42 @@ export function CandidateAssessmentsView() {
                     className="text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg"
                     id="mobile-assessment-heading"
                   >
-                    No active mobile assessment invitations
+                    {pendingAssessments.length > 0
+                      ? "Employer-Mandated Mobile Assessments"
+                      : "No active mobile assessment invitations"}
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-                    Employer-mandated evaluations will appear here when an
-                    invitation is issued. Your assessment remains unassigned
-                    until then.
+                    {pendingAssessments.length > 0
+                      ? "Complete these required assessments in the TalentGraph Mobile App."
+                      : "Employer-mandated evaluations will appear here when an invitation is issued. Your assessment remains unassigned until then."}
                   </p>
                 </div>
+
+                {pendingAssessments.length > 0 && (
+                  <ul className="space-y-2">
+                    {pendingAssessments.map((app) => (
+                      <li
+                        key={app.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs dark:border-white/10 dark:bg-[#0B0C0E]"
+                      >
+                        <div>
+                          <p className="font-bold text-slate-900 dark:text-white">
+                            {app.job.assessment?.title || app.job.title}
+                          </p>
+                          <p className="text-slate-600 dark:text-zinc-400">
+                            {app.job.company.name} · {app.job.title}
+                            {app.job.assessment
+                              ? ` · ${Math.round(app.job.assessment.overallDurationSecs / 60)} min (${app.job.assessment.questionCount} questions)`
+                              : ""}
+                          </p>
+                        </div>
+                        <span className="rounded bg-amber-500/15 px-2 py-1 font-semibold text-amber-800 dark:text-amber-300">
+                          {app.status.replaceAll("_", " ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
                 <div className="rounded-xl bg-[#F8FAFC] p-3 dark:bg-[#0B0C0E] sm:p-4">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
@@ -383,7 +434,7 @@ export function CandidateAssessmentsView() {
                     Audited Assessment Transcripts
                   </h2>
                   <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-300">
-                    0 Released
+                    {completedAttempts.length} Released
                   </span>
                 </div>
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
@@ -391,18 +442,46 @@ export function CandidateAssessmentsView() {
                 </span>
               </div>
 
-              <div className={`${cardClassName} flex flex-col items-center gap-2 py-8 text-center sm:py-10`}>
-                <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-[#0B0C0E] dark:text-slate-400">
-                  <BadgeCheck aria-hidden="true" className="size-5" />
-                </span>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  No audited transcripts recorded yet
-                </h3>
-                <p className="max-w-xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
-                  Completed mobile evaluations and Proofline AST node signatures
-                  will appear here once ratified.
-                </p>
-              </div>
+              {completedAttempts.length > 0 ? (
+                <ul className="space-y-2.5">
+                  {completedAttempts.map((attempt) => (
+                    <li
+                      key={attempt.id}
+                      className={`${cardClassName} flex flex-wrap items-center justify-between gap-3`}
+                    >
+                      <div>
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">
+                          {attempt.jobTitle}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-zinc-400">
+                          {attempt.companyName} · Completed{" "}
+                          {attempt.completedAt
+                            ? new Date(attempt.completedAt).toLocaleDateString()
+                            : "In progress"}
+                        </p>
+                      </div>
+                      <span className="font-mono text-sm font-bold text-[#E85D04] dark:text-[#F97316]">
+                        {attempt.totalScore !== null
+                          ? `${attempt.totalScore} pts`
+                          : "Score Pending"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className={`${cardClassName} flex flex-col items-center gap-2 py-8 text-center sm:py-10`}>
+                  <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-[#0B0C0E] dark:text-slate-400">
+                    <BadgeCheck aria-hidden="true" className="size-5" />
+                  </span>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    No audited transcripts recorded yet
+                  </h3>
+                  <p className="max-w-xl text-xs leading-relaxed text-slate-600 dark:text-slate-400 sm:text-sm">
+                    Completed mobile evaluations and Proofline AST node signatures
+                    will appear here once ratified.
+                  </p>
+                </div>
+              )}
             </section>
           </section>
 

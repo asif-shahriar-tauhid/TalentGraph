@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:talentgraph/core/error/app_failure.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/core/storage/token_store.dart';
@@ -10,6 +10,7 @@ import 'package:talentgraph/features/auth/data/auth_repository.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
+import 'package:talentgraph/features/subscription/subscription_controller.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) {
   return SecureTokenStore(storage: FlutterSecureStorage());
@@ -21,7 +22,14 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
 
 class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
   late final AuthRepository _repository;
+  DioClient? _dioClient;
   bool _bootstrapped = false;
+
+  /// Shared authenticated DioClient for API repositories.
+  DioClient get dioClient => _dioClient ??= DioClient(
+    tokenStore: ref.read(tokenStoreProvider),
+    refreshHandler: this,
+  );
 
   /// Exposed for testing only.
   AuthRepository get repository => _repository;
@@ -56,8 +64,8 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
 
   /// Creates the repository — overridden in tests to inject a fake API.
   AuthRepository _createRepository(TokenStore tokenStore) {
-    final dioClient = DioClient(tokenStore: tokenStore, refreshHandler: this);
-    return AuthRepository(api: AuthApi(dioClient), tokenStore: tokenStore);
+    _dioClient ??= DioClient(tokenStore: tokenStore, refreshHandler: this);
+    return AuthRepository(api: AuthApi(_dioClient!), tokenStore: tokenStore);
   }
 
   @override
@@ -93,16 +101,25 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
         state = const AuthSignedOut(notice: AuthStrings.accessDenied);
         return;
       }
+      // Sync subscription state from user profile
+      ref.read(subscriptionControllerProvider.notifier).syncFromUser(user);
       state = AuthSignedIn(user);
     } on DioException catch (e) {
       final failure = mapDioException(e);
-      await _repository.clearTokens();
+      if (_isExplicitAuthRejection(e)) {
+        await _repository.clearTokens();
+      }
       state = AuthSignedOut(notice: noticeFor(failure));
     } on Exception catch (e) {
       debugPrint('AuthController.bootstrap error: ${e.runtimeType}');
-      await _repository.clearTokens();
       state = const AuthSignedOut(notice: AuthStrings.failed);
     }
+  }
+
+  bool _isExplicitAuthRejection(Object error) {
+    return error is DioException &&
+        (error.response?.statusCode == 401 ||
+            error.response?.statusCode == 403);
   }
 
   /// GitHub OAuth flow: authorize URL → system browser → verify state →
@@ -124,6 +141,8 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
           state = const AuthSignedOut(notice: AuthStrings.accessDenied);
           return;
         }
+        // Sync subscription state from user profile
+        ref.read(subscriptionControllerProvider.notifier).syncFromUser(u);
         state = AuthSignedIn(u);
       case AuthFailure(:final failure):
         state = AuthSignedOut(notice: noticeFor(failure));
@@ -147,6 +166,7 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
       case DioExceptionType.cancel:
         return const AppFailureCanceled();
       case DioExceptionType.connectionTimeout:
+      case DioExceptionType.connectionError:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.unknown:

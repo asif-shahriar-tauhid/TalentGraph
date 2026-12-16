@@ -39,6 +39,10 @@ export type CandidateSkillMinAggregateOutputType = {
   candidateId: string | null
   skillId: string | null
   overallScore: number | null
+  scoredByModel: string | null
+  isFallbackScored: boolean | null
+  rubricVersion: string | null
+  lastSyncedAt: Date | null
 }
 
 export type CandidateSkillMaxAggregateOutputType = {
@@ -46,6 +50,10 @@ export type CandidateSkillMaxAggregateOutputType = {
   candidateId: string | null
   skillId: string | null
   overallScore: number | null
+  scoredByModel: string | null
+  isFallbackScored: boolean | null
+  rubricVersion: string | null
+  lastSyncedAt: Date | null
 }
 
 export type CandidateSkillCountAggregateOutputType = {
@@ -53,6 +61,11 @@ export type CandidateSkillCountAggregateOutputType = {
   candidateId: number
   skillId: number
   overallScore: number
+  dossier: number
+  scoredByModel: number
+  isFallbackScored: number
+  rubricVersion: number
+  lastSyncedAt: number
   _all: number
 }
 
@@ -70,6 +83,10 @@ export type CandidateSkillMinAggregateInputType = {
   candidateId?: true
   skillId?: true
   overallScore?: true
+  scoredByModel?: true
+  isFallbackScored?: true
+  rubricVersion?: true
+  lastSyncedAt?: true
 }
 
 export type CandidateSkillMaxAggregateInputType = {
@@ -77,6 +94,10 @@ export type CandidateSkillMaxAggregateInputType = {
   candidateId?: true
   skillId?: true
   overallScore?: true
+  scoredByModel?: true
+  isFallbackScored?: true
+  rubricVersion?: true
+  lastSyncedAt?: true
 }
 
 export type CandidateSkillCountAggregateInputType = {
@@ -84,6 +105,11 @@ export type CandidateSkillCountAggregateInputType = {
   candidateId?: true
   skillId?: true
   overallScore?: true
+  dossier?: true
+  scoredByModel?: true
+  isFallbackScored?: true
+  rubricVersion?: true
+  lastSyncedAt?: true
   _all?: true
 }
 
@@ -178,6 +204,11 @@ export type CandidateSkillGroupByOutputType = {
   candidateId: string
   skillId: string
   overallScore: number
+  dossier: runtime.JsonValue | null
+  scoredByModel: string | null
+  isFallbackScored: boolean
+  rubricVersion: string | null
+  lastSyncedAt: Date | null
   _count: CandidateSkillCountAggregateOutputType | null
   _avg: CandidateSkillAvgAggregateOutputType | null
   _sum: CandidateSkillSumAggregateOutputType | null
@@ -208,6 +239,11 @@ export type CandidateSkillWhereInput = {
   candidateId?: Prisma.StringFilter<"CandidateSkill"> | string
   skillId?: Prisma.StringFilter<"CandidateSkill"> | string
   overallScore?: Prisma.FloatFilter<"CandidateSkill"> | number
+  dossier?: Prisma.JsonNullableFilter<"CandidateSkill">
+  scoredByModel?: Prisma.StringNullableFilter<"CandidateSkill"> | string | null
+  isFallbackScored?: Prisma.BoolFilter<"CandidateSkill"> | boolean
+  rubricVersion?: Prisma.StringNullableFilter<"CandidateSkill"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"CandidateSkill"> | Date | string | null
   candidate?: Prisma.XOR<Prisma.CandidateProfileScalarRelationFilter, Prisma.CandidateProfileWhereInput>
   skill?: Prisma.XOR<Prisma.SkillScalarRelationFilter, Prisma.SkillWhereInput>
   evidence?: Prisma.EvidenceListRelationFilter
@@ -218,6 +254,11 @@ export type CandidateSkillOrderByWithRelationInput = {
   candidateId?: Prisma.SortOrder
   skillId?: Prisma.SortOrder
   overallScore?: Prisma.SortOrder
+  dossier?: Prisma.SortOrderInput | Prisma.SortOrder
+  scoredByModel?: Prisma.SortOrderInput | Prisma.SortOrder
+  isFallbackScored?: Prisma.SortOrder
+  rubricVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   candidate?: Prisma.CandidateProfileOrderByWithRelationInput
   skill?: Prisma.SkillOrderByWithRelationInput
   evidence?: Prisma.EvidenceOrderByRelationAggregateInput
@@ -232,6 +273,11 @@ export type CandidateSkillWhereUniqueInput = Prisma.AtLeast<{
   candidateId?: Prisma.StringFilter<"CandidateSkill"> | string
   skillId?: Prisma.StringFilter<"CandidateSkill"> | string
   overallScore?: Prisma.FloatFilter<"CandidateSkill"> | number
+  dossier?: Prisma.JsonNullableFilter<"CandidateSkill">
+  scoredByModel?: Prisma.StringNullableFilter<"CandidateSkill"> | string | null
+  isFallbackScored?: Prisma.BoolFilter<"CandidateSkill"> | boolean
+  rubricVersion?: Prisma.StringNullableFilter<"CandidateSkill"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"CandidateSkill"> | Date | string | null
   candidate?: Prisma.XOR<Prisma.CandidateProfileScalarRelationFilter, Prisma.CandidateProfileWhereInput>
   skill?: Prisma.XOR<Prisma.SkillScalarRelationFilter, Prisma.SkillWhereInput>
   evidence?: Prisma.EvidenceListRelationFilter
@@ -242,6 +288,11 @@ export type CandidateSkillOrderByWithAggregationInput = {
   candidateId?: Prisma.SortOrder
   skillId?: Prisma.SortOrder
   overallScore?: Prisma.SortOrder
+  dossier?: Prisma.SortOrderInput | Prisma.SortOrder
+  scoredByModel?: Prisma.SortOrderInput | Prisma.SortOrder
+  isFallbackScored?: Prisma.SortOrder
+  rubricVersion?: Prisma.SortOrderInput | Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.CandidateSkillCountOrderByAggregateInput
   _avg?: Prisma.CandidateSkillAvgOrderByAggregateInput
   _max?: Prisma.CandidateSkillMaxOrderByAggregateInput
@@ -257,11 +308,21 @@ export type CandidateSkillScalarWhereWithAggregatesInput = {
   candidateId?: Prisma.StringWithAggregatesFilter<"CandidateSkill"> | string
   skillId?: Prisma.StringWithAggregatesFilter<"CandidateSkill"> | string
   overallScore?: Prisma.FloatWithAggregatesFilter<"CandidateSkill"> | number
+  dossier?: Prisma.JsonNullableWithAggregatesFilter<"CandidateSkill">
+  scoredByModel?: Prisma.StringNullableWithAggregatesFilter<"CandidateSkill"> | string | null
+  isFallbackScored?: Prisma.BoolWithAggregatesFilter<"CandidateSkill"> | boolean
+  rubricVersion?: Prisma.StringNullableWithAggregatesFilter<"CandidateSkill"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"CandidateSkill"> | Date | string | null
 }
 
 export type CandidateSkillCreateInput = {
   id?: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   candidate: Prisma.CandidateProfileCreateNestedOneWithoutSkillsInput
   skill: Prisma.SkillCreateNestedOneWithoutCandidateSkillsInput
   evidence?: Prisma.EvidenceCreateNestedManyWithoutCandidateSkillInput
@@ -272,12 +333,22 @@ export type CandidateSkillUncheckedCreateInput = {
   candidateId: string
   skillId: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   evidence?: Prisma.EvidenceUncheckedCreateNestedManyWithoutCandidateSkillInput
 }
 
 export type CandidateSkillUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidate?: Prisma.CandidateProfileUpdateOneRequiredWithoutSkillsNestedInput
   skill?: Prisma.SkillUpdateOneRequiredWithoutCandidateSkillsNestedInput
   evidence?: Prisma.EvidenceUpdateManyWithoutCandidateSkillNestedInput
@@ -288,6 +359,11 @@ export type CandidateSkillUncheckedUpdateInput = {
   candidateId?: Prisma.StringFieldUpdateOperationsInput | string
   skillId?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   evidence?: Prisma.EvidenceUncheckedUpdateManyWithoutCandidateSkillNestedInput
 }
 
@@ -296,11 +372,21 @@ export type CandidateSkillCreateManyInput = {
   candidateId: string
   skillId: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
 }
 
 export type CandidateSkillUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type CandidateSkillUncheckedUpdateManyInput = {
@@ -308,6 +394,11 @@ export type CandidateSkillUncheckedUpdateManyInput = {
   candidateId?: Prisma.StringFieldUpdateOperationsInput | string
   skillId?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type CandidateSkillListRelationFilter = {
@@ -330,6 +421,11 @@ export type CandidateSkillCountOrderByAggregateInput = {
   candidateId?: Prisma.SortOrder
   skillId?: Prisma.SortOrder
   overallScore?: Prisma.SortOrder
+  dossier?: Prisma.SortOrder
+  scoredByModel?: Prisma.SortOrder
+  isFallbackScored?: Prisma.SortOrder
+  rubricVersion?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
 }
 
 export type CandidateSkillAvgOrderByAggregateInput = {
@@ -341,6 +437,10 @@ export type CandidateSkillMaxOrderByAggregateInput = {
   candidateId?: Prisma.SortOrder
   skillId?: Prisma.SortOrder
   overallScore?: Prisma.SortOrder
+  scoredByModel?: Prisma.SortOrder
+  isFallbackScored?: Prisma.SortOrder
+  rubricVersion?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
 }
 
 export type CandidateSkillMinOrderByAggregateInput = {
@@ -348,6 +448,10 @@ export type CandidateSkillMinOrderByAggregateInput = {
   candidateId?: Prisma.SortOrder
   skillId?: Prisma.SortOrder
   overallScore?: Prisma.SortOrder
+  scoredByModel?: Prisma.SortOrder
+  isFallbackScored?: Prisma.SortOrder
+  rubricVersion?: Prisma.SortOrder
+  lastSyncedAt?: Prisma.SortOrder
 }
 
 export type CandidateSkillSumOrderByAggregateInput = {
@@ -451,6 +555,10 @@ export type FloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
+}
+
 export type CandidateSkillCreateNestedOneWithoutEvidenceInput = {
   create?: Prisma.XOR<Prisma.CandidateSkillCreateWithoutEvidenceInput, Prisma.CandidateSkillUncheckedCreateWithoutEvidenceInput>
   connectOrCreate?: Prisma.CandidateSkillCreateOrConnectWithoutEvidenceInput
@@ -468,6 +576,11 @@ export type CandidateSkillUpdateOneRequiredWithoutEvidenceNestedInput = {
 export type CandidateSkillCreateWithoutCandidateInput = {
   id?: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   skill: Prisma.SkillCreateNestedOneWithoutCandidateSkillsInput
   evidence?: Prisma.EvidenceCreateNestedManyWithoutCandidateSkillInput
 }
@@ -476,6 +589,11 @@ export type CandidateSkillUncheckedCreateWithoutCandidateInput = {
   id?: string
   skillId: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   evidence?: Prisma.EvidenceUncheckedCreateNestedManyWithoutCandidateSkillInput
 }
 
@@ -513,11 +631,21 @@ export type CandidateSkillScalarWhereInput = {
   candidateId?: Prisma.StringFilter<"CandidateSkill"> | string
   skillId?: Prisma.StringFilter<"CandidateSkill"> | string
   overallScore?: Prisma.FloatFilter<"CandidateSkill"> | number
+  dossier?: Prisma.JsonNullableFilter<"CandidateSkill">
+  scoredByModel?: Prisma.StringNullableFilter<"CandidateSkill"> | string | null
+  isFallbackScored?: Prisma.BoolFilter<"CandidateSkill"> | boolean
+  rubricVersion?: Prisma.StringNullableFilter<"CandidateSkill"> | string | null
+  lastSyncedAt?: Prisma.DateTimeNullableFilter<"CandidateSkill"> | Date | string | null
 }
 
 export type CandidateSkillCreateWithoutSkillInput = {
   id?: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   candidate: Prisma.CandidateProfileCreateNestedOneWithoutSkillsInput
   evidence?: Prisma.EvidenceCreateNestedManyWithoutCandidateSkillInput
 }
@@ -526,6 +654,11 @@ export type CandidateSkillUncheckedCreateWithoutSkillInput = {
   id?: string
   candidateId: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   evidence?: Prisma.EvidenceUncheckedCreateNestedManyWithoutCandidateSkillInput
 }
 
@@ -558,6 +691,11 @@ export type CandidateSkillUpdateManyWithWhereWithoutSkillInput = {
 export type CandidateSkillCreateWithoutEvidenceInput = {
   id?: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
   candidate: Prisma.CandidateProfileCreateNestedOneWithoutSkillsInput
   skill: Prisma.SkillCreateNestedOneWithoutCandidateSkillsInput
 }
@@ -567,6 +705,11 @@ export type CandidateSkillUncheckedCreateWithoutEvidenceInput = {
   candidateId: string
   skillId: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
 }
 
 export type CandidateSkillCreateOrConnectWithoutEvidenceInput = {
@@ -588,6 +731,11 @@ export type CandidateSkillUpdateToOneWithWhereWithoutEvidenceInput = {
 export type CandidateSkillUpdateWithoutEvidenceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidate?: Prisma.CandidateProfileUpdateOneRequiredWithoutSkillsNestedInput
   skill?: Prisma.SkillUpdateOneRequiredWithoutCandidateSkillsNestedInput
 }
@@ -597,17 +745,32 @@ export type CandidateSkillUncheckedUpdateWithoutEvidenceInput = {
   candidateId?: Prisma.StringFieldUpdateOperationsInput | string
   skillId?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type CandidateSkillCreateManyCandidateInput = {
   id?: string
   skillId: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
 }
 
 export type CandidateSkillUpdateWithoutCandidateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   skill?: Prisma.SkillUpdateOneRequiredWithoutCandidateSkillsNestedInput
   evidence?: Prisma.EvidenceUpdateManyWithoutCandidateSkillNestedInput
 }
@@ -616,6 +779,11 @@ export type CandidateSkillUncheckedUpdateWithoutCandidateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   skillId?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   evidence?: Prisma.EvidenceUncheckedUpdateManyWithoutCandidateSkillNestedInput
 }
 
@@ -623,17 +791,32 @@ export type CandidateSkillUncheckedUpdateManyWithoutCandidateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   skillId?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type CandidateSkillCreateManySkillInput = {
   id?: string
   candidateId: string
   overallScore: number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: string | null
+  isFallbackScored?: boolean
+  rubricVersion?: string | null
+  lastSyncedAt?: Date | string | null
 }
 
 export type CandidateSkillUpdateWithoutSkillInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   candidate?: Prisma.CandidateProfileUpdateOneRequiredWithoutSkillsNestedInput
   evidence?: Prisma.EvidenceUpdateManyWithoutCandidateSkillNestedInput
 }
@@ -642,6 +825,11 @@ export type CandidateSkillUncheckedUpdateWithoutSkillInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   candidateId?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   evidence?: Prisma.EvidenceUncheckedUpdateManyWithoutCandidateSkillNestedInput
 }
 
@@ -649,6 +837,11 @@ export type CandidateSkillUncheckedUpdateManyWithoutSkillInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   candidateId?: Prisma.StringFieldUpdateOperationsInput | string
   overallScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  dossier?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  scoredByModel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFallbackScored?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rubricVersion?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  lastSyncedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -687,6 +880,11 @@ export type CandidateSkillSelect<ExtArgs extends runtime.Types.Extensions.Intern
   candidateId?: boolean
   skillId?: boolean
   overallScore?: boolean
+  dossier?: boolean
+  scoredByModel?: boolean
+  isFallbackScored?: boolean
+  rubricVersion?: boolean
+  lastSyncedAt?: boolean
   candidate?: boolean | Prisma.CandidateProfileDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
   evidence?: boolean | Prisma.CandidateSkill$evidenceArgs<ExtArgs>
@@ -698,6 +896,11 @@ export type CandidateSkillSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   candidateId?: boolean
   skillId?: boolean
   overallScore?: boolean
+  dossier?: boolean
+  scoredByModel?: boolean
+  isFallbackScored?: boolean
+  rubricVersion?: boolean
+  lastSyncedAt?: boolean
   candidate?: boolean | Prisma.CandidateProfileDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["candidateSkill"]>
@@ -707,6 +910,11 @@ export type CandidateSkillSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   candidateId?: boolean
   skillId?: boolean
   overallScore?: boolean
+  dossier?: boolean
+  scoredByModel?: boolean
+  isFallbackScored?: boolean
+  rubricVersion?: boolean
+  lastSyncedAt?: boolean
   candidate?: boolean | Prisma.CandidateProfileDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["candidateSkill"]>
@@ -716,9 +924,14 @@ export type CandidateSkillSelectScalar = {
   candidateId?: boolean
   skillId?: boolean
   overallScore?: boolean
+  dossier?: boolean
+  scoredByModel?: boolean
+  isFallbackScored?: boolean
+  rubricVersion?: boolean
+  lastSyncedAt?: boolean
 }
 
-export type CandidateSkillOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "candidateId" | "skillId" | "overallScore", ExtArgs["result"]["candidateSkill"]>
+export type CandidateSkillOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "candidateId" | "skillId" | "overallScore" | "dossier" | "scoredByModel" | "isFallbackScored" | "rubricVersion" | "lastSyncedAt", ExtArgs["result"]["candidateSkill"]>
 export type CandidateSkillInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   candidate?: boolean | Prisma.CandidateProfileDefaultArgs<ExtArgs>
   skill?: boolean | Prisma.SkillDefaultArgs<ExtArgs>
@@ -746,6 +959,11 @@ export type $CandidateSkillPayload<ExtArgs extends runtime.Types.Extensions.Inte
     candidateId: string
     skillId: string
     overallScore: number
+    dossier: runtime.JsonValue | null
+    scoredByModel: string | null
+    isFallbackScored: boolean
+    rubricVersion: string | null
+    lastSyncedAt: Date | null
   }, ExtArgs["result"]["candidateSkill"]>
   composites: {}
 }
@@ -1176,6 +1394,11 @@ export interface CandidateSkillFieldRefs {
   readonly candidateId: Prisma.FieldRef<"CandidateSkill", 'String'>
   readonly skillId: Prisma.FieldRef<"CandidateSkill", 'String'>
   readonly overallScore: Prisma.FieldRef<"CandidateSkill", 'Float'>
+  readonly dossier: Prisma.FieldRef<"CandidateSkill", 'Json'>
+  readonly scoredByModel: Prisma.FieldRef<"CandidateSkill", 'String'>
+  readonly isFallbackScored: Prisma.FieldRef<"CandidateSkill", 'Boolean'>
+  readonly rubricVersion: Prisma.FieldRef<"CandidateSkill", 'String'>
+  readonly lastSyncedAt: Prisma.FieldRef<"CandidateSkill", 'DateTime'>
 }
     
 

@@ -19,6 +19,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useCandidateApplications, useCandidateProfile } from "@/hooks";
+import { useAuth } from "@/providers/authProvider";
 
 const cardClassName =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#141414] sm:p-5";
@@ -231,7 +233,23 @@ function StatusPill({
 }
 
 export function CandidateSubscriptionView() {
+  const { user } = useAuth();
+  const { data: profileRes } = useCandidateProfile(Boolean(user));
+  const { data: appsRes } = useCandidateApplications(
+    { limit: 50 },
+    Boolean(user),
+  );
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  const profile = profileRes?.data;
+  const tier = profile?.subscriptionTier ?? "FREE";
+  const syncUsed = profile?.syncQuota?.used ?? 0;
+  const syncTotal = profile?.syncQuota?.total ?? 3;
+  const syncPct = syncTotal > 0 ? Math.min(100, Math.round((syncUsed / syncTotal) * 100)) : 0;
+  const apps = appsRes?.data ?? [];
+  const activeAppsCount = apps.filter((a) => a.status !== "REJECTED").length;
+  const pendingExamsCount = apps.filter((a) => a.status === "ASSESSMENT_PENDING").length;
+  const completedExamsCount = apps.flatMap((a) => a.assessmentAttempts).filter((t) => t.status === "COMPLETED" || t.status === "REVIEWED").length;
 
   useEffect(() => {
     if (!isCheckoutOpen) return;
@@ -282,7 +300,7 @@ export function CandidateSubscriptionView() {
             <StatusPill
               label="Active Tier"
               tone="emerald"
-              value="Candidate Free (Active)"
+              value={`Candidate ${tier} (Active)`}
             />
             <StatusPill
               icon={ShieldCheck}
@@ -501,12 +519,12 @@ export function CandidateSubscriptionView() {
           <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
             <QuotaCard
               color="orange"
-              detail="0% used"
-              footnote="Resets 1st of month"
+              detail={`${syncPct}% used`}
+              footnote="Resets monthly"
               icon={GitBranch}
               label="GitHub AST Parsing"
-              percent={0}
-              value="0 / 3 Repos"
+              percent={syncPct}
+              value={`${syncUsed} / ${syncTotal} Syncs`}
             />
             <QuotaCard
               color="sky"
@@ -516,7 +534,7 @@ export function CandidateSubscriptionView() {
               icon={Briefcase}
               label="Active Applications"
               percent={0}
-              value="0 Active"
+              value={`${activeAppsCount} Active`}
             />
             <QuotaCard
               color="emerald"
@@ -525,7 +543,7 @@ export function CandidateSubscriptionView() {
               icon={ClipboardCheck}
               label="Proctored Assessments"
               percent={0}
-              value="0 Pending / 0 Completed"
+              value={`${pendingExamsCount} Pending / ${completedExamsCount} Completed`}
             />
           </div>
         </section>

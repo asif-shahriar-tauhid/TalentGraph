@@ -5,7 +5,14 @@ export type UserRole =
   | "SYSTEM_ADMIN"
   | "ADMIN";
 
-export type SubscriptionTier = "FREE" | "PRO" | "TEAM" | "PREMIUM";
+export type SubscriptionTier =
+  | "FREE"
+  | "PRO"
+  | "TEAM"
+  | "PREMIUM"
+  | "STARTER"
+  | "GROWTH"
+  | "PAY_PER_JOB";
 
 export type CompanyVerificationStatus =
   | "DRAFT"

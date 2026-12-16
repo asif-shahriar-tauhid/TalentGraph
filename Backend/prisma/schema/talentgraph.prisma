@@ -16,6 +16,8 @@ model CandidateProfile {
   applications      Application[]
   subscriptions     Subscription[]
   transactions      Transaction[]
+  comparisonsAsA    CandidateComparison[] @relation("ComparisonCandidateA")
+  comparisonsAsB    CandidateComparison[] @relation("ComparisonCandidateB")
 }
 
 model Company {
@@ -42,14 +44,15 @@ model Company {
 }
 
 model RecruiterProfile {
-  id                  String               @id @default(uuid())
-  userId              String               @unique
-  companyId           String
-  name                String
-  user                User                 @relation(fields: [userId], references: [id])
-  company             Company              @relation(fields: [companyId], references: [id])
-  jobs                Job[]
-  assessmentTemplates AssessmentTemplate[]
+  id                   String               @id @default(uuid())
+  userId               String               @unique
+  companyId            String
+  name                 String
+  user                 User                 @relation(fields: [userId], references: [id])
+  company              Company              @relation(fields: [companyId], references: [id])
+  jobs                 Job[]
+  assessmentTemplates  AssessmentTemplate[]
+  raisedIntegrityFlags IntegrityFlag[]
 
   @@index([companyId])
 }
@@ -68,6 +71,11 @@ model CandidateSkill {
   candidateId  String
   skillId      String
   overallScore Float
+  dossier          Json?
+  scoredByModel    String?
+  isFallbackScored Boolean   @default(false)
+  rubricVersion    String?
+  lastSyncedAt     DateTime?
   candidate    CandidateProfile @relation(fields: [candidateId], references: [id])
   skill        Skill            @relation(fields: [skillId], references: [id])
   evidence     Evidence[]
@@ -97,6 +105,9 @@ model GitHubRepo {
   repoUrl           String
   isSelected        Boolean          @default(false)
   lastSyncCommitSha String?
+  repoDigest          Json?
+  digestRubricVersion String?
+  lastSyncedAt        DateTime?
   languages         Json
   dependencies      Json
   stargazers        Int
@@ -107,20 +118,28 @@ model GitHubRepo {
 }
 
 model Job {
-  id           String                @id @default(uuid())
-  companyId    String
-  recruiterId  String
-  title        String
-  description  String
-  status       JobStatus             @default(DRAFT)
-  assessmentId String?
-  createdAt    DateTime              @default(now())
-  updatedAt    DateTime              @updatedAt
+  id               String                @id @default(uuid())
+  companyId        String
+  recruiterId      String
+  title            String
+  description      String
+  status           JobStatus             @default(DRAFT)
+  assessmentId     String?
+  workArrangement  WorkArrangement?
+  location         String?
+  jobType          JobType?
+  experienceLevel  ExperienceLevel?
+  responsibilities String[]              @default([])
+  eligibilityNotes String?
+  closesAt         DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
   company      Company               @relation(fields: [companyId], references: [id])
   recruiter    RecruiterProfile      @relation(fields: [recruiterId], references: [id])
   assessment   AssessmentTemplate?   @relation(fields: [assessmentId], references: [id])
   requirements JobSkillRequirement[]
   applications Application[]
+  comparisons  CandidateComparison[]
 
   @@index([companyId, status])
   @@index([recruiterId])
@@ -154,7 +173,7 @@ model Application {
   updatedAt          DateTime            @updatedAt
   job                Job                 @relation(fields: [jobId], references: [id])
   candidate          CandidateProfile    @relation(fields: [candidateId], references: [id])
-  assessmentAttempts AssessmentAttempt[]
+  assessmentAttempt  AssessmentAttempt?
 
   @@unique([jobId, candidateId])
   @@index([candidateId])
@@ -168,6 +187,8 @@ model AssessmentTemplate {
   title               String
   description         String
   overallDurationSecs Int              @default(300)
+  startsAt            DateTime?
+  endsAt              DateTime?
   company             Company          @relation(fields: [companyId], references: [id])
   createdBy           RecruiterProfile @relation(fields: [createdById], references: [id])
   jobs                Job[]
@@ -192,24 +213,24 @@ model Question {
 }
 
 model AssessmentAttempt {
-  id             String                    @id @default(uuid())
-  applicationId  String
-  status         AttemptStatus             @default(STARTED)
-  totalScore     Float                     @default(0)
-  configSnapshot Json                      @default("{}")
-  reviewVerdict  IntegrityReviewVerdict    @default(PENDING)
-  reviewerId     String?
-  reviewReason   String?
-  reviewedAt     DateTime?
-  startedAt      DateTime                  @default(now())
-  completedAt    DateTime?
-  application    Application               @relation(fields: [applicationId], references: [id])
-  answers        AssessmentAnswer[]
-  snapshots      AssessmentSnapshot[]
-  audioSnapshots AssessmentAudioSnapshot[]
-  integrityFlags IntegrityFlag[]
-
-  @@index([applicationId])
+  id               String                    @id @default(uuid())
+  applicationId    String                    @unique
+  status           AttemptStatus             @default(STARTED)
+  totalScore       Float                     @default(0)
+  isScorePublished Boolean                   @default(false) // <-- add
+  scorePublishedAt DateTime?                                   // <-- add
+  configSnapshot   Json                      @default("{}")
+  reviewVerdict    IntegrityReviewVerdict    @default(PENDING)
+  reviewerId       String?
+  reviewReason     String?
+  reviewedAt       DateTime?
+  startedAt        DateTime                  @default(now())
+  completedAt      DateTime?
+  application      Application               @relation(fields: [applicationId], references: [id])
+  answers          AssessmentAnswer[]
+  snapshots        AssessmentSnapshot[]
+  audioSnapshots   AssessmentAudioSnapshot[]
+  integrityFlags   IntegrityFlag[]
 }
 
 model AssessmentAnswer {
@@ -223,15 +244,18 @@ model AssessmentAnswer {
   attempt        AssessmentAttempt @relation(fields: [attemptId], references: [id])
   question       Question          @relation(fields: [questionId], references: [id])
 
+  @@unique([attemptId, questionId]) // <-- add (prevents duplicate answer per question)
   @@index([attemptId])
 }
 
 model AssessmentSnapshot {
-  id        String            @id @default(uuid())
-  attemptId String
-  imageUrl  String
-  timestamp DateTime
-  attempt   AssessmentAttempt @relation(fields: [attemptId], references: [id])
+  id          String            @id @default(uuid())
+  attemptId   String
+  imageUrl    String
+  elapsedSecs Int               @default(0) // <-- add (exam start theke koto second-e capture)
+  timestamp   DateTime          @default(now())
+  attempt     AssessmentAttempt @relation(fields: [attemptId], references: [id])
+  flags       IntegrityFlag[]
 
   @@index([attemptId])
 }
@@ -240,11 +264,12 @@ model AssessmentAudioSnapshot {
   id                 String            @id @default(uuid())
   attemptId          String
   audioUrl           String
-  durationSecs       Int
-  decibelLevel       Float
-  detectedVoiceCount Int
-  transcription      String
-  timestamp          DateTime
+  durationSecs       Int               @default(30) // <-- update
+  elapsedSecs        Int               @default(0)  // <-- add (exam start theke koto second-e capture)
+  decibelLevel       Float             @default(0)  // <-- update
+  detectedVoiceCount Int               @default(0)  // <-- update
+  transcription      String            @default("") // <-- update
+  timestamp          DateTime          @default(now())
   attempt            AssessmentAttempt @relation(fields: [attemptId], references: [id])
   flags              IntegrityFlag[]
 
@@ -252,16 +277,21 @@ model AssessmentAudioSnapshot {
 }
 
 model IntegrityFlag {
-  id              String                   @id @default(uuid())
-  attemptId       String
-  audioSnapshotId String?
-  type            String
-  description     String
-  timestamp       DateTime
-  attempt         AssessmentAttempt        @relation(fields: [attemptId], references: [id])
-  audioSnapshot   AssessmentAudioSnapshot? @relation(fields: [audioSnapshotId], references: [id])
+  id                   String                   @id @default(uuid())
+  attemptId            String
+  snapshotId           String?
+  audioSnapshotId      String?
+  flaggedByRecruiterId String?
+  type                 String
+  description          String
+  timestamp            DateTime
+  attempt              AssessmentAttempt        @relation(fields: [attemptId], references: [id])
+  snapshot             AssessmentSnapshot?      @relation(fields: [snapshotId], references: [id])
+  audioSnapshot        AssessmentAudioSnapshot? @relation(fields: [audioSnapshotId], references: [id])
+  flaggedByRecruiter   RecruiterProfile?        @relation(fields: [flaggedByRecruiterId], references: [id])
 
   @@index([attemptId])
+  @@index([snapshotId])
 }
 
 model Subscription {
@@ -329,4 +359,27 @@ model BackgroundJob {
 
   @@index([type, correlationId, status])
   @@index([status, createdAt])
+}
+
+
+model CandidateComparison {
+  id             String           @id @default(uuid())
+  jobId          String
+  candidateAId   String
+  candidateBId   String
+  jobWeightsHash String
+  syncVersionA   String
+  syncVersionB   String
+  rubricVersion  String           @default("v2")
+  provider       String
+  modelUsed      String
+  verdict        Json
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  job            Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidateA     CandidateProfile @relation("ComparisonCandidateA", fields: [candidateAId], references: [id], onDelete: Cascade)
+  candidateB     CandidateProfile @relation("ComparisonCandidateB", fields: [candidateBId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, candidateAId, candidateBId, jobWeightsHash, syncVersionA, syncVersionB, rubricVersion], name: "comparison_cache_key")
+  @@index([jobId, candidateAId, candidateBId])
 }

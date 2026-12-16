@@ -21,8 +21,10 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  useCandidateApplications,
   useCandidateCVStatus,
   useCandidateProfile,
+  useCandidateSkillGraph,
   useGithubSyncStatus,
   useSyncGithubRepos,
 } from "@/hooks";
@@ -77,6 +79,11 @@ export function CandidateDashboardView() {
     isError: isSyncStatusError,
     isLoading: isSyncStatusLoading,
   } = useGithubSyncStatus(Boolean(user));
+  const { data: applicationsRes } = useCandidateApplications(
+    { limit: 20 },
+    Boolean(user),
+  );
+  const { data: skillGraphRes } = useCandidateSkillGraph(Boolean(user));
   const { mutate: triggerSync, isPending: isSyncPending } =
     useSyncGithubRepos();
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -88,6 +95,17 @@ export function CandidateDashboardView() {
   const profile = profileRes?.data;
   const cvStatus = cvStatusRes?.data;
   const verifiedSkills = profile?.verifiedSkills ?? [];
+  const skillGraphCount =
+    skillGraphRes?.data?.verifiedSkillsCount ?? verifiedSkills.length;
+  const applicationsList = applicationsRes?.data ?? [];
+  const totalApplicationsCount =
+    applicationsRes?.meta?.total ?? applicationsList.length;
+  const activeApplicationsCount = applicationsList.filter(
+    (app) => app.status !== "REJECTED",
+  ).length;
+  const interviewStageCount = applicationsList.filter(
+    (app) => app.status === "INTERVIEW" || app.status === "SHORTLISTED",
+  ).length;
   const isCVStatusUnavailable = Boolean(profile?.cvUrl && isCVStatusError);
 
   const handleSendLink = (event: FormEvent<HTMLFormElement>) => {
@@ -279,14 +297,14 @@ export function CandidateDashboardView() {
         <KpiCard
           label="SkillGraph Demonstrations"
           value={
-            isProfileError ? "Unavailable" : `${verifiedSkills.length} Verified`
+            isProfileError ? "Unavailable" : `${skillGraphCount} Verified`
           }
           detail={
             isProfileError
               ? "Skill data could not be loaded"
               : isProfileLoading
                 ? "Loading verified skills"
-                : verifiedSkills.length === 0
+                : skillGraphCount === 0
                   ? "No linked demonstrations"
                   : "Verified in your SkillGraph"
           }
@@ -294,8 +312,12 @@ export function CandidateDashboardView() {
         />
         <KpiCard
           label="Active Applications"
-          value="0 Positions"
-          detail="No active applications"
+          value={`${activeApplicationsCount} Positions`}
+          detail={
+            totalApplicationsCount === 0
+              ? "No active applications"
+              : `${totalApplicationsCount} total submitted`
+          }
           icon={Briefcase}
         />
       </section>
@@ -317,39 +339,84 @@ export function CandidateDashboardView() {
           >
             <span className="flex-1 rounded-md bg-white px-2 py-2 text-center text-xs font-semibold text-[#090D16] shadow-sm dark:bg-[#121417] dark:text-white">
               All{" "}
-              <span className="ml-1 text-slate-500 dark:text-zinc-400">0</span>
+              <span className="ml-1 text-slate-500 dark:text-zinc-400">
+                {totalApplicationsCount}
+              </span>
             </span>
             <span className="flex-1 px-2 py-2 text-center text-xs font-medium text-slate-600 dark:text-zinc-400">
-              Active <span className="ml-1">0</span>
+              Active <span className="ml-1">{activeApplicationsCount}</span>
             </span>
             <span className="flex-1 px-2 py-2 text-center text-xs font-medium text-slate-600 dark:text-zinc-400">
-              Offers <span className="ml-1">0</span>
+              Shortlisted <span className="ml-1">{interviewStageCount}</span>
             </span>
           </div>
         </div>
-        <div
-          className={`${cardClassName} flex flex-col items-center text-center`}
-        >
-          <span className="flex size-10 items-center justify-center rounded-full border border-slate-200 bg-[#F8FAFC] text-slate-600 dark:border-white/[0.08] dark:bg-[#0B0C0E] dark:text-zinc-400">
-            <Briefcase aria-hidden="true" className="size-5" />
-          </span>
-          <h3 className="mt-3 text-sm font-semibold text-[#090D16] dark:text-white">
-            No active job applications yet — explore verified roles to apply
-          </h3>
-          <p className="mt-1 max-w-lg text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-            Applications you submit will be listed here with their current
-            status and next steps.
-          </p>
-          <Button
-            size="sm"
-            render={<Link href="/candidate/jobs" />}
-            nativeButton={false}
-            className="mt-4 gap-1.5 bg-[#D4621A] text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
+        {applicationsList.length > 0 ? (
+          <div className={`${cardClassName} space-y-3`}>
+            <ul className="divide-y divide-slate-200 dark:divide-white/[0.08]">
+              {applicationsList.slice(0, 5).map((app) => (
+                <li
+                  key={app.id}
+                  className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#090D16] dark:text-white">
+                      {app.job.title}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-zinc-400">
+                      {app.job.company.name} · Applied{" "}
+                      {new Date(app.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="font-mono text-xs font-bold text-[#D4621A]">
+                      {Math.round(app.matchScore)}% Match
+                    </span>
+                    <span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-800 dark:bg-[#0B0C0E] dark:text-zinc-200">
+                      {app.status.replaceAll("_", " ")}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="flex justify-end border-t border-slate-200 pt-3 dark:border-white/[0.08]">
+              <Button
+                size="sm"
+                variant="outline"
+                render={<Link href="/candidate/applications" />}
+                nativeButton={false}
+                className="gap-1.5 border-slate-200 bg-white text-xs text-[#090D16] dark:border-white/[0.08] dark:bg-[#0B0C0E] dark:text-white"
+              >
+                <span>View all applications</span>
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`${cardClassName} flex flex-col items-center text-center`}
           >
-            <span>Explore verified roles</span>
-            <ArrowRight aria-hidden="true" className="size-3.5" />
-          </Button>
-        </div>
+            <span className="flex size-10 items-center justify-center rounded-full border border-slate-200 bg-[#F8FAFC] text-slate-600 dark:border-white/[0.08] dark:bg-[#0B0C0E] dark:text-zinc-400">
+              <Briefcase aria-hidden="true" className="size-5" />
+            </span>
+            <h3 className="mt-3 text-sm font-semibold text-[#090D16] dark:text-white">
+              No active job applications yet — explore verified roles to apply
+            </h3>
+            <p className="mt-1 max-w-lg text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
+              Applications you submit will be listed here with their current
+              status and next steps.
+            </p>
+            <Button
+              size="sm"
+              render={<Link href="/candidate/jobs" />}
+              nativeButton={false}
+              className="mt-4 gap-1.5 bg-[#D4621A] text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
+            >
+              <span>Explore verified roles</span>
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Button>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="skillgraph-title" className={cardClassName}>

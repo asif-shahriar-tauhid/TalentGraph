@@ -1,8 +1,10 @@
 "use client";
 
 import {
-  Activity,
   AlertCircle,
+  AlertTriangle,
+  Award,
+  BookOpen,
   BrainCircuit,
   ChartNoAxesColumn,
   ChevronDown,
@@ -10,144 +12,53 @@ import {
   CircleHelp,
   Code2,
   Cpu,
+  ExternalLink,
   FileUp,
   GitBranch,
   GitFork,
+  Layers,
   Lightbulb,
   LoaderCircle,
   Radar,
   RefreshCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Target,
   TrendingUp,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useGithubSyncStatus, useSyncGithubRepos } from "@/hooks";
+import {
+  useCandidateSkillEvidence,
+  useCandidateSkillGraph,
+  useGithubSyncStatus,
+  usePublicJobs,
+  useSkillGapsForJob,
+  useSyncGithubRepos,
+} from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
-
-const skillAxes = [
-  "Go Concurrency",
-  "Distributed Consensus",
-  "Network & gRPC",
-  "System Memory Safety",
-  "DB & KV Engines",
-  "Linux Kernel & eBPF",
-] as const;
-
-const evidenceFilters = [
-  "All Verified Skills",
-  "Languages & Runtimes",
-  "Distributed Systems",
-  "OS & Low-Level",
-  "Databases & Storage",
-] as const;
-
-type EvidenceFilter = (typeof evidenceFilters)[number];
-
-const evidenceFilterStyles: Record<
-  EvidenceFilter,
-  { icon: LucideIcon; iconClassName: string; countClassName: string }
-> = {
-  "All Verified Skills": {
-    icon: Radar,
-    iconClassName: "text-orange-600 dark:text-orange-400",
-    countClassName: "bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300",
-  },
-  "Languages & Runtimes": {
-    icon: Code2,
-    iconClassName: "text-sky-600 dark:text-sky-400",
-    countClassName: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
-  },
-  "Distributed Systems": {
-    icon: GitFork,
-    iconClassName: "text-emerald-700 dark:text-emerald-400",
-    countClassName: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  },
-  "OS & Low-Level": {
-    icon: Activity,
-    iconClassName: "text-amber-700 dark:text-amber-400",
-    countClassName: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-  },
-  "Databases & Storage": {
-    icon: Cpu,
-    iconClassName: "text-indigo-700 dark:text-indigo-400",
-    countClassName: "bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-300",
-  },
-};
-
-const roleOptions = [
-  "Backend Engineer",
-  "Systems Engineer",
-  "Platform Engineer",
-  "Distributed Systems Engineer",
-] as const;
-
-const skillDomains: Array<{
-  title: string;
-  badge: string;
-  subtitle: string;
-  icon: LucideIcon;
-  iconClassName: string;
-  articleClassName: string;
-  badgeClassName: string;
-}> = [
-  {
-    title: "Distributed Consensus & Raft Protocol",
-    badge: "Unverified",
-    subtitle:
-      "No connected repositories yet • Log replication, dynamic leader election & state machines",
-    icon: GitFork,
-    iconClassName:
-      "border-sky-500/30 bg-sky-500/15 text-sky-600 dark:text-sky-400",
-    articleClassName: "border-slate-200 dark:border-white/[0.08]",
-    badgeClassName:
-      "border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-  },
-  {
-    title: "Linux Kernel & eBPF Telemetry",
-    badge: "Awaiting Evidence",
-    subtitle:
-      "Connect repository traces or CV claims to evaluate kernel telemetry",
-    icon: Activity,
-    iconClassName:
-      "border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400",
-    articleClassName:
-      "border-amber-500/40 border-l-4 dark:border-amber-500/40",
-    badgeClassName:
-      "border border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  },
-  {
-    title: "System Memory Safety & Garbage Collection Tuning",
-    badge: "Unverified",
-    subtitle:
-      "No escape analysis benchmarks or memory profiling evidence linked yet",
-    icon: Cpu,
-    iconClassName:
-      "border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-    articleClassName: "border-slate-200 dark:border-white/[0.08]",
-    badgeClassName:
-      "border border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-400",
-  },
-];
+import type {
+  SkillDossier,
+  SkillGraphNode,
+  SkillPercentileResult,
+} from "@/types";
+import { GitHubSyncStatusBanner } from "./GitHubSyncStatusBanner";
 
 const cardClassName =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-white/[0.08] dark:bg-[#121417]";
-
 const secondaryButtonClassName =
   "gap-2 border-slate-300 bg-white text-slate-900 hover:bg-slate-50 dark:border-white/15 dark:bg-[#121417] dark:text-slate-100 dark:hover:bg-[#1b1e22]";
 
-function getRadarPoints(scale: number) {
+function getPolygonPoints(scores: number[], maxRadius = 82) {
   const centerX = 120;
   const centerY = 110;
-  const radius = 82 * scale;
-
-  return skillAxes
-    .map((_, index) => {
-      const angle = -Math.PI / 2 + (index * Math.PI * 2) / skillAxes.length;
+  const count = scores.length;
+  return scores
+    .map((score, index) => {
+      const angle = -Math.PI / 2 + (index * Math.PI * 2) / count;
+      const radius = maxRadius * Math.max(0.05, Math.min(1, score / 100));
       const x = centerX + Math.cos(angle) * radius;
       const y = centerY + Math.sin(angle) * radius;
       return `${x.toFixed(2)},${y.toFixed(2)}`;
@@ -155,7 +66,28 @@ function getRadarPoints(scale: number) {
     .join(" ");
 }
 
-function RadarChart() {
+function getGridPolygon(count: number, scale: number) {
+  const centerX = 120;
+  const centerY = 110;
+  const radius = 82 * scale;
+  return Array.from({ length: count })
+    .map((_, index) => {
+      const angle = -Math.PI / 2 + (index * Math.PI * 2) / count;
+      const x = centerX + Math.cos(angle) * radius;
+      const y = centerY + Math.sin(angle) * radius;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    })
+    .join(" ");
+}
+
+function SkillRadarChart({ nodes }: { nodes: SkillGraphNode[] }) {
+  const axisCount = Math.max(3, Math.min(6, nodes.length || 6));
+  const chartNodes = nodes.slice(0, axisCount);
+  const hasData = chartNodes.length >= 3;
+  const scores = hasData
+    ? chartNodes.map((n) => n.overallScore)
+    : Array.from({ length: axisCount }, () => 0);
+
   return (
     <div className="relative mx-auto w-full max-w-[340px]">
       <div
@@ -168,28 +100,31 @@ function RadarChart() {
         role="img"
         aria-labelledby="radar-chart-title radar-chart-description"
       >
-        <title id="radar-chart-title">Uninitialized six-axis skill radar</title>
+        <title id="radar-chart-title">
+          {hasData ? "Verified skill competency radar" : "Uninitialized skill radar"}
+        </title>
         <desc id="radar-chart-description">
-          The chart is an empty six-axis grid. Skill scores will appear after
-          evidence is analyzed.
+          {hasData
+            ? `Radar chart showing top ${chartNodes.length} verified competencies.`
+            : "The chart is empty until at least 3 verified skills are extracted."}
         </desc>
         {[0.2, 0.4, 0.6, 0.8, 1].map((scale) => (
           <polygon
             key={scale}
-            points={getRadarPoints(scale)}
+            points={getGridPolygon(axisCount, scale)}
             fill="none"
             className="stroke-slate-300 dark:stroke-[#3F3F46]"
             strokeWidth="1"
           />
         ))}
-        {skillAxes.map((axis, index) => {
-          const angle = -Math.PI / 2 + (index * Math.PI * 2) / skillAxes.length;
+        {Array.from({ length: axisCount }).map((_, index) => {
+          const angle = -Math.PI / 2 + (index * Math.PI * 2) / axisCount;
           const endX = 120 + Math.cos(angle) * 82;
           const endY = 110 + Math.sin(angle) * 82;
 
           return (
             <line
-              key={axis}
+              key={index}
               x1="120"
               y1="110"
               x2={endX}
@@ -199,13 +134,430 @@ function RadarChart() {
             />
           );
         })}
-        <circle
-          cx="120"
-          cy="110"
-          r="3.5"
-          className="fill-orange-500"
-        />
+        {hasData ? (
+          <>
+            <polygon
+              points={getPolygonPoints(scores)}
+              className="fill-[#F97316]/25 stroke-[#F97316]"
+              strokeWidth="2"
+            />
+            {scores.map((score, index) => {
+              const angle = -Math.PI / 2 + (index * Math.PI * 2) / axisCount;
+              const radius = 82 * Math.max(0.05, Math.min(1, score / 100));
+              const cx = 120 + Math.cos(angle) * radius;
+              const cy = 110 + Math.sin(angle) * radius;
+              return (
+                <circle
+                  key={chartNodes[index]?.skillId ?? index}
+                  cx={cx}
+                  cy={cy}
+                  r="3.5"
+                  className="fill-[#F97316]"
+                />
+              );
+            })}
+          </>
+        ) : (
+          <circle cx="120" cy="110" r="3.5" className="fill-orange-500" />
+        )}
       </svg>
+    </div>
+  );
+}
+
+function formatPercentileBadge(percentile: SkillPercentileResult): string {
+  if (percentile.badge) return percentile.badge;
+  if (percentile.isAvailable && percentile.percentile !== null) {
+    return `Ahead of ${percentile.percentile}% of peers`;
+  }
+  return "Verified · Building peer pool";
+}
+
+function SkillDossierPanel({
+  dossier,
+  scoredByModel,
+  isFallbackScored,
+  lastSyncedAt,
+}: {
+  dossier: SkillDossier;
+  scoredByModel?: string | null;
+  isFallbackScored?: boolean;
+  lastSyncedAt?: string | null;
+}) {
+  const rubricItems = [
+    { label: "Code Quality", value: dossier.rubricBreakdown.codeQuality },
+    {
+      label: "Logical Problem Solving",
+      value: dossier.rubricBreakdown.logicalProblemSolving,
+    },
+    { label: "Topic Depth", value: dossier.rubricBreakdown.topicDepth },
+    {
+      label: "Engineering Rigor",
+      value: dossier.rubricBreakdown.engineeringRigor,
+    },
+    {
+      label: "Architecture & Creativity",
+      value: dossier.rubricBreakdown.architectureCreativity,
+    },
+  ];
+
+  const gitMetricItems = [
+    {
+      label: "Authored Substance",
+      value: dossier.gitMetricsBreakdown.authoredSubstance,
+    },
+    {
+      label: "Iterative Depth",
+      value: dossier.gitMetricsBreakdown.iterativeDepth,
+    },
+    {
+      label: "Verified Concept Breadth",
+      value: dossier.gitMetricsBreakdown.verifiedConceptBreadth,
+    },
+    { label: "Recency", value: dossier.gitMetricsBreakdown.recency },
+  ];
+
+  const insights = [
+    {
+      title: "Quality Summary",
+      text: dossier.qualitySummary,
+      icon: Award,
+    },
+    {
+      title: "Architectural Thinking",
+      text: dossier.architecturalThinking,
+      icon: Layers,
+    },
+    {
+      title: "Logical Depth",
+      text: dossier.logicalDepth,
+      icon: Cpu,
+    },
+    {
+      title: "Creativity Highlights",
+      text: dossier.creativityHighlights,
+      icon: Sparkles,
+    },
+  ].filter((item) => Boolean(item.text?.trim()));
+
+  return (
+    <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#0B0C0E]">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-bold text-[#090D16] dark:text-white">
+              Evidence Dossier
+            </h3>
+            {dossier.rubricVersion && (
+              <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-[#121417] dark:text-zinc-300">
+                {dossier.rubricVersion}
+              </span>
+            )}
+            {isFallbackScored && (
+              <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
+                <AlertTriangle aria-hidden="true" className="size-3" />
+                Deterministic fallback score
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
+            {dossier.repoCount} {dossier.repoCount === 1 ? "repo" : "repos"} ·{" "}
+            {dossier.verifiedEvidenceCount} verified prooflines
+            {lastSyncedAt
+              ? ` · Synced ${new Date(lastSyncedAt).toLocaleDateString()}`
+              : ""}
+            {scoredByModel ? ` · Model: ${scoredByModel}` : ""}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-md border border-orange-300 bg-orange-50 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#B94F0B] dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-300">
+          Final: {Math.round(dossier.finalScore)} / 100
+        </span>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+              Rubric Breakdown
+            </span>
+            <span className="font-mono text-xs font-bold tabular-nums text-[#E85D04] dark:text-[#F97316]">
+              {Math.round(dossier.rubricScore)} / 75
+            </span>
+          </div>
+          <ul className="space-y-2">
+            {rubricItems.map((item) => {
+              const pct = Math.min(100, Math.max(0, (item.value / 15) * 100));
+              return (
+                <li key={item.label} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate text-slate-600 dark:text-zinc-400">
+                      {item.label}
+                    </span>
+                    <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
+                      {Number(item.value.toFixed(1))} / 15
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-[#E85D04] dark:bg-[#F97316]"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+              Git Metrics
+            </span>
+            <span className="font-mono text-xs font-bold tabular-nums text-[#E85D04] dark:text-[#F97316]">
+              {Math.round(dossier.gitMetricsBreakdown.total)} / 25
+            </span>
+          </div>
+          <ul className="space-y-2">
+            {gitMetricItems.map((metric) => (
+              <li
+                key={metric.label}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <span className="min-w-0 truncate text-slate-600 dark:text-zinc-400">
+                  {metric.label}
+                </span>
+                <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
+                  {Number(metric.value.toFixed(1))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="flex min-w-0 flex-col justify-between rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]">
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-slate-800 dark:text-zinc-200">
+              Score Composition
+            </span>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-slate-600 dark:text-zinc-400">
+                Multi-Repo Bonus
+              </span>
+              <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono font-bold tabular-nums text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300">
+                +{Number(dossier.multiRepoBonus.toFixed(1))} (max +8)
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 border-t border-slate-200 pt-3 dark:border-white/10">
+            <p className="text-xs text-slate-600 dark:text-zinc-400">
+              Final Verified Score
+            </p>
+            <p className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#E85D04] dark:text-[#F97316]">
+              {Math.round(dossier.finalScore)} / 100
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {insights.length > 0 && (
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+          {insights.map((insight) => {
+            const Icon = insight.icon;
+            return (
+              <div
+                key={insight.title}
+                className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#121417]"
+              >
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#090D16] dark:text-slate-100">
+                  <Icon
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-[#E85D04] dark:text-[#F97316]"
+                  />
+                  <span>{insight.title}</span>
+                </div>
+                <p className="mt-1.5 break-words text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
+                  {insight.text}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {dossier.demonstratedConcepts.length > 0 && (
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+            Demonstrated Concepts
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {dossier.demonstratedConcepts.map((concept) => (
+              <span
+                key={concept}
+                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 text-xs font-medium text-slate-800 dark:border-white/10 dark:bg-[#121417] dark:text-zinc-200"
+              >
+                {concept}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {dossier.limitations.length > 0 && (
+        <div className="min-w-0 rounded-lg border border-amber-300/80 bg-amber-50/70 p-3 text-xs text-amber-950 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="flex items-start gap-2">
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
+            />
+            <div className="min-w-0">
+              <p className="font-semibold">Evidence Limitations</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4">
+                {dossier.limitations.map((limitation, idx) => (
+                  <li
+                    key={`${idx}-${limitation}`}
+                    className="break-words leading-relaxed"
+                  >
+                    {limitation}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {dossier.topPermalinks.length > 0 && (
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+            Verified GitHub Permalinks
+          </p>
+          <ul className="mt-2 space-y-2">
+            {dossier.topPermalinks.map((link, idx) => (
+              <li
+                key={`${link.permalink}-${idx}`}
+                className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08] dark:bg-[#121417]"
+              >
+                <div className="min-w-0">
+                  <p className="break-words text-xs font-semibold text-[#090D16] dark:text-slate-100">
+                    {link.title}
+                  </p>
+                  <p className="mt-0.5 break-all font-mono text-xs text-slate-600 dark:text-zinc-400">
+                    {link.repoName} · {link.filePath}:L{link.startLine}-L
+                    {link.endLine}
+                  </p>
+                </div>
+                <a
+                  href={link.permalink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 self-start text-xs font-semibold text-[#B94F0B] hover:underline sm:self-center dark:text-orange-300"
+                >
+                  Open permalink
+                  <ExternalLink aria-hidden="true" className="size-3" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SkillEvidenceDrawer({ skillId }: { skillId: string }) {
+  const { data, isLoading, isError } = useCandidateSkillEvidence(skillId);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 py-2 text-xs text-slate-600 dark:text-zinc-400">
+        <LoaderCircle className="size-4 animate-spin text-[#F97316]" />
+        Loading provenance evidence...
+      </div>
+    );
+  }
+
+  if (isError || !data?.data) {
+    return (
+      <p className="text-xs text-red-700 dark:text-red-300">
+        Could not load evidence details for this skill.
+      </p>
+    );
+  }
+
+  const {
+    dossier,
+    evidence: evidenceItems,
+    isFallbackScored,
+    lastSyncedAt,
+    scoredByModel,
+  } = data.data;
+
+  if (!dossier && evidenceItems.length === 0) {
+    return (
+      <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+        No verified prooflines are recorded for this skill yet. Connect
+        repositories or upload a CV to extract evidence.
+      </p>
+    );
+  }
+
+  return (
+    <div className="min-w-0 space-y-4">
+      {dossier && (
+        <SkillDossierPanel
+          dossier={dossier}
+          isFallbackScored={isFallbackScored}
+          lastSyncedAt={lastSyncedAt}
+          scoredByModel={scoredByModel}
+        />
+      )}
+
+      {evidenceItems.length > 0 && (
+        <div className="min-w-0 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-200">
+            <BookOpen
+              aria-hidden="true"
+              className="size-3.5 text-[#E85D04] dark:text-[#F97316]"
+            />
+            <span>Supporting Evidence Items ({evidenceItems.length})</span>
+          </div>
+          <ul className="space-y-2.5">
+            {evidenceItems.map((ev) => (
+              <li
+                key={ev.id}
+                className="rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#0B0C0E]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-800 dark:bg-[#121417] dark:text-zinc-200">
+                    {ev.type.replaceAll("_", " ")}
+                  </span>
+                  <span className="font-mono text-xs font-bold text-[#E85D04] dark:text-[#F97316]">
+                    Score: {Math.round(ev.extractedScore)} / 100
+                  </span>
+                </div>
+                <p className="mt-2 break-words text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
+                  {ev.description || "Evidence extracted"}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
+                  <span>{new Date(ev.createdAt).toLocaleDateString()}</span>
+                  {ev.sourceUrl && (
+                    <a
+                      href={ev.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#B94F0B] hover:underline dark:text-orange-300"
+                    >
+                      Inspect source
+                      <ExternalLink aria-hidden="true" className="size-3" />
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -213,60 +565,107 @@ function RadarChart() {
 export function CandidateSkillGraphView() {
   const { user } = useAuth();
   const {
+    data: skillGraphRes,
+    isLoading: isGraphLoading,
+    isError: isGraphError,
+  } = useCandidateSkillGraph(Boolean(user));
+  const {
     data: syncStatus,
     isError: isSyncStatusError,
     isLoading: isSyncStatusLoading,
   } = useGithubSyncStatus(Boolean(user));
-  const {
-    mutate: triggerSync,
-    isPending: isSyncPending,
-  } = useSyncGithubRepos();
+  const { mutate: triggerSync, isPending: isSyncPending } =
+    useSyncGithubRepos();
 
-  const [selectedRole, setSelectedRole] = useState("");
-  const [selectedFilter, setSelectedFilter] =
-    useState<EvidenceFilter>("All Verified Skills");
+  const { data: publicJobsRes } = usePublicJobs({ limit: 25 }, Boolean(user));
+  const [selectedJobId, setSelectedJobId] = useState("");
+  const { data: jobGapsRes, isLoading: isGapsLoading } = useSkillGapsForJob(
+    selectedJobId || null,
+    Boolean(user && selectedJobId),
+  );
+
+  const [selectedCategory, setSelectedCategory] = useState("All Verified Skills");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState("relevance");
+  const [sortOrder, setSortOrder] = useState<"relevance" | "name">("relevance");
   const [isEmptyStateExpanded, setIsEmptyStateExpanded] = useState(false);
-  const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
+  const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   const [analysisMessage, setAnalysisMessage] = useState("");
 
+  const graph = skillGraphRes?.data;
+  const nodes = useMemo(() => graph?.nodes ?? [], [graph?.nodes]);
   const quotaRemaining = syncStatus?.data?.quotaDetails?.remaining ?? 0;
+  const activeSyncJob = syncStatus?.data?.activeJob;
+  const isSyncActive =
+    activeSyncJob?.status === "PENDING" ||
+    activeSyncJob?.status === "PROCESSING";
   const canStartSync =
     !isSyncStatusLoading &&
     !isSyncStatusError &&
     quotaRemaining > 0 &&
-    !isSyncPending;
+    !isSyncPending &&
+    !isSyncActive;
 
-  const visibleEvidence = useMemo(
-    () =>
-      [] as Array<{
-        name: string;
-        category: EvidenceFilter;
-      }>,
-    [],
-  );
-  const filteredEvidence = visibleEvidence
-    .filter(
-      (item) =>
-        selectedFilter === "All Verified Skills" ||
-        item.category === selectedFilter,
-    )
-    .filter((item) =>
-      item.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
-    )
-    .sort((first, second) =>
-      sortOrder === "name"
-        ? first.name.localeCompare(second.name)
-        : 0,
+  const categories = useMemo(() => {
+    const unique = Array.from(
+      new Set(nodes.map((node) => node.category).filter(Boolean)),
     );
+    return ["All Verified Skills", ...unique];
+  }, [nodes]);
+
+  const filteredNodes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return nodes
+      .filter(
+        (node) =>
+          selectedCategory === "All Verified Skills" ||
+          node.category === selectedCategory,
+      )
+      .filter(
+        (node) =>
+          !q ||
+          node.name.toLowerCase().includes(q) ||
+          node.category.toLowerCase().includes(q) ||
+          node.aliases.some((alias) => alias.toLowerCase().includes(q)),
+      )
+      .sort((a, b) =>
+        sortOrder === "name"
+          ? a.name.localeCompare(b.name)
+          : b.overallScore - a.overallScore,
+      );
+  }, [nodes, selectedCategory, searchQuery, sortOrder]);
+
+  const publicJobs = publicJobsRes?.data ?? [];
+  const gapData = jobGapsRes?.data;
+  const evidenceCoveragePct =
+    gapData && gapData.summary.totalRequirements > 0
+      ? Math.round(
+          ((gapData.summary.totalRequirements -
+            gapData.summary.missingEvidenceCount) /
+            gapData.summary.totalRequirements) *
+            100,
+        )
+      : 0;
+  const verifiedRequirementsCount = gapData
+    ? gapData.summary.totalRequirements - gapData.summary.missingEvidenceCount
+    : 0;
+  const totalGapWeight =
+    gapData?.gaps.reduce((sum, g) => sum + g.weight, 0) ?? 0;
+  const weightedSkillScorePct =
+    gapData && totalGapWeight > 0
+      ? Math.round(
+          gapData.gaps.reduce(
+            (sum, g) => sum + (g.isVerified ? g.candidateScore : 0) * g.weight,
+            0,
+          ) / totalGapWeight,
+        )
+      : 0;
 
   const handleAnalyze = () => {
     setAnalysisMessage("");
     if (!canStartSync) {
       setAnalysisMessage(
         isSyncStatusError
-          ? "GitHub sync status could not be loaded. Try again shortly or manage your repositories in your profile."
+          ? "GitHub sync status could not be loaded. Try again shortly."
           : isSyncStatusLoading
             ? "Checking your repository sync availability..."
             : quotaRemaining <= 0
@@ -279,7 +678,7 @@ export function CandidateSkillGraphView() {
     triggerSync(undefined, {
       onSuccess: () => {
         setAnalysisMessage(
-          "Proofline analysis has been queued. Your SkillGraph will update when processing is complete.",
+          "Proofline analysis has been queued. Your SkillGraph will update when processing completes.",
         );
       },
     });
@@ -296,45 +695,58 @@ export function CandidateSkillGraphView() {
             <h1 className="text-xl font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
               Candidate SkillGraph
             </h1>
-            <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+            <span
+              className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold ${
+                (graph?.verifiedSkillsCount ?? 0) > 0
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                  : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+              }`}
+            >
               <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
-              <span>No repositories synced yet</span>
+              <span>
+                {(graph?.verifiedSkillsCount ?? 0) > 0
+                  ? `${graph?.verifiedSkillsCount} verified skills`
+                  : "No verified skills yet"}
+              </span>
             </span>
           </div>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-            Review evidence-backed skills and source prooflines. No skill
-            evidence is available until your sources are connected and analyzed.
+            Review evidence-backed skills and source prooflines extracted from
+            your CV, connected GitHub repositories, and assessments.
           </p>
         </div>
         <div className="flex min-w-0 flex-wrap gap-2 sm:shrink-0">
           <Button
             type="button"
             onClick={handleAnalyze}
-            disabled={isSyncPending}
+            disabled={isSyncPending || isSyncActive}
             className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] disabled:opacity-60 dark:text-[#18181B]"
           >
-            {isSyncPending ? (
-              <LoaderCircle
-                aria-hidden="true"
-                className="size-4 animate-spin"
-              />
+            {isSyncPending || isSyncActive ? (
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
             ) : (
               <BrainCircuit aria-hidden="true" className="size-4" />
             )}
-            {isSyncPending ? "Analyzing..." : "Analyze Prooflines"}
+            {isSyncPending
+              ? "Queuing..."
+              : isSyncActive
+                ? "Syncing..."
+                : "Analyze Prooflines"}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => triggerSync()}
-            disabled={isSyncPending}
+            disabled={isSyncPending || isSyncActive || quotaRemaining <= 0}
             className={secondaryButtonClassName}
           >
             <RefreshCw
               aria-hidden="true"
-              className="size-4 text-orange-600 dark:text-orange-400"
+              className={`size-4 text-orange-600 dark:text-orange-400 ${
+                isSyncActive ? "animate-spin" : ""
+              }`}
             />
-            Sync Repository
+            {isSyncActive ? "Sync in progress..." : "Sync Repository"}
           </Button>
         </div>
       </header>
@@ -348,13 +760,13 @@ export function CandidateSkillGraphView() {
           {analysisMessage}
         </p>
       )}
-      {isSyncStatusError && (
+      <GitHubSyncStatusBanner activeJob={activeSyncJob} />
+      {isGraphError && (
         <p
           role="alert"
           className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300"
         >
-          GitHub sync availability could not be loaded. Repository sync is
-          unavailable until the status can be confirmed.
+          Could not load your SkillGraph from the backend.
         </p>
       )}
 
@@ -375,37 +787,47 @@ export function CandidateSkillGraphView() {
                 </h2>
               </div>
               <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-                Six core systems engineering dimensions, scored from verified
-                evidence.
+                Top demonstrated competencies scored from verified evidence.
               </p>
             </div>
             <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-300">
-              Not yet analyzed
+              {nodes.length > 0
+                ? `${graph?.verifiedSkillsCount ?? 0} verified / ${nodes.length} total`
+                : "Not yet analyzed"}
             </span>
           </div>
 
           <div className="mt-4 grid min-w-0 grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-            <RadarChart />
-            <ul className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-1">
-              {skillAxes.map((axis) => (
-                <li
-                  key={axis}
-                  className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-slate-50 px-2.5 py-2 dark:bg-[#0B0C0E]"
-                >
-                  <span className="min-w-0 text-xs font-medium text-slate-700 dark:text-slate-300">
-                    {axis}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                    -- / 100
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <SkillRadarChart nodes={nodes.filter((n) => n.isVerified)} />
+            {isGraphLoading ? (
+              <p className="text-xs text-slate-600 dark:text-zinc-400">
+                Loading competency axes...
+              </p>
+            ) : nodes.length === 0 ? (
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
+                No verified competencies extracted yet. Upload a CV or sync
+                repositories in your profile.
+              </p>
+            ) : (
+              <ul className="grid min-w-0 grid-cols-1 gap-2">
+                {nodes.slice(0, 6).map((node) => (
+                  <li
+                    key={node.skillId}
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-slate-50 px-2.5 py-2 dark:bg-[#0B0C0E]"
+                  >
+                    <span className="min-w-0 truncate text-xs font-medium text-slate-700 dark:text-slate-300">
+                      {node.name}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                      {node.isVerified
+                        ? `${Math.round(node.overallScore)} / 100`
+                        : "-- / 100"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-zinc-400">
-            Scores are uninitialized, not zero: no connected evidence has been
-            analyzed yet.
-          </p>
         </article>
 
         <article className={`${cardClassName} flex flex-col lg:col-span-5`}>
@@ -415,38 +837,42 @@ export function CandidateSkillGraphView() {
               className="size-5 shrink-0 text-sky-500"
             />
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Compare for a Job
+              Compare Against a Live Job
             </h2>
           </div>
           <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-            Select a role to see evidence coverage when role requirements and
-            your SkillGraph are available.
+            Select an active verified opening to run skill gap &amp; anonymized
+            percentile analysis.
           </p>
 
           <label
-            htmlFor="skillgraph-role"
+            htmlFor="skillgraph-job-select"
             className="mt-4 text-xs font-semibold text-slate-700 dark:text-slate-300"
           >
-            Target role
+            Active job opening
           </label>
           <select
-            id="skillgraph-role"
-            value={selectedRole}
-            onChange={(event) => setSelectedRole(event.target.value)}
+            id="skillgraph-job-select"
+            value={selectedJobId}
+            onChange={(e) => setSelectedJobId(e.target.value)}
             className="mt-1.5 min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus-visible:border-orange-600 focus-visible:ring-2 focus-visible:ring-orange-500/30 dark:border-white/15 dark:bg-[#0B0C0E] dark:text-slate-100"
           >
-            <option value="">Select a target role to compare...</option>
-            {roleOptions.map((role) => (
-              <option key={role} value={role}>
-                {role}
+            <option value="">
+              {publicJobs.length === 0
+                ? "No active verified jobs available"
+                : "Select an active job to compare..."}
+            </option>
+            {publicJobs.map((job) => (
+              <option key={job.id} value={job.id}>
+                {job.title} — {job.company.name}
               </option>
             ))}
           </select>
 
           <div className="mt-5 space-y-4">
             {[
-              { label: "Evidence coverage", value: 0 },
-              { label: "Role requirement match", value: 0 },
+              { label: "Evidence coverage", value: evidenceCoveragePct },
+              { label: "Weighted skill score", value: weightedSkillScorePct },
             ].map((item) => (
               <div key={item.label}>
                 <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
@@ -460,7 +886,7 @@ export function CandidateSkillGraphView() {
                     {item.label}
                   </span>
                   <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                    {item.value}%
+                    {selectedJobId ? `${item.value}%` : "--"}
                   </span>
                 </div>
                 <div
@@ -471,15 +897,20 @@ export function CandidateSkillGraphView() {
                   aria-valuemax={100}
                   aria-valuenow={item.value}
                 >
-                  <div                   className="h-full w-0 rounded-full bg-orange-600 dark:bg-orange-400" />
+                  <div
+                    className="h-full rounded-full bg-orange-600 transition-all dark:bg-orange-400"
+                    style={{ width: `${selectedJobId ? item.value : 0}%` }}
+                  />
                 </div>
               </div>
             ))}
           </div>
           <p className="mt-auto pt-5 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-            {selectedRole
-              ? `Comparison data for ${selectedRole} will appear when evidence and role requirements are linked.`
-              : "Percentile comparison is unavailable until you select a role and evidence is linked."}
+            {isGapsLoading
+              ? "Computing skill gap analysis..."
+              : gapData
+                ? `${verifiedRequirementsCount} of ${gapData.summary.totalRequirements} role skills backed by verified evidence for ${gapData.job.title} at ${gapData.job.companyName}.`
+                : "Select a live job above to view skill gaps and anonymized percentiles."}
           </p>
         </article>
       </section>
@@ -500,12 +931,13 @@ export function CandidateSkillGraphView() {
               </h2>
             </div>
             <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-              Every verified skill should trace back to a source you can review.
+              Expand any skill below to inspect its underlying evidence items
+              and provenance links.
             </p>
           </div>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
             <label className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-              <span className="sr-only">Search skills or prooflines</span>
+              <span className="sr-only">Search skills</span>
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400"
@@ -513,8 +945,8 @@ export function CandidateSkillGraphView() {
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search skills or prooflines"
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search skills..."
                 className="min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus-visible:border-orange-600 focus-visible:ring-2 focus-visible:ring-orange-500/30 dark:border-white/15 dark:bg-[#0B0C0E] dark:text-slate-100 dark:placeholder:text-zinc-500"
               />
             </label>
@@ -523,13 +955,15 @@ export function CandidateSkillGraphView() {
                 Sort
               </span>
               <select
-                aria-label="Sort evidence"
+                aria-label="Sort skills"
                 value={sortOrder}
-                onChange={(event) => setSortOrder(event.target.value)}
+                onChange={(e) =>
+                  setSortOrder(e.target.value as "relevance" | "name")
+                }
                 className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 outline-none focus-visible:border-orange-600 focus-visible:ring-2 focus-visible:ring-orange-500/30 dark:border-white/15 dark:bg-[#0B0C0E] dark:text-slate-100 sm:flex-none"
               >
-                <option value="relevance">Relevance</option>
-                <option value="name">Skill name</option>
+                <option value="relevance">Highest Score</option>
+                <option value="name">Skill Name</option>
               </select>
             </label>
           </div>
@@ -537,228 +971,181 @@ export function CandidateSkillGraphView() {
 
         <div
           role="tablist"
-          aria-label="Filter evidence by category"
+          aria-label="Filter skills by category"
           className="-mx-1 mt-4 flex min-w-0 gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]"
         >
-          {evidenceFilters.map((filter) => {
-            const { icon: Icon, iconClassName, countClassName } =
-              evidenceFilterStyles[filter];
-            const isSelected = selectedFilter === filter;
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat;
+            const count =
+              cat === "All Verified Skills"
+                ? nodes.length
+                : nodes.filter((n) => n.category === cat).length;
 
             return (
               <button
-                key={filter}
+                key={cat}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                onClick={() => setSelectedFilter(filter)}
+                onClick={() => setSelectedCategory(cat)}
                 className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                   isSelected
                     ? "border-orange-500 bg-orange-500 text-zinc-950 dark:text-white"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-300 dark:hover:bg-[#1b1e22]"
                 }`}
               >
-                <Icon
-                  aria-hidden="true"
-                  className={`size-3.5 shrink-0 ${
-                    isSelected ? "text-zinc-950 dark:text-white" : iconClassName
-                  }`}
-                />
-                <span>{filter}</span>
+                <span>{cat}</span>
                 <span
-                  className={`rounded px-1 py-0.5 text-xs leading-none ${
-                    isSelected ? "bg-white/15 text-zinc-950 dark:text-white" : countClassName
+                  className={`rounded px-1.5 py-0.5 text-xs leading-none ${
+                    isSelected
+                      ? "bg-white/20 text-zinc-950 dark:text-white"
+                      : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
                   }`}
                 >
-                  0
+                  {count}
                 </span>
               </button>
             );
           })}
         </div>
 
-        <div
-          role="tabpanel"
-          className="mt-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 px-4 py-8 text-center dark:border-white/15 dark:bg-[#0B0C0E]/70 sm:px-6"
-        >
-          <span className="mx-auto flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-[#14171a] dark:text-slate-300">
-            {searchQuery ? (
-              <Search aria-hidden="true" className="size-5" />
-            ) : (
-              <Code2 aria-hidden="true" className="size-5" />
-            )}
-          </span>
-          <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-slate-100">
-            {filteredEvidence.length === 0 && searchQuery.trim()
-              ? "No prooflines match your search"
-              : "No AST prooflines yet"}
-          </h3>
-          <p className="mx-auto mt-1.5 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-            {searchQuery.trim()
-              ? `There are no verified skills matching “${searchQuery.trim()}” in ${selectedFilter.toLowerCase()}.`
-              : "Connect GitHub repositories or upload a CV in your profile to generate evidence-backed skill prooflines."}
-          </p>
-          {!searchQuery.trim() && (
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <Button
-                render={<Link href="/candidate/profile" />}
-                nativeButton={false}
-                size="sm"
-                className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] dark:text-[#18181B]"
-              >
-                <GitBranch aria-hidden="true" className="size-4" />
-                Connect repositories
-              </Button>
-              <Button
-                render={<Link href="/candidate/profile" />}
-                nativeButton={false}
-                size="sm"
-                variant="outline"
-                className={secondaryButtonClassName}
-              >
-                <FileUp aria-hidden="true" className="size-4" />
-                Upload a CV
-              </Button>
-            </div>
-          )}
-          {searchQuery.trim() && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setSearchQuery("")}
-              className={`mt-4 ${secondaryButtonClassName}`}
-            >
-              Clear search
-            </Button>
-          )}
-          <div className="mx-auto mt-5 max-w-xl border-t border-slate-200 pt-3 text-left dark:border-white/10">
-            <button
-              type="button"
-              aria-expanded={isEmptyStateExpanded}
-              onClick={() =>
-                setIsEmptyStateExpanded((isExpanded) => !isExpanded)
-              }
-              className="flex min-h-9 w-full items-center justify-between gap-3 text-left text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-300"
-            >
-              <span className="inline-flex items-center gap-2">
-                <CircleHelp aria-hidden="true" className="size-4" />
-                How are prooflines generated?
-              </span>
-              {isEmptyStateExpanded ? (
-                <ChevronUp aria-hidden="true" className="size-4" />
+        {filteredNodes.length === 0 ? (
+          <div
+            role="tabpanel"
+            className="mt-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 px-4 py-8 text-center dark:border-white/15 dark:bg-[#0B0C0E]/70 sm:px-6"
+          >
+            <span className="mx-auto flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-[#14171a] dark:text-slate-300">
+              {searchQuery ? (
+                <Search aria-hidden="true" className="size-5" />
               ) : (
-                <ChevronDown aria-hidden="true" className="size-4" />
+                <Code2 aria-hidden="true" className="size-5" />
               )}
-            </button>
-            {isEmptyStateExpanded && (
-              <p className="pt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                SkillGraph prooflines are created from connected source
-                material, such as selected GitHub repositories and an uploaded
-                CV. Source details appear only after analysis has produced
-                verifiable evidence.
-              </p>
+            </span>
+            <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-slate-100">
+              {searchQuery.trim()
+                ? "No skills match your search"
+                : "No AST prooflines yet"}
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
+              {searchQuery.trim()
+                ? `No skills matched “${searchQuery.trim()}”.`
+                : "Connect GitHub repositories or upload a CV in your profile to generate evidence-backed skill prooflines."}
+            </p>
+            {!searchQuery.trim() && (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button
+                  render={<Link href="/candidate/profile" />}
+                  nativeButton={false}
+                  size="sm"
+                  className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] dark:text-[#18181B]"
+                >
+                  <GitBranch aria-hidden="true" className="size-4" />
+                  Connect repositories
+                </Button>
+                <Button
+                  render={<Link href="/candidate/profile" />}
+                  nativeButton={false}
+                  size="sm"
+                  variant="outline"
+                  className={secondaryButtonClassName}
+                >
+                  <FileUp aria-hidden="true" className="size-4" />
+                  Upload a CV
+                </Button>
+              </div>
             )}
-          </div>
-          <p className="sr-only" aria-live="polite">
-            {filteredEvidence.length} evidence items shown. Sort order:{" "}
-            {sortOrder}.
-          </p>
-        </div>
-      </section>
-
-      <section
-        aria-label="Skill domain details"
-        className="space-y-3"
-      >
-        {skillDomains.map((domain) => {
-          const Icon = domain.icon;
-          const isExpanded = expandedSkill === domain.title;
-          const panelId = `skill-domain-${domain.title
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")}`;
-
-          return (
-            <article
-              key={domain.title}
-              className={`min-w-0 overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-[#121417] ${domain.articleClassName}`}
-            >
+            <div className="mx-auto mt-5 max-w-xl border-t border-slate-200 pt-3 text-left dark:border-white/10">
               <button
                 type="button"
-                aria-expanded={isExpanded}
-                aria-controls={panelId}
-                onClick={() =>
-                  setExpandedSkill(isExpanded ? null : domain.title)
-                }
-                className="flex min-h-20 w-full min-w-0 flex-col gap-3 p-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 dark:hover:bg-[#191c20] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4"
+                aria-expanded={isEmptyStateExpanded}
+                onClick={() => setIsEmptyStateExpanded((v) => !v)}
+                className="flex min-h-9 w-full items-center justify-between gap-3 text-left text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={`flex size-10 shrink-0 items-center justify-center rounded-lg border ${domain.iconClassName}`}
-                  >
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {domain.title}
-                      </span>
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-semibold ${domain.badgeClassName}`}
-                      >
-                        {domain.badge}
-                      </span>
-                    </span>
-                    <span className="mt-1 block text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                      {domain.subtitle}
-                    </span>
-                  </span>
+                <span className="inline-flex items-center gap-2">
+                  <CircleHelp aria-hidden="true" className="size-4" />
+                  How are prooflines generated?
                 </span>
-                <span className="flex shrink-0 items-center justify-between gap-4 pl-[52px] sm:justify-end sm:pl-0">
-                  <span className="whitespace-nowrap text-right">
-                    <span className="font-mono text-lg font-bold tabular-nums text-slate-800 dark:text-slate-200">
-                      --
-                    </span>
-                    <span className="font-mono text-xs text-slate-600 dark:text-zinc-400">
-                      {" "}
-                      / 100
-                    </span>
-                  </span>
-                  {isExpanded ? (
-                    <ChevronUp
-                      aria-hidden="true"
-                      className="size-5 text-slate-600 dark:text-zinc-400"
-                    />
-                  ) : (
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="size-5 text-slate-600 dark:text-zinc-400"
-                    />
-                  )}
-                </span>
+                {isEmptyStateExpanded ? (
+                  <ChevronUp aria-hidden="true" className="size-4" />
+                ) : (
+                  <ChevronDown aria-hidden="true" className="size-4" />
+                )}
               </button>
-              {isExpanded && (
-                <div
-                  id={panelId}
-                  className="border-t border-slate-200 bg-slate-50 px-4 py-4 dark:border-white/10 dark:bg-[#0B0C0E]"
-                >
-                  <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                    No verified prooflines are available for this domain yet.
-                    Connect repositories or upload a CV to evaluate it from
-                    evidence.
-                  </p>
-                  <Link
-                    href="/candidate/profile"
-                    className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-orange-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-orange-300"
-                  >
-                    <GitBranch aria-hidden="true" className="size-4" />
-                    Connect evidence sources
-                  </Link>
-                </div>
+              {isEmptyStateExpanded && (
+                <p className="pt-2 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
+                  SkillGraph prooflines are created from connected source
+                  material, such as selected GitHub repositories and an uploaded
+                  CV. Source details appear only after analysis produces
+                  verifiable evidence.
+                </p>
               )}
-            </article>
-          );
-        })}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {filteredNodes.map((node) => {
+              const isExpanded = expandedSkillId === node.skillId;
+              return (
+                <article
+                  key={node.skillId}
+                  className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0B0C0E]"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedSkillId(isExpanded ? null : node.skillId)
+                    }
+                    className="flex w-full min-w-0 flex-col gap-3 p-3.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[#16191D] sm:flex-row sm:items-center sm:justify-between sm:p-4"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                          {node.name}
+                        </span>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-zinc-300">
+                          {node.category}
+                        </span>
+                        <span
+                          className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                            node.isVerified
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                              : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                          }`}
+                        >
+                          {node.isVerified ? "Verified" : "Unverified"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
+                        {node.evidenceCount} total evidence ·{" "}
+                        {node.evidenceBreakdown.GITHUB_REPO} GitHub ·{" "}
+                        {node.evidenceBreakdown.CV_PARSED} CV ·{" "}
+                        {node.evidenceBreakdown.ASSESSMENT_RESULT} Assessment
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+                      <span className="font-mono text-lg font-bold tabular-nums text-[#E85D04] dark:text-[#F97316]">
+                        {node.isVerified
+                          ? `${Math.round(node.overallScore)} / 100`
+                          : "-- / 100"}
+                      </span>
+                      {isExpanded ? (
+                        <ChevronUp className="size-5 text-slate-500" />
+                      ) : (
+                        <ChevronDown className="size-5 text-slate-500" />
+                      )}
+                    </div>
+                  </button>
+                  {isExpanded && (
+                    <div className="border-t border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#121417]">
+                      <SkillEvidenceDrawer skillId={node.skillId} />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section
@@ -771,155 +1158,104 @@ export function CandidateSkillGraphView() {
               <Lightbulb aria-hidden="true" className="size-5" />
             </span>
             <div className="min-w-0">
-            <h2
-              id="improvement-roadmap-title"
-              className="text-base font-bold text-slate-900 dark:text-slate-100"
-            >
-              Evidence-Grounded Skill Improvement Roadmap
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-              Powered by RAG analysis on your connected code ASTs and active
-              role requirements
-            </p>
+              <h2
+                id="improvement-roadmap-title"
+                className="text-base font-bold text-slate-900 dark:text-slate-100"
+              >
+                Job Skill Gap &amp; Evidence Roadmap
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
+                Grounded recommendations and anonymized cohort percentiles for
+                the selected job opening.
+              </p>
             </div>
           </div>
           <span className="inline-flex min-h-8 max-w-full items-center self-start rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-300 sm:self-center">
-            Target: {selectedRole || "No Role Selected"}
+            Target: {gapData ? gapData.job.title : "No Job Selected"}
           </span>
         </div>
-        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-          <article className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#0B0C0E]">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex min-w-0 items-start gap-2">
-                <TrendingUp
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-amber-500"
-                />
-                <h3 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
-                  Connect Evidence for Kernel &amp; Telemetry Gap Analysis
-                </h3>
-              </div>
-              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                Awaiting evidence
-              </span>
-            </div>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-              Personalized analysis will be available after source evidence is
-              connected and verified.
-            </p>
-            <div
-              role="status"
-              aria-label="Evidence score unavailable until evidence is connected"
-              className="mt-3 flex items-baseline justify-between gap-2 text-xs"
-            >
-              <span className="text-slate-600 dark:text-zinc-400">
-                Evidence score
-              </span>
-              <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                --
-              </span>
-            </div>
-            <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#141414]">
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                Concrete Next Action:
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-                Connect a GitHub repository or upload a CV in your profile to
-                establish evidence for kernel and telemetry skills.
-              </p>
-              <Button
-                render={<Link href="/candidate/profile" />}
-                nativeButton={false}
-                size="sm"
-                variant="outline"
-                className={`mt-3 ${secondaryButtonClassName} text-orange-600 hover:text-orange-500 dark:text-orange-400 dark:hover:text-orange-300`}
-              >
-                <GitBranch aria-hidden="true" className="size-4" />
-                Connect evidence
-              </Button>
-            </div>
-          </article>
 
-          <article className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#0B0C0E]">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex min-w-0 items-start gap-2">
-                <Target
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-sky-500"
-                />
-                <h3 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
-                  Link Target Role to Unlock AST Improvement Actions
-                </h3>
-              </div>
-              <span className="shrink-0 rounded-full bg-sky-500/15 px-2 py-1 text-xs font-semibold text-sky-700 dark:text-sky-400">
-                {selectedRole ? "Role selected" : "Role not selected"}
-              </span>
-            </div>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-              Role-specific recommendations will appear when a target role and
-              your verified evidence are linked.
-            </p>
-            <div
-              role="status"
-              aria-label="Role match unavailable until a role and evidence are linked"
-              className="mt-3 flex items-baseline justify-between gap-2 text-xs"
-            >
-              <span className="text-slate-600 dark:text-zinc-400">
-                Role match
-              </span>
-              <span className="font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                --
-              </span>
-            </div>
-            <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#141414]">
-              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                Concrete Next Action:
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-                Choose a target role in Compare for a Job to link its
-                requirements to your evidence.
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  document.getElementById("skillgraph-role")?.focus()
-                }
-                className={`mt-3 ${secondaryButtonClassName} text-sky-600 hover:text-sky-500 dark:text-sky-400 dark:hover:text-sky-300`}
+        {gapData && gapData.gaps.length > 0 ? (
+          <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+            {gapData.gaps.map((gap) => (
+              <article
+                key={gap.skillId}
+                className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#0B0C0E]"
               >
-                <ChartNoAxesColumn aria-hidden="true" className="size-4" />
-                Choose target role
-              </Button>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
+                    {gap.isVerified ? (
+                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                    ) : (
+                      <TrendingUp className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                    )}
+                    <h3 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
+                      {gap.skillName} ({gap.weight}% weight)
+                    </h3>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      gap.isVerified
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                        : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                    }`}
+                  >
+                    {gap.isVerified
+                      ? "Verified Evidence"
+                      : "No Verified Evidence"}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
+                  <span>
+                    {gap.isVerified
+                      ? `Verified Score: ${Math.round(gap.candidateScore)} / 100`
+                      : "Verified Score: --"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      gap.percentile.isAvailable
+                        ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300"
+                        : "bg-slate-200 text-slate-800 dark:bg-white/10 dark:text-zinc-300"
+                    }`}
+                  >
+                    {formatPercentileBadge(gap.percentile)}
+                  </span>
+                </div>
+                <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#141414]">
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    Recommendation:
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
+                    {gap.recommendation}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 dark:border-white/15 dark:bg-[#0B0C0E]">
+            <div className="flex items-start gap-2.5">
+              <Target className="mt-0.5 size-4 shrink-0 text-sky-500" />
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
+                Choose an active job opening in the comparison selector above to
+                inspect requirement-by-requirement gaps and anonymized cohort
+                percentiles.
+              </p>
             </div>
-          </article>
-        </div>
-        <div className="flex min-w-0 items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#0B0C0E]">
-          <ShieldCheck
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-slate-600 dark:text-slate-300"
-          />
-          <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-            Suggestions are grounded strictly in your connected evidence and job
-            requirements. TalentGraph never promises employment outcomes or
-            sells score upgrades.
-          </p>
-        </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                document.getElementById("skillgraph-job-select")?.focus()
+              }
+              className={secondaryButtonClassName}
+            >
+              Select job
+            </Button>
+          </div>
+        )}
       </section>
-
-      <footer className="flex min-w-0 flex-col items-center justify-between gap-2 px-1 py-2 text-center text-xs text-slate-600 dark:text-zinc-400 sm:flex-row sm:text-left">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-2 shrink-0 rounded-full bg-emerald-500"
-          />
-          <span>TalentGraph Evidence Engine • AST Proofline v2.4</span>
-        </div>
-        <p className="max-w-2xl leading-relaxed sm:text-right">
-          Applications reuse cached repository evidence with zero sync quota
-          drain
-        </p>
-      </footer>
     </div>
   );
 }
