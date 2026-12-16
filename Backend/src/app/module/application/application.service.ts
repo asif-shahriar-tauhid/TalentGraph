@@ -15,6 +15,7 @@ import { hasValidSignature } from "../../lib/fileSignature";
 import { LlmAdapter } from "../../lib/llmAdapter";
 import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
+import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
 import { NotificationService } from "../notification/notification.service";
 import {
@@ -57,9 +58,23 @@ const VALID_APPLICATION_STATUSES = new Set<ApplicationStatus>([
   "REJECTED",
 ]);
 
+export const APPLICATION_LIMITS = {
+  MAX_SEARCH_TERM_LENGTH: 100,
+  MAX_PAGINATION_PAGE: 10_000,
+  MAX_PAGINATION_LIMIT: 100,
+} as const;
+
 const parsePagination = (pageRaw?: string | number, limitRaw?: string | number) => {
-  const page = Math.max(1, Number(pageRaw) || 1);
-  const limit = Math.min(100, Math.max(1, Number(limitRaw) || 20));
+  const rawPage = Number(pageRaw);
+  const rawLimit = Number(limitRaw);
+  const page =
+    Number.isFinite(rawPage) && rawPage >= 1
+      ? Math.min(APPLICATION_LIMITS.MAX_PAGINATION_PAGE, Math.trunc(rawPage))
+      : 1;
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit >= 1
+      ? Math.min(APPLICATION_LIMITS.MAX_PAGINATION_LIMIT, Math.trunc(rawLimit))
+      : 20;
   const skip = (page - 1) * limit;
   return { page, limit, skip };
 };
@@ -224,6 +239,8 @@ const applyToJob = async (
   deps?: { storage?: IApplicationCvStorage; clock?: Clock },
 ) => {
   const storage = deps?.storage ?? defaultApplicationCvStorage;
+  const clock = deps?.clock ?? systemClock;
+  const now = clock.now();
   const profile = await getCandidateProfileOrCreate(userId);
 
   const job = await prisma.job.findFirst({
@@ -245,6 +262,13 @@ const applyToJob = async (
 
   if (!job) {
     throw new AppError(httpStatus.NOT_FOUND, "Active job opening not found.");
+  }
+
+  if (!isJobOpen({ status: job.status, closesAt: job.closesAt }, now)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "This job opening has closed and is no longer accepting applications.",
+    );
   }
 
   const existing = await prisma.application.findUnique({
@@ -325,6 +349,12 @@ const applyToJob = async (
       const lockedJob = lockedJobs[0];
       if (!lockedJob || lockedJob.status !== "ACTIVE") {
         throw new AppError(httpStatus.NOT_FOUND, "Active job opening not found.");
+      }
+      if (!isJobOpen({ status: lockedJob.status, closesAt: lockedJob.closesAt }, clock.now())) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "This job opening has closed and is no longer accepting applications.",
+        );
       }
 
       const txExisting = await tx.application.findUnique({
@@ -747,6 +777,14 @@ const getJobApplicantsForRecruiter = async (
 
   if (filters.status && !VALID_APPLICATION_STATUSES.has(filters.status)) {
     throw new AppError(httpStatus.BAD_REQUEST, "Invalid application status filter.");
+  }
+
+  const rawSearchTerm = typeof filters.searchTerm === "string" ? filters.searchTerm.trim() : "";
+  if (rawSearchTerm.length > APPLICATION_LIMITS.MAX_SEARCH_TERM_LENGTH) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Search term cannot exceed ${APPLICATION_LIMITS.MAX_SEARCH_TERM_LENGTH} characters.`,
+    );
   }
 
   const { page, limit, skip } = parsePagination(filters.page, filters.limit);

@@ -144,11 +144,12 @@ describe("JobService verification gate & lifecycle", () => {
       (e: AppError) => e.statusCode === 400,
     );
 
-    (prisma.job as any).findFirst = async () => ({
-      id: "job-1",
-      companyId: "c1",
-      _count: { requirements: 0 },
-    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [{ id: "job-1", status: "DRAFT", assessmentId: null }],
+        jobSkillRequirement: { count: async () => 0 },
+        application: { count: async () => 0 },
+      });
 
     await assert.rejects(
       JobService.updateJob("u1", "job-1", { status: "ACTIVE" }),
