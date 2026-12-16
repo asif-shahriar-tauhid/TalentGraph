@@ -327,6 +327,7 @@ describe("ApplicationService", () => {
   const origRecruiterFind = prisma.recruiterProfile.findUnique;
   const origNotifCreate = prisma.notification.create;
   const origNotifCreateMany = prisma.notification.createMany;
+  const origTransaction = prisma.$transaction;
 
   afterEach(() => {
     (prisma.user as any).findUnique = origUserFind;
@@ -341,6 +342,7 @@ describe("ApplicationService", () => {
     (prisma.recruiterProfile as any).findUnique = origRecruiterFind;
     (prisma.notification as any).create = origNotifCreate;
     (prisma.notification as any).createMany = origNotifCreateMany;
+    (prisma as any).$transaction = origTransaction;
   });
 
   it("rejects duplicate application (409) and missing CV (400)", async () => {
@@ -358,6 +360,8 @@ describe("ApplicationService", () => {
     (prisma.job as any).findFirst = async () => ({
       id: "job-1",
       title: "Backend Eng",
+      status: "ACTIVE",
+      closesAt: null,
       assessmentId: null,
       company: { id: "c1", name: "Acme", logoUrl: "" },
       recruiter: { userId: "rec-1" },
@@ -371,6 +375,19 @@ describe("ApplicationService", () => {
     );
 
     (prisma.application as any).findUnique = async () => null;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async (strings: TemplateStringsArray) => {
+          const sql = strings.join(" ");
+          if (sql.includes("CandidateProfile")) {
+            return [{ id: "cp1", name: "Ayesha", cvUrl: "" }];
+          }
+          return [{ id: "job-1", status: "ACTIVE", closesAt: null, assessmentId: null }];
+        },
+        application: {
+          findUnique: async () => null,
+        },
+      });
     await assert.rejects(
       ApplicationService.applyToJob("u1", { jobId: "job-1" }),
       (e: AppError) => e.statusCode === 400,
@@ -392,6 +409,8 @@ describe("ApplicationService", () => {
     (prisma.job as any).findFirst = async () => ({
       id: "job-1",
       title: "Backend Eng",
+      status: "ACTIVE",
+      closesAt: null,
       assessmentId: null,
       company: { id: "c1", name: "Acme", logoUrl: "" },
       recruiter: { userId: "rec-1" },
@@ -435,6 +454,8 @@ describe("ApplicationService", () => {
     (prisma.job as any).findFirst = async () => ({
       id: "job-1",
       title: "Backend Eng",
+      status: "ACTIVE",
+      closesAt: null,
       assessmentId: "assess-1",
       company: { id: "c1", name: "Acme", logoUrl: "" },
       recruiter: { userId: "rec-1" },
@@ -449,10 +470,36 @@ describe("ApplicationService", () => {
       ],
     });
     (prisma.application as any).findUnique = async () => null;
-    (prisma.application as any).create = async ({ data }: any) => {
-      createdPayload = data;
-      return { id: "app-1", ...data };
-    };
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async (strings: TemplateStringsArray) => {
+          const sql = strings.join(" ");
+          if (sql.includes("CandidateProfile")) {
+            return [
+              {
+                id: "cp1",
+                name: "Ayesha",
+                cvUrl: "https://cdn.example.com/saved-cv.pdf",
+              },
+            ];
+          }
+          return [
+            {
+              id: "job-1",
+              status: "ACTIVE",
+              closesAt: null,
+              assessmentId: "assess-1",
+            },
+          ];
+        },
+        application: {
+          findUnique: async () => null,
+          create: async ({ data }: any) => {
+            createdPayload = data;
+            return { id: "app-1", ...data };
+          },
+        },
+      });
     (prisma.notification as any).createMany = async ({ data }: any) => {
       notificationsSent = data;
       return { count: data.length };

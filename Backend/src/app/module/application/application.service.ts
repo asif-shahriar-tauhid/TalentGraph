@@ -1,14 +1,20 @@
 import { randomUUID } from "crypto";
 import httpStatus from "http-status";
 import { z } from "zod";
-import type { ApplicationStatus, Prisma } from "../../../generated/prisma/client";
+import type {
+  ApplicationStatus,
+  JobStatus,
+  Prisma,
+} from "../../../generated/prisma/client";
 import {
+  deleteFromCloudinary,
   downloadCloudinaryOrRemoteFile,
   uploadToCloudinary,
 } from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { LlmAdapter } from "../../lib/llmAdapter";
 import { prisma } from "../../lib/prisma";
+import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
 import { NotificationService } from "../notification/notification.service";
 import {
@@ -188,11 +194,36 @@ const buildSafeCvPublicId = (file: Express.Multer.File): string => {
   return `${safeBase}_${randomUUID().slice(0, 8)}${ext}`;
 };
 
+export interface IApplicationCvStorage {
+  uploadRaw(
+    buffer: Buffer,
+    folder: string,
+    options?: Record<string, unknown>,
+  ): Promise<{ secure_url: string; public_id: string }>;
+  deleteRaw(publicId: string): Promise<void>;
+}
+
+const defaultApplicationCvStorage: IApplicationCvStorage = {
+  uploadRaw: (buffer, folder, options = {}) =>
+    uploadToCloudinary(buffer, folder, { resource_type: "raw", ...options }),
+  deleteRaw: (publicId) => deleteFromCloudinary(publicId, "raw"),
+};
+
+const isPrismaUniqueError = (err: unknown): boolean =>
+  Boolean(
+    err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: string }).code === "P2002",
+  );
+
 const applyToJob = async (
   userId: string,
   payload: ICreateApplicationPayload,
   file?: Express.Multer.File,
+  deps?: { storage?: IApplicationCvStorage; clock?: Clock },
 ) => {
+  const storage = deps?.storage ?? defaultApplicationCvStorage;
   const profile = await getCandidateProfileOrCreate(userId);
 
   const job = await prisma.job.findFirst({
@@ -233,7 +264,8 @@ const applyToJob = async (
     );
   }
 
-  let cvSnapshotUrl = profile.cvUrl?.trim() || "";
+  let uploadedCvUrl = "";
+  let uploadedCvPublicId = "";
   if (file) {
     if (!hasValidSignature(file.buffer, file.mimetype)) {
       throw new AppError(
@@ -241,18 +273,13 @@ const applyToJob = async (
         "Uploaded CV content does not match its declared PDF/DOCX type.",
       );
     }
-    const uploaded = await uploadToCloudinary(file.buffer, "application_cvs", {
+    // Upload outside any database transaction so locks are never held across network calls.
+    const uploaded = await storage.uploadRaw(file.buffer, "application_cvs", {
       resource_type: "raw",
       public_id: buildSafeCvPublicId(file),
     });
-    cvSnapshotUrl = uploaded.secure_url;
-  }
-
-  if (!cvSnapshotUrl) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "A saved CV on your profile (or an uploaded CV file) is required before applying.",
-    );
+    uploadedCvUrl = uploaded.secure_url;
+    uploadedCvPublicId = uploaded.public_id;
   }
 
   const { matchScore, perSkillBreakdown } = computeDeterministicMatch(
@@ -260,55 +287,137 @@ const applyToJob = async (
     profile.skills,
   );
 
-  const initialStatus: ApplicationStatus = job.assessmentId
-    ? "ASSESSMENT_PENDING"
-    : "APPLIED";
+  let application;
+  let effectiveAssessmentId: string | null = job.assessmentId;
 
-  const application = await prisma.application.create({
-    data: {
-      jobId: job.id,
-      candidateId: profile.id,
-      status: initialStatus,
-      cvSnapshotUrl,
-      matchScore,
-      perSkillBreakdown: perSkillBreakdown as unknown as Prisma.InputJsonValue,
-    },
-    include: {
-      job: {
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          assessmentId: true,
-          assessment: {
+  try {
+    const txResult = await prisma.$transaction(async (tx) => {
+      // Lock CandidateProfile row FOR UPDATE (same lock taken by CandidateProfileService.uploadCV)
+      // so a saved CV cannot be deleted out from under an in-flight application.
+      const lockedProfiles = await tx.$queryRaw<
+        Array<{ id: string; name: string; cvUrl: string }>
+      >`
+        SELECT "id", "name", "cvUrl"
+        FROM "CandidateProfile"
+        WHERE "id" = ${profile.id}
+        FOR UPDATE
+      `;
+      const lockedProfile = lockedProfiles[0];
+      if (!lockedProfile) {
+        throw new AppError(httpStatus.NOT_FOUND, "Candidate not found.");
+      }
+
+      // Lock Job row FOR SHARE (serializes against updateJob's FOR UPDATE assessmentId lock
+      // while allowing concurrent applicants to apply to the same job without blocking each other).
+      const lockedJobs = await tx.$queryRaw<
+        Array<{
+          id: string;
+          status: JobStatus;
+          closesAt: Date | null;
+          assessmentId: string | null;
+        }>
+      >`
+        SELECT "id", "status"::text AS "status", "closesAt", "assessmentId"
+        FROM "Job"
+        WHERE "id" = ${job.id}
+        FOR SHARE
+      `;
+      const lockedJob = lockedJobs[0];
+      if (!lockedJob || lockedJob.status !== "ACTIVE") {
+        throw new AppError(httpStatus.NOT_FOUND, "Active job opening not found.");
+      }
+
+      const txExisting = await tx.application.findUnique({
+        where: {
+          jobId_candidateId: {
+            jobId: job.id,
+            candidateId: profile.id,
+          },
+        },
+        select: { id: true },
+      });
+      if (txExisting) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "You have already applied to this job opening.",
+        );
+      }
+
+      const cvSnapshotUrl = uploadedCvUrl || lockedProfile.cvUrl?.trim() || "";
+      if (!cvSnapshotUrl) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "A saved CV on your profile (or an uploaded CV file) is required before applying.",
+        );
+      }
+
+      const initialStatus: ApplicationStatus = lockedJob.assessmentId
+        ? "ASSESSMENT_PENDING"
+        : "APPLIED";
+
+      const created = await tx.application.create({
+        data: {
+          jobId: job.id,
+          candidateId: profile.id,
+          status: initialStatus,
+          cvSnapshotUrl,
+          matchScore,
+          perSkillBreakdown: perSkillBreakdown as unknown as Prisma.InputJsonValue,
+        },
+        include: {
+          job: {
             select: {
               id: true,
               title: true,
-              description: true,
-              overallDurationSecs: true,
-              startsAt: true,
-              endsAt: true,
-              questions: {
-                select: { points: true },
+              status: true,
+              assessmentId: true,
+              assessment: {
+                select: {
+                  id: true,
+                  title: true,
+                  description: true,
+                  overallDurationSecs: true,
+                  startsAt: true,
+                  endsAt: true,
+                  questions: {
+                    select: { points: true },
+                  },
+                },
+              },
+              company: {
+                select: { id: true, name: true, logoUrl: true, verificationStatus: true },
               },
             },
           },
-          company: {
-            select: { id: true, name: true, logoUrl: true, verificationStatus: true },
-          },
         },
-      },
-    },
-  });
+      });
+
+      return { created, assessmentId: lockedJob.assessmentId };
+    });
+
+    application = txResult.created;
+    effectiveAssessmentId = txResult.assessmentId;
+  } catch (err) {
+    if (uploadedCvPublicId) {
+      void storage.deleteRaw(uploadedCvPublicId).catch(() => {});
+    }
+    if (isPrismaUniqueError(err)) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "You have already applied to this job opening.",
+      );
+    }
+    throw err;
+  }
 
   const notifications = [
     {
       userId,
-      category: job.assessmentId ? "ASSESSMENT_INVITE" : "APPLICATION",
-      title: job.assessmentId
+      category: effectiveAssessmentId ? "ASSESSMENT_INVITE" : "APPLICATION",
+      title: effectiveAssessmentId
         ? `Assessment Required: ${job.title}`
         : `Application Submitted: ${job.title}`,
-      message: job.assessmentId
+      message: effectiveAssessmentId
         ? `Your application to ${job.company.name} for ${job.title} was received. Complete the required assessment on mobile.`
         : `Your application to ${job.company.name} for ${job.title} has been submitted.`,
       targetUrl: "/candidate/applications",

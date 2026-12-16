@@ -9,6 +9,29 @@ import type {
   IUpdateCandidateProfilePayload,
 } from "./candidateProfile.interface";
 
+export interface ICvStorage {
+  uploadRaw(
+    buffer: Buffer,
+    folder: string,
+    options?: Record<string, unknown>,
+  ): Promise<{ secure_url: string; public_id: string }>;
+  deleteRaw(publicId: string): Promise<void>;
+}
+
+const defaultCvStorage: ICvStorage = {
+  uploadRaw: (buffer, folder, options = {}) =>
+    uploadToCloudinary(buffer, folder, { resource_type: "raw", ...options }),
+  deleteRaw: (publicId) => deleteFromCloudinary(publicId, "raw"),
+};
+
+const isPrismaUniqueError = (err: unknown): boolean =>
+  Boolean(
+    err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: string }).code === "P2002",
+  );
+
 const formatCandidateProfile = (
   user: { id: string; name: string; email: string; imageUrl: string },
   profile: {
@@ -148,7 +171,78 @@ const updateCandidateProfile = async (
   return formatCandidateProfile(user, updatedProfile);
 };
 
-const uploadCV = async (userId: string, file: Express.Multer.File) => {
+const buildCvReferenceWhere = (
+  candidateId: string,
+  cvUrl: string,
+  cvPublicId: string,
+): Prisma.ApplicationWhereInput | null => {
+  const cvConditions: Prisma.ApplicationWhereInput[] = [];
+  if (cvUrl) {
+    cvConditions.push({ cvSnapshotUrl: cvUrl });
+  }
+  if (cvPublicId) {
+    cvConditions.push({ cvSnapshotUrl: { contains: cvPublicId } });
+  }
+  if (cvConditions.length === 0) {
+    return null;
+  }
+  return {
+    candidateId,
+    OR: cvConditions,
+  };
+};
+
+/**
+ * Idempotent CV asset cleanup: acquires the CandidateProfile row lock, rechecks
+ * both the live profile pointer and every Application.cvSnapshotUrl reference,
+ * and only deletes from external storage AFTER commit when zero references remain.
+ */
+const cleanupUnreferencedCvAsset = async (
+  candidateId: string,
+  cvUrl: string,
+  cvPublicId: string,
+  storage: ICvStorage = defaultCvStorage,
+): Promise<boolean> => {
+  if (!cvPublicId) return false;
+
+  const shouldDelete = await prisma.$transaction(async (tx) => {
+    const lockedRows = await tx.$queryRaw<
+      Array<{ id: string; cvUrl: string; cvPublicId: string }>
+    >`
+      SELECT "id", "cvUrl", "cvPublicId"
+      FROM "CandidateProfile"
+      WHERE "id" = ${candidateId}
+      FOR UPDATE
+    `;
+    const locked = lockedRows[0];
+    if (!locked) return false;
+
+    if (
+      locked.cvPublicId === cvPublicId ||
+      (cvUrl && locked.cvUrl === cvUrl)
+    ) {
+      return false;
+    }
+
+    const refWhere = buildCvReferenceWhere(candidateId, cvUrl, cvPublicId);
+    if (!refWhere) return false;
+
+    const refCount = await tx.application.count({ where: refWhere });
+    return refCount === 0;
+  });
+
+  if (!shouldDelete) return false;
+  await storage.deleteRaw(cvPublicId);
+  return true;
+};
+
+const uploadCV = async (
+  userId: string,
+  file: Express.Multer.File,
+  deps?: { storage?: ICvStorage },
+) => {
+  const storage = deps?.storage ?? defaultCvStorage;
+
   if (!hasValidSignature(file.buffer, file.mimetype)) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
@@ -167,50 +261,118 @@ const uploadCV = async (userId: string, file: Express.Multer.File) => {
 
   let profile = user.candidateProfile;
   if (!profile) {
-    profile = await prisma.candidateProfile.create({
-      data: {
-        userId: user.id,
-        name: user.name,
-      },
-    });
+    try {
+      profile = await prisma.candidateProfile.create({
+        data: {
+          userId: user.id,
+          name: user.name,
+        },
+      });
+    } catch (err) {
+      if (!isPrismaUniqueError(err)) throw err;
+      profile = await prisma.candidateProfile.findUnique({
+        where: { userId: user.id },
+      });
+      if (!profile) throw err;
+    }
   }
 
-  const uploadResult = await uploadToCloudinary(file.buffer, "candidate_cvs", {
+  // Upload outside any database transaction so we never hold locks across network calls.
+  const uploadResult = await storage.uploadRaw(file.buffer, "candidate_cvs", {
     resource_type: "raw",
   });
 
-  const previousCvPublicId = profile.cvPublicId;
-  const updatedProfile = await prisma.candidateProfile.update({
-    where: { id: profile.id },
-    data: { cvUrl: uploadResult.secure_url, cvPublicId: uploadResult.public_id },
-  });
+  let txResult: {
+    backgroundJob: { id: string; status: string };
+    previousCvPublicId: string;
+    shouldDeletePrevious: boolean;
+  };
 
-  if (previousCvPublicId && previousCvPublicId !== uploadResult.public_id) {
-    await deleteFromCloudinary(previousCvPublicId, "raw");
+  try {
+    txResult = await prisma.$transaction(async (tx) => {
+      // Lock CandidateProfile row (same lock acquired by applyToJob when snapshotting cvUrl)
+      // so concurrent apply vs CV replace is strictly serialized at the database level.
+      const lockedRows = await tx.$queryRaw<
+        Array<{ id: string; cvUrl: string; cvPublicId: string }>
+      >`
+        SELECT "id", "cvUrl", "cvPublicId"
+        FROM "CandidateProfile"
+        WHERE "id" = ${profile.id}
+        FOR UPDATE
+      `;
+
+      const lockedProfile = lockedRows[0];
+      if (!lockedProfile) {
+        throw new AppError(httpStatus.NOT_FOUND, "Candidate profile not found.");
+      }
+
+      const previousCvUrl = lockedProfile.cvUrl?.trim() || "";
+      const previousCvPublicId = lockedProfile.cvPublicId?.trim() || "";
+
+      const updatedProfile = await tx.candidateProfile.update({
+        where: { id: lockedProfile.id },
+        data: {
+          cvUrl: uploadResult.secure_url,
+          cvPublicId: uploadResult.public_id,
+        },
+      });
+
+      let shouldDeletePrevious = false;
+      if (
+        previousCvPublicId &&
+        previousCvPublicId !== uploadResult.public_id &&
+        previousCvUrl !== uploadResult.secure_url
+      ) {
+        const refWhere = buildCvReferenceWhere(
+          lockedProfile.id,
+          previousCvUrl,
+          previousCvPublicId,
+        );
+        const refCount = refWhere
+          ? await tx.application.count({ where: refWhere })
+          : 0;
+        shouldDeletePrevious = refCount === 0;
+      }
+
+      // shortcut: BackgroundJob stored in DB without queue worker trigger, upgrade when n8n/BullMQ consumer is hooked up
+      const backgroundJob = await tx.backgroundJob.create({
+        data: {
+          type: "CV_PARSING",
+          status: "PENDING",
+          correlationId: updatedProfile.id,
+          payload: {
+            candidateId: updatedProfile.id,
+            userId: user.id,
+            cvUrl: uploadResult.secure_url,
+            cvPublicId: uploadResult.public_id,
+            fileName: file.originalname,
+            fileSize: file.size,
+            mimeType: file.mimetype,
+          },
+        },
+      });
+
+      return {
+        backgroundJob,
+        previousCvPublicId,
+        shouldDeletePrevious,
+      };
+    });
+  } catch (err) {
+    // Best-effort cleanup of newly uploaded orphaned asset outside the aborted transaction.
+    void storage.deleteRaw(uploadResult.public_id).catch(() => {});
+    throw err;
   }
 
-  // shortcut: BackgroundJob stored in DB without queue worker trigger, upgrade when n8n/BullMQ consumer is hooked up
-  const backgroundJob = await prisma.backgroundJob.create({
-    data: {
-      type: "CV_PARSING",
-      status: "PENDING",
-      correlationId: updatedProfile.id,
-      payload: {
-        candidateId: updatedProfile.id,
-        userId: user.id,
-        cvUrl: uploadResult.secure_url,
-        cvPublicId: uploadResult.public_id,
-        fileName: file.originalname,
-        fileSize: file.size,
-        mimeType: file.mimetype,
-      },
-    },
-  });
+  // Delete previous unreferenced CV only AFTER commit (never inside the DB transaction).
+  if (txResult.shouldDeletePrevious && txResult.previousCvPublicId) {
+    await storage.deleteRaw(txResult.previousCvPublicId);
+  }
 
   return {
     cvUrl: uploadResult.secure_url,
-    jobId: backgroundJob.id,
-    status: backgroundJob.status,
+    jobId: txResult.backgroundJob.id,
+    status: txResult.backgroundJob.status,
   };
 };
 
@@ -322,6 +484,7 @@ export const CandidateProfileService = {
   getCandidateProfile,
   updateCandidateProfile,
   uploadCV,
+  cleanupUnreferencedCvAsset,
   getCVStatus,
   getParsedCV,
 };
