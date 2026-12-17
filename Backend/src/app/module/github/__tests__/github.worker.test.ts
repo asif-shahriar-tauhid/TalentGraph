@@ -7,6 +7,7 @@ import { encryptToken } from "../../../lib/tokenCrypto";
 import { FakeClock, FakeGitHub, FakeLlm } from "../../../../test/fakes";
 import { STUCK_SYNC_TIMEOUT_MS } from "../github.evidence";
 import {
+  claimGithubSyncJob,
   isLeaseExpired,
   parseGithubRateLimitWait,
   processGithubSyncJob,
@@ -1210,5 +1211,212 @@ describe("Finding 10: github.worker lease fencing, failure caching, rate limits,
     });
     assert.equal(jobPartialFail.status, "COMPLETED");
     assert.equal(repoCheckpoints.length, 0, "Digest built with a failed /languages GitHub response must NOT be cached");
+  });
+
+  it("claimGithubSyncJob enforces retryCount < maxJobRetries when reclaiming expired PROCESSING leases", async () => {
+    let capturedWhere: any = null;
+    (prisma.backgroundJob as any).updateMany = async ({ where }: any) => {
+      capturedWhere = where;
+      return { count: 0 };
+    };
+
+    const claim = await claimGithubSyncJob("job-poison", {
+      config: { maxJobRetries: 3 },
+    });
+    assert.equal(claim, null);
+    const processingBranch = capturedWhere?.OR?.find((b: any) => b.status === "PROCESSING");
+    assert.deepEqual(processingBranch?.retryCount, { lt: 3 });
+  });
+
+  it("handles branch names with slashes, skips 404 repos with warnings, reads Link totalRepoCommits, and warns on truncated trees", async () => {
+    const fakeGh = new FakeGitHub();
+    const fakeLlm = new FakeLlm();
+    setupHealthyRepoMocks(fakeGh, fakeLlm);
+
+    // Repo 1: slash in default branch ("release/v1"), truncated tree, and Link header with last page 142
+    fakeGh.setRoute("/repos/octocat/demo-api", {
+      mode: "ok",
+      status: 200,
+      body: {
+        id: 5001,
+        name: "demo-api",
+        full_name: "octocat/demo-api",
+        html_url: "https://github.com/octocat/demo-api",
+        fork: false,
+        private: false,
+        default_branch: "release/v1",
+        stargazers_count: 5,
+        owner: { login: "octocat", id: 1001 },
+        pushed_at: "2026-12-01T00:00:00.000Z",
+      },
+    });
+    fakeGh.setRoute("/repos/octocat/demo-api/branches/release/v1", {
+      mode: "ok",
+      status: 200,
+      body: { commit: { sha: "sha_slash_001" } },
+    });
+    fakeGh.setRoute("/repos/octocat/demo-api/git/trees/sha_slash_001", {
+      mode: "ok",
+      status: 200,
+      body: {
+        truncated: true,
+        tree: [{ path: "src/index.ts", type: "blob", size: SAMPLE_TS_SOURCE.length }],
+      },
+    });
+
+    // Repo 2: deleted/renamed -> 404
+    fakeGh.setRoute("/repos/octocat/gone-repo", {
+      mode: "httpError",
+      status: 404,
+      body: { message: "Not Found" },
+    });
+
+    ghRestore = fakeGh.install().restore;
+    llmRestore = fakeLlm.install().restore;
+
+    const baseFetch = globalThis.fetch;
+    const customFetch: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/repos/octocat/demo-api/commits?") && !url.includes("author=")) {
+        return new Response(
+          JSON.stringify([{ sha: "c1", parents: [{ sha: "c0" }], commit: { author: { date: "2026-12-01T00:00:00Z" } } }]),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json",
+              link: '<https://api.github.com/repos/octocat/demo-api/commits?per_page=1&page=142>; rel="last"',
+            },
+          },
+        );
+      }
+      return baseFetch(input, init);
+    };
+
+    const clock = new FakeClock(new Date("2026-12-16T00:00:00Z"));
+    const repoCheckpoints: any[] = [];
+    const job: InMemoryJob = {
+      id: "job-multi-edge",
+      type: "GITHUB_SYNC",
+      status: "PENDING",
+      correlationId: "cp-edge",
+      payload: {},
+      retryCount: 0,
+      errorSummary: null,
+      leaseOwner: null,
+      attemptToken: null,
+      leaseExpiresAt: null,
+      heartbeatAt: null,
+      quotaChargedAt: null,
+      createdAt: clock.now(),
+      updatedAt: clock.now(),
+    };
+
+    (prisma.backgroundJob as any).updateMany = async ({ data }: any) => {
+      Object.assign(job, data);
+      return { count: 1 };
+    };
+    (prisma.backgroundJob as any).findUnique = async () => ({ ...job });
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cp-edge",
+      githubSyncCount: 0,
+      githubSyncResetAt: null,
+      user: { id: "u-edge", isDeleted: false, githubId: "1001", githubToken: encryptToken("gho_ok") },
+      githubRepos: [
+        {
+          id: "repo-gone",
+          repoName: "gone-repo",
+          repoUrl: "https://github.com/octocat/gone-repo",
+          isSelected: true,
+          lastSyncCommitSha: null,
+          repoDigest: null,
+          digestRubricVersion: null,
+        },
+        {
+          id: "repo-slash",
+          repoName: "demo-api",
+          repoUrl: "https://github.com/octocat/demo-api",
+          isSelected: true,
+          lastSyncCommitSha: null,
+          repoDigest: null,
+          digestRubricVersion: null,
+        },
+      ],
+    });
+    (prisma.skill as any).findMany = async () => [
+      { id: "sk-ts", name: "TypeScript", aliases: ["TS"], category: "Language" },
+    ];
+    (prisma as any).$transaction = async (cb: (tx: any) => Promise<any>) =>
+      cb({
+        $queryRaw: async () => [],
+        candidateSkill: { findMany: async () => [], createMany: async () => ({ count: 1 }), deleteMany: async () => ({ count: 0 }) },
+        evidence: { deleteMany: async () => ({ count: 0 }), createMany: async () => ({ count: 1 }) },
+        application: { findMany: async () => [] },
+        candidateProfile: {
+          findUniqueOrThrow: async () => ({ id: "cp-edge", githubSyncCount: 0, githubSyncResetAt: null }),
+          update: async () => ({}),
+        },
+        gitHubRepo: {
+          update: async (args: any) => {
+            repoCheckpoints.push(args);
+            return {};
+          },
+        },
+        backgroundJob: {
+          findUnique: async () => ({ ...job }),
+          updateMany: async ({ data }: any) => {
+            Object.assign(job, data);
+            return { count: 1 };
+          },
+        },
+      });
+
+    await processGithubSyncJob(job.id, {
+      clock,
+      fetchFn: customFetch,
+      sleepFn: async () => {},
+      randomFn: () => 0.5,
+      enableBackgroundHeartbeat: false,
+    });
+
+    assert.equal(job.status, "COMPLETED");
+    assert.equal(repoCheckpoints.length, 1);
+    assert.equal(repoCheckpoints[0].data.repoDigest.gitMetrics.totalRepoCommits, 142);
+    const warnings = (job.payload as any)?.summary?.warnings as string[];
+    assert.ok(warnings.some((w) => w.includes("gone-repo")));
+    assert.ok(warnings.some((w) => w.includes("truncated")));
+
+    // When ONLY selected repo is 404 -> fails with repo name (non-retryable)
+    const jobAllGone: InMemoryJob = { ...job, id: "job-all-gone", status: "PENDING", payload: {} };
+    (prisma.backgroundJob as any).updateMany = async ({ data }: any) => {
+      Object.assign(jobAllGone, data);
+      return { count: 1 };
+    };
+    (prisma.backgroundJob as any).findUnique = async () => ({ ...jobAllGone });
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cp-edge",
+      githubSyncCount: 0,
+      githubSyncResetAt: null,
+      user: { id: "u-edge", isDeleted: false, githubId: "1001", githubToken: encryptToken("gho_ok") },
+      githubRepos: [
+        {
+          id: "repo-gone",
+          repoName: "gone-repo",
+          repoUrl: "https://github.com/octocat/gone-repo",
+          isSelected: true,
+          lastSyncCommitSha: null,
+          repoDigest: null,
+          digestRubricVersion: null,
+        },
+      ],
+    });
+
+    await processGithubSyncJob(jobAllGone.id, {
+      clock,
+      fetchFn: customFetch,
+      sleepFn: async () => {},
+      enableBackgroundHeartbeat: false,
+    });
+    assert.equal(jobAllGone.status, "FAILED");
+    assert.ok(jobAllGone.errorSummary?.includes("gone-repo"));
   });
 });

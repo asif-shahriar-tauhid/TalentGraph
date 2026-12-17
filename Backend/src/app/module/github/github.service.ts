@@ -1,7 +1,7 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import httpStatus from "http-status";
 import { prisma } from "../../lib/prisma";
-import { decryptToken } from "../../lib/tokenCrypto";
+import { TokenDecryptionError, decryptToken } from "../../lib/tokenCrypto";
 import { AppError } from "../../utils/AppError";
 import {
   MAX_SELECTED_REPOS,
@@ -32,7 +32,18 @@ const GITHUB_HEADERS = {
 };
 
 const githubFetch = (url: string, token?: string | null) => {
-  const plainToken = decryptToken(token);
+  let plainToken: string | null;
+  try {
+    plainToken = decryptToken(token);
+  } catch (err) {
+    if (err instanceof TokenDecryptionError) {
+      throw new AppError(
+        httpStatus.BAD_GATEWAY,
+        "GITHUB_REAUTH_REQUIRED: Your stored GitHub token could not be decrypted. Please reconnect your GitHub account.",
+      );
+    }
+    throw err;
+  }
   return fetch(url, {
     headers: {
       ...GITHUB_HEADERS,
@@ -47,7 +58,8 @@ const fetchRepoFacts = async (owner: string, repo: string, token: string | null)
   let repoRes: Response;
   try {
     repoRes = await githubFetch(`https://api.github.com/repos/${owner}/${repo}`, token);
-  } catch {
+  } catch (err) {
+    if (err instanceof AppError) throw err;
     throw new AppError(httpStatus.BAD_GATEWAY, "Could not reach GitHub. Please try again shortly.");
   }
 
@@ -103,7 +115,8 @@ const hasAuthoredCommitInRepo = async (
       `https://api.github.com/repos/${owner}/${repo}/commits?author=${encodeURIComponent(login)}&per_page=1`,
       token,
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof AppError) throw err;
     throw new AppError(
       httpStatus.SERVICE_UNAVAILABLE,
       "Could not reach GitHub to verify commit authorship. Please retry shortly.",
@@ -187,6 +200,7 @@ const getPublicRepositories = async (
       try {
         response = await githubFetch(nextUrl, token);
       } catch (err) {
+        if (err instanceof AppError) throw err;
         console.warn("[github] Network error fetching public repositories:", err);
         if (remoteRepos.length > 0 || savedRepos.length > 0) break;
         throw new AppError(

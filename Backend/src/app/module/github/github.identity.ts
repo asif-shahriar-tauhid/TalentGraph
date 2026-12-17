@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { prisma } from "../../lib/prisma";
-import { decryptToken } from "../../lib/tokenCrypto";
+import { TokenDecryptionError, decryptToken } from "../../lib/tokenCrypto";
 import { AppError } from "../../utils/AppError";
 
 export type GithubIdentityErrorCode =
@@ -72,7 +72,23 @@ export class GithubIdentityVerifier {
 
   async verify(input: VerifyGithubIdentityInput): Promise<VerifiedGithubIdentity> {
     const expectedId = input.storedGithubId?.trim() ?? "";
-    const token = decryptToken(input.encryptedToken ?? null);
+    let token: string | null;
+    try {
+      token = decryptToken(input.encryptedToken ?? null);
+    } catch (err) {
+      if (err instanceof TokenDecryptionError) {
+        if (err.reason !== "MISSING_KEY") {
+          await this.onRevokedToken(input.userId);
+        }
+        throw new GithubIdentityError(
+          "TOKEN_REVOKED",
+          httpStatus.BAD_GATEWAY,
+          "GITHUB_REAUTH_REQUIRED: Your stored GitHub token could not be decrypted. Please reconnect your GitHub account.",
+          false,
+        );
+      }
+      throw err;
+    }
 
     if (!expectedId || !token) {
       throw new GithubIdentityError(
