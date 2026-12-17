@@ -77,8 +77,11 @@ describe("Finding 10: GitHub Worker Postgres Integration, BVA, Kill-Mid-Job Fenc
 
   const savedConfig = {
     gemini_api_key: config.gemini_api_key,
+    gemini_api_key_fallback: config.gemini_api_key_fallback,
     groq_api_key: config.groq_api_key,
+    groq_api_key_fallback: config.groq_api_key_fallback,
     openrouter_api_key: config.openrouter_api_key,
+    openrouter_api_key_fallback: config.openrouter_api_key_fallback,
   };
 
   before(async () => {
@@ -94,8 +97,11 @@ describe("Finding 10: GitHub Worker Postgres Integration, BVA, Kill-Mid-Job Fenc
     fakeGh.reset();
     fakeLlm.reset();
     config.gemini_api_key = "test-gemini-key";
+    config.gemini_api_key_fallback = "";
     config.groq_api_key = "test-groq-key";
+    config.groq_api_key_fallback = "";
     config.openrouter_api_key = "test-openrouter-key";
+    config.openrouter_api_key_fallback = "";
   });
 
   after(async () => {

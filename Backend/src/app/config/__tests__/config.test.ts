@@ -75,4 +75,24 @@ describe("config env validation", () => {
     const config = await loadConfig({ NODE_ENV: "development", SERVICE_API_KEY: undefined });
     assert.equal(config.service_api_key, "");
   });
+
+  it("loads optional *_1 LLM backup keys and defaults them to empty strings when unset", async () => {
+    const unset = await loadConfig({
+      GEMINI_API_KEY_1: undefined,
+      GROQ_API_KEY_1: undefined,
+      OPENROUTER_API_KEY_1: undefined,
+    });
+    assert.equal(unset.gemini_api_key_fallback, "");
+    assert.equal(unset.groq_api_key_fallback, "");
+    assert.equal(unset.openrouter_api_key_fallback, "");
+
+    const configured = await loadConfig({
+      GEMINI_API_KEY_1: "backup-gemini-key",
+      GROQ_API_KEY_1: "backup-groq-key",
+      OPENROUTER_API_KEY_1: "backup-openrouter-key",
+    });
+    assert.equal(configured.gemini_api_key_fallback, "backup-gemini-key");
+    assert.equal(configured.groq_api_key_fallback, "backup-groq-key");
+    assert.equal(configured.openrouter_api_key_fallback, "backup-openrouter-key");
+  });
 });

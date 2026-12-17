@@ -20,15 +20,19 @@ interface RecordedFetchCall {
   provider: "gemini" | "groq" | "openrouter";
   model: string;
   userPrompt: string;
+  apiKey: string;
 }
 
 const originalFetch = globalThis.fetch;
 const savedConfig = {
   gemini_api_key: config.gemini_api_key,
+  gemini_api_key_fallback: config.gemini_api_key_fallback,
   gemini_model: config.gemini_model,
   groq_api_key: config.groq_api_key,
+  groq_api_key_fallback: config.groq_api_key_fallback,
   groq_model: config.groq_model,
   openrouter_api_key: config.openrouter_api_key,
+  openrouter_api_key_fallback: config.openrouter_api_key_fallback,
   openrouter_model: config.openrouter_model,
 };
 
@@ -54,33 +58,41 @@ const parseRecordedCall = (
 ): RecordedFetchCall => {
   const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
   const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+  const headers = new Headers(init?.headers);
 
   if (url.includes("generativelanguage.googleapis.com")) {
     const match = url.match(/\/models\/([^:]+):generateContent/);
     const model = decodeURIComponent(match?.[1] ?? "");
     const contents = body.contents as Array<{ parts?: Array<{ text?: string }> }> | undefined;
     const userPrompt = contents?.[0]?.parts?.[0]?.text ?? "";
-    return { url, provider: "gemini", model, userPrompt };
+    const apiKey = headers.get("x-goog-api-key") ?? "";
+    return { url, provider: "gemini", model, userPrompt, apiKey };
   }
 
   const provider = url.includes("api.groq.com") ? "groq" : "openrouter";
   const messages = body.messages as Array<{ role?: string; content?: string }> | undefined;
   const userPrompt = messages?.find((m) => m.role === "user")?.content ?? "";
+  const authHeader = headers.get("authorization") ?? "";
+  const apiKey = authHeader.replace(/^Bearer\s+/i, "");
   return {
     url,
     provider,
     model: String(body.model ?? ""),
     userPrompt,
+    apiKey,
   };
 };
 
 describe("LlmAdapter resilience and fallback", () => {
   beforeEach(() => {
     config.gemini_api_key = "test-gemini-key";
+    config.gemini_api_key_fallback = "";
     config.gemini_model = DEFAULT_GEMINI_MODEL;
     config.groq_api_key = "test-groq-key";
+    config.groq_api_key_fallback = "";
     config.groq_model = "openai/gpt-oss-120b";
     config.openrouter_api_key = "";
+    config.openrouter_api_key_fallback = "";
     config.openrouter_model = "meta-llama/llama-3.3-70b-instruct:free";
   });
 
@@ -392,10 +404,13 @@ describe("LlmAdapter resilience and fallback", () => {
 describe("Finding 14: extractJsonText, 400/invalid-key retries, body draining, repair prompt limits, and overall deadline", () => {
   beforeEach(() => {
     config.gemini_api_key = "test-gemini-key";
+    config.gemini_api_key_fallback = "";
     config.gemini_model = DEFAULT_GEMINI_MODEL;
     config.groq_api_key = "test-groq-key";
+    config.groq_api_key_fallback = "";
     config.groq_model = "openai/gpt-oss-120b";
     config.openrouter_api_key = "";
+    config.openrouter_api_key_fallback = "";
     config.openrouter_model = "meta-llama/llama-3.3-70b-instruct:free";
   });
 
@@ -791,5 +806,292 @@ describe("Finding 14: extractJsonText, 400/invalid-key retries, body draining, r
     assert.equal(result.provider, "gemini");
     assert.equal(result.model, "gemini-3.8-flash");
     assert.deepEqual(sleeps, [], "Must skip retry sleep when delay >= remaining overall deadline");
+  });
+});
+
+describe("Strict backup key failover (*_1 keys)", () => {
+  beforeEach(() => {
+    config.gemini_api_key = "primary-gemini-key";
+    config.gemini_api_key_fallback = "backup-gemini-key";
+    config.gemini_model = DEFAULT_GEMINI_MODEL;
+    config.groq_api_key = "primary-groq-key";
+    config.groq_api_key_fallback = "backup-groq-key";
+    config.groq_model = "openai/gpt-oss-120b";
+    config.openrouter_api_key = "";
+    config.openrouter_api_key_fallback = "backup-openrouter-key";
+    config.openrouter_model = "meta-llama/llama-3.3-70b-instruct:free";
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    Object.assign(config, savedConfig);
+  });
+
+  it("uses primary key first on extraction and never invokes other primaries or backups when primary succeeds", async () => {
+    const calls: RecordedFetchCall[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push(parseRecordedCall(input, init));
+      return makeGeminiOk({ ok: true, note: "primary-gemini-ok" });
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      sleepFn: async () => {},
+    });
+
+    assert.equal(result.provider, "gemini");
+    assert.equal(result.keyTier, "primary");
+    assert.equal(result.isFallbackScored, false);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.apiKey}:${c.model}`),
+      [`gemini:primary-gemini-key:${DEFAULT_GEMINI_MODEL}`],
+    );
+  });
+
+  it("exhausts all primary keys before touching any backup key on extraction", async () => {
+    const calls: RecordedFetchCall[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.apiKey === "primary-gemini-key") {
+        return new Response("429 quota", { status: 429 });
+      }
+      if (call.apiKey === "primary-groq-key") {
+        return makeOpenAiOk({ ok: true, note: "primary-groq-ok" });
+      }
+      throw new Error(`Unexpected backup call to ${call.provider}:${call.apiKey}`);
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      sleepFn: async () => {},
+    });
+
+    assert.equal(result.provider, "groq");
+    assert.equal(result.keyTier, "primary");
+    assert.equal(result.isFallbackScored, true);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.apiKey}`),
+      [
+        ...GEMINI_FALLBACK_MODELS.map(() => "gemini:primary-gemini-key"),
+        "groq:primary-groq-key",
+      ],
+    );
+  });
+
+  it("routes extraction through full primary tier then backup tier including OpenRouter backup-only key", async () => {
+    const calls: RecordedFetchCall[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.apiKey === "backup-openrouter-key") {
+        return makeOpenAiOk({ ok: true, note: "backup-openrouter-ok" });
+      }
+      return new Response("429 quota", { status: 429 });
+    }) as typeof fetch;
+
+    const resOpenRouter = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      retryDelaysMs: [],
+      sleepFn: async () => {},
+    });
+
+    assert.equal(resOpenRouter.provider, "openrouter");
+    assert.equal(resOpenRouter.keyTier, "backup");
+    assert.equal(resOpenRouter.isFallbackScored, true);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.apiKey}:${c.model}`),
+      [
+        ...GEMINI_FALLBACK_MODELS.map((m) => `gemini:primary-gemini-key:${m}`),
+        "groq:primary-groq-key:openai/gpt-oss-120b",
+        ...GEMINI_FALLBACK_MODELS.map((m) => `gemini:backup-gemini-key:${m}`),
+        "openrouter:backup-openrouter-key:meta-llama/llama-3.3-70b-instruct:free",
+      ],
+    );
+
+    // If backup OpenRouter also fails, falls through to backup Groq.
+    calls.length = 0;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.apiKey === "backup-groq-key") {
+        return makeOpenAiOk({ ok: true, note: "backup-groq-ok" });
+      }
+      return new Response("429 quota", { status: 429 });
+    }) as typeof fetch;
+
+    const resGroqBackup = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      retryDelaysMs: [],
+      sleepFn: async () => {},
+    });
+
+    assert.equal(resGroqBackup.provider, "groq");
+    assert.equal(resGroqBackup.keyTier, "backup");
+    assert.equal(resGroqBackup.isFallbackScored, true);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.apiKey}`),
+      [
+        ...GEMINI_FALLBACK_MODELS.map(() => "gemini:primary-gemini-key"),
+        "groq:primary-groq-key",
+        ...GEMINI_FALLBACK_MODELS.map(() => "gemini:backup-gemini-key"),
+        "openrouter:backup-openrouter-key",
+        "groq:backup-groq-key",
+      ],
+    );
+  });
+
+  it("routes comparison through primary (groq -> gemini) then backup (groq -> gemini -> openrouter)", async () => {
+    const calls: RecordedFetchCall[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.apiKey === "backup-openrouter-key") {
+        return makeOpenAiOk({ ok: true, note: "comparison-openrouter-backup-ok" });
+      }
+      return new Response("429 quota", { status: 429 });
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      retryDelaysMs: [],
+      sleepFn: async () => {},
+    });
+
+    assert.equal(result.provider, "openrouter");
+    assert.equal(result.keyTier, "backup");
+    assert.equal(result.isFallbackScored, true);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.apiKey}`),
+      [
+        "groq:primary-groq-key",
+        ...GEMINI_FALLBACK_MODELS.map(() => "gemini:primary-gemini-key"),
+        "groq:backup-groq-key",
+        ...GEMINI_FALLBACK_MODELS.map(() => "gemini:backup-gemini-key"),
+        "openrouter:backup-openrouter-key",
+      ],
+    );
+  });
+
+  it("skips remaining primary Gemini models on invalid primary key 400 but still uses backup Gemini key after primary tier fails", async () => {
+    const calls: RecordedFetchCall[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.apiKey === "primary-gemini-key") {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 400,
+              message: "API key not valid. Please pass a valid API key.",
+              details: [{ reason: "API_KEY_INVALID" }],
+            },
+          }),
+          { status: 400 },
+        );
+      }
+      if (call.apiKey === "primary-groq-key") {
+        return new Response("429 quota", { status: 429 });
+      }
+      if (call.apiKey === "backup-gemini-key") {
+        return makeGeminiOk({ ok: true, note: "backup-gemini-saved" });
+      }
+      throw new Error(`Unexpected call to ${call.provider}:${call.apiKey}`);
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      retryDelaysMs: [],
+      sleepFn: async () => {},
+    });
+
+    assert.equal(result.provider, "gemini");
+    assert.equal(result.keyTier, "backup");
+    assert.equal(result.isFallbackScored, false);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.apiKey}:${c.model}`),
+      [
+        `gemini:primary-gemini-key:${DEFAULT_GEMINI_MODEL}`,
+        "groq:primary-groq-key:openai/gpt-oss-120b",
+        `gemini:backup-gemini-key:${DEFAULT_GEMINI_MODEL}`,
+      ],
+    );
+  });
+
+  it("runs OpenRouter using OPENROUTER_API_KEY_1 when all primary and other backup keys are empty", async () => {
+    config.gemini_api_key = "";
+    config.gemini_api_key_fallback = "";
+    config.groq_api_key = "";
+    config.groq_api_key_fallback = "";
+    config.openrouter_api_key = "";
+    config.openrouter_api_key_fallback = "backup-openrouter-key";
+
+    const calls: RecordedFetchCall[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push(parseRecordedCall(input, init));
+      return makeOpenAiOk({ ok: true, note: "backup-only-openrouter" });
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+      sleepFn: async () => {},
+    });
+
+    assert.equal(result.provider, "openrouter");
+    assert.equal(result.keyTier, "backup");
+    assert.equal(result.isFallbackScored, false);
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.apiKey}`),
+      ["openrouter:backup-openrouter-key"],
+    );
+  });
+
+  it("deduplicates backup key when identical to primary key", async () => {
+    config.gemini_api_key = "same-gemini-key";
+    config.gemini_api_key_fallback = "same-gemini-key";
+    config.groq_api_key = "";
+    config.groq_api_key_fallback = "";
+    config.openrouter_api_key = "";
+    config.openrouter_api_key_fallback = "";
+
+    const calls: RecordedFetchCall[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push(parseRecordedCall(input, init));
+      return new Response("429 quota", { status: 429 });
+    }) as typeof fetch;
+
+    await assert.rejects(
+      LlmAdapter.generateStructuredJson({
+        task: "extraction",
+        systemPrompt: "sys",
+        userPrompt: "prompt",
+        schema: testSchema,
+        sleepFn: async () => {},
+      }),
+      /All configured LLM providers failed/,
+    );
+
+    assert.equal(calls.length, GEMINI_FALLBACK_MODELS.length);
   });
 });
