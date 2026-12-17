@@ -3,7 +3,7 @@ export const DIGEST_PIPELINE_VERSION = "v2.7";
 export const MAX_SELECTED_REPOS = 6;
 export const MAX_PRIMARY_SKILLS_PER_REPO = 8;
 export const MAX_EVIDENCE_PER_SKILL_PER_REPO = 4;
-export const STUCK_SYNC_TIMEOUT_MS = 10 * 60 * 1000;
+export const STUCK_SYNC_TIMEOUT_MS = 3 * 60 * 1000;
 
 // Approximate char budgets (1 token ≈ 3.8–4 chars for source code)
 export const MAX_PROMPT_CHARS = 76_000; // ~19k–20k tokens for Gemini / OpenRouter

@@ -79,8 +79,8 @@ export interface GithubWorkerConfig {
 }
 
 export const GITHUB_WORKER_CONFIG_DEFAULTS: Readonly<GithubWorkerConfig> = {
-  leaseDurationMs: STUCK_SYNC_TIMEOUT_MS, // 10 minutes
-  heartbeatIntervalMs: 60_000, // 1 minute
+  leaseDurationMs: STUCK_SYNC_TIMEOUT_MS, // 3 minutes
+  heartbeatIntervalMs: 30_000, // 30 seconds
   pollIntervalMs: 15_000, // 15 seconds
   commitTransactionTimeoutMs: 30_000, // 30 seconds explicit interactive tx timeout
   commitTransactionMaxWaitMs: 10_000, // 10 seconds lock/pool acquisition wait
@@ -1357,33 +1357,40 @@ const fetchSingleRepository = async (params: {
 
     const soloFileHunkGroups: IHunkEntry[][] = [];
     let soloFetchFailures = 0;
-    for (const file of selectedFiles) {
-      const fetched = await fetchFileContentAtRef(
-        httpCtx,
-        parsed.owner,
-        parsed.repo,
-        file.path,
-        headCommitSha,
+    for (const batch of chunkArray(selectedFiles, 5)) {
+      const batchResults = await Promise.all(
+        batch.map(async (file) => ({
+          file,
+          fetched: await fetchFileContentAtRef(
+            httpCtx,
+            parsed.owner,
+            parsed.repo,
+            file.path,
+            headCommitSha,
+          ),
+        })),
       );
-      if (fetched.failed) {
-        hasFailedGithubResponse = true;
-        soloFetchFailures += 1;
-      }
-      if (!fetched.content) continue;
-      const fileHunks = formatSoloFileAsHunks({
-        repoUrl: params.repoRecord.repoUrl,
-        commitSha: headCommitSha,
-        filePath: file.path,
-        content: fetched.content,
-        nextHunkIndex,
-      });
-      if (fileHunks.length > 0) {
-        soloFileHunkGroups.push(fileHunks);
-        authoredFiles.add(file.path);
-        const realNonEmptyLines = fetched.content
-          .split(/\r?\n/)
-          .filter((line) => line.trim().length > 0).length;
-        authoredLinesTotal += realNonEmptyLines;
+      for (const { file, fetched } of batchResults) {
+        if (fetched.failed) {
+          hasFailedGithubResponse = true;
+          soloFetchFailures += 1;
+        }
+        if (!fetched.content) continue;
+        const fileHunks = formatSoloFileAsHunks({
+          repoUrl: params.repoRecord.repoUrl,
+          commitSha: headCommitSha,
+          filePath: file.path,
+          content: fetched.content,
+          nextHunkIndex,
+        });
+        if (fileHunks.length > 0) {
+          soloFileHunkGroups.push(fileHunks);
+          authoredFiles.add(file.path);
+          const realNonEmptyLines = fetched.content
+            .split(/\r?\n/)
+            .filter((line) => line.trim().length > 0).length;
+          authoredLinesTotal += realNonEmptyLines;
+        }
       }
     }
 
@@ -2208,7 +2215,7 @@ export const recoverStuckGithubSyncJobs = async (
       leaseExpiresAt: null,
       heartbeatAt: null,
       retryCount: { increment: 1 },
-      errorSummary: "Previous worker lease expired after 10 minutes; re-queued for retry.",
+      errorSummary: "Previous worker lease expired after 3 minutes; re-queued for retry.",
     },
   });
 
@@ -2224,7 +2231,7 @@ export const recoverStuckGithubSyncJobs = async (
       leaseExpiresAt: null,
       heartbeatAt: null,
       errorSummary:
-        "Sync timed out after 10 minutes and was automatically released. No monthly quota was deducted.",
+        "Sync timed out after 3 minutes and was automatically released. No monthly quota was deducted.",
     },
   });
 
@@ -2530,14 +2537,14 @@ export const processGithubSyncJob = async (
     await deps.onPhaseTransition?.("fetched", { jobId, attemptToken, workerId });
     assertLeaseHealthy();
 
-    // PHASE 2: ANALYZE (LLM calls strictly outside DB transactions)
+    // PHASE 2: ANALYZE (LLM calls strictly outside DB transactions, batched 2 at a time)
     const analyzedRepos: AnalyzedRepoResult[] = [];
     const allWarnings: string[] = [...fetchWarnings];
+    let analyzedCompletedCount = 0;
 
-    for (let i = 0; i < fetchedRepos.length; i += 1) {
+    for (const batch of chunkArray(fetchedRepos, 2)) {
       assertLeaseHealthy();
-      const fetched = fetchedRepos[i]!;
-      const repoName = repoNamesById.get(fetched.repoId) ?? fetched.repoId;
+      const firstRepoName = repoNamesById.get(batch[0]!.repoId) ?? batch[0]!.repoId;
       await heartbeatAndUpdateProgress({
         jobId,
         attemptToken,
@@ -2545,27 +2552,34 @@ export const processGithubSyncJob = async (
         leaseDurationMs: workerConfig.leaseDurationMs,
         basePayload,
         progress: {
-          stage: `Analyzing ${repoName} (${i + 1}/${fetchedRepos.length})`,
+          stage: `Analyzing ${firstRepoName} (${analyzedCompletedCount + 1}/${fetchedRepos.length})`,
           totalRepos: fetchedRepos.length,
-          completedRepos: i,
+          completedRepos: analyzedCompletedCount,
           cachedRepos,
-          currentRepo: repoName,
+          currentRepo: firstRepoName,
           warnings: allWarnings,
         },
       });
 
-      const analyzed = await analyzeFetchedRepository({
-        fetched,
-        canonicalSkills,
-        llmClient,
-        clock,
-        fetchFn,
-        sleepFn,
-        randomFn,
-      });
+      const batchAnalyzed = await Promise.all(
+        batch.map((fetched) =>
+          analyzeFetchedRepository({
+            fetched,
+            canonicalSkills,
+            llmClient,
+            clock,
+            fetchFn,
+            sleepFn,
+            randomFn,
+          }),
+        ),
+      );
 
-      allWarnings.push(...analyzed.digest.warnings);
-      analyzedRepos.push(analyzed);
+      for (const analyzed of batchAnalyzed) {
+        allWarnings.push(...analyzed.digest.warnings);
+        analyzedRepos.push(analyzed);
+      }
+      analyzedCompletedCount += batch.length;
     }
 
     await deps.onPhaseTransition?.("analyzed", { jobId, attemptToken, workerId });

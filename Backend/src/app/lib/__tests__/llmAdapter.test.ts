@@ -7,6 +7,8 @@ import {
   DEFAULT_COMPARISON_PER_CALL_TIMEOUT_MS,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS,
+  DEFAULT_OVERALL_EXTRACTION_TIMEOUT_MS,
+  DEFAULT_PER_CALL_TIMEOUT_MS,
   GEMINI_FALLBACK_MODELS,
   GEMINI_TRANSIENT_RETRY_DELAYS,
   LlmAdapter,
@@ -895,5 +897,48 @@ describe("Finding 14: extractJsonText, 400/invalid-key retries, body draining, r
       schema: testSchema,
     });
     assert.equal("reasoning_effort" in (recordedBodies[2]?.body ?? {}), false);
+  });
+
+  it("caps extraction per-call timeout below overall deadline and fails over immediately on Gemini TimeoutError", async () => {
+    assert.ok(
+      DEFAULT_PER_CALL_TIMEOUT_MS * 2 < DEFAULT_OVERALL_EXTRACTION_TIMEOUT_MS,
+      "Extraction per-call timeout must leave plenty of budget for fallback models",
+    );
+
+    const calls: RecordedFetchCall[] = [];
+    const sleeps: number[] = [];
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.model === "gemini-4-hydrogen") {
+        const timeoutErr = new Error("The operation was aborted due to timeout");
+        timeoutErr.name = "TimeoutError";
+        throw timeoutErr;
+      }
+      if (call.model === "gemini-3.8-flash") {
+        return makeGeminiOk({ ok: true, note: "extraction-timeout-failover-ok" });
+      }
+      throw new Error(`Unexpected call to ${call.provider}:${call.model}`);
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "extraction",
+      systemPrompt: "sys",
+      userPrompt: "extract",
+      schema: testSchema,
+      sleepFn: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+
+    assert.equal(result.provider, "gemini");
+    assert.equal(result.model, "gemini-3.8-flash");
+    assert.deepEqual(result.data, { ok: true, note: "extraction-timeout-failover-ok" });
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.model}`),
+      ["gemini:gemini-4-hydrogen", "gemini:gemini-3.8-flash"],
+    );
+    assert.deepEqual(sleeps, []);
   });
 });

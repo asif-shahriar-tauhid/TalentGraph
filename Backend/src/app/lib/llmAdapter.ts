@@ -17,7 +17,7 @@ export const GEMINI_FALLBACK_MODELS = [
 export const GEMINI_TRANSIENT_RETRY_DELAYS = [1_200];
 export const GROQ_COMPACT_PROMPT_THRESHOLD_CHARS = 20_000;
 
-export const DEFAULT_PER_CALL_TIMEOUT_MS = 60_000;
+export const DEFAULT_PER_CALL_TIMEOUT_MS = 20_000;
 export const DEFAULT_COMPARISON_PER_CALL_TIMEOUT_MS = 12_000;
 export const DEFAULT_OVERALL_EXTRACTION_TIMEOUT_MS = 120_000;
 export const DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS = 45_000;
@@ -705,12 +705,13 @@ const invokeWithBackoff = async (params: {
         throw new LlmDeadlineExceededError(params.overallTimeoutMs);
       }
 
+      const isTimeout = error instanceof Error && error.name === "TimeoutError";
       const isRetryable =
         error instanceof LlmProviderHttpError
           ? params.retryOn429
             ? error.isRetryable
             : !error.isAuthError && error.isTransient
-          : error instanceof Error && error.name === "TimeoutError";
+          : isTimeout && params.provider !== "gemini";
 
       if (!isRetryable || attempt >= params.retryDelaysMs.length) {
         throw error;
