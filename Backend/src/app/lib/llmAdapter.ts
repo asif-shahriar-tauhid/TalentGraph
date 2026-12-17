@@ -18,6 +18,7 @@ export const GEMINI_TRANSIENT_RETRY_DELAYS = [1_200];
 export const GROQ_COMPACT_PROMPT_THRESHOLD_CHARS = 20_000;
 
 export const DEFAULT_PER_CALL_TIMEOUT_MS = 60_000;
+export const DEFAULT_COMPARISON_PER_CALL_TIMEOUT_MS = 12_000;
 export const DEFAULT_OVERALL_EXTRACTION_TIMEOUT_MS = 120_000;
 export const DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS = 45_000;
 export const DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MiB
@@ -390,7 +391,7 @@ const getProviderOrder = (
   const order: LlmProviderName[] =
     task === "extraction"
       ? ["gemini", "openrouter", "groq"]
-      : ["groq", "gemini", "openrouter"];
+      : ["gemini", "groq", "openrouter"];
   return order.filter((p) => isProviderConfigured(p, adapterConfig));
 };
 
@@ -518,6 +519,10 @@ const callOpenAiCompatible = async (params: {
 
   if (params.useJsonMode !== false) {
     body.response_format = { type: "json_object" };
+  }
+
+  if (params.provider === "groq" && /^openai\/gpt-oss-/i.test(params.model)) {
+    body.reasoning_effort = "low";
   }
 
   const remainingMs = getRemainingDeadlineMs(
@@ -770,7 +775,11 @@ export const generateStructuredJson = async <T>(
   const temperature = options.temperature ?? (options.task === "extraction" ? 0 : 0.2);
   const maxOutputTokens =
     options.maxOutputTokens ?? (options.task === "extraction" ? 8192 : 4096);
-  const timeoutMs = options.timeoutMs ?? DEFAULT_PER_CALL_TIMEOUT_MS;
+  const timeoutMs =
+    options.timeoutMs ??
+    (options.task === "comparison"
+      ? DEFAULT_COMPARISON_PER_CALL_TIMEOUT_MS
+      : DEFAULT_PER_CALL_TIMEOUT_MS);
   const overallTimeoutMs =
     options.overallTimeoutMs ??
     (options.task === "extraction"
@@ -802,7 +811,8 @@ export const generateStructuredJson = async <T>(
       const retryOn429 = provider !== "gemini";
       const retryDelays =
         provider === "gemini"
-          ? (options.retryDelaysMs ?? GEMINI_TRANSIENT_RETRY_DELAYS)
+          ? (options.retryDelaysMs ??
+              (options.task === "comparison" ? [] : GEMINI_TRANSIENT_RETRY_DELAYS))
           : (options.retryDelaysMs ??
               (isFallback
                 ? [2_000]

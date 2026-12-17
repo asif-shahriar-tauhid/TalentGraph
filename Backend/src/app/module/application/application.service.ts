@@ -1618,9 +1618,10 @@ const compareJobCandidates = async (
       userPrompt,
       schema: verdictSchema,
       temperature: 0.2,
-      maxOutputTokens: 3072,
+      maxOutputTokens: 8192,
     });
   } catch (err) {
+    console.error("[compareJobCandidates] LLM comparison failed:", err);
     if (err instanceof AppError) {
       throw err;
     }
