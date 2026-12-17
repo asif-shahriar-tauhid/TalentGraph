@@ -9,7 +9,14 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
-import { extractSkillsDeterministically, parseJDWithGemini } from "./job.helpers";
+import {
+  extractSkillsDeterministically,
+  parseJDWithGemini,
+  parsePublicJobSortBy,
+  parsePublicJobTimeRange,
+  resolvePublicJobOrderBy,
+  resolveTimeRangeCutoff,
+} from "./job.helpers";
 import type {
   ICreateJobPayload,
   IParseJDPayload,
@@ -359,23 +366,36 @@ const getPublicJobs = async (
     andConditions.push({ experienceLevel: { in: experienceLevels } });
   }
 
-  const where = { AND: andConditions };
   const sortOrder = filters.sortOrder === "asc" ? "asc" : "desc";
+  const sortBy = parsePublicJobSortBy(filters.sortBy);
+  const timeRange = parsePublicJobTimeRange(filters.timeRange);
+  const cutoff = resolveTimeRangeCutoff(timeRange, now);
+
+  if (cutoff !== null) {
+    // shortcut: Job has no publishedAt column, so indexed createdAt (Job[status, createdAt]) is used; drafts published later reflect creation time until a publishedAt migration is added.
+    andConditions.push({ createdAt: { gte: cutoff } });
+  }
+
+  const where = { AND: andConditions };
+  // RAG hook-in: branch on `sortBy === "best"` here to rank jobs matching `where` using candidate embeddings/skills, falling back to `resolvePublicJobOrderBy`.
+  const orderBy = resolvePublicJobOrderBy(sortBy, sortOrder);
 
   const [rawJobs, total] = await Promise.all([
     prisma.job.findMany({
       where,
       skip,
       take: limit,
-      orderBy: { createdAt: sortOrder },
+      orderBy,
       include: JOB_DETAIL_INCLUDE,
     }),
     prisma.job.count({ where }),
   ]);
 
   // Pure policy guard in case a record expires mid-query or in stubbed unit tests.
-  const jobs = rawJobs.filter((job) =>
-    isJobOpen({ status: job.status, closesAt: job.closesAt }, now),
+  const jobs = rawJobs.filter(
+    (job) =>
+      isJobOpen({ status: job.status, closesAt: job.closesAt }, now) &&
+      (!cutoff || !job.createdAt || new Date(job.createdAt).getTime() >= cutoff.getTime()),
   );
 
   return {

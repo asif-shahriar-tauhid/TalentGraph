@@ -3,6 +3,8 @@ import type {
   ICanonicalSkill,
   IParsedJDRequirement,
   IParsedJDResult,
+  PublicJobSortBy,
+  PublicJobTimeRange,
 } from "./job.interface";
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -206,4 +208,125 @@ export const parseJDWithGemini = async (
     console.warn("[job] Gemini JD parsing unavailable, falling back to taxonomy:", err);
     return null;
   }
+};
+
+export const PUBLIC_JOB_TIME_RANGE_MS: Record<
+  Exclude<PublicJobTimeRange, "all">,
+  number
+> = {
+  "1h": 1 * 60 * 60 * 1000,
+  "6h": 6 * 60 * 60 * 1000,
+  "12h": 12 * 60 * 60 * 1000,
+  "24h": 24 * 60 * 60 * 1000,
+  week: 7 * 24 * 60 * 60 * 1000,
+  month: 30 * 24 * 60 * 60 * 1000,
+  year: 365 * 24 * 60 * 60 * 1000,
+};
+
+const VALID_PUBLIC_JOB_SORTS = new Set<PublicJobSortBy>([
+  "newest",
+  "most_applied",
+  "least_applied",
+  "best",
+]);
+
+const VALID_PUBLIC_JOB_TIME_RANGES = new Set<PublicJobTimeRange>([
+  "1h",
+  "6h",
+  "12h",
+  "24h",
+  "week",
+  "month",
+  "year",
+  "all",
+]);
+
+/** Normalizes sortBy query strings (including comma-joined duplicates) with safe "newest" fallback. */
+export const parsePublicJobSortBy = (raw?: string): PublicJobSortBy => {
+  if (!raw) return "newest";
+  const firstToken = raw.split(",")[0] ?? "";
+  const normalized = firstToken.trim().toLowerCase().replace(/-/g, "_");
+  return VALID_PUBLIC_JOB_SORTS.has(normalized as PublicJobSortBy)
+    ? (normalized as PublicJobSortBy)
+    : "newest";
+};
+
+/** Normalizes Reddit-style timeline strings ("annually" -> "year") with safe "all" fallback. */
+export const parsePublicJobTimeRange = (raw?: string): PublicJobTimeRange => {
+  if (!raw) return "all";
+  const firstToken = raw.split(",")[0] ?? "";
+  const normalized = firstToken.trim().toLowerCase();
+  const mapped = normalized === "annually" ? "year" : normalized;
+  return VALID_PUBLIC_JOB_TIME_RANGES.has(mapped as PublicJobTimeRange)
+    ? (mapped as PublicJobTimeRange)
+    : "all";
+};
+
+/** Computes inclusive `createdAt >= cutoff` threshold, or null for "all". */
+export const resolveTimeRangeCutoff = (
+  timeRange: PublicJobTimeRange,
+  now: Date,
+): Date | null => {
+  if (timeRange === "all") return null;
+  return new Date(now.getTime() - PUBLIC_JOB_TIME_RANGE_MS[timeRange]);
+};
+
+/**
+ * Resolves Prisma orderBy array for candidate Explore Jobs with deterministic `(createdAt, id)` tie-breaking.
+ */
+export const resolvePublicJobOrderBy = (
+  sortBy: PublicJobSortBy,
+  sortOrder: "asc" | "desc",
+) => {
+  if (sortBy === "most_applied") {
+    // shortcut: Prisma relation-count orderBy uses an aggregate join; fast with Job[status, createdAt] + Application[jobId, matchScore] up to ~10k-50k active jobs, upgrade to denormalized Job.applicationCount + index if volume grows.
+    return [
+      { applications: { _count: "desc" as const } },
+      { createdAt: "desc" as const },
+      { id: "desc" as const },
+    ];
+  }
+
+  if (sortBy === "least_applied") {
+    return [
+      { applications: { _count: "asc" as const } },
+      { createdAt: "desc" as const },
+      { id: "desc" as const },
+    ];
+  }
+
+  if (sortBy === "best") {
+    /**
+     * INTENTIONAL DUD FOR UPCOMING RAG PIPELINE
+     * ------------------------------------------------------------------------
+     * Chat specification:
+     * Candidate Explore Jobs exposes three Reddit-style ranking quotas:
+     * `most_applied`, `least_applied` (popularity via application count), and
+     * `best` (currently a safe no-op dud reserved for the RAG recommendation
+     * pipeline so the UI/API contract is ready without blocking).
+     *
+     * How to wire RAG seamlessly later:
+     * 1. In `job.controller.ts` (`getPublicJobs`), pass
+     *    `viewerUserId: extractOptionalUserId(req)` into
+     *    `JobService.getPublicJobs(filters, { viewerUserId })`.
+     * 2. In `job.service.ts` (`getPublicJobs`), when `sortBy === "best"`, if
+     *    `viewerUserId` resolves to a `CandidateProfile` with verified
+     *    `CandidateSkill` records / `Evidence.embedding` (`vector(768)` in
+     *    pgvector), delegate ranking to the RAG retrieval/rerank service
+     *    combining pgvector cosine similarity with deterministic
+     *    `JobSkillRequirement` weights — strictly scoped to jobs matching the
+     *    active `where` filter (`status=ACTIVE`,
+     *    `company.verificationStatus=VERIFIED`, `closesAt > now`, `timeRange`,
+     *    `workArrangement`, `jobType`, `experienceLevel`, `searchTerm`).
+     * 3. Fallback chain: if anonymous, candidate has no skills/embeddings, or
+     *    vector query fails/times out -> degrade to deterministic skill-overlap
+     *    scoring (if candidate skills exist) or default `createdAt DESC, id DESC`
+     *    (never 500 or return empty for valid jobs).
+     * 4. Keep the exact `{ jobs, meta }` return contract and `sortBy="best"`
+     *    query param so the frontend needs zero contract changes.
+     */
+    return [{ createdAt: "desc" as const }, { id: "desc" as const }];
+  }
+
+  return [{ createdAt: sortOrder }, { id: sortOrder }];
 };

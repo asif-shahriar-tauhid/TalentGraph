@@ -17,6 +17,11 @@ import type {
   UpdateCandidateProfilePayload,
 } from "@/types";
 
+function captureOriginPath(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  return `${window.location.pathname}${window.location.search}`;
+}
+
 export const useCandidateProfile = (enabled = true) => {
   return useQuery({
     queryKey: ["candidate-profile"],
@@ -31,17 +36,20 @@ export const useUpdateCandidateProfile = () => {
   return useMutation({
     mutationFn: (payload: UpdateCandidateProfilePayload) =>
       updateCandidateProfile(payload),
-    onSuccess: (response) => {
+    onMutate: () => ({ originPath: captureOriginPath() }),
+    onSuccess: (response, _variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       queryClient.invalidateQueries({ queryKey: ["user"] });
       gooeyToast.success("Profile Updated", {
+        originPath: context?.originPath,
         description:
           response.message || "Your candidate profile changes have been saved.",
       });
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, _variables, context) => {
       const err = error as { data?: { message?: string }; message?: string };
       gooeyToast.error("Update Failed", {
+        originPath: context?.originPath,
         description:
           err?.data?.message ||
           err?.message ||
@@ -56,18 +64,21 @@ export const useUploadCandidateCV = () => {
 
   return useMutation({
     mutationFn: (file: File) => uploadCandidateCV(file),
-    onSuccess: (response) => {
+    onMutate: () => ({ originPath: captureOriginPath() }),
+    onSuccess: (response, _variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-cv-status"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-cv-parsed"] });
       gooeyToast.success("CV Uploaded", {
+        originPath: context?.originPath,
         description:
           response.message || "Your CV was uploaded and queued for parsing.",
       });
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, _variables, context) => {
       const err = error as { data?: { message?: string }; message?: string };
       gooeyToast.error("CV Upload Failed", {
+        originPath: context?.originPath,
         description:
           err?.data?.message ||
           err?.message ||
@@ -113,18 +124,21 @@ export const useSelectGithubRepos = () => {
   return useMutation({
     mutationFn: (payload: SelectRepositoriesPayload) =>
       selectGithubRepositories(payload),
-    onSuccess: (response) => {
+    onMutate: () => ({ originPath: captureOriginPath() }),
+    onSuccess: (response, _variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["github-repos"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       gooeyToast.success("Repositories Updated", {
+        originPath: context?.originPath,
         description:
           response.message ||
           "Selected repositories saved for evidence ingestion.",
       });
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, _variables, context) => {
       const err = error as { data?: { message?: string }; message?: string };
       gooeyToast.error("Selection Failed", {
+        originPath: context?.originPath,
         description:
           err?.data?.message ||
           err?.message ||
@@ -139,20 +153,23 @@ export const useSyncGithubRepos = () => {
 
   return useMutation({
     mutationFn: () => syncGithubRepositories(),
-    onSuccess: (response) => {
+    onMutate: () => ({ originPath: captureOriginPath() }),
+    onSuccess: (response, _variables, context) => {
       queryClient.invalidateQueries({ queryKey: ["github-sync-status"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       queryClient.invalidateQueries({ queryKey: ["github-repos"] });
       gooeyToast.success("GitHub Sync Initiated", {
+        originPath: context?.originPath,
         description:
           response?.data?.message ||
           response.message ||
           "Repository evidence extraction queued.",
       });
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, _variables, context) => {
       const err = error as { data?: { message?: string }; message?: string };
       gooeyToast.error("Sync Blocked", {
+        originPath: context?.originPath,
         description:
           err?.data?.message ||
           err?.message ||

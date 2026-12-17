@@ -12,7 +12,6 @@ import {
   GitBranch,
   Link2,
   LockKeyhole,
-  Radio,
   Search,
   Shield,
   SlidersHorizontal,
@@ -90,23 +89,6 @@ function IntegrityRow({
           {description}
         </p>
       </div>
-    </div>
-  );
-}
-
-function ChannelRow({ label, detail }: { label: string; detail: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-[#F8FAFC] px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 dark:bg-[#0B0C0E]">
-      <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
-        <span
-          aria-hidden="true"
-          className="size-1.5 shrink-0 rounded-full bg-emerald-500"
-        />
-        <span className="truncate">{label}</span>
-      </span>
-      <span className="pl-3.5 text-left text-xs text-slate-600 sm:pl-0 sm:text-right dark:text-slate-400">
-        {detail}
-      </span>
     </div>
   );
 }
@@ -597,84 +579,9 @@ export function CandidateNotificationsView() {
           </section>
 
           <aside
-            aria-label="Notification delivery and account status"
+            aria-label="Sync status and integrity charter"
             className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-16 lg:col-span-4"
           >
-            <section
-              aria-labelledby="delivery-heading"
-              className={`${cardClassName} flex flex-col gap-3`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <Radio
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-orange-600 dark:text-orange-400"
-                  />
-                  <h2
-                    className="text-sm font-bold text-slate-900 dark:text-slate-100"
-                    id="delivery-heading"
-                  >
-                    Delivery Channels
-                  </h2>
-                </div>
-                <span className="shrink-0 rounded-md bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                  In-App Active
-                </span>
-              </div>
-              <div className="flex flex-col gap-2">
-                <ChannelRow
-                  detail="60s API polling"
-                  label="In-App Notification Feed"
-                />
-                <ChannelRow
-                  detail="Email alerts triggered on lifecycle events"
-                  label="Transactional Email"
-                />
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Granular per-channel notification toggles are not configurable
-                from the backend API yet.
-              </p>
-            </section>
-
-            <section
-              aria-labelledby="privacy-heading"
-              className={`${cardClassName} flex flex-col gap-4`}
-            >
-              <div className="flex items-center gap-2">
-                <Shield
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-sky-600 dark:text-sky-400"
-                />
-                <h2
-                  className="text-sm font-bold text-slate-900 dark:text-slate-100"
-                  id="privacy-heading"
-                >
-                  Privacy &amp; Integrity Charter
-                </h2>
-              </div>
-              <div className="flex flex-col gap-4">
-                <IntegrityRow
-                  description="Notifications never disclose competitor identities, peer names, or peer scores."
-                  icon={LockKeyhole}
-                  iconClassName="text-emerald-600 dark:text-emerald-400"
-                  title="Zero Peer Disclosure"
-                />
-                <IntegrityRow
-                  description="Automated proctor flags require human ratification before any violation is recorded."
-                  icon={UserCheck}
-                  iconClassName="text-amber-600 dark:text-amber-400"
-                  title="Human Integrity Decisions"
-                />
-                <IntegrityRow
-                  description="Score releases and pipeline transitions are recorded under your authenticated account."
-                  icon={Link2}
-                  iconClassName="text-sky-600 dark:text-sky-400"
-                  title="Audited Event Feed"
-                />
-              </div>
-            </section>
-
             <section
               aria-labelledby="status-heading"
               className={`${cardClassName} flex flex-col gap-4`}
@@ -743,6 +650,44 @@ export function CandidateNotificationsView() {
                     {interviewCount} Active
                   </span>
                 </div>
+              </div>
+            </section>
+
+            <section
+              aria-labelledby="privacy-heading"
+              className={`${cardClassName} flex flex-col gap-4`}
+            >
+              <div className="flex items-center gap-2">
+                <Shield
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-sky-600 dark:text-sky-400"
+                />
+                <h2
+                  className="text-sm font-bold text-slate-900 dark:text-slate-100"
+                  id="privacy-heading"
+                >
+                  Privacy &amp; Integrity Charter
+                </h2>
+              </div>
+              <div className="flex flex-col gap-4">
+                <IntegrityRow
+                  description="Notifications never disclose competitor identities, peer names, or peer scores."
+                  icon={LockKeyhole}
+                  iconClassName="text-emerald-600 dark:text-emerald-400"
+                  title="Zero Peer Disclosure"
+                />
+                <IntegrityRow
+                  description="Automated proctor flags require human ratification before any violation is recorded."
+                  icon={UserCheck}
+                  iconClassName="text-amber-600 dark:text-amber-400"
+                  title="Human Integrity Decisions"
+                />
+                <IntegrityRow
+                  description="Score releases and pipeline transitions are recorded under your authenticated account."
+                  icon={Link2}
+                  iconClassName="text-sky-600 dark:text-sky-400"
+                  title="Audited Event Feed"
+                />
               </div>
             </section>
           </aside>

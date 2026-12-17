@@ -50,6 +50,18 @@ export interface IParseJDPayload {
   description: string;
 }
 
+export type PublicJobSortBy = "newest" | "most_applied" | "least_applied" | "best";
+
+export type PublicJobTimeRange =
+  | "1h"
+  | "6h"
+  | "12h"
+  | "24h"
+  | "week"
+  | "month"
+  | "year"
+  | "all";
+
 export interface IPublicJobFilter {
   searchTerm?: string;
   category?: string;
@@ -58,6 +70,8 @@ export interface IPublicJobFilter {
   workArrangement?: string;
   jobType?: string;
   experienceLevel?: string;
+  sortBy?: PublicJobSortBy | string;
+  timeRange?: PublicJobTimeRange | string;
   page?: string | number;
   limit?: string | number;
   sortOrder?: "asc" | "desc";
