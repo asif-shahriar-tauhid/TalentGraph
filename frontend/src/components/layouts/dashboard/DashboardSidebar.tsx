@@ -173,6 +173,7 @@ export function DashboardSidebar({
             candidateRail &&
               "h-16 min-h-16 justify-center border-slate-200 px-1 lg:h-20 lg:min-h-20 lg:justify-between lg:px-4 dark:border-[#1F2329]",
             candidateRail && isOpen && "justify-between px-4",
+            candidateRail && collapsed && "lg:justify-between lg:gap-1 lg:px-1",
             isWorkspaceRail &&
               cn(
                 "h-16 min-h-16 border-slate-200 dark:border-[#1F2329] lg:h-20 lg:min-h-20",
@@ -210,7 +211,7 @@ export function DashboardSidebar({
           >
             {candidateRail ? (
               <>
-                <Logo size={40} showText={false} />
+                <Logo size={collapsed ? 26 : 40} showText={false} />
                 <span
                   className={cn(
                     "min-w-0",
@@ -266,14 +267,19 @@ export function DashboardSidebar({
               "hidden shrink-0 rounded-lg p-1 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#181B20] dark:hover:text-white lg:flex",
               alwaysVisible &&
                 "rounded-full border border-slate-200 bg-white p-1.5 shadow-sm dark:border-[#1F2329] dark:bg-[#121417]",
-              candidateRail && collapsed && "top-12",
-              collapsed && !isWorkspaceRail && "lg:mx-auto",
+              candidateRail && collapsed && "lg:p-1",
+              collapsed && !isWorkspaceRail && !candidateRail && "lg:mx-auto",
             )}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {collapsed ? (
-              <ChevronRight className="size-4" />
+              <ChevronRight
+                className={cn(
+                  "size-4",
+                  candidateRail && collapsed && "size-3.5",
+                )}
+              />
             ) : (
               <ChevronLeft className="size-4" />
             )}
@@ -393,21 +399,30 @@ export function DashboardSidebar({
           </div>
         )}
 
-        {/* Candidate Quota Pill — untouched 1:1 */}
+        {/* Candidate Quota Pill — jumps to Evidence Matrix & AST Prooflines */}
         {candidateRail && (
-          <div
+          <Link
+            href="/candidate/skillgraph#evidence-matrix"
+            onClick={() => {
+              onClose?.();
+              if (normalizedPathname === "/candidate/skillgraph") {
+                document
+                  .getElementById("evidence-matrix")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }}
             aria-label={
               isCandidateQuotaError
-                ? "AST sync quota unavailable"
-                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used`
+                ? "AST sync quota unavailable — Open Evidence Matrix"
+                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used — Open Evidence Matrix`
             }
             title={
               isCandidateQuotaError
-                ? "AST sync quota unavailable"
-                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used`
+                ? "AST sync quota unavailable — Open Evidence Matrix"
+                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used — Open Evidence Matrix`
             }
             className={cn(
-              "mx-2 my-3 rounded-lg border border-slate-200 bg-[#F8FAFC] p-2 dark:border-[#1F2329] dark:bg-[#121417]",
+              "mx-2 my-3 block cursor-pointer rounded-lg border border-slate-200 bg-[#F8FAFC] p-2 transition-colors hover:border-orange-400/60 hover:bg-orange-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 dark:border-[#1F2329] dark:bg-[#121417] dark:hover:border-orange-500/40 dark:hover:bg-[#181B20]",
               !isOpen && "mx-auto w-9 px-1 lg:mx-2 lg:w-auto lg:px-3",
               collapsed && "lg:mx-auto lg:w-9 lg:px-1",
             )}
@@ -473,7 +488,7 @@ export function DashboardSidebar({
                 style={{ width: `${candidateQuotaProgress}%` }}
               />
             </div>
-          </div>
+          </Link>
         )}
 
         {/* Generic fallback status (non-rail portals) */}
@@ -561,20 +576,15 @@ export function DashboardSidebar({
                         : normalizedPathname === item.href ||
                           normalizedPathname.startsWith(`${item.href}/`);
                   const Icon = item.icon;
-                  const candidateBadgeLabels = [
-                    "SkillGraph",
-                    "Explore Jobs",
-                    "My Applications",
-                    "Assessment Center",
-                    "Notifications",
-                    "Subscription",
-                  ];
-                  const badge = candidateRail
-                    ? (item.badge ??
-                      (candidateBadgeLabels.includes(item.label)
-                        ? "—"
-                        : undefined))
-                    : item.badge;
+                  const badge = item.badge;
+                  const isLastNavItem =
+                    groupIdx === navGroups.length - 1 &&
+                    itemIdx === group.items.length - 1;
+                  const hoverInfo = item.description
+                    ? `${item.label} — ${item.description}`
+                    : badge
+                      ? `${item.label} — ${badge}`
+                      : item.label;
 
                   return (
                     <Link
@@ -610,10 +620,8 @@ export function DashboardSidebar({
                       )}
                       title={
                         collapsed || alwaysVisible
-                          ? badge
-                            ? `${item.label} — ${badge}`
-                            : item.label
-                          : undefined
+                          ? hoverInfo
+                          : item.description
                       }
                       aria-label={item.label}
                       aria-current={isActive ? "page" : undefined}
@@ -689,6 +697,19 @@ export function DashboardSidebar({
                               isActive && "bg-[#18181B]",
                             )}
                           />
+                        )}
+                      {candidateRail &&
+                        item.description &&
+                        (!collapsed || isOpen) && (
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "pointer-events-none absolute left-2 right-2 z-30 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:border-[#2A2F38] dark:bg-[#181B20] dark:text-slate-200",
+                              isLastNavItem ? "bottom-full mb-1" : "top-full mt-1",
+                            )}
+                          >
+                            {item.description}
+                          </span>
                         )}
                     </Link>
                   );

@@ -28,7 +28,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   useCandidateSkillEvidence,
@@ -613,6 +613,21 @@ export function CandidateSkillGraphView() {
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   const [analysisMessage, setAnalysisMessage] = useState("");
 
+  useEffect(() => {
+    const scrollToMatrix = () => {
+      if (window.location.hash !== "#evidence-matrix") return;
+      requestAnimationFrame(() => {
+        document
+          .getElementById("evidence-matrix")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    };
+
+    scrollToMatrix();
+    window.addEventListener("hashchange", scrollToMatrix);
+    return () => window.removeEventListener("hashchange", scrollToMatrix);
+  }, [isGraphLoading]);
+
   const graph = skillGraphRes?.data;
   const nodes = useMemo(() => graph?.nodes ?? [], [graph?.nodes]);
   const quotaRemaining = syncStatus?.data?.quotaDetails?.remaining ?? 0;
@@ -937,7 +952,11 @@ export function CandidateSkillGraphView() {
         </article>
       </section>
 
-      <section aria-labelledby="evidence-matrix-title" className={cardClassName}>
+      <section
+        id="evidence-matrix"
+        aria-labelledby="evidence-matrix-title"
+        className={`${cardClassName} scroll-mt-20`}
+      >
         <div className="flex min-w-0 flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
