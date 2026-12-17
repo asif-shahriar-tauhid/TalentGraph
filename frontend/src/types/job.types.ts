@@ -129,6 +129,18 @@ export interface ParsedJDResult {
   suggestedRequirements: ParsedJDRequirement[];
 }
 
+export type PublicJobSortBy = "newest" | "most_applied" | "least_applied" | "best";
+
+export type PublicJobTimeRange =
+  | "1h"
+  | "6h"
+  | "12h"
+  | "24h"
+  | "week"
+  | "month"
+  | "year"
+  | "all";
+
 export interface PublicJobFilter {
   searchTerm?: string;
   category?: string;
@@ -137,6 +149,8 @@ export interface PublicJobFilter {
   workArrangement?: string;
   jobType?: string;
   experienceLevel?: string;
+  sortBy?: PublicJobSortBy;
+  timeRange?: PublicJobTimeRange;
   page?: number;
   limit?: number;
   sortOrder?: "asc" | "desc";

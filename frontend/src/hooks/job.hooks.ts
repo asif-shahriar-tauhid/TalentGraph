@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   createJob,
   deleteOrArchiveJob,
@@ -26,6 +31,7 @@ export const usePublicJobs = (filters?: PublicJobFilter, enabled = true) => {
   return useQuery({
     queryKey: ["public-jobs", filters ?? {}],
     queryFn: () => getPublicJobs(filters),
+    placeholderData: keepPreviousData,
     enabled,
   });
 };
