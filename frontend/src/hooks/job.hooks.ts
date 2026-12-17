@@ -104,6 +104,7 @@ export const useCreateJob = () => {
       queryClient.invalidateQueries({ queryKey: ["recruiter-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       gooeyToast.success("Job Saved", {
         description: response.message || "Job opening created successfully.",
       });
@@ -136,6 +137,7 @@ export const useUpdateJob = () => {
       queryClient.invalidateQueries({
         queryKey: ["public-job", variables.jobId],
       });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       gooeyToast.success("Job Updated", {
         description: response.message || "Job opening updated successfully.",
       });
@@ -192,6 +194,7 @@ export const useDeleteOrArchiveJob = () => {
       queryClient.invalidateQueries({ queryKey: ["recruiter-job", jobId] });
       queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       gooeyToast.success(
         response?.data?.deleted ? "Draft Deleted" : "Job Archived",
         {
