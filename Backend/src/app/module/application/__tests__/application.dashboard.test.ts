@@ -39,6 +39,7 @@ describe("buildRecruiterThroughput", () => {
 
 describe("ApplicationService.getRecruiterDashboard", () => {
   const origRecruiterFind = prisma.recruiterProfile.findUnique;
+  const origJobGroupBy = prisma.job.groupBy;
   const origAppGroupBy = prisma.application.groupBy;
   const origAppFindMany = prisma.application.findMany;
   const origAttemptCount = prisma.assessmentAttempt.count;
@@ -46,6 +47,7 @@ describe("ApplicationService.getRecruiterDashboard", () => {
 
   afterEach(() => {
     (prisma.recruiterProfile as any).findUnique = origRecruiterFind;
+    (prisma.job as any).groupBy = origJobGroupBy;
     (prisma.application as any).groupBy = origAppGroupBy;
     (prisma.application as any).findMany = origAppFindMany;
     (prisma.assessmentAttempt as any).count = origAttemptCount;
@@ -59,6 +61,11 @@ describe("ApplicationService.getRecruiterDashboard", () => {
       id: "rec-1",
       companyId: "comp-1",
     });
+
+    (prisma.job as any).groupBy = async () => [
+      { status: "ACTIVE", _count: { _all: 120 } },
+      { status: "ARCHIVED", _count: { _all: 30 } },
+    ];
 
     (prisma.application as any).groupBy = async () => [
       { status: "APPLIED", _count: { _all: 4 } },
@@ -135,6 +142,8 @@ describe("ApplicationService.getRecruiterDashboard", () => {
     });
 
     assert.deepEqual(res.summary, {
+      activeJobs: 120,
+      totalJobs: 150,
       totalApplicants: 14,
       pendingReviews: 5,
       shortlistedCount: 3,

@@ -1687,9 +1687,20 @@ const getRecruiterDashboard = async (
   );
   const cutoff90d = new Date(startOfTodayUtc - 89 * 86_400_000);
 
-  const [statusCounts, pendingReviews, recentApps90d, recentApps, recentAttempts] =
-    await Promise.all([
-      prisma.application.groupBy({
+  const [
+    jobCounts,
+    statusCounts,
+    pendingReviews,
+    recentApps90d,
+    recentApps,
+    recentAttempts,
+  ] = await Promise.all([
+    prisma.job.groupBy({
+      by: ["status"],
+      where: { companyId },
+      _count: { _all: true },
+    }),
+    prisma.application.groupBy({
         by: ["status"],
         where: { job: { companyId } },
         _count: { _all: true },
@@ -1756,6 +1767,15 @@ const getRecruiterDashboard = async (
         },
       }),
     ]);
+
+  let activeJobs = 0;
+  let totalJobs = 0;
+  for (const row of jobCounts) {
+    totalJobs += row._count._all;
+    if (row.status === "ACTIVE") {
+      activeJobs = row._count._all;
+    }
+  }
 
   const statusMap = new Map<ApplicationStatus, number>();
   for (const row of statusCounts) {
@@ -1874,6 +1894,8 @@ const getRecruiterDashboard = async (
 
   return {
     summary: {
+      activeJobs,
+      totalJobs,
       totalApplicants,
       pendingReviews,
       shortlistedCount: shortlisted,

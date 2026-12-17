@@ -141,6 +141,8 @@ export interface IRecruiterDashboardEvent {
 
 export interface IRecruiterDashboardResponse {
   summary: {
+    activeJobs: number;
+    totalJobs: number;
     totalApplicants: number;
     pendingReviews: number;
     shortlistedCount: number;

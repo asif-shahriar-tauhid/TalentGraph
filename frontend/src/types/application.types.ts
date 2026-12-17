@@ -354,6 +354,8 @@ export interface RecruiterDashboardEvent {
 
 export interface RecruiterDashboardSummaryResponse {
   summary: {
+    activeJobs: number;
+    totalJobs: number;
     totalApplicants: number;
     pendingReviews: number;
     shortlistedCount: number;
