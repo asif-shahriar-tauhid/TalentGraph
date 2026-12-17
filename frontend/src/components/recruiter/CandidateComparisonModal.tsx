@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect } from "react";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import type {
   CandidateComparisonResponse,
   ComparisonCandidateSummary,
@@ -76,13 +77,21 @@ function CandidateSummaryCard({
       </div>
 
       <div className="mt-2.5 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-[#090D16] dark:text-white">
-            {candidate.name}
-          </p>
-          <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-zinc-400">
-            {candidate.headline || "Applicant"}
-          </p>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <UserAvatar
+            name={candidate.name}
+            imageUrl={candidate.imageUrl}
+            size="lg"
+            shape="rounded"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold text-[#090D16] dark:text-white">
+              {candidate.name}
+            </p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-600 dark:text-zinc-400">
+              {candidate.headline || "Applicant"}
+            </p>
+          </div>
         </div>
         <div className="shrink-0 text-right">
           <p className="font-mono text-lg font-bold text-[#F97316]">

@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { downloadApplicationCv, openApplicationCv } from "@/api/application.api";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useRecruiterApplicationById,
@@ -127,19 +128,30 @@ export default function CandidateEvaluationView({
             <ArrowLeft className="size-3.5" />
             Back to Ranked Applicants
           </Link>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-[#090D16] dark:text-white">
-              {detail.candidate.name}
-            </h1>
-            <CandidateIntegrityBadge
-              context="platform"
-              summary={detail.integrityHistory?.summary}
+          <div className="mt-2 flex min-w-0 items-center gap-3.5">
+            <UserAvatar
+              name={detail.candidate.name}
+              imageUrl={detail.candidate.user.imageUrl}
+              size="xl"
+              shape="rounded"
+              className="size-14"
             />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold text-[#090D16] dark:text-white">
+                  {detail.candidate.name}
+                </h1>
+                <CandidateIntegrityBadge
+                  context="platform"
+                  summary={detail.integrityHistory?.summary}
+                />
+              </div>
+              <p className="text-sm text-slate-600 dark:text-zinc-400">
+                {detail.candidate.headline || detail.candidate.user.email} ·{" "}
+                {detail.job.title}
+              </p>
+            </div>
           </div>
-          <p className="text-sm text-slate-600 dark:text-zinc-400">
-            {detail.candidate.headline || detail.candidate.user.email} ·{" "}
-            {detail.job.title}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

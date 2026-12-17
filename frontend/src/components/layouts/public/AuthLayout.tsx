@@ -8,7 +8,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col bg-background">
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-clip bg-background">
       <main className="flex flex-1 items-center justify-center p-4 sm:p-6 lg:p-8">
         <div className="w-full max-w-md space-y-6">
           <div className="text-center space-y-1.5">

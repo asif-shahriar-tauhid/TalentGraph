@@ -69,15 +69,15 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
         </div>
 
         <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 py-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
             <div className="min-w-0">
               <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                <span className="rounded border border-orange-200 bg-orange-50 px-2 py-0.5 font-mono text-xs font-semibold uppercase text-[#B94F0B] dark:border-[#522915] dark:bg-[#2E1810] dark:text-[#FB923C]">
+                <span className="inline-flex items-center whitespace-nowrap rounded border border-orange-200 bg-orange-50 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-[#B94F0B] dark:border-[#522915] dark:bg-[#2E1810] dark:text-[#FB923C] sm:text-xs">
                   STAGE 4 / 4 • AWAITING CANDIDATE
                 </span>
-                <span className="flex items-center gap-1 rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300">
-                  <FileCheck2 aria-hidden="true" className="size-3.5" />
-                  Protocol Standing: Unverified • Pending
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300 sm:text-xs">
+                  <FileCheck2 aria-hidden="true" className="size-3.5 shrink-0" />
+                  Protocol Standing: Pending
                 </span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-[#090D16] dark:text-white">
@@ -98,22 +98,22 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:hover:bg-[#20242B]"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:hover:bg-[#20242B]"
                 onClick={() =>
                   setFeedback(
                     "Audit proofline is unavailable until a candidate is selected for formal offer.",
                   )
                 }
               >
-                <Eye aria-hidden="true" className="size-4" />
+                <Eye aria-hidden="true" className="size-4 shrink-0" />
                 Audit Proofline
               </button>
               <button
                 type="button"
                 disabled
-                className="flex items-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 py-2 text-xs font-semibold text-[#18181B] opacity-60 shadow-sm"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#D4621A] px-3.5 py-2 text-xs font-semibold text-[#18181B] opacity-60 shadow-sm"
               >
-                <Send aria-hidden="true" className="size-4" />
+                <Send aria-hidden="true" className="size-4 shrink-0" />
                 Awaiting Candidate Selection
               </button>
             </div>
@@ -128,7 +128,7 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#121417] md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#121417] sm:grid-cols-2 xl:grid-cols-4">
             {[
               ["1", "1. Under Review", "0 Screened", "Pending"],
               ["2", "2. Shortlisted", "0 Verified", "Pending"],
@@ -174,8 +174,8 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+            <div className="flex min-w-0 flex-col gap-6 xl:col-span-8">
               <section className={`${panel} overflow-hidden p-5 sm:p-6`}>
                 <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] sm:flex-row sm:items-center">
                   <div className="flex items-start gap-3.5">
@@ -223,7 +223,7 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
                     />
                     VERIFIED ARTIFACT TRAIL
                   </p>
-                  <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
                     {[
                       {
                         Icon: Code2,
@@ -249,14 +249,14 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
                     ].map(({ Icon, label, meta, detail, proof }) => (
                       <div
                         key={label}
-                        className={`${inset} flex flex-col justify-between p-2.5`}
+                        className={`${inset} flex min-w-0 flex-col justify-between p-3`}
                       >
-                        <div className="mb-1 flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-1.5 font-mono text-xs text-slate-700 dark:text-zinc-300">
-                            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-                            {label}
+                        <div className="mb-1 flex items-start justify-between gap-2">
+                          <span className="flex min-w-0 items-start gap-1.5 font-mono text-xs text-slate-700 dark:text-zinc-300">
+                            <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                            <span className="min-w-0 break-words">{label}</span>
                           </span>
-                          <span className="font-mono text-xs text-slate-600 dark:text-zinc-400">
+                          <span className="shrink-0 font-mono text-xs text-slate-600 dark:text-zinc-400">
                             {meta}
                           </span>
                         </div>
@@ -534,7 +534,7 @@ export default function FormalOfferView({ jobId }: FormalOfferViewProps) {
               </section>
             </div>
 
-            <aside className="flex min-w-0 flex-col gap-6 lg:col-span-4">
+            <aside className="flex min-w-0 flex-col gap-6 xl:col-span-4">
               <section className={`${panel} p-4`}>
                 <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-white/[0.08]">
                   <div>

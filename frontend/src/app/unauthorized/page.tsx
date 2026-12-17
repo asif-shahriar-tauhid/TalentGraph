@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export default function UnauthorizedPage() {
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center p-4 bg-background">
+    <div className="flex min-h-screen w-full min-w-0 flex-col items-center justify-center overflow-x-clip bg-background p-4">
       <div className="w-full max-w-md rounded-2xl border border-destructive/20 bg-card p-8 text-center space-y-6 shadow-xs">
         <div className="flex justify-center">
           <Logo size={40} />

@@ -7,7 +7,6 @@ import {
   Copy,
   Download,
   FileText,
-  Fingerprint,
   GitBranch,
   KeyRound,
   Laptop,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import {
   useChangePassword,
   useDeleteMyAccount,
@@ -370,8 +370,11 @@ export function CandidateSettingsView() {
   const githubUsername = getGithubUsername(
     candidateProfileResponse?.data?.links?.github,
   );
+  const appBaseUrl = (
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://talentgraph.dev"
+  ).replace(/\/+$/, "");
   const prooflineUri = githubUsername
-    ? `https://talentgraph.dev/c/${encodeURIComponent(githubUsername)}`
+    ? `${appBaseUrl}/c/${encodeURIComponent(githubUsername)}`
     : "";
   const syncedRepositoryCount = repositories.filter(
     (repository) => Boolean(repository.lastSyncCommitSha),
@@ -561,26 +564,14 @@ export function CandidateSettingsView() {
               id="identity-settings"
             >
               <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-label={
-                      user?.name?.trim()
-                        ? `${user.name.trim()} avatar`
-                        : "Candidate fingerprint"
-                    }
-                    className="flex size-12 shrink-0 items-center justify-center rounded-full border border-orange-200 bg-orange-50 text-sm font-bold text-orange-800 dark:border-orange-400/20 dark:bg-orange-500/10 dark:text-orange-300"
-                    role="img"
-                  >
-                    {user?.name?.trim()
-                      ? user.name
-                          .trim()
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((part) => part[0])
-                          .join("")
-                          .toUpperCase()
-                      : <Fingerprint aria-hidden="true" className="size-6" />}
-                  </span>
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <UserAvatar
+                    name={user?.name}
+                    imageUrl={candidateProfileResponse?.data?.imageUrl || user?.imageUrl}
+                    size="xl"
+                    shape="rounded"
+                    className="size-14"
+                  />
                   <div className="min-w-0">
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-300">
                       MOD_ID: IDN-01
@@ -1212,10 +1203,10 @@ export function CandidateSettingsView() {
                   {themeOptions.map(({ value, label, icon: Icon }) => (
                     <button
                       aria-pressed={theme === value}
-                      className={`flex flex-col items-center justify-center space-y-1.5 rounded-lg p-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                      className={`flex flex-col items-center justify-center gap-1.5 rounded-lg p-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                         theme === value
-                          ? "bg-orange-50 font-semibold text-orange-900 dark:bg-white/10 dark:text-slate-100"
-                          : "bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:bg-[#0B0C0E] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
+                          ? "border border-orange-400/80 bg-orange-50 font-semibold text-orange-900 dark:border-orange-500/50 dark:bg-orange-500/10 dark:text-slate-100"
+                          : "border border-slate-200 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"
                       }`}
                       key={value}
                       onClick={() => setTheme(value)}
@@ -1229,15 +1220,7 @@ export function CandidateSettingsView() {
                             : ""
                         }`}
                       />
-                      {label}
-                      <span
-                        aria-hidden="true"
-                        className={`size-1.5 rounded-full ${
-                          theme === value
-                            ? "bg-orange-500"
-                            : "bg-transparent"
-                        }`}
-                      />
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>

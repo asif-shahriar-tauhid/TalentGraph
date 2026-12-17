@@ -324,8 +324,8 @@ export default function RecruiterBillingPage() {
           </article>
         </section>
 
-        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="min-w-0 space-y-6 lg:col-span-8">
+        <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="min-w-0 space-y-6 xl:col-span-8">
             <section className={`${panelClass} p-4 sm:p-5`}>
               <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 dark:border-white/[0.08] pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
@@ -369,7 +369,7 @@ export default function RecruiterBillingPage() {
                 </div>
               </div>
 
-              <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                 {visiblePlans.map((plan) => {
                   const isSelected = selectedPlan === plan.id;
                   const isGrowthPlan = plan.id === "growth";
@@ -515,7 +515,7 @@ export default function RecruiterBillingPage() {
             </section>
           </div>
 
-          <aside className="min-w-0 space-y-6 lg:col-span-4">
+          <aside className="min-w-0 space-y-6 xl:col-span-4">
             <section className={`${panelClass} min-w-0 space-y-4 p-4 sm:p-5`}>
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-white/[0.08] pb-3">
                 <h2 className="break-words text-sm font-bold tracking-tight text-zinc-950 dark:text-white">

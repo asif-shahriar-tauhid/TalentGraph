@@ -1,0 +1,78 @@
+services:
+  - type: web
+    name: talentgraph-backend
+    runtime: docker
+    rootDir: Backend
+    dockerfilePath: ./Dockerfile
+    branch: main
+    # Free tier works for testing/demos (spins down after 15m idle, pausing the in-process
+    # GitHub sync worker until the next request). Upgrade to `starter` for always-on.
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: BCRYPT_SALT_ROUNDS
+        value: "10"
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 1d
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: FRONTEND_URL
+        value: https://talentgraph-frontend-ten.vercel.app
+      - key: MOBILE_CALLBACK_URL
+        value: talentgraph://auth/callback
+      - key: GEMINI_MODEL
+        value: gemini-4-hydrogen
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: OPENROUTER_MODEL
+        value: meta-llama/llama-3.3-70b-instruct:free
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: SERVICE_API_KEY
+        generateValue: true
+      # Provide these secrets in the Render Blueprint setup screen:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      # Must be a 64-character hex string (32 bytes): run `openssl rand -hex 32`
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: SYSTEM_ADMIN_NAME
+        sync: false
+      - key: SYSTEM_ADMIN_EMAIL
+        sync: false
+      - key: SYSTEM_ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_SENDER
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_CALLBACK_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false

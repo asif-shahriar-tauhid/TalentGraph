@@ -35,6 +35,7 @@ import {
   useUploadCompanyLogo,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import type { CompanyVerificationStatus } from "@/types";
 
 const panelClass =
@@ -57,17 +58,6 @@ function formatVerificationStatus(status?: CompanyVerificationStatus): string {
     default:
       return "Unverified Draft";
   }
-}
-
-function getInitials(name: string) {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "?"
-  );
 }
 
 export default function RecruiterCompanyPage() {
@@ -547,9 +537,12 @@ export default function RecruiterCompanyPage() {
                     className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/30 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-xs font-bold text-foreground">
-                        {getInitials(member.name)}
-                      </span>
+                      <UserAvatar
+                        name={member.name}
+                        imageUrl={member.imageUrl}
+                        size="md"
+                        className="size-9"
+                      />
                       <div className="min-w-0">
                         <p className="text-[13px] font-semibold text-foreground">
                           {member.name}

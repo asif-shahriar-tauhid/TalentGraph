@@ -609,7 +609,7 @@ export default function RecruiterDashboardPage() {
 
               {filteredJobs.length > 0 ? (
                 <div className="mt-2 overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-border font-mono text-xs uppercase tracking-wider text-muted-foreground dark:border-[#222227]">
                         <th className="py-2.5 pr-2 font-medium">Role &amp; Weights</th>

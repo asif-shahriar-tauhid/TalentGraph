@@ -72,7 +72,7 @@ export function DashboardShell({
   const shell = (
     <div
       data-portal={portalName}
-      className={`flex min-h-dvh w-full overflow-x-clip bg-background [--landing-navbar-height:0px] ${
+      className={`flex min-h-dvh w-full overflow-x-clip bg-background [--landing-navbar-height:3.5rem] lg:[--landing-navbar-height:3rem] ${
         candidateRail ? "" : "tg-modern-portal"
       } ${isAdminRole ? "admin-dashboard" : ""}`}
     >
