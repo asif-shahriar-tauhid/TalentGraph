@@ -350,6 +350,7 @@ export interface RecruiterDashboardEvent {
   title: string;
   detail: string;
   timestamp: string;
+  href: string;
 }
 
 export interface RecruiterDashboardSummaryResponse {

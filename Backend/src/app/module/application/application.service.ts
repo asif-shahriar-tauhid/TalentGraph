@@ -1733,6 +1733,7 @@ const getRecruiterDashboard = async (
         take: 10,
         select: {
           id: true,
+          jobId: true,
           status: true,
           matchScore: true,
           createdAt: true,
@@ -1814,6 +1815,7 @@ const getRecruiterDashboard = async (
     const candidateName = app.candidate.name;
     const jobTitle = app.job.title;
     const matchPct = Math.round(app.matchScore);
+    const href = `/recruiter/jobs/${encodeURIComponent(app.jobId)}/applicants`;
 
     if (app.status === "APPLIED" || app.status === "ASSESSMENT_PENDING") {
       return {
@@ -1823,6 +1825,7 @@ const getRecruiterDashboard = async (
         title: `${candidateName} applied for ${jobTitle}`,
         detail: `Deterministic match ${matchPct}%`,
         timestamp: app.updatedAt.toISOString(),
+        href,
       };
     }
 
@@ -1837,6 +1840,7 @@ const getRecruiterDashboard = async (
       title: `${candidateName} moved to ${humanStage}`,
       detail: `${jobTitle} · Match ${matchPct}%`,
       timestamp: app.updatedAt.toISOString(),
+      href,
     };
   });
 
@@ -1844,6 +1848,7 @@ const getRecruiterDashboard = async (
     const candidateName = attempt.application.candidate.name;
     const jobTitle = attempt.application.job.title;
     const flagCount = attempt._count.integrityFlags;
+    const href = `/recruiter/assessments/${encodeURIComponent(attempt.id)}/review`;
     const timestamp = (
       attempt.reviewedAt ??
       attempt.completedAt ??
@@ -1864,6 +1869,7 @@ const getRecruiterDashboard = async (
             : "Assessment flagged for review",
         detail: `${candidateName} · ${jobTitle} (${flagCount} flag${flagCount === 1 ? "" : "s"})`,
         timestamp,
+        href,
       };
     }
 
@@ -1875,6 +1881,7 @@ const getRecruiterDashboard = async (
         title: "Assessment review cleared",
         detail: `${candidateName} · ${jobTitle} (Score ${attempt.totalScore})`,
         timestamp,
+        href,
       };
     }
 
@@ -1885,6 +1892,7 @@ const getRecruiterDashboard = async (
       title: "Assessment submitted for review",
       detail: `${candidateName} · ${jobTitle} (Score ${attempt.totalScore})`,
       timestamp,
+      href,
     };
   });
 

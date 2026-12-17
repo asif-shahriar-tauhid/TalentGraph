@@ -101,6 +101,7 @@ describe("ApplicationService.getRecruiterDashboard", () => {
       return [
         {
           id: "app-1",
+          jobId: "job-1",
           status: "SHORTLISTED",
           matchScore: 87.6,
           createdAt: new Date("2026-12-18T08:00:00.000Z"),
@@ -110,6 +111,7 @@ describe("ApplicationService.getRecruiterDashboard", () => {
         },
         {
           id: "app-2",
+          jobId: "job-2",
           status: "APPLIED",
           matchScore: 72.1,
           createdAt: new Date("2026-12-18T07:00:00.000Z"),
@@ -160,8 +162,13 @@ describe("ApplicationService.getRecruiterDashboard", () => {
     assert.equal(res.recentEvents.length, 3);
     assert.equal(res.recentEvents[0]?.id, "attempt-att-1");
     assert.equal(res.recentEvents[0]?.tone, "warning");
+    assert.equal(
+      res.recentEvents[0]?.href,
+      "/recruiter/assessments/att-1/review",
+    );
     assert.equal(res.recentEvents[1]?.id, "app-app-1");
     assert.equal(res.recentEvents[1]?.tone, "success");
+    assert.equal(res.recentEvents[1]?.href, "/recruiter/jobs/job-1/applicants");
     assert.equal(res.recentEvents[2]?.id, "app-app-2");
     assert.equal(res.recentEvents[2]?.kind, "APPLICATION");
   });

@@ -137,6 +137,7 @@ export interface IRecruiterDashboardEvent {
   title: string;
   detail: string;
   timestamp: string;
+  href: string;
 }
 
 export interface IRecruiterDashboardResponse {
