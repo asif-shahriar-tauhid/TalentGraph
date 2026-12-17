@@ -151,7 +151,7 @@ export default function BdtSubscriptionsPage() {
 
   return (
     <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
-      <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 dark:border-white/[0.08] xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0">
           <div className="mb-1 flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
             <span>Admin</span>
@@ -172,7 +172,7 @@ export default function BdtSubscriptionsPage() {
         </div>
         <div className="flex items-center gap-2">
           {searchOpen && (
-            <label className="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
+            <label className="relative min-w-0 flex-1 xl:w-56 xl:flex-none">
               <span className="sr-only">Search payment transactions</span>
               <Search
                 aria-hidden="true"
@@ -313,7 +313,7 @@ export default function BdtSubscriptionsPage() {
             </div>
 
             {selectedTransaction ? (
-              <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3">
                 <article className="flex min-w-0 flex-col justify-between rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-4">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -428,7 +428,7 @@ export default function BdtSubscriptionsPage() {
                       <h3 className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
                         Forensic Operations
                       </h3>
-                      <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[9px] text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-800 dark:text-[#E5933A]">
+                      <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[9px] text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-[#E5933A]">
                         AUDIT LOGGED
                       </span>
                     </div>
@@ -451,7 +451,7 @@ export default function BdtSubscriptionsPage() {
                         Required for manual override, refund, or IPN redelivery.
                       </p>
                     </div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                       <button
                         className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-[#161619] px-2.5 py-2 text-xs font-medium text-zinc-600 dark:text-[#A1A1AA] transition-colors hover:border-zinc-200 dark:hover:border-[#3F3F46] hover:text-zinc-950 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={!hasJustification}

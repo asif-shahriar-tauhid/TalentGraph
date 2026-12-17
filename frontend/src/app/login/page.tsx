@@ -94,12 +94,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-between bg-zinc-50 dark:bg-[#0D0D0F] px-3 py-4 text-zinc-950 dark:text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
+    <div className="flex min-h-0 flex-1 flex-col justify-between overflow-x-clip bg-zinc-50 dark:bg-[#0D0D0F] px-3 py-4 text-zinc-950 dark:text-zinc-100 antialiased selection:bg-[#D4621A]/30 sm:px-6">
       <main className="flex flex-1 items-center justify-center py-6 sm:py-10">
         <div className="w-full max-w-lg min-w-0">
           <section
             aria-labelledby="login-title"
-            className="mx-auto w-full max-w-lg min-w-0 rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#121215]/90 sm:p-8"
+            className="mx-auto w-full max-w-lg min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-[#121215]/90 sm:p-8"
             id="auth-card"
           >
             <div className="mb-6 min-w-0">
@@ -281,7 +281,7 @@ export default function LoginPage() {
               </div>
 
               <button
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isPending}
                 type="submit"
               >

@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
-  CircleDot,
   Code2,
   Eye,
   EyeOff,
@@ -26,23 +25,11 @@ import { useRegister } from "@/hooks/auth.hooks";
 import { RegisterZodSchema } from "@/validation";
 
 type SignupRole = "CANDIDATE" | "RECRUITER";
-const simulationStates = [
-  "Default (Candidate)",
-  "Recruiter Form",
-  "OAuth Denied",
-  "Email Verification Sent",
-  "Loading",
-] as const;
-
-type SimulationState = (typeof simulationStates)[number];
 
 export default function SignupPage() {
   const router = useRouter();
   const { mutate: register, isPending: isRegistering } = useRegister();
-  const [role, setRole] = useState<SignupRole>("RECRUITER");
-  const [simulationState, setSimulationState] =
-    useState<SimulationState>("Recruiter Form");
-  const [simulationMessage, setSimulationMessage] = useState("");
+  const [role, setRole] = useState<SignupRole>("CANDIDATE");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,25 +45,10 @@ export default function SignupPage() {
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
 
   const isPending = isRegistering || isGithubLoading;
-  const isSimulatedLoading = simulationState === "Loading";
   const inputClassName =
     "h-11 w-full rounded-lg border border-[#E4E4E7] bg-white pl-10 pr-3 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#D4621A] dark:border-[#3F3F46] dark:bg-[#0D0D0F] dark:text-[#F5F5F5] dark:placeholder:text-[#A1A1AA]";
   const iconClassName =
     "pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-[#71717A] dark:text-[#A1A1AA]";
-
-  const selectSimulationState = (state: SimulationState) => {
-    setSimulationState(state);
-    setRole(state === "Default (Candidate)" || state === "OAuth Denied"
-      ? "CANDIDATE"
-      : "RECRUITER");
-    setSimulationMessage(
-      state === "OAuth Denied"
-        ? "Simulation only: GitHub authorization was denied."
-        : state === "Email Verification Sent"
-          ? "Simulation only: this preview represents the email verification sent state."
-          : "",
-    );
-  };
 
   const validateRegistration = () => {
     const result = RegisterZodSchema.safeParse({
@@ -109,11 +81,6 @@ export default function SignupPage() {
   };
 
   const handleGithubSignup = async () => {
-    if (simulationState === "OAuth Denied") {
-      setSimulationMessage("Simulation only: GitHub authorization was denied.");
-      return;
-    }
-
     if (!acceptedTerms) {
       setConsentError("Please agree to the Terms of Service and Privacy Policy.");
       return;
@@ -147,13 +114,6 @@ export default function SignupPage() {
 
   const handleRecruiterSignup = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSimulatedLoading) return;
-    if (simulationState === "Email Verification Sent") {
-      setSimulationMessage(
-        "Simulation only: this preview represents the email verification sent state.",
-      );
-      return;
-    }
     if (!acceptedTerms) {
       setConsentError("Please agree to the Terms of Service and Privacy Policy.");
       return;
@@ -179,54 +139,7 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
-      <section
-        aria-label="Simulation State Control (Playbook B3)"
-        className="mx-auto mt-4 flex w-full max-w-[1440px] flex-col gap-3 px-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8"
-      >
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-700 dark:text-zinc-300 sm:text-xs">
-            <CircleDot aria-hidden="true" className="size-4 text-emerald-700 dark:text-emerald-400" />
-            SIMULATION STATE CONTROL (PLAYBOOK B3)
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 sm:text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-400" />
-            ENV: STAGING
-          </span>
-        </div>
-        <div
-          aria-label="Simulation states"
-          className="flex min-w-0 flex-wrap gap-1.5 sm:gap-2"
-        >
-          {simulationStates.map((state) => {
-            const isSelected = simulationState === state;
-            return (
-              <button
-                aria-pressed={isSelected}
-                className={`min-h-8 rounded-full border px-2.5 py-1 text-xs font-medium leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] sm:px-3 sm:text-xs ${
-                  isSelected
-                    ? "border-[#D4621A] bg-[#D4621A] text-zinc-950 dark:text-white"
-                    : "border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-[#19191C] text-zinc-700 dark:text-zinc-300 hover:border-zinc-500 hover:text-zinc-950 dark:hover:text-white"
-                }`}
-                key={state}
-                onClick={() => selectSimulationState(state)}
-                type="button"
-              >
-                {state}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-      {simulationMessage && (
-        <p
-          aria-live="polite"
-          className="mx-3 mt-3 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs text-orange-200 sm:mx-6 lg:mx-auto lg:w-full lg:max-w-[1376px]"
-        >
-          {simulationMessage}
-        </p>
-      )}
-
+    <div className="flex min-h-0 flex-1 flex-col overflow-x-clip bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
       <main
         className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 md:py-12 lg:px-8"
         id="register-core"
@@ -264,7 +177,7 @@ export default function SignupPage() {
               <button
                 aria-controls="candidate-panel"
                 aria-selected={role === "CANDIDATE"}
-                className={`flex-1 border-b-2 px-2 pb-3 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] ${
+                className={`flex-1 border-b-2 px-1.5 pb-3 text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] sm:px-2 sm:text-sm ${
                   role === "CANDIDATE"
                     ? "border-[#D4621A] text-[#18181B] dark:text-[#F5F5F5]"
                     : "border-transparent text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
@@ -279,7 +192,7 @@ export default function SignupPage() {
               <button
                 aria-controls="recruiter-panel"
                 aria-selected={role === "RECRUITER"}
-                className={`flex-1 border-b-2 px-2 pb-3 text-center text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] ${
+                className={`flex-1 border-b-2 px-1.5 pb-3 text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-[#E47735] sm:px-2 sm:text-sm ${
                   role === "RECRUITER"
                     ? "border-[#D4621A] text-[#18181B] dark:text-[#F5F5F5]"
                     : "border-transparent text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
@@ -313,7 +226,7 @@ export default function SignupPage() {
                 <div className="space-y-3">
                   <button
                     className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#30363D] bg-[#24292F] px-4 py-3 text-sm font-semibold text-[#F8FAFC] dark:text-white transition-colors hover:bg-[#1B1F23] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={isPending || isSimulatedLoading}
+                    disabled={isPending}
                     onClick={handleGithubSignup}
                     type="button"
                   >
@@ -325,10 +238,10 @@ export default function SignupPage() {
                     ) : (
                       <GitBranch aria-hidden="true" className="size-5" />
                     )}
-                    {isGithubLoading || isSimulatedLoading
+                    {isGithubLoading
                       ? "Connecting to GitHub…"
                       : "Continue with GitHub"}
-                    {!isGithubLoading && !isSimulatedLoading && (
+                    {!isGithubLoading && (
                       <ArrowRight aria-hidden="true" className="size-4" />
                     )}
                   </button>
@@ -666,20 +579,20 @@ export default function SignupPage() {
                   </div>
 
                   <button
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-zinc-950 dark:text-white transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={isPending || isSimulatedLoading}
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={isPending}
                     type="submit"
                   >
-                    {isRegistering || isSimulatedLoading ? (
+                    {isRegistering ? (
                       <span
                         aria-hidden="true"
                         className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
                       />
                     ) : null}
-                    {isRegistering || isSimulatedLoading
+                    {isRegistering
                       ? "Creating account…"
                       : "Continue to Company Verification"}
-                    {!isRegistering && !isSimulatedLoading && (
+                    {!isRegistering && (
                       <ArrowRight aria-hidden="true" className="size-4" />
                     )}
                   </button>

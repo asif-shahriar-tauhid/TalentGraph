@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "@/asset/svg/Logo";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useGithubSyncStatus } from "@/hooks";
@@ -77,19 +78,15 @@ export function DashboardSidebar({
       role?.toLowerCase() === "recruiter" ||
       roleTitle.toLowerCase() === "recruiter");
   const isWorkspaceRail = isRecruiterPortal || isAdminPortal;
+  const isRail = candidateRail || isWorkspaceRail;
 
-  const userInitials =
-    user?.name
-      ?.split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join("") || "";
-
-  const recruiterInitials = userInitials || "RC";
-  const adminInitials = userInitials || "SA";
   const recruiterName = user?.name || "Recruiter Account";
   const adminName = user?.name || "System Admin";
+  const sidebarAccountName = candidateRail
+    ? user?.name || "Candidate Account"
+    : isAdminPortal
+      ? adminName
+      : recruiterName;
 
   const workspaceName =
     user?.recruiterProfile?.company?.name ||
@@ -139,30 +136,30 @@ export function DashboardSidebar({
           candidateRail
             ? cn(
                 isOpen
-                  ? "fixed inset-y-0 left-0 h-dvh w-64 overflow-x-hidden shadow-2xl lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:w-64 lg:shadow-none"
-                  : "sticky top-0 h-dvh w-12 shrink-0 overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-16 lg:h-dvh lg:w-64",
+                  ? "fixed inset-y-0 left-0 h-dvh w-72 overflow-x-hidden shadow-2xl lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:w-72 lg:shadow-none"
+                  : "sticky top-0 h-dvh w-12 shrink-0 overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-16 lg:h-dvh lg:w-72",
                 collapsed && "lg:w-16",
                 "border-slate-200 bg-white text-slate-900 dark:border-[#1F2329] dark:bg-[#0D0F12] dark:text-white",
               )
             : isWorkspaceRail
               ? cn(
                   isOpen
-                    ? "fixed inset-y-0 left-0 h-dvh w-64 overflow-x-hidden shadow-2xl lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:w-64 lg:shadow-none"
-                    : "sticky top-0 h-dvh w-12 shrink-0 overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-16 lg:h-dvh lg:w-64",
+                    ? "fixed inset-y-0 left-0 h-dvh w-72 overflow-x-hidden shadow-2xl lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:w-72 lg:shadow-none"
+                    : "sticky top-0 h-dvh w-12 shrink-0 overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-16 lg:h-dvh lg:w-72",
                   collapsed && "lg:w-16",
                   "border-slate-200 bg-white text-slate-900 dark:border-[#1F2329] dark:bg-[#0D0F12] dark:text-white",
                 )
               : alwaysVisible
                 ? cn(
-                    "fixed inset-y-0 left-0 w-64 overflow-x-hidden",
+                    "fixed inset-y-0 left-0 w-72 overflow-x-hidden",
                     isOpen ? "translate-x-0" : "-translate-x-full",
                     "lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0",
                     collapsed && "lg:w-16",
                   )
                 : cn(
-                    "fixed top-0 bottom-0 left-0 w-64 lg:static lg:translate-x-0",
+                    "fixed top-0 bottom-0 left-0 w-72 lg:static lg:translate-x-0",
                     isOpen ? "translate-x-0" : "-translate-x-full",
-                    collapsed ? "lg:w-16" : "lg:w-64",
+                    collapsed ? "lg:w-16" : "lg:w-72",
                   ),
         )}
       >
@@ -170,19 +167,15 @@ export function DashboardSidebar({
         <div
           className={cn(
             "flex min-h-16 items-center border-b border-border/80",
-            candidateRail &&
-              "h-16 min-h-16 justify-center border-slate-200 px-1 lg:h-20 lg:min-h-20 lg:justify-between lg:px-4 dark:border-[#1F2329]",
-            candidateRail && isOpen && "justify-between px-4",
-            isWorkspaceRail &&
+            isRail &&
               cn(
-                "h-16 min-h-16 border-slate-200 dark:border-[#1F2329] lg:h-20 lg:min-h-20",
-                isOpen ? "justify-between px-4" : "justify-center px-1",
+                "h-16 min-h-16 border-slate-200 dark:border-[#1F2329]",
+                isOpen ? "justify-between gap-2 px-3" : "justify-center px-1",
                 collapsed
-                  ? "lg:flex-col lg:justify-center lg:gap-1 lg:px-1"
-                  : "lg:flex-row lg:justify-between lg:px-4",
+                  ? "lg:h-auto lg:min-h-24 lg:flex-col lg:items-center lg:justify-center lg:gap-2 lg:px-1 lg:py-3"
+                  : "lg:h-20 lg:min-h-20 lg:flex-row lg:items-center lg:justify-between lg:gap-2 lg:px-3",
               ),
-            !candidateRail &&
-              !isWorkspaceRail &&
+            !isRail &&
               (collapsed && !alwaysVisible
                 ? "justify-center px-2"
                 : "justify-between px-5"),
@@ -193,24 +186,22 @@ export function DashboardSidebar({
             aria-label="TalentGraph home"
             className={cn(
               "flex min-w-0 items-center gap-2",
-              candidateRail && "justify-center",
-              isWorkspaceRail && "justify-center",
+              isRail && (collapsed && !isOpen ? "justify-center" : "min-w-0 flex-1 justify-start"),
               collapsed && !alwaysVisible && "hidden",
               collapsed &&
                 alwaysVisible &&
-                !isWorkspaceRail &&
-                !candidateRail &&
+                !isRail &&
                 "lg:hidden",
             )}
             title={
-              candidateRail || isWorkspaceRail
+              isRail
                 ? `TalentGraph — ${roleTitle}`
                 : undefined
             }
           >
             {candidateRail ? (
               <>
-                <Logo size={40} showText={false} />
+                <Logo size={28} showText={false} className="shrink-0" />
                 <span
                   className={cn(
                     "min-w-0",
@@ -218,22 +209,22 @@ export function DashboardSidebar({
                     collapsed && "lg:hidden",
                   )}
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  <span className="flex items-center gap-1.5">
+                    <span className="shrink-0 whitespace-nowrap text-sm font-bold text-slate-900 dark:text-white">
                       TalentGraph
                     </span>
-                    <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-[#B94F0B] dark:bg-orange-950 dark:text-orange-200">
+                    <span className="shrink-0 whitespace-nowrap rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-[#B94F0B] dark:bg-orange-950 dark:text-orange-200">
                       CANDIDATE
                     </span>
                   </span>
-                  <span className="mt-0.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span className="mt-0.5 block truncate text-xs font-medium text-slate-600 dark:text-slate-300">
                     Candidate Workspace
                   </span>
                 </span>
               </>
             ) : isWorkspaceRail ? (
               <>
-                <Logo size={collapsed ? 26 : 36} showText={false} />
+                <Logo size={28} showText={false} className="shrink-0" />
                 <span
                   className={cn(
                     "min-w-0",
@@ -241,8 +232,8 @@ export function DashboardSidebar({
                     collapsed && "lg:hidden",
                   )}
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  <span className="flex items-center gap-1.5">
+                    <span className="shrink-0 whitespace-nowrap text-sm font-bold text-slate-900 dark:text-white">
                       TalentGraph
                     </span>
                     <span className="shrink-0 whitespace-nowrap rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-[#B94F0B] dark:bg-orange-950 dark:text-orange-200">
@@ -263,11 +254,9 @@ export function DashboardSidebar({
             type="button"
             onClick={onToggleCollapse}
             className={cn(
-              "hidden shrink-0 rounded-lg p-1 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#181B20] dark:hover:text-white lg:flex",
+              "hidden shrink-0 items-center justify-center rounded-lg p-1 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-[#181B20] dark:hover:text-white lg:flex",
               alwaysVisible &&
                 "rounded-full border border-slate-200 bg-white p-1.5 shadow-sm dark:border-[#1F2329] dark:bg-[#121417]",
-              candidateRail && collapsed && "top-12",
-              collapsed && !isWorkspaceRail && "lg:mx-auto",
             )}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -740,35 +729,12 @@ export function DashboardSidebar({
                 collapsed && !isOpen && "lg:flex-col lg:justify-center",
               )}
             >
-              <div
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-xs font-semibold text-[#090D16] dark:border-[#1F2329] dark:bg-[#121417] dark:text-white",
-                  collapsed && "lg:mx-auto",
-                )}
-                role="img"
-                aria-label={
-                  candidateRail
-                    ? user?.name || "Candidate Account"
-                    : isAdminPortal
-                      ? adminName
-                      : recruiterName
-                }
-                title={
-                  candidateRail
-                    ? user?.name || "Candidate Account"
-                    : isAdminPortal
-                      ? adminName
-                      : recruiterName
-                }
-              >
-                {candidateRail
-                  ? user?.name
-                    ? userInitials
-                    : "CA"
-                  : isAdminPortal
-                    ? adminInitials
-                    : recruiterInitials}
-              </div>
+              <UserAvatar
+                name={sidebarAccountName}
+                imageUrl={user?.imageUrl}
+                shape="rounded"
+                className={cn("size-9", collapsed && "lg:mx-auto")}
+              />
               <div
                 className={cn(
                   "min-w-0 flex-1 text-left",

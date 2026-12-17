@@ -17,6 +17,7 @@ import {
   useUpdateApplicationStatus,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import type { RecruiterApplicantItem, RecruiterPipelineStatus } from "@/types";
 
 export interface HiringPipelineViewProps {
@@ -188,13 +189,20 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
                       className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-[#0B0C0E]"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                            {candidate.candidate.name}
-                          </p>
-                          <p className="truncate text-xs text-slate-600 dark:text-zinc-400">
-                            {candidate.candidate.user.email}
-                          </p>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <UserAvatar
+                            name={candidate.candidate.name}
+                            imageUrl={candidate.candidate.user.imageUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                              {candidate.candidate.name}
+                            </p>
+                            <p className="truncate text-xs text-slate-600 dark:text-zinc-400">
+                              {candidate.candidate.user.email}
+                            </p>
+                          </div>
                         </div>
                         <span className="shrink-0 font-mono text-xs font-bold text-[#F97316]">
                           {Math.round(candidate.matchScore)}%

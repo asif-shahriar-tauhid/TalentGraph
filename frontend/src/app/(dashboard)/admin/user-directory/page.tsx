@@ -27,6 +27,7 @@ import {
   useUpdateUserStatus,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import type { User, UserRole } from "@/types/auth.types";
 
 type DirectoryTab = "all" | "candidates" | "recruiters";
@@ -49,16 +50,6 @@ function getRoleLabel(role: UserRole) {
     case "ADMIN":
       return "Admin";
   }
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0] ?? "")
-    .join("")
-    .toUpperCase();
 }
 
 function formatDate(value?: string | null) {
@@ -252,7 +243,7 @@ export default function UserDirectoryPage() {
 
   return (
     <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-white/[0.08] xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-slate-500 dark:text-[#71717A]">
@@ -301,7 +292,7 @@ export default function UserDirectoryPage() {
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-6">
         {isDirectoryError && (
           <div
             role="alert"
@@ -377,7 +368,7 @@ export default function UserDirectoryPage() {
           </section>
 
           <section aria-label="User directory" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121417] p-3 xl:flex-row xl:items-center xl:justify-between">
               <div
                 aria-label="Filter by account type"
                 className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-50 dark:bg-[#101013] p-1"
@@ -553,9 +544,12 @@ export default function UserDirectoryPage() {
                         >
                           <td className="px-4 py-3.5">
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 dark:border-[#2B2B32] bg-white dark:bg-[#1F1F24] text-xs font-bold text-zinc-600 dark:text-[#A1A1AA]">
-                                {getInitials(directoryUser.name)}
-                              </span>
+                              <UserAvatar
+                                name={directoryUser.name}
+                                imageUrl={directoryUser.imageUrl}
+                                size="sm"
+                                className="size-8"
+                              />
                               <span className="min-w-0">
                                 <span className="block truncate font-medium text-zinc-950 dark:text-white">
                                   {directoryUser.name}
@@ -661,9 +655,13 @@ export default function UserDirectoryPage() {
               <div className="grid grid-cols-1 gap-6 pt-4 xl:grid-cols-3">
                 <div className="space-y-4 xl:col-span-1">
                   <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-zinc-100 dark:bg-[#17171B] p-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#D4621A]/20 text-sm font-bold text-[#E47735]">
-                      {getInitials(selectedUser.name)}
-                    </span>
+                    <UserAvatar
+                      name={selectedUser.name}
+                      imageUrl={selectedUser.imageUrl}
+                      size="xl"
+                      shape="rounded"
+                      className="size-12"
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">
                         {selectedUser.name}
@@ -746,7 +744,7 @@ export default function UserDirectoryPage() {
                     <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
                       Governance &amp; Security Status
                     </h3>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                       <div className="rounded-lg border border-zinc-200 dark:border-[#222227] bg-zinc-100 dark:bg-[#17171B] p-3">
                         <p className="text-xs text-[#71717A]">
                           Account state

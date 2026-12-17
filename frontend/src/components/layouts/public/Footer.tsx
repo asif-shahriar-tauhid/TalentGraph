@@ -3,8 +3,8 @@ import { MapPin } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="w-full overflow-hidden bg-[#E85D04] pt-7 pb-0 text-zinc-950 dark:text-white lg:pt-8 w-full min-h-[54vh] flex flex-col justify-between">
-      <div className="mx-auto mb-4 grid max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-6 lg:mb-5 lg:grid-cols-[1.2fr_0.8fr_1fr] lg:gap-8 lg:px-8">
+    <footer className="flex min-h-[54vh] w-full flex-col justify-between overflow-x-clip bg-[#E85D04] pt-7 pb-0 text-[#18181B] lg:pt-8">
+      <div className="mx-auto mb-4 grid w-full max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-6 lg:mb-5 lg:grid-cols-[1.2fr_0.8fr_1fr] lg:gap-8 lg:px-8">
         <div className="min-w-0">
           <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
             Let&apos;s design what&apos;s next.
@@ -38,9 +38,9 @@ export function Footer() {
           </Link>
         </nav>
 
-        <div className="grid min-w-0 grid-cols-1 gap-5 text-right sm:grid-cols-2 lg:justify-self-end">
+        <div className="grid min-w-0 grid-cols-1 gap-5 text-left sm:grid-cols-2 lg:justify-self-end lg:text-right">
           <address className="flex min-w-0 flex-col space-y-1.5 text-sm not-italic">
-            <p className="inline-flex min-w-0 flex-wrap items-center justify-end gap-2 font-bold">
+            <p className="inline-flex min-w-0 flex-wrap items-center justify-start gap-2 font-bold lg:justify-end">
               <MapPin aria-hidden="true" className="size-4 shrink-0" />
               Dhaka, Bangladesh
             </p>
@@ -48,7 +48,7 @@ export function Footer() {
             <p>1212 Gulshan</p>
           </address>
           <address className="flex min-w-0 flex-col space-y-1.5 text-sm not-italic">
-            <p className="inline-flex min-w-0 flex-wrap items-center justify-end gap-2 font-bold">
+            <p className="inline-flex min-w-0 flex-wrap items-center justify-start gap-2 font-bold lg:justify-end">
               <MapPin aria-hidden="true" className="size-4 shrink-0" />
               Paris, France
             </p>

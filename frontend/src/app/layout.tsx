@@ -56,7 +56,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-background font-sans antialiased text-foreground [--landing-navbar-height:89px] lg:[--landing-navbar-height:58px]">
+      <body className="min-h-full flex flex-col bg-background font-sans antialiased text-foreground [--landing-navbar-height:5.5rem] lg:[--landing-navbar-height:3.625rem]">
         <Providers>
           <GlobalHeader />
           <div className="app-route-content flex min-h-0 flex-1 flex-col">

@@ -96,9 +96,9 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
   if (type === "sync") {
     return (
       <div className="rounded-xl border border-zinc-200 bg-white p-4 font-mono text-xs shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <span className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300">
-            <Terminal aria-hidden="true" className="size-4 text-orange-700 dark:text-orange-400" />
+            <Terminal aria-hidden="true" className="size-4 shrink-0 text-orange-700 dark:text-orange-400" />
             Repository sync
           </span>
           <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-400">
@@ -106,10 +106,10 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
           </span>
         </div>
         <div className="space-y-3 text-zinc-600 dark:text-zinc-400">
-          <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/mobile-app</p>
-          <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/api-service</p>
-          <p><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/design-system</p>
-          <div className="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-500 dark:border-zinc-800">
+          <p className="break-all"><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/mobile-app</p>
+          <p className="break-all"><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/api-service</p>
+          <p className="break-all"><span className="text-emerald-700 dark:text-emerald-400">✓</span> talentgraph/design-system</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3 text-xs text-zinc-500 dark:border-zinc-800">
             <span>3 selected repositories</span>
             <span>Read-only access</span>
           </div>
@@ -121,9 +121,9 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
   if (type === "analysis") {
     return (
       <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <span className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-            <FileCode2 aria-hidden="true" className="size-4 text-violet-700 dark:text-violet-400" />
+            <FileCode2 aria-hidden="true" className="size-4 shrink-0 text-violet-700 dark:text-violet-400" />
             AST signature analysis
           </span>
           <span className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
@@ -132,15 +132,15 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
           </span>
         </div>
         <div className="space-y-2.5 font-mono text-xs sm:text-xs">
-          <div className="flex items-center justify-between rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
             <span className="text-zinc-700 dark:text-zinc-300">async error handling</span>
             <span className="text-emerald-700 dark:text-emerald-400">3 source refs</span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
             <span className="text-zinc-700 dark:text-zinc-300">dependency injection</span>
             <span className="text-emerald-700 dark:text-emerald-400">2 source refs</span>
           </div>
-          <div className="flex items-center justify-between rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-100 px-3 py-2 dark:bg-white/[0.03]">
             <span className="text-zinc-700 dark:text-zinc-300">test coverage patterns</span>
             <span className="text-emerald-700 dark:text-emerald-400">5 source refs</span>
           </div>
@@ -155,9 +155,9 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
   if (type === "assessment") {
     return (
       <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
-        <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <span className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-            <Smartphone aria-hidden="true" className="size-4 text-sky-700 dark:text-sky-400" />
+            <Smartphone aria-hidden="true" className="size-4 shrink-0 text-sky-700 dark:text-sky-400" />
             Mobile assessment matrix
           </span>
           <span className="text-xs text-zinc-500">ROLE: IOS ENGINEER</span>
@@ -192,9 +192,9 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
 
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
-      <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
         <span className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-          <Network aria-hidden="true" className="size-4 text-orange-700 dark:text-orange-400" />
+          <Network aria-hidden="true" className="size-4 shrink-0 text-orange-700 dark:text-orange-400" />
           Weighted match breakdown
         </span>
         <span className="text-xs text-zinc-500">ILLUSTRATIVE</span>
@@ -226,7 +226,7 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
 
 export function Features() {
   return (
-    <div className="bg-zinc-50 text-zinc-900 dark:bg-[#0B0C0E] dark:text-white">
+    <div className="min-w-0 overflow-x-clip bg-zinc-50 text-zinc-900 dark:bg-[#0B0C0E] dark:text-white">
       <section
         aria-labelledby="features-title"
         className="border-b border-zinc-200 px-4 py-14 sm:px-6 sm:py-20 dark:border-zinc-800 lg:px-8"
@@ -475,7 +475,7 @@ function AudienceCard({
   const accentBg = isCandidate ? "bg-emerald-500/10" : "bg-orange-500/10";
   const buttonClass = isCandidate
     ? "bg-emerald-500 text-[#08130E] hover:bg-emerald-400"
-    : "bg-[#D4621A] text-zinc-950 hover:bg-[#E47735] dark:text-white";
+    : "bg-[#D4621A] text-[#18181B] hover:bg-[#E47735]";
 
   return (
     <article className={`flex h-full flex-col rounded-2xl border ${accentBorder} bg-white p-5 dark:bg-[#121215] sm:p-7`}>
