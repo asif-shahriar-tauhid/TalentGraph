@@ -30,6 +30,7 @@ import {
 import {
   COMPARISON_RUBRIC_VERSION,
   buildComparisonCacheContext,
+  buildRecruiterThroughput,
   computeCandidateSyncVersion,
   computeDeterministicMatch,
   computePoolRelativeRanking,
@@ -50,6 +51,8 @@ import type {
   IComparisonPermalinkRef,
   ICreateApplicationPayload,
   IPoolRelativeApplicantResult,
+  IRecruiterDashboardEvent,
+  IRecruiterDashboardResponse,
   IUpdateApplicationStatusPayload,
 } from "./application.interface";
 
@@ -1664,6 +1667,229 @@ const compareJobCandidates = async (
   };
 };
 
+const PIPELINE_STAGE_LABELS: Partial<Record<ApplicationStatus, string>> = {
+  UNDER_REVIEW: "Under Review",
+  SHORTLISTED: "Shortlisted",
+  INTERVIEW: "Technical Interview",
+  REJECTED: "Rejected",
+};
+
+const getRecruiterDashboard = async (
+  userId: string,
+  deps?: { clock?: Clock },
+): Promise<IRecruiterDashboardResponse> => {
+  const { companyId } = await getRecruiterCompanyId(userId);
+  const now = (deps?.clock ?? systemClock).now();
+  const startOfTodayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const cutoff90d = new Date(startOfTodayUtc - 89 * 86_400_000);
+
+  const [statusCounts, pendingReviews, recentApps90d, recentApps, recentAttempts] =
+    await Promise.all([
+      prisma.application.groupBy({
+        by: ["status"],
+        where: { job: { companyId } },
+        _count: { _all: true },
+      }),
+      prisma.assessmentAttempt.count({
+        where: {
+          status: { not: "STARTED" },
+          reviewVerdict: "PENDING",
+          application: { job: { companyId } },
+        },
+      }),
+      // shortcut: aggregates last 90d application rows in JS; switch to SQL date_trunc if a company exceeds ~50k apps per 90d
+      prisma.application.findMany({
+        where: { job: { companyId }, createdAt: { gte: cutoff90d } },
+        select: {
+          createdAt: true,
+          assessmentAttempt: {
+            select: {
+              reviewVerdict: true,
+              completedAt: true,
+              startedAt: true,
+              _count: { select: { integrityFlags: true } },
+            },
+          },
+        },
+      }),
+      prisma.application.findMany({
+        where: { job: { companyId } },
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          status: true,
+          matchScore: true,
+          createdAt: true,
+          updatedAt: true,
+          candidate: { select: { name: true } },
+          job: { select: { title: true } },
+        },
+      }),
+      prisma.assessmentAttempt.findMany({
+        where: { status: { not: "STARTED" }, application: { job: { companyId } } },
+        orderBy: [
+          { reviewedAt: "desc" },
+          { completedAt: "desc" },
+          { startedAt: "desc" },
+        ],
+        take: 10,
+        select: {
+          id: true,
+          status: true,
+          reviewVerdict: true,
+          totalScore: true,
+          startedAt: true,
+          completedAt: true,
+          reviewedAt: true,
+          _count: { select: { integrityFlags: true } },
+          application: {
+            select: {
+              candidate: { select: { name: true } },
+              job: { select: { title: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+  const statusMap = new Map<ApplicationStatus, number>();
+  for (const row of statusCounts) {
+    statusMap.set(row.status, row._count._all);
+  }
+
+  const underReview =
+    (statusMap.get("APPLIED") ?? 0) +
+    (statusMap.get("ASSESSMENT_PENDING") ?? 0) +
+    (statusMap.get("UNDER_REVIEW") ?? 0);
+  const shortlisted = statusMap.get("SHORTLISTED") ?? 0;
+  const interview = statusMap.get("INTERVIEW") ?? 0;
+  const rejected = statusMap.get("REJECTED") ?? 0;
+  const totalApplicants = underReview + shortlisted + interview + rejected;
+  const inPipelineCount = shortlisted + interview;
+
+  const throughput = buildRecruiterThroughput(
+    recentApps90d.map((app) => {
+      const attempt = app.assessmentAttempt;
+      const isFlagged = Boolean(
+        attempt &&
+          (attempt.reviewVerdict === "CONFIRMED_VIOLATION" ||
+            (attempt.reviewVerdict === "PENDING" &&
+              attempt._count.integrityFlags > 0)),
+      );
+      return {
+        createdAt: app.createdAt,
+        isFlagged,
+        flaggedAt: attempt?.completedAt ?? attempt?.startedAt ?? app.createdAt,
+      };
+    }),
+    now,
+  );
+
+  const appEvents: IRecruiterDashboardEvent[] = recentApps.map((app) => {
+    const candidateName = app.candidate.name;
+    const jobTitle = app.job.title;
+    const matchPct = Math.round(app.matchScore);
+
+    if (app.status === "APPLIED" || app.status === "ASSESSMENT_PENDING") {
+      return {
+        id: `app-${app.id}`,
+        kind: "APPLICATION",
+        tone: "neutral",
+        title: `${candidateName} applied for ${jobTitle}`,
+        detail: `Deterministic match ${matchPct}%`,
+        timestamp: app.updatedAt.toISOString(),
+      };
+    }
+
+    const humanStage = PIPELINE_STAGE_LABELS[app.status] ?? app.status;
+    return {
+      id: `app-${app.id}`,
+      kind: "PIPELINE",
+      tone:
+        app.status === "SHORTLISTED" || app.status === "INTERVIEW"
+          ? "success"
+          : "neutral",
+      title: `${candidateName} moved to ${humanStage}`,
+      detail: `${jobTitle} · Match ${matchPct}%`,
+      timestamp: app.updatedAt.toISOString(),
+    };
+  });
+
+  const attemptEvents: IRecruiterDashboardEvent[] = recentAttempts.map((attempt) => {
+    const candidateName = attempt.application.candidate.name;
+    const jobTitle = attempt.application.job.title;
+    const flagCount = attempt._count.integrityFlags;
+    const timestamp = (
+      attempt.reviewedAt ??
+      attempt.completedAt ??
+      attempt.startedAt
+    ).toISOString();
+
+    if (
+      attempt.reviewVerdict === "CONFIRMED_VIOLATION" ||
+      (attempt.reviewVerdict === "PENDING" && flagCount > 0)
+    ) {
+      return {
+        id: `attempt-${attempt.id}`,
+        kind: "INTEGRITY",
+        tone: "warning",
+        title:
+          attempt.reviewVerdict === "CONFIRMED_VIOLATION"
+            ? "Integrity violation confirmed"
+            : "Assessment flagged for review",
+        detail: `${candidateName} · ${jobTitle} (${flagCount} flag${flagCount === 1 ? "" : "s"})`,
+        timestamp,
+      };
+    }
+
+    if (attempt.reviewVerdict === "NO_VIOLATION") {
+      return {
+        id: `attempt-${attempt.id}`,
+        kind: "ASSESSMENT",
+        tone: "success",
+        title: "Assessment review cleared",
+        detail: `${candidateName} · ${jobTitle} (Score ${attempt.totalScore})`,
+        timestamp,
+      };
+    }
+
+    return {
+      id: `attempt-${attempt.id}`,
+      kind: "ASSESSMENT",
+      tone: "neutral",
+      title: "Assessment submitted for review",
+      detail: `${candidateName} · ${jobTitle} (Score ${attempt.totalScore})`,
+      timestamp,
+    };
+  });
+
+  const recentEvents = [...appEvents, ...attemptEvents]
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+    .slice(0, 10);
+
+  return {
+    summary: {
+      totalApplicants,
+      pendingReviews,
+      shortlistedCount: shortlisted,
+      inPipelineCount,
+    },
+    pipeline: {
+      underReview,
+      shortlisted,
+      interview,
+      rejected,
+    },
+    throughput,
+    recentEvents,
+  };
+};
+
 export const ApplicationService = {
   applyToJob,
   getCandidateApplications,
@@ -1675,4 +1901,5 @@ export const ApplicationService = {
   getRecruiterApplicationCv,
   getCandidateApplicationCv,
   compareJobCandidates,
+  getRecruiterDashboard,
 };

@@ -51,6 +51,12 @@ candidateApplicationRouter.get(
 const recruiterApplicationRouter = Router();
 
 recruiterApplicationRouter.get(
+  "/dashboard",
+  auth("RECRUITER", "SUB_RECRUITER"),
+  ApplicationController.getRecruiterDashboard,
+);
+
+recruiterApplicationRouter.get(
   "/jobs/:jobId/applicants",
   auth("RECRUITER", "SUB_RECRUITER"),
   ApplicationController.getJobApplicantsForRecruiter,

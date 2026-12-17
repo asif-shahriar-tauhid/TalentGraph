@@ -176,6 +176,7 @@ export const useCreateRecruiterIntegrityFlag = () => {
       queryClient.invalidateQueries({
         queryKey: ["recruiter-assessment-templates"],
       });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       gooeyToast.success("Integrity Flag Added", {
         description:
           response.message || "Integrity flag attached to candidate attempt.",
@@ -213,6 +214,7 @@ export const useDeleteRecruiterIntegrityFlag = () => {
       queryClient.invalidateQueries({
         queryKey: ["recruiter-assessment-templates"],
       });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       gooeyToast.success("Integrity Flag Removed", {
         description:
           response.message || "Integrity flag removed successfully.",
@@ -250,6 +252,7 @@ export const useReviewAttemptIntegrity = () => {
       queryClient.invalidateQueries({
         queryKey: ["recruiter-assessment-templates"],
       });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       gooeyToast.success("Review Submitted", {
         description: response.message || "Integrity review verdict saved.",
       });

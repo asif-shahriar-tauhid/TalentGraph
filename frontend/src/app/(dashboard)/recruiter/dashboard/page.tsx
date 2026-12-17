@@ -20,8 +20,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useMyCompany, useRecruiterJobs } from "@/hooks";
+import { useMyCompany, useRecruiterDashboard, useRecruiterJobs } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import type { RecruiterDashboardEvent } from "@/types";
 
 type Timeframe = "7D" | "30D" | "90D";
 type EventTone = "warning" | "success" | "neutral";
@@ -53,7 +54,7 @@ interface JobOpening {
   title: string;
   skills: string[];
   applicants: number;
-  daysRemaining: number;
+  daysRemaining: number | null;
   status: "Active";
 }
 
@@ -118,7 +119,7 @@ const INITIAL_EMPTY_DATA: RecruiterDashboardData = {
     "90D": emptySeries("90D"),
   },
   pipeline: [
-    { id: "review", label: "Under Review", count: 0, color: "#E5933A" },
+    { id: "review", label: "Applied & Under Review", count: 0, color: "#E5933A" },
     { id: "shortlisted", label: "Shortlisted", count: 0, color: "#4ADE80" },
     {
       id: "interview",
@@ -127,15 +128,35 @@ const INITIAL_EMPTY_DATA: RecruiterDashboardData = {
       color: "#95CCFF",
     },
     {
-      id: "decision",
-      label: "Final Offer Decision",
+      id: "rejected",
+      label: "Rejected",
       count: 0,
-      color: "#D4621A",
+      color: "#F43F5E",
     },
   ],
   jobOpenings: [],
   hiringEvents: [],
 };
+
+const EVENT_ICON_MAP: Record<RecruiterDashboardEvent["kind"], LucideIcon> = {
+  INTEGRITY: AlertTriangle,
+  ASSESSMENT: ShieldCheck,
+  PIPELINE: UserRoundCheck,
+  APPLICATION: Users,
+};
+
+function formatRelativeTime(iso: string, nowMs: number): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  const diffSec = Math.max(0, Math.floor((nowMs - ms) / 1000));
+  if (diffSec < 60) return "Just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86_400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return new Date(ms).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
 
 const chartX = [70, 170, 270, 370, 470, 570, 670];
 const chartY = [20, 60, 100, 140, 148];
@@ -177,9 +198,12 @@ export default function RecruiterDashboardPage() {
     { limit: 100 },
     Boolean(user),
   );
+  const { data: dashboardRes } = useRecruiterDashboard(Boolean(user));
+  const [nowMs] = useState(() => Date.now());
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isCompanyVerified = company?.verificationStatus === "VERIFIED";
   const backendJobs = useMemo(() => jobsRes?.data ?? [], [jobsRes?.data]);
+  const dashboard = dashboardRes?.data;
 
   const data = useMemo<RecruiterDashboardData>(() => {
     const activeJobsList = backendJobs.filter((j) => j.status === "ACTIVE");
@@ -187,14 +211,11 @@ export default function RecruiterDashboardPage() {
       (sum, j) => sum + j._count.applications,
       0,
     );
-    const nowMs = Date.parse(
-      backendJobs[0]?.updatedAt || "2026-12-01T00:00:00.000Z",
-    );
     const jobOpenings: JobOpening[] = activeJobsList.map((job) => {
       const closesMs = job.closesAt ? Date.parse(job.closesAt) : NaN;
       const daysRemaining = Number.isFinite(closesMs)
         ? Math.max(0, Math.ceil((closesMs - nowMs) / 86_400_000))
-        : 30;
+        : null;
       return {
         id: job.id,
         title: job.title,
@@ -205,21 +226,74 @@ export default function RecruiterDashboardPage() {
       };
     });
 
+    const pendingReviewsCount = dashboard?.summary.pendingReviews ?? 0;
+    const shortlistedCount = dashboard?.summary.shortlistedCount ?? 0;
+    const inPipelineCount = dashboard?.summary.inPipelineCount ?? 0;
+    const newApplicantsCount =
+      dashboard?.summary.totalApplicants ?? totalApplicants;
+
     return {
-      ...INITIAL_EMPTY_DATA,
       activeJobs: {
         value: activeJobsList.length,
         description: `${backendJobs.length} total postings`,
         badge: isCompanyVerified ? "Verified Company" : "Verification Needed",
       },
       newApplicants: {
-        value: totalApplicants,
+        value: newApplicantsCount,
         description: "Across all company jobs",
         badge: `${activeJobsList.length} Active Roles`,
       },
+      pendingReviews: {
+        value: pendingReviewsCount,
+        description: "Human integrity queue",
+        badge:
+          pendingReviewsCount > 0
+            ? `${pendingReviewsCount} Needs Review`
+            : "Queue empty",
+      },
+      shortlistedTalent: {
+        value: shortlistedCount,
+        description: "Deterministic match",
+        badge: `${inPipelineCount} In Pipeline`,
+      },
+      throughput: dashboard?.throughput ?? INITIAL_EMPTY_DATA.throughput,
+      pipeline: [
+        {
+          id: "review",
+          label: "Applied & Under Review",
+          count: dashboard?.pipeline.underReview ?? 0,
+          color: "#E5933A",
+        },
+        {
+          id: "shortlisted",
+          label: "Shortlisted",
+          count: dashboard?.pipeline.shortlisted ?? 0,
+          color: "#4ADE80",
+        },
+        {
+          id: "interview",
+          label: "Technical Interview",
+          count: dashboard?.pipeline.interview ?? 0,
+          color: "#95CCFF",
+        },
+        {
+          id: "rejected",
+          label: "Rejected",
+          count: dashboard?.pipeline.rejected ?? 0,
+          color: "#F43F5E",
+        },
+      ],
       jobOpenings,
+      hiringEvents: (dashboard?.recentEvents ?? []).map((event) => ({
+        id: event.id,
+        title: event.title,
+        detail: event.detail,
+        time: formatRelativeTime(event.timestamp, nowMs),
+        tone: event.tone,
+        Icon: EVENT_ICON_MAP[event.kind],
+      })),
     };
-  }, [backendJobs, isCompanyVerified]);
+  }, [backendJobs, dashboard, isCompanyVerified, nowMs]);
   const [timeframe, setTimeframe] = useState<Timeframe>("7D");
   const [search, setSearch] = useState("");
   const [jobWindow, setJobWindow] = useState<JobWindow>("All");
@@ -241,7 +315,8 @@ export default function RecruiterDashboardPage() {
             .toLowerCase()
             .includes(normalizedSearch);
         const matchesWindow =
-          jobWindow === "All" || job.daysRemaining <= 14;
+          jobWindow === "All" ||
+          (job.daysRemaining !== null && job.daysRemaining <= 14);
         return matchesSearch && matchesWindow;
       }),
     [data.jobOpenings, jobWindow, normalizedSearch],
@@ -270,7 +345,7 @@ export default function RecruiterDashboardPage() {
         job.title,
         job.skills.join("; "),
         String(job.applicants),
-        String(job.daysRemaining),
+        job.daysRemaining === null ? "No deadline" : String(job.daysRemaining),
         job.status,
       ]),
     ]);
@@ -477,7 +552,9 @@ export default function RecruiterDashboardPage() {
                 />
               </div>
               <span className="font-mono text-xs text-muted-foreground">
-                No trend data
+                {hasThroughputData
+                  ? `${chart.approvedTotal + chart.flaggedTotal} evaluated (${timeframe})`
+                  : "No trend data"}
               </span>
             </div>
           </div>
@@ -658,7 +735,11 @@ export default function RecruiterDashboardPage() {
                             </span>
                           </td>
                           <td className="px-3 py-3 text-right align-middle font-mono text-xs text-muted-foreground">
-                            {job.daysRemaining}d left
+                            {job.daysRemaining === null
+                              ? "No deadline"
+                              : job.daysRemaining === 0
+                                ? "Closing today"
+                                : `${job.daysRemaining}d left`}
                           </td>
                           <td className="py-3 pl-3 text-right align-middle">
                             <div className="flex items-center justify-end gap-1.5">

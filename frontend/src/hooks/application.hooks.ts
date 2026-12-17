@@ -7,6 +7,7 @@ import {
   getCandidateApplications,
   getJobApplicantsForRecruiter,
   getRecruiterApplicationById,
+  getRecruiterDashboard,
   updateApplicationStatus,
 } from "@/api/application.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
@@ -126,6 +127,7 @@ export const useUpdateApplicationStatus = () => {
       queryClient.invalidateQueries({
         queryKey: ["recruiter-application", variables.applicationId],
       });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       gooeyToast.success("Stage Updated", {
         description:
           response.message || "Candidate pipeline stage updated.",
@@ -139,6 +141,15 @@ export const useUpdateApplicationStatus = () => {
         ),
       });
     },
+  });
+};
+
+export const useRecruiterDashboard = (enabled = true) => {
+  return useQuery({
+    queryKey: ["recruiter-dashboard"],
+    queryFn: () => getRecruiterDashboard(),
+    enabled,
+    retry: false,
   });
 };
 
