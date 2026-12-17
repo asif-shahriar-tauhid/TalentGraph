@@ -349,24 +349,29 @@ const selectRepositories = async (
       encryptedToken: user.githubToken,
     });
 
-    for (const item of toSelect) {
-      const parsed = parseRepoUrl(item.repoUrl)!;
-      const facts = await fetchRepoFacts(parsed.owner, parsed.repo, user.githubToken);
-      if (facts.ownerLogin.toLowerCase() !== identity.login.toLowerCase()) {
-        const hasAuthored = await hasAuthoredCommitInRepo(
-          parsed.owner,
-          parsed.repo,
-          identity.login,
-          user.githubToken,
-        );
-        if (!hasAuthored) {
-          throw new AppError(
-            httpStatus.FORBIDDEN,
-            `No commits authored by your GitHub account (${identity.login}) were found in ${parsed.owner}/${parsed.repo}. You can select public repositories you own or have contributed commits to.`,
+    const verifiedFacts = await Promise.all(
+      toSelect.map(async (item) => {
+        const parsed = parseRepoUrl(item.repoUrl)!;
+        const facts = await fetchRepoFacts(parsed.owner, parsed.repo, user.githubToken);
+        if (facts.ownerLogin.toLowerCase() !== identity.login.toLowerCase()) {
+          const hasAuthored = await hasAuthoredCommitInRepo(
+            parsed.owner,
+            parsed.repo,
+            identity.login,
+            user.githubToken,
           );
+          if (!hasAuthored) {
+            throw new AppError(
+              httpStatus.FORBIDDEN,
+              `No commits authored by your GitHub account (${identity.login}) were found in ${parsed.owner}/${parsed.repo}. You can select public repositories you own or have contributed commits to.`,
+            );
+          }
         }
-      }
-      factsByUrl.set(item.repoUrl, facts);
+        return [item.repoUrl, facts] as const;
+      }),
+    );
+    for (const [repoUrl, facts] of verifiedFacts) {
+      factsByUrl.set(repoUrl, facts);
     }
   }
 
@@ -495,12 +500,19 @@ const syncRepositories = async (userId: string) => {
         type: "GITHUB_SYNC",
         correlationId: locked.id,
         status: "PROCESSING",
-        updatedAt: { lt: staleCutoff },
+        OR: [
+          { leaseExpiresAt: { lt: now } },
+          { leaseExpiresAt: null, updatedAt: { lt: staleCutoff } },
+        ],
       },
       data: {
         status: "FAILED",
+        leaseOwner: null,
+        attemptToken: null,
+        leaseExpiresAt: null,
+        heartbeatAt: null,
         errorSummary:
-          "Sync timed out after 10 minutes and was automatically released. No monthly quota was deducted.",
+          "Sync timed out after 3 minutes and was automatically released. No monthly quota was deducted.",
       },
     });
 
