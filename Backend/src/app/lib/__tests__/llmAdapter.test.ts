@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { z } from "zod";
 import config from "../../config";
 import {
+  DEFAULT_COMPARISON_PER_CALL_TIMEOUT_MS,
   DEFAULT_GEMINI_MODEL,
+  DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS,
   GEMINI_FALLBACK_MODELS,
   GEMINI_TRANSIENT_RETRY_DELAYS,
   LlmAdapter,
@@ -791,5 +793,107 @@ describe("Finding 14: extractJsonText, 400/invalid-key retries, body draining, r
     assert.equal(result.provider, "gemini");
     assert.equal(result.model, "gemini-3.8-flash");
     assert.deepEqual(sleeps, [], "Must skip retry sleep when delay >= remaining overall deadline");
+  });
+
+  it("caps comparison per-call timeout below overall deadline and fails over immediately across Gemini models", async () => {
+    assert.ok(
+      DEFAULT_COMPARISON_PER_CALL_TIMEOUT_MS < DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS,
+      "Comparison per-call timeout must leave budget for fallback models",
+    );
+
+    config.groq_api_key = "test-groq-key";
+    config.gemini_api_key = "test-gemini-key";
+    config.gemini_model = DEFAULT_GEMINI_MODEL;
+
+    const calls: RecordedFetchCall[] = [];
+    const sleeps: number[] = [];
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const call = parseRecordedCall(input, init);
+      calls.push(call);
+      if (call.model === "gemini-4-hydrogen") {
+        const timeoutErr = new Error("The operation was aborted due to timeout");
+        timeoutErr.name = "TimeoutError";
+        throw timeoutErr;
+      }
+      if (call.model === "gemini-3.8-flash") {
+        return new Response("Demand spike", { status: 503 });
+      }
+      if (call.model === "gemini-3.6-flash") {
+        return makeGeminiOk({ ok: true, note: "comparison-fallback-ok" });
+      }
+      throw new Error(`Unexpected call to ${call.provider}:${call.model}`);
+    }) as typeof fetch;
+
+    const result = await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: "compare",
+      schema: testSchema,
+      sleepFn: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+
+    assert.equal(result.provider, "gemini");
+    assert.equal(result.model, "gemini-3.6-flash");
+    assert.equal(result.isFallbackScored, false);
+    assert.deepEqual(result.data, { ok: true, note: "comparison-fallback-ok" });
+    assert.deepEqual(
+      calls.map((c) => `${c.provider}:${c.model}`),
+      [
+        "gemini:gemini-4-hydrogen",
+        "gemini:gemini-3.8-flash",
+        "gemini:gemini-3.6-flash",
+      ],
+    );
+    assert.deepEqual(sleeps, []);
+  });
+
+  it("sends reasoning_effort low only for Groq openai/gpt-oss-* models", async () => {
+    const recordedBodies: Array<{ url: string; body: Record<string, unknown> }> = [];
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      recordedBodies.push({ url, body });
+      return makeOpenAiOk({ ok: true, note: "ok" });
+    }) as typeof fetch;
+
+    // 1. Groq with openai/gpt-oss-120b -> includes reasoning_effort: "low"
+    config.gemini_api_key = "";
+    config.openrouter_api_key = "";
+    config.groq_api_key = "test-groq-key";
+    config.groq_model = "openai/gpt-oss-120b";
+
+    await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+    });
+    assert.equal(recordedBodies[0]?.body.reasoning_effort, "low");
+
+    // 2. Groq with non-gpt-oss model -> omits reasoning_effort
+    config.groq_model = "qwen/qwen3.8-27b";
+    await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+    });
+    assert.equal("reasoning_effort" in (recordedBodies[1]?.body ?? {}), false);
+
+    // 3. OpenRouter -> omits reasoning_effort even if model starts with openai/gpt-oss-
+    config.groq_api_key = "";
+    config.openrouter_api_key = "test-openrouter-key";
+    config.openrouter_model = "openai/gpt-oss-120b";
+    await LlmAdapter.generateStructuredJson({
+      task: "comparison",
+      systemPrompt: "sys",
+      userPrompt: "prompt",
+      schema: testSchema,
+    });
+    assert.equal("reasoning_effort" in (recordedBodies[2]?.body ?? {}), false);
   });
 });
