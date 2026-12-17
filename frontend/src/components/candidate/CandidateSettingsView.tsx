@@ -370,8 +370,11 @@ export function CandidateSettingsView() {
   const githubUsername = getGithubUsername(
     candidateProfileResponse?.data?.links?.github,
   );
+  const appBaseUrl = (
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://talentgraph.dev"
+  ).replace(/\/+$/, "");
   const prooflineUri = githubUsername
-    ? `https://talentgraph.dev/c/${encodeURIComponent(githubUsername)}`
+    ? `${appBaseUrl}/c/${encodeURIComponent(githubUsername)}`
     : "";
   const syncedRepositoryCount = repositories.filter(
     (repository) => Boolean(repository.lastSyncCommitSha),
