@@ -12,8 +12,10 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
-import Link from "next/link";
+import { FoldText } from "@/components/ui/fold-text";
 import ScrollStack, { ScrollStackItem } from "@/components/ui/scroll-stack";
+import { ThemedShinyText } from "@/components/ui/shiny-text";
+import { SpecularLink } from "@/components/ui/specular-button";
 
 const steps = [
   {
@@ -236,13 +238,26 @@ export function Features() {
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-3xl space-y-3 text-center sm:mb-14">
             <p className="inline-flex rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-semibold tracking-[0.16em] text-orange-700 dark:text-orange-300 sm:text-xs">
-              EVIDENCE - BASED MATCHING TECHNOLOGY
+              <ThemedShinyText delay={2.2} speed={2.8} tone="accent">
+                EVIDENCE - BASED MATCHING TECHNOLOGY
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="features-title"
             >
-              Four Steps to Absolute Provenance
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.024}
+                text="Four Steps to Absolute Provenance"
+                trigger="scroll"
+              />
             </h2>
             <p className="mx-auto max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Connect candidate claims to inspectable sources, thoughtful review,
@@ -303,13 +318,26 @@ export function Features() {
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
-              One evidence graph. Two perspectives.
+              <ThemedShinyText delay={2.4} speed={2.6} tone="accent">
+                One evidence graph. Two perspectives.
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="audiences-title"
             >
-              Built for Two Rigorous Audiences
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.024}
+                text="Built for Two Rigorous Audiences"
+                trigger="scroll"
+              />
             </h2>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Give candidates a fair way to prove their skills and recruiters
@@ -347,13 +375,26 @@ export function Features() {
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
-              Transparent by design
+              <ThemedShinyText delay={2.4} speed={2.6} tone="accent">
+                Transparent by design
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="screening-title"
             >
-              AI supports screening. People make decisions.
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.02}
+                text="AI supports screening. People make decisions."
+                trigger="scroll"
+              />
             </h2>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Technology organizes evidence and highlights relevant context. It
@@ -508,13 +549,14 @@ function AudienceCard({
           </li>
         ))}
       </ul>
-      <Link
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${buttonClass}`}
+      <SpecularLink
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${buttonClass}`}
         href={href}
+        tone={isCandidate ? "emerald" : "burnt-orange"}
       >
         {action}
         <ArrowRight aria-hidden="true" className="size-4" />
-      </Link>
+      </SpecularLink>
     </article>
   );
 }

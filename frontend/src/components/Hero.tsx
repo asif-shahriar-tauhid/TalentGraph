@@ -1,6 +1,9 @@
 import { ArrowRight, BadgeCheck, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { HeroHeading } from "@/components/HeroHeading";
+import { ThemedShinyText } from "@/components/ui/shiny-text";
+import { SpecularLink } from "@/components/ui/specular-button";
 
 const proofCards = [
   {
@@ -9,7 +12,14 @@ const proofCards = [
     initials: "AR",
     avatar: "bg-[#F97316]",
     quote: "Where is the commit proof for high-throughput concurrency?",
-    position: "top-[6%] left-[1.5%] 2xl:left-[4%]",
+    position: "top-[5%] left-[8.5%] 2xl:left-[10.5%]",
+    baseRotate: "-3.5deg",
+    floatVariant: "hero-float-card-a",
+    floatDuration: "6.4s",
+    floatDelay: "-0.9s",
+    floatY: "10px",
+    floatX: "5px",
+    floatR: "0.75deg",
   },
   {
     name: "Sarah Jenkins",
@@ -17,7 +27,14 @@ const proofCards = [
     initials: "SJ",
     avatar: "bg-[#818CF8]",
     quote: "How do custom deterministic skill weights total 100%?",
-    position: "top-[6%] right-[1.5%] 2xl:right-[4%]",
+    position: "top-[5%] right-[8.5%] 2xl:right-[10.5%]",
+    baseRotate: "3.5deg",
+    floatVariant: "hero-float-card-b",
+    floatDuration: "7.3s",
+    floatDelay: "-2.6s",
+    floatY: "12px",
+    floatX: "-5px",
+    floatR: "-0.8deg",
   },
   {
     name: "Nusrat Jahan",
@@ -25,7 +42,14 @@ const proofCards = [
     initials: "NJ",
     avatar: "bg-[#EC4899]",
     quote: "Verified AST syntax analysis & zero black-box scoring.",
-    position: "top-[38%] left-[1%] 2xl:left-[2.5%]",
+    position: "top-[38%] left-0 2xl:left-[0.5%]",
+    baseRotate: "-1.5deg",
+    floatVariant: "hero-float-card-b",
+    floatDuration: "8.2s",
+    floatDelay: "-4.1s",
+    floatY: "9px",
+    floatX: "4px",
+    floatR: "-0.65deg",
   },
   {
     name: "Zack Kass",
@@ -33,7 +57,14 @@ const proofCards = [
     initials: "ZK",
     avatar: "bg-[#A855F7]",
     quote: "Show exact commit permalinks and AST line ranges.",
-    position: "top-[38%] right-[1%] 2xl:right-[2.5%]",
+    position: "top-[38%] right-0 2xl:right-[0.5%]",
+    baseRotate: "1.5deg",
+    floatVariant: "hero-float-card-a",
+    floatDuration: "5.7s",
+    floatDelay: "-1.7s",
+    floatY: "13px",
+    floatX: "-4px",
+    floatR: "0.9deg",
   },
   {
     name: "Tanvir Hasan",
@@ -41,7 +72,14 @@ const proofCards = [
     initials: "TH",
     avatar: "bg-[#14B8A6]",
     quote: "Which PyTorch repo benchmarks match the senior job weight?",
-    position: "bottom-[12%] left-[1.5%] 2xl:left-[4.5%]",
+    position: "bottom-[11%] left-[8.5%] 2xl:left-[10.5%]",
+    baseRotate: "3.5deg",
+    floatVariant: "hero-float-card-a",
+    floatDuration: "7.9s",
+    floatDelay: "-5.3s",
+    floatY: "11px",
+    floatX: "6px",
+    floatR: "0.7deg",
   },
   {
     name: "Dr. Elisa Song",
@@ -49,32 +87,57 @@ const proofCards = [
     initials: "ES",
     avatar: "bg-[#3B82F6]",
     quote: "How do mobile proctoring snapshots ensure human integrity?",
-    position: "bottom-[12%] right-[1.5%] 2xl:right-[4.5%]",
+    position: "bottom-[11%] right-[8.5%] 2xl:right-[10.5%]",
+    baseRotate: "-3.5deg",
+    floatVariant: "hero-float-card-b",
+    floatDuration: "6.8s",
+    floatDelay: "-3.2s",
+    floatY: "10px",
+    floatX: "-5px",
+    floatR: "-0.85deg",
   },
 ] as const;
 
-function ProofCard({ card }: { card: (typeof proofCards)[number] }) {
+type ProofCardItem = (typeof proofCards)[number];
+
+function getFloatStyle(card: ProofCardItem): CSSProperties {
+  return {
+    "--float-duration": card.floatDuration,
+    "--float-delay": card.floatDelay,
+    "--float-y-desktop": card.floatY,
+    "--float-x-desktop": card.floatX,
+    "--float-r-desktop": card.floatR,
+    "--base-rotate-desktop": card.baseRotate,
+  } as CSSProperties;
+}
+
+function ProofCard({ card }: { card: ProofCardItem }) {
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-[#111215]/95">
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          aria-hidden="true"
-          className={`flex size-8 shrink-0 items-center justify-center rounded-full ${card.avatar} text-xs font-bold text-zinc-950 dark:text-white`}
-        >
-          {card.initials}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="break-words text-xs font-semibold text-slate-900 dark:text-white">{card.name}</span>
-            <BadgeCheck aria-label="Verified" className="size-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
+    <div
+      className={`hero-float-card ${card.floatVariant} min-w-0`}
+      style={getFloatStyle(card)}
+    >
+      <article className="hero-float-card-inner min-w-0 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-2xl backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 ease-out hover:border-slate-300 dark:border-white/10 dark:bg-[#111215]/95 dark:hover:border-white/20">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={`flex size-8 shrink-0 items-center justify-center rounded-full ${card.avatar} text-xs font-bold text-zinc-950 dark:text-white`}
+          >
+            {card.initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="break-words text-xs font-semibold text-slate-900 dark:text-white">{card.name}</span>
+              <BadgeCheck aria-label="Verified" className="size-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
+            </div>
+            <p className="break-words text-xs text-slate-600 dark:text-zinc-400">{card.role}</p>
           </div>
-          <p className="break-words text-xs text-slate-600 dark:text-zinc-400">{card.role}</p>
         </div>
-      </div>
-      <p className="mt-2 break-words text-[13px] leading-snug text-slate-600 dark:text-zinc-300">
-        &ldquo;{card.quote}&rdquo;
-      </p>
-    </article>
+        <p className="mt-2 break-words text-[13px] leading-snug text-slate-600 dark:text-zinc-300">
+          &ldquo;{card.quote}&rdquo;
+        </p>
+      </article>
+    </div>
   );
 }
 
@@ -106,7 +169,9 @@ export function Hero() {
       <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center">
         <div className="relative z-20 mx-auto flex w-full max-w-[520px] flex-col items-center px-0 text-center sm:px-4 xl:max-w-[540px] 2xl:max-w-[580px]">
           <p className="mb-5 inline-flex max-w-full items-center rounded-full border border-[#F97316]/30 bg-[#F97316]/10 px-4 py-2 text-xs font-semibold tracking-wide text-orange-800 dark:text-[#FDBA74]">
-            Evidence-based technical recruitment
+            <ThemedShinyText delay={2.4} speed={2.6} tone="accent">
+              Evidence-based technical recruitment
+            </ThemedShinyText>
           </p>
           <HeroHeading />
           <p className="mx-auto mt-5 max-w-full text-base leading-relaxed text-slate-600 dark:text-zinc-300 sm:text-lg">
@@ -115,19 +180,21 @@ export function Hero() {
             transparent, verifiable job fit without black-box scores.
           </p>
           <div className="mt-6 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
-            <Link
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-[#18181B] shadow-lg shadow-[#F97316]/20 transition-colors hover:bg-[#FB923C]"
+            <SpecularLink
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-base font-semibold text-[#18181B] shadow-lg shadow-[#F97316]/20 hover:bg-[#FB923C]"
               href="/register"
+              tone="orange"
             >
               Get Started
               <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
-            </Link>
-            <Link
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1D22]"
+            </SpecularLink>
+            <SpecularLink
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-base font-semibold text-slate-900 hover:bg-slate-100 dark:border-white/15 dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1D22]"
               href="#evidence"
+              tone="outline"
             >
               See How It Works
-            </Link>
+            </SpecularLink>
           </div>
         </div>
 
@@ -158,7 +225,7 @@ export function Hero() {
           />
           {proofCards.map((card) => (
             <div
-              className={`absolute w-[235px] 2xl:w-[255px] ${card.position}`}
+              className={`pointer-events-auto absolute w-[235px] 2xl:w-[255px] ${card.position}`}
               key={card.name}
             >
               <ProofCard card={card} />

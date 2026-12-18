@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/providers/themeProvider";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -470,7 +471,7 @@ export const ShinyText = ({
     <span
       ref={rootRef}
       className={cn(
-        "relative inline-block bg-no-repeat [background-size:100%_100%] bg-clip-text [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]",
+        "relative inline-block max-w-full bg-no-repeat [background-size:100%_100%] bg-clip-text [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]",
         className,
       )}
       style={{
@@ -489,6 +490,72 @@ export const ShinyText = ({
         </span>
       ) : null}
     </span>
+  );
+};
+
+export type ShinyTextTone =
+  | "heading"
+  | "accent"
+  | "footer-dark"
+  | "footer-white";
+
+export interface ThemedShinyTextProps
+  extends Omit<ShinyTextProps, "color" | "shineColor"> {
+  tone?: ShinyTextTone;
+  color?: string;
+  shineColor?: string;
+}
+
+function getShinyToneColors(
+  tone: ShinyTextTone,
+  isDark: boolean,
+): { color: string; shineColor: string } {
+  switch (tone) {
+    case "accent":
+      return isDark
+        ? { color: "#FDBA74", shineColor: "#FFFFFF" }
+        : { color: "#C2410C", shineColor: "#FB923C" };
+    case "footer-dark":
+      return { color: "#18181B", shineColor: "#FEF3C7" };
+    case "footer-white":
+      return { color: "#C2BFBC", shineColor: "#FFFFFF" };
+    case "heading":
+    default:
+      return isDark
+        ? { color: "#E4E4E7", shineColor: "#FFFFFF" }
+        : { color: "#090D16", shineColor: "#71717A" };
+  }
+}
+
+export const ThemedShinyText = ({
+  tone = "heading",
+  color,
+  shineColor,
+  speed = 2.8,
+  delay = 2.2,
+  angle = 115,
+  shineWidth = 38,
+  softness = 0.85,
+  direction = "right",
+  easing = "smooth",
+  ...rest
+}: ThemedShinyTextProps) => {
+  const { resolvedTheme } = useTheme();
+  const palette = getShinyToneColors(tone, resolvedTheme === "dark");
+
+  return (
+    <ShinyText
+      color={color ?? palette.color}
+      shineColor={shineColor ?? palette.shineColor}
+      speed={speed}
+      delay={delay}
+      angle={angle}
+      shineWidth={shineWidth}
+      softness={softness}
+      direction={direction}
+      easing={easing}
+      {...rest}
+    />
   );
 };
 
