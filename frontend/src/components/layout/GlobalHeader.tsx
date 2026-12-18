@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, LogOut, Moon, Sun } from "lucide-react";
+import { ArrowRight, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -40,18 +40,35 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
   const { isAuthenticated, role, user, logout, logoutPending } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
   const [openedForPath, setOpenedForPath] = useState<string | null>(null);
+  const [mobileNavOpenedForPath, setMobileNavOpenedForPath] = useState<
+    string | null
+  >(null);
+  const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuOpen = openedForPath !== null && openedForPath === pathname;
+  const mobileNavOpen =
+    mobileNavOpenedForPath !== null && mobileNavOpenedForPath === pathname;
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !mobileNavOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (menuOpen && menuRef.current && !menuRef.current.contains(target)) {
         setOpenedForPath(null);
+      }
+      if (
+        mobileNavOpen &&
+        headerRef.current &&
+        !headerRef.current.contains(target)
+      ) {
+        setMobileNavOpenedForPath(null);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenedForPath(null);
+      if (event.key === "Escape") {
+        setOpenedForPath(null);
+        setMobileNavOpenedForPath(null);
+      }
     };
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
@@ -59,7 +76,7 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, mobileNavOpen]);
 
   const dashboardUrl = getRoleDashboardUrl(role);
   const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
@@ -73,7 +90,10 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
         : "/candidate/profile";
 
   return (
-    <header className="sticky top-0 left-0 right-0 z-50 w-full overflow-x-clip border-b border-zinc-200 bg-white/95 text-zinc-900 backdrop-blur transition-colors duration-200 dark:border-white/10 dark:bg-[#08090A]/95 dark:text-white">
+    <header
+      ref={headerRef}
+      className="sticky top-0 left-0 right-0 z-50 w-full overflow-x-clip border-b border-zinc-200 bg-white/95 text-zinc-900 backdrop-blur transition-colors duration-200 dark:border-white/10 dark:bg-[#08090A]/95 dark:text-white"
+    >
       <div className="mx-auto flex min-h-14 w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-2.5 sm:gap-3 sm:px-6 lg:gap-4 lg:px-8 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-6">
         <div className="flex min-w-0 items-center gap-2">
           <Link
@@ -127,11 +147,12 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
                   aria-expanded={menuOpen}
                   aria-haspopup="menu"
                   className="flex min-h-8 cursor-pointer items-center gap-2 rounded-full border border-zinc-300 bg-white p-1 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 sm:min-h-9 sm:pr-3"
-                  onClick={() =>
+                  onClick={() => {
+                    setMobileNavOpenedForPath(null);
                     setOpenedForPath((prev) =>
                       prev === pathname ? null : (pathname ?? ""),
-                    )
-                  }
+                    );
+                  }}
                   type="button"
                 >
                   <UserAvatar
@@ -207,23 +228,66 @@ function GlobalHeaderContent({ pathname }: { pathname: string | null }) {
               </Link>
             </>
           )}
+          <button
+            aria-controls="mobile-primary-navigation"
+            aria-expanded={mobileNavOpen}
+            aria-label={
+              mobileNavOpen ? "Close navigation menu" : "Open navigation menu"
+            }
+            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-zinc-300 bg-zinc-100 text-zinc-800 transition-colors hover:bg-zinc-200 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10 dark:hover:text-white sm:size-9 lg:hidden"
+            onClick={() => {
+              setOpenedForPath(null);
+              setMobileNavOpenedForPath((prev) =>
+                prev === pathname ? null : (pathname ?? ""),
+              );
+            }}
+            type="button"
+          >
+            {mobileNavOpen ? (
+              <X aria-hidden="true" className="size-4" />
+            ) : (
+              <Menu aria-hidden="true" className="size-4" />
+            )}
+          </button>
         </div>
       </div>
 
-      <nav
-        aria-label="Primary navigation"
-        className="flex min-w-0 items-center justify-between gap-3 overflow-x-auto border-t border-zinc-200 px-3 py-2 text-[11px] font-medium [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/[0.08] sm:justify-start sm:gap-6 sm:px-6 sm:text-xs lg:hidden"
+      <div
+        id="mobile-primary-navigation"
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out lg:hidden ${
+          mobileNavOpen
+            ? "grid-rows-[1fr] opacity-100"
+            : "pointer-events-none invisible grid-rows-[0fr] opacity-0"
+        }`}
       >
-        {navigationLinks.map(({ label, href }) => (
-          <Link
-            className="shrink-0 text-zinc-700 transition-colors hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white"
-            href={href}
-            key={label}
+        <div className="overflow-hidden">
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t border-zinc-200 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-[#0B0C0E] sm:px-6"
           >
-            {label}
-          </Link>
-        ))}
-      </nav>
+            <ul className="flex flex-col gap-1">
+              {navigationLinks.map(({ label, href }) => {
+                const isActive = href !== "/" && pathname === href;
+                return (
+                  <li key={label}>
+                    <Link
+                      className={`flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                        isActive
+                          ? "bg-[#FFF1E8] text-[#B94F0B] dark:bg-white/[0.08] dark:text-[#E47735]"
+                          : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-200 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                      }`}
+                      href={href}
+                      onClick={() => setMobileNavOpenedForPath(null)}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      </div>
     </header>
   );
 }
