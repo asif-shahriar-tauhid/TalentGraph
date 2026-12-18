@@ -4,13 +4,29 @@ import config from "../config";
 const PREFIX = "enc:v1:";
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
+const AUTH_TAG_LENGTH = 16;
+const HEX_PATTERN = /^[0-9a-fA-F]+$/;
 
-let cachedKey: Buffer | null | undefined;
+export type TokenDecryptionErrorReason = "MISSING_KEY" | "MALFORMED" | "DECRYPT_FAILED";
+
+export class TokenDecryptionError extends Error {
+  constructor(
+    public readonly reason: TokenDecryptionErrorReason,
+    message: string,
+  ) {
+    super(message);
+    this.name = "TokenDecryptionError";
+  }
+}
+
+let cachedKeyId: string | undefined;
+let cachedKey: Buffer | null = null;
 
 const getKey = (): Buffer | null => {
-  if (cachedKey !== undefined) return cachedKey;
-
   const raw = config.token_encryption_key.trim();
+  const keyId = `${config.node_env}:${raw}`;
+  if (cachedKeyId === keyId) return cachedKey;
+
   if (!raw) {
     if (config.node_env === "production") {
       throw new Error("TOKEN_ENCRYPTION_KEY must be set in production.");
@@ -18,6 +34,7 @@ const getKey = (): Buffer | null => {
     console.warn(
       "[tokenCrypto] TOKEN_ENCRYPTION_KEY is not set; storing GitHub tokens unencrypted in development.",
     );
+    cachedKeyId = keyId;
     cachedKey = null;
     return null;
   }
@@ -26,6 +43,7 @@ const getKey = (): Buffer | null => {
     ? Buffer.from(raw, "hex")
     : crypto.createHash("sha256").update(raw).digest();
 
+  cachedKeyId = keyId;
   cachedKey = key;
   return key;
 };
@@ -60,14 +78,18 @@ export const decryptToken = (storedToken: string | null | undefined): string | n
 
   const key = getKey();
   if (!key) {
-    throw new Error(
+    throw new TokenDecryptionError(
+      "MISSING_KEY",
       "Cannot decrypt stored GitHub token because TOKEN_ENCRYPTION_KEY is missing.",
     );
   }
 
   const parts = storedToken.slice(PREFIX.length).split(":");
-  if (parts.length !== 3) {
-    throw new Error("Malformed encrypted GitHub token.");
+  if (
+    parts.length !== 3 ||
+    !parts.every((part) => part.length > 0 && part.length % 2 === 0 && HEX_PATTERN.test(part))
+  ) {
+    throw new TokenDecryptionError("MALFORMED", "Malformed encrypted GitHub token.");
   }
 
   const [ivHex, tagHex, dataHex] = parts;
@@ -75,12 +97,22 @@ export const decryptToken = (storedToken: string | null | undefined): string | n
   const authTag = Buffer.from(tagHex!, "hex");
   const ciphertext = Buffer.from(dataHex!, "hex");
 
-  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
-  decipher.setAuthTag(authTag);
+  if (iv.length !== IV_LENGTH || authTag.length !== AUTH_TAG_LENGTH) {
+    throw new TokenDecryptionError("MALFORMED", "Malformed encrypted GitHub token.");
+  }
 
-  const decrypted = Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final(),
-  ]);
-  return decrypted.toString("utf8");
+  try {
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+    decipher.setAuthTag(authTag);
+    const decrypted = Buffer.concat([
+      decipher.update(ciphertext),
+      decipher.final(),
+    ]);
+    return decrypted.toString("utf8");
+  } catch {
+    throw new TokenDecryptionError(
+      "DECRYPT_FAILED",
+      "Stored GitHub token could not be decrypted. Please reconnect your GitHub account.",
+    );
+  }
 };

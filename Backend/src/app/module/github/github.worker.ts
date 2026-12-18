@@ -68,6 +68,7 @@ export interface GithubWorkerConfig {
   githubMaxRateLimitWaitMs: number;
   githubMaxResponseBytes: number;
   maxJobRetries: number;
+  maxConcurrentJobs: number;
   maxSelectedRepos: number;
   maxSoloFiles: number;
   maxTeamCommits: number;
@@ -78,8 +79,8 @@ export interface GithubWorkerConfig {
 }
 
 export const GITHUB_WORKER_CONFIG_DEFAULTS: Readonly<GithubWorkerConfig> = {
-  leaseDurationMs: STUCK_SYNC_TIMEOUT_MS, // 10 minutes
-  heartbeatIntervalMs: 60_000, // 1 minute
+  leaseDurationMs: STUCK_SYNC_TIMEOUT_MS, // 3 minutes
+  heartbeatIntervalMs: 30_000, // 30 seconds
   pollIntervalMs: 15_000, // 15 seconds
   commitTransactionTimeoutMs: 30_000, // 30 seconds explicit interactive tx timeout
   commitTransactionMaxWaitMs: 10_000, // 10 seconds lock/pool acquisition wait
@@ -91,6 +92,7 @@ export const GITHUB_WORKER_CONFIG_DEFAULTS: Readonly<GithubWorkerConfig> = {
   githubMaxRateLimitWaitMs: 30_000,
   githubMaxResponseBytes: 2 * 1024 * 1024, // 2 MiB
   maxJobRetries: 3,
+  maxConcurrentJobs: 2,
   maxSelectedRepos: MAX_SELECTED_REPOS,
   maxSoloFiles: 10,
   maxTeamCommits: 18,
@@ -326,6 +328,14 @@ const chunkArray = <T>(items: T[], size: number): T[][] => {
   return chunks;
 };
 
+const parseLastPageCount = (linkHeader: string | null): number | null => {
+  if (!linkHeader) return null;
+  const match = linkHeader.match(/<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"/i);
+  if (!match?.[1]) return null;
+  const parsed = Number(match[1]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
+
 /**
  * Pure business rule: a lease is active while now <= leaseExpiresAt (age <= leaseDurationMs),
  * and expired strictly once now > leaseExpiresAt (age > leaseDurationMs).
@@ -448,6 +458,7 @@ export const isRetryableWorkerError = (err: unknown): boolean => {
     const msg = err.message;
     if (
       msg.includes("Invalid repository URL") ||
+      msg.includes("was not found on GitHub") ||
       msg.includes("Only public repositories can be verified") ||
       msg.includes("Canonical Skill catalog is empty") ||
       msg.includes("Candidate profile no longer exists") ||
@@ -1037,7 +1048,13 @@ const fetchSingleRepository = async (params: {
   const repoRes = await ghRequestWithResilience(
     httpCtx,
     `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`,
+    { allowStatuses: [404] },
   );
+  if (repoRes.status === 404) {
+    throw new Error(
+      `Repository "${params.repoRecord.repoName}" was not found on GitHub (deleted, renamed, or made private).`,
+    );
+  }
   const repoData = JSON.parse(repoRes.bodyText) as IGithubRepoApiResponse;
   if (repoData.private) {
     throw new Error(
@@ -1047,9 +1064,13 @@ const fetchSingleRepository = async (params: {
 
   // Fetch default branch HEAD SHA for checkpoint comparison.
   // Empty GitHub repositories return 404 on /branches/{default_branch}.
+  const encodedBranch = repoData.default_branch
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
   const branchRes = await ghRequestWithResilience(
     httpCtx,
-    `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/branches/${encodeURIComponent(repoData.default_branch)}`,
+    `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/branches/${encodedBranch}`,
     { allowStatuses: [404] },
   );
 
@@ -1124,7 +1145,7 @@ const fetchSingleRepository = async (params: {
       ),
       ghRequestWithResilience(
         httpCtx,
-        `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=30`,
+        `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/commits?per_page=1`,
         { allowStatuses: [409] },
       ),
       ghRequestWithResilience(
@@ -1156,6 +1177,13 @@ const fetchSingleRepository = async (params: {
     allCommitsRes.status === 409
       ? []
       : (JSON.parse(allCommitsRes.bodyText) as IGithubCommitListItem[]);
+  const totalRepoCommitsCount =
+    allCommitsRes.status === 409
+      ? 0
+      : Math.max(
+          allCommitsRaw.length,
+          parseLastPageCount(allCommitsRes.headers.get("link")) ?? 0,
+        );
 
   let contributorsRaw: Array<{ id?: number; login?: string; type?: string }> = [];
   if (contributorsOutcome.ok) {
@@ -1240,7 +1268,7 @@ const fetchSingleRepository = async (params: {
       repoSummary: "No candidate-authored commits found on the default branch.",
       gitMetrics: {
         candidateCommits: 0,
-        totalRepoCommits: allCommitsRaw.length,
+        totalRepoCommits: totalRepoCommitsCount,
         activeSpanDays: 0,
         lastAuthoredAt: null,
         authoredLinesTotal: 0,
@@ -1283,6 +1311,11 @@ const fetchSingleRepository = async (params: {
     `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${encodeURIComponent(headCommitSha)}?recursive=1`,
   );
   const treeData = JSON.parse(treeRes.bodyText) as IGithubTreeResponse;
+  if (treeData.truncated) {
+    warnings.push(
+      `${params.repoRecord.repoName}: Repository file tree was truncated by GitHub; analysis covers a subset of files.`,
+    );
+  }
   const blobs = (treeData.tree ?? []).filter((item) => item.type === "blob");
 
   const allBlobPaths = blobs.map((b) => b.path);
@@ -1324,33 +1357,40 @@ const fetchSingleRepository = async (params: {
 
     const soloFileHunkGroups: IHunkEntry[][] = [];
     let soloFetchFailures = 0;
-    for (const file of selectedFiles) {
-      const fetched = await fetchFileContentAtRef(
-        httpCtx,
-        parsed.owner,
-        parsed.repo,
-        file.path,
-        headCommitSha,
+    for (const batch of chunkArray(selectedFiles, 5)) {
+      const batchResults = await Promise.all(
+        batch.map(async (file) => ({
+          file,
+          fetched: await fetchFileContentAtRef(
+            httpCtx,
+            parsed.owner,
+            parsed.repo,
+            file.path,
+            headCommitSha,
+          ),
+        })),
       );
-      if (fetched.failed) {
-        hasFailedGithubResponse = true;
-        soloFetchFailures += 1;
-      }
-      if (!fetched.content) continue;
-      const fileHunks = formatSoloFileAsHunks({
-        repoUrl: params.repoRecord.repoUrl,
-        commitSha: headCommitSha,
-        filePath: file.path,
-        content: fetched.content,
-        nextHunkIndex,
-      });
-      if (fileHunks.length > 0) {
-        soloFileHunkGroups.push(fileHunks);
-        authoredFiles.add(file.path);
-        const realNonEmptyLines = fetched.content
-          .split(/\r?\n/)
-          .filter((line) => line.trim().length > 0).length;
-        authoredLinesTotal += realNonEmptyLines;
+      for (const { file, fetched } of batchResults) {
+        if (fetched.failed) {
+          hasFailedGithubResponse = true;
+          soloFetchFailures += 1;
+        }
+        if (!fetched.content) continue;
+        const fileHunks = formatSoloFileAsHunks({
+          repoUrl: params.repoRecord.repoUrl,
+          commitSha: headCommitSha,
+          filePath: file.path,
+          content: fetched.content,
+          nextHunkIndex,
+        });
+        if (fileHunks.length > 0) {
+          soloFileHunkGroups.push(fileHunks);
+          authoredFiles.add(file.path);
+          const realNonEmptyLines = fetched.content
+            .split(/\r?\n/)
+            .filter((line) => line.trim().length > 0).length;
+          authoredLinesTotal += realNonEmptyLines;
+        }
       }
     }
 
@@ -1567,7 +1607,7 @@ const fetchSingleRepository = async (params: {
 
   const gitMetricsInput: IRepoGitMetricsInput = {
     candidateCommits: authoredNonMerge.length,
-    totalRepoCommits: Math.max(allCommitsRaw.length, authoredNonMerge.length),
+    totalRepoCommits: Math.max(totalRepoCommitsCount, authoredNonMerge.length),
     activeSpanDays,
     lastAuthoredAt: latestDate,
     authoredLinesTotal,
@@ -2175,7 +2215,7 @@ export const recoverStuckGithubSyncJobs = async (
       leaseExpiresAt: null,
       heartbeatAt: null,
       retryCount: { increment: 1 },
-      errorSummary: "Previous worker lease expired after 10 minutes; re-queued for retry.",
+      errorSummary: "Previous worker lease expired after 3 minutes; re-queued for retry.",
     },
   });
 
@@ -2191,7 +2231,7 @@ export const recoverStuckGithubSyncJobs = async (
       leaseExpiresAt: null,
       heartbeatAt: null,
       errorSummary:
-        "Sync timed out after 10 minutes and was automatically released. No monthly quota was deducted.",
+        "Sync timed out after 3 minutes and was automatically released. No monthly quota was deducted.",
     },
   });
 
@@ -2225,6 +2265,7 @@ export const claimGithubSyncJob = async (
         { status: "PENDING" },
         {
           status: "PROCESSING",
+          retryCount: { lt: workerConfig.maxJobRetries },
           OR: [
             { leaseExpiresAt: { lt: now } },
             { leaseExpiresAt: null, updatedAt: { lt: legacyCutoff } },
@@ -2276,7 +2317,9 @@ const releaseOrFailOwnedJob = async (params: {
         heartbeatAt: null,
       },
     })
-    .catch(() => {});
+    .catch((err) => {
+      console.error(`[github.worker] Failed to release job ${params.jobId}:`, err);
+    });
 };
 
 export const processGithubSyncJob = async (
@@ -2339,9 +2382,20 @@ export const processGithubSyncJob = async (
     assertLeaseHealthy();
 
     const job = await prisma.backgroundJob.findUnique({ where: { id: jobId } });
-    if (!job || !job.correlationId) return;
+    if (!job) return;
     if (job.status !== "PROCESSING" || job.attemptToken !== attemptToken) {
       throw new LeaseLostError(jobId);
+    }
+    if (!job.correlationId) {
+      await releaseOrFailOwnedJob({
+        jobId,
+        attemptToken,
+        retryable: false,
+        currentRetryCount: job.retryCount,
+        maxJobRetries: workerConfig.maxJobRetries,
+        errorMessage: "Missing candidate profile reference.",
+      });
+      return;
     }
     currentRetryCount = job.retryCount;
 
@@ -2432,6 +2486,8 @@ export const processGithubSyncJob = async (
     // PHASE 1: FETCH (GitHub calls strictly outside DB transactions)
     const fetchedRepos: FetchedRepoResult[] = [];
     const fetchWarnings: string[] = [];
+    const repoNamesById = new Map(selectedRepos.map((r) => [r.id, r.repoName]));
+    let lastUnavailableError: Error | null = null;
     let cachedRepos = 0;
 
     for (let i = 0; i < selectedRepos.length; i += 1) {
@@ -2453,28 +2509,42 @@ export const processGithubSyncJob = async (
         },
       });
 
-      const fetched = await fetchSingleRepository({
-        repoRecord: repo,
-        httpCtx,
-        login: identity.login,
-        githubNumericId: identity.githubNumericId,
-      });
+      try {
+        const fetched = await fetchSingleRepository({
+          repoRecord: repo,
+          httpCtx,
+          login: identity.login,
+          githubNumericId: identity.githubNumericId,
+        });
 
-      if (fetched.kind === "cached") cachedRepos += 1;
-      fetchedRepos.push(fetched);
+        if (fetched.kind === "cached") cachedRepos += 1;
+        fetchedRepos.push(fetched);
+      } catch (err) {
+        const isRepoUnavailable =
+          err instanceof Error &&
+          (err.message.includes("was not found on GitHub") ||
+            err.message.includes("Only public repositories can be verified"));
+        if (!isRepoUnavailable) throw err;
+        lastUnavailableError = err;
+        fetchWarnings.push(err.message);
+      }
+    }
+
+    if (fetchedRepos.length === 0 && lastUnavailableError) {
+      throw lastUnavailableError;
     }
 
     await deps.onPhaseTransition?.("fetched", { jobId, attemptToken, workerId });
     assertLeaseHealthy();
 
-    // PHASE 2: ANALYZE (LLM calls strictly outside DB transactions)
+    // PHASE 2: ANALYZE (LLM calls strictly outside DB transactions, batched 2 at a time)
     const analyzedRepos: AnalyzedRepoResult[] = [];
-    const allWarnings: string[] = [];
+    const allWarnings: string[] = [...fetchWarnings];
+    let analyzedCompletedCount = 0;
 
-    for (let i = 0; i < fetchedRepos.length; i += 1) {
+    for (const batch of chunkArray(fetchedRepos, 2)) {
       assertLeaseHealthy();
-      const fetched = fetchedRepos[i]!;
-      const repoName = selectedRepos[i]?.repoName ?? fetched.repoId;
+      const firstRepoName = repoNamesById.get(batch[0]!.repoId) ?? batch[0]!.repoId;
       await heartbeatAndUpdateProgress({
         jobId,
         attemptToken,
@@ -2482,27 +2552,34 @@ export const processGithubSyncJob = async (
         leaseDurationMs: workerConfig.leaseDurationMs,
         basePayload,
         progress: {
-          stage: `Analyzing ${repoName} (${i + 1}/${fetchedRepos.length})`,
-          totalRepos: selectedRepos.length,
-          completedRepos: i,
+          stage: `Analyzing ${firstRepoName} (${analyzedCompletedCount + 1}/${fetchedRepos.length})`,
+          totalRepos: fetchedRepos.length,
+          completedRepos: analyzedCompletedCount,
           cachedRepos,
-          currentRepo: repoName,
+          currentRepo: firstRepoName,
           warnings: allWarnings,
         },
       });
 
-      const analyzed = await analyzeFetchedRepository({
-        fetched,
-        canonicalSkills,
-        llmClient,
-        clock,
-        fetchFn,
-        sleepFn,
-        randomFn,
-      });
+      const batchAnalyzed = await Promise.all(
+        batch.map((fetched) =>
+          analyzeFetchedRepository({
+            fetched,
+            canonicalSkills,
+            llmClient,
+            clock,
+            fetchFn,
+            sleepFn,
+            randomFn,
+          }),
+        ),
+      );
 
-      allWarnings.push(...analyzed.digest.warnings);
-      analyzedRepos.push(analyzed);
+      for (const analyzed of batchAnalyzed) {
+        allWarnings.push(...analyzed.digest.warnings);
+        analyzedRepos.push(analyzed);
+      }
+      analyzedCompletedCount += batch.length;
     }
 
     await deps.onPhaseTransition?.("analyzed", { jobId, attemptToken, workerId });
@@ -2516,8 +2593,8 @@ export const processGithubSyncJob = async (
       basePayload,
       progress: {
         stage: "Aggregating verified skills and updating SkillGraph",
-        totalRepos: selectedRepos.length,
-        completedRepos: selectedRepos.length,
+        totalRepos: fetchedRepos.length,
+        completedRepos: fetchedRepos.length,
         cachedRepos,
         currentRepo: null,
         warnings: allWarnings,
@@ -2533,7 +2610,7 @@ export const processGithubSyncJob = async (
       attemptToken,
       profileId: profile.id,
       basePayload,
-      selectedReposCount: selectedRepos.length,
+      selectedReposCount: fetchedRepos.length,
       cachedRepos,
       allWarnings,
       analyzedRepos,
@@ -2582,11 +2659,16 @@ export const pollPendingGithubSyncJobs = async (
   deps: GithubWorkerDependencies = {},
 ): Promise<void> => {
   try {
-    await recoverStuckGithubSyncJobs({ clock: deps.clock, config: deps.config });
+    const workerConfig = resolveWorkerConfig(deps.config);
+    await recoverStuckGithubSyncJobs({ clock: deps.clock, config: workerConfig });
+
+    const availableSlots = Math.max(0, workerConfig.maxConcurrentJobs - inFlightWorkerJobs.size);
+    if (availableSlots === 0) return;
+
     const pendingJobs = await prisma.backgroundJob.findMany({
       where: { type: "GITHUB_SYNC", status: "PENDING" },
       orderBy: { createdAt: "asc" },
-      take: 3,
+      take: availableSlots,
       select: { id: true },
     });
     for (const job of pendingJobs) {

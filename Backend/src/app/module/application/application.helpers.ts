@@ -5,6 +5,7 @@ import type {
   IDeterministicMatchResult,
   IPoolRelativeApplicantResult,
   IPoolRelativeSkillBreakdownItem,
+  IRecruiterThroughputSeries,
   ISkillBreakdownItem,
 } from "./application.interface";
 
@@ -521,4 +522,86 @@ export const sanitizeVerdictPermalinks = (
     ...verdict,
     verifiedPermalinks,
   };
+};
+
+const THROUGHPUT_WINDOWS: Array<{
+  key: "7D" | "30D" | "90D";
+  days: number;
+  labels: string[];
+}> = [
+  {
+    key: "7D",
+    days: 7,
+    labels: ["6d ago", "5d ago", "4d ago", "3d ago", "2d ago", "Yesterday", "Today"],
+  },
+  {
+    key: "30D",
+    days: 30,
+    labels: ["30d ago", "25d ago", "20d ago", "15d ago", "10d ago", "5d ago", "Today"],
+  },
+  {
+    key: "90D",
+    days: 90,
+    labels: ["90d ago", "75d ago", "60d ago", "45d ago", "30d ago", "15d ago", "Today"],
+  },
+];
+
+export const buildRecruiterThroughput = (
+  records: Array<{ createdAt: Date; isFlagged: boolean; flaggedAt?: Date | null }>,
+  now: Date,
+): Record<"7D" | "30D" | "90D", IRecruiterThroughputSeries> => {
+  const startOfTodayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const daysAgo = (date: Date) =>
+    Math.max(
+      0,
+      Math.floor(
+        (startOfTodayUtc -
+          Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())) /
+          86_400_000,
+      ),
+    );
+
+  const result = {} as Record<"7D" | "30D" | "90D", IRecruiterThroughputSeries>;
+
+  for (const win of THROUGHPUT_WINDOWS) {
+    const approved = Array.from({ length: 7 }, () => 0);
+    const flagged = Array.from({ length: 7 }, () => 0);
+    let approvedTotal = 0;
+    let flaggedTotal = 0;
+
+    for (const record of records) {
+      const targetDate = record.isFlagged
+        ? (record.flaggedAt ?? record.createdAt)
+        : record.createdAt;
+      const d = daysAgo(targetDate);
+      if (d >= win.days) continue;
+
+      const idx =
+        win.days === 7
+          ? 6 - d
+          : Math.min(6, Math.max(0, 6 - Math.floor((d * 7) / win.days)));
+
+      if (record.isFlagged) {
+        flagged[idx] += 1;
+        flaggedTotal += 1;
+      } else {
+        approved[idx] += 1;
+        approvedTotal += 1;
+      }
+    }
+
+    result[win.key] = {
+      labels: win.labels,
+      approved,
+      flagged,
+      approvedTotal,
+      flaggedTotal,
+    };
+  }
+
+  return result;
 };

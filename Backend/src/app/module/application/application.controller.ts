@@ -172,6 +172,21 @@ const compareJobCandidates = catchAsync(
   },
 );
 
+const getRecruiterDashboard = catchAsync(
+  async (req: Request, res: Response) => {
+    const result = await ApplicationService.getRecruiterDashboard(
+      req.user!.userId,
+    );
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Recruiter dashboard metrics retrieved successfully.",
+      data: result,
+    });
+  },
+);
+
 export const ApplicationController = {
   applyToJob,
   getCandidateApplications,
@@ -183,4 +198,5 @@ export const ApplicationController = {
   downloadRecruiterApplicationCv,
   downloadCandidateApplicationCv,
   compareJobCandidates,
+  getRecruiterDashboard,
 };

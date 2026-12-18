@@ -12,21 +12,19 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layouts/dashboard";
-import { useMyCompany, useRecruiterJobs } from "@/hooks";
+import { useMyCompany, useRecruiterDashboard } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 
 export default function RecruiterLayout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
-  const { data: jobsRes } = useRecruiterJobs({ limit: 100 }, Boolean(user));
+  const { data: dashboardRes } = useRecruiterDashboard(Boolean(user));
   const linkedCompany = companyRes?.data ?? user?.recruiterProfile?.company;
   const companyStatus = linkedCompany?.name || "Unassigned";
   const companyStatusVerified =
     linkedCompany?.verificationStatus === "VERIFIED";
-  const activeJobsCount =
-    jobsRes?.data?.filter((j) => j.status === "ACTIVE").length ?? 0;
-  const totalApplicantsCount =
-    jobsRes?.data?.reduce((sum, j) => sum + j._count.applications, 0) ?? 0;
+  const activeJobsCount = dashboardRes?.data?.summary.activeJobs ?? 0;
+  const totalApplicantsCount = dashboardRes?.data?.summary.totalApplicants ?? 0;
   const roleBadge =
     user?.role === "SUB_RECRUITER" ? "SUB-RECRUITER" : "RECRUITER";
 

@@ -22,6 +22,7 @@ import {
 import { getApiErrorMessage } from "@/hooks/hookUtils";
 import { useAuth } from "@/providers/authProvider";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { downloadCsv } from "@/lib/csv";
 import type {
   ApplicationStatus,
   RecruiterPipelineStatus,
@@ -47,22 +48,6 @@ const selectClass =
 function formatWeightedScore(value: number): string {
   if (!Number.isFinite(value)) return "0";
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
-}
-
-function downloadCsv(filename: string, rows: string[][]) {
-  const contents = rows
-    .map((row) =>
-      row.map((value) => `"${value.replaceAll('"', '""')}"`).join(","),
-    )
-    .join("\r\n");
-  const url = URL.createObjectURL(
-    new Blob(["\uFEFF", contents], { type: "text/csv;charset=utf-8" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function orderBreakdownForDisplay(
