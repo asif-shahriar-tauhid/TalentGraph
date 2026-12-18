@@ -3,8 +3,11 @@ import 'package:talentgraph/core/config/app_config.dart';
 
 void main() {
   group('AppConfig', () {
-    test('default API_BASE_URL is emulator address', () {
-      expect(AppConfig.apiBaseUrl, 'http://10.0.2.2:5000/api/v1');
+    test('default API_BASE_URL is production Render backend URL', () {
+      expect(
+        AppConfig.apiBaseUrl,
+        'https://talentgraph-backend-dl19.onrender.com/api/v1',
+      );
     });
 
     test('API_BASE_URL is a non-empty string', () {
