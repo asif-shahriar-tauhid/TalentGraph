@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import ScrollStack, { ScrollStackItem } from "@/components/ui/scroll-stack";
 
 const steps = [
   {
@@ -249,10 +250,21 @@ export function Features() {
             </p>
           </header>
 
-          <div className="space-y-4 sm:space-y-5">
+          <ScrollStack
+            useWindowScroll
+            smoothScroll={false}
+            stackPosition={80}
+            itemDistance={64}
+            itemStackDistance={18}
+            itemScale={0.03}
+            baseScale={0.9}
+            dimAmount={0.14}
+            holdDistance={48}
+          >
             {steps.map(({ number, title, description, tags, preview }) => (
-              <article
-                className="grid min-w-0 gap-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215] sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
+              <ScrollStackItem
+                as="article"
+                itemClassName="grid min-w-0 gap-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215] sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
                 key={number}
               >
                 <div className="flex min-w-0 flex-col">
@@ -277,9 +289,9 @@ export function Features() {
                   </div>
                 </div>
                 <StepPreview type={preview} />
-              </article>
+              </ScrollStackItem>
             ))}
-          </div>
+          </ScrollStack>
         </div>
       </section>
 

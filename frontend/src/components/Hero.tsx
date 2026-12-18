@@ -1,5 +1,6 @@
 import { ArrowRight, BadgeCheck, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { HeroHeading } from "@/components/HeroHeading";
 
 const proofCards = [
   {
@@ -107,15 +108,7 @@ export function Hero() {
           <p className="mb-5 inline-flex max-w-full items-center rounded-full border border-[#F97316]/30 bg-[#F97316]/10 px-4 py-2 text-xs font-semibold tracking-wide text-orange-800 dark:text-[#FDBA74]">
             Evidence-based technical recruitment
           </p>
-          <h1
-            className="font-serif text-[clamp(2rem,8vw,3rem)] font-medium leading-[1.03] tracking-tight text-slate-950 dark:text-white sm:text-[clamp(2.5rem,3.8vw,3.5rem)]"
-            id="hero-title"
-          >
-            <span className="block">Don&rsquo;t just claim a skill.</span>
-            <span className="block font-serif italic text-[#E85D04] dark:text-[#FDBA74]">
-              Prove it.
-            </span>
-          </h1>
+          <HeroHeading />
           <p className="mx-auto mt-5 max-w-full text-base leading-relaxed text-slate-600 dark:text-zinc-300 sm:text-lg">
             TalentGraph connects candidate claims with CV, selected GitHub
             repositories, and technical assessment evidence&mdash;delivering
