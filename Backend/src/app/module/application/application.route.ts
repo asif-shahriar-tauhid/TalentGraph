@@ -7,6 +7,13 @@ import { ApplicationController } from "./application.controller";
 import { ApplicationValidation } from "./application.validation";
 
 const applicationRouter = Router();
+const recruiterApplicantsRateLimit = rateLimit({
+  name: "application-applicants",
+  windowSeconds: 15 * 60,
+  max: 60,
+  ipMax: 100,
+  identity: (req) => req.user?.userId,
+});
 const compareCandidatesRateLimit = rateLimit({
   name: "application-compare",
   windowSeconds: 15 * 60,
@@ -67,6 +74,7 @@ recruiterApplicationRouter.get(
 recruiterApplicationRouter.get(
   "/jobs/:jobId/applicants",
   auth("RECRUITER", "SUB_RECRUITER"),
+  recruiterApplicantsRateLimit,
   ApplicationController.getJobApplicantsForRecruiter,
 );
 
