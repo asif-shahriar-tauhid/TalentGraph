@@ -6,6 +6,56 @@ import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/subscription/presentation/bkash_checkout_sheet.dart';
 import 'package:talentgraph/features/subscription/subscription_controller.dart';
 
+const List<(String title, String description)> _freeEntitlements = [
+  (
+    'Standard AST Code Parsing',
+    'Up to 3 GitHub repository synchronizations per calendar month.',
+  ),
+  (
+    'Reusable Proofline Profile & Dossier',
+    'SHA-256 anchored candidate profile linkable across any employer.',
+  ),
+  (
+    'Unlimited Job Discovery & Applications',
+    'Zero monthly quota drain for job discovery, match scans, or submissions.',
+  ),
+  (
+    'Proctored Assessments (Always Free)',
+    'Official employer-required exams are 100% employer-sponsored.',
+  ),
+  (
+    'Basic SkillGraph Radar',
+    'Top 5 demonstrated competencies extracted from AST ground truth.',
+  ),
+  (
+    'Standard Cohort Percentiles',
+    'View unweighted percentile rank against applicant pools.',
+  ),
+];
+
+const List<(String title, String description)> _premiumFeatures = [
+  (
+    'Unlimited On-Demand Practice Sandboxes',
+    'Timed engineering katas (eBPF telemetry, Raft consensus, Kafka partition lags).',
+  ),
+  (
+    'Deep AST Syntax Tree Breakdown',
+    'Interactive syntax node offsets, cyclomatic complexity heatmaps & memory allocations.',
+  ),
+  (
+    'Personalized Refactor Roadmap',
+    'Concrete, line-by-line commit suggestions to systematically boost architecture quality.',
+  ),
+  (
+    'Enhanced Career & Hub Analytics',
+    'Multi-requisition percentile benchmarking across regional and global remote hubs.',
+  ),
+  (
+    'Historical Code Lineage Replay',
+    'Full visual provenance of AST node evolution across historical commit histories.',
+  ),
+];
+
 class SubscriptionComparisonScreen extends ConsumerWidget {
   const SubscriptionComparisonScreen({super.key});
 
@@ -22,7 +72,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(AuthStrings.upgradePlan),
+          title: const Text(AuthStrings.upgradePlan),
           backgroundColor: tokens.canvas,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
@@ -34,12 +84,8 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Free Plan Card — Monochrome / Gloomy Aesthetic
               _buildFreePlanCard(context, tokens, isPremium),
-
               const SizedBox(height: 24),
-
-              // Premium Plan Card — Radiant Gold Aesthetic
               _buildPremiumPlanCard(context, tokens, isPremium, ref),
             ],
           ),
@@ -54,26 +100,19 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
     bool isPremium,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF2A2D32) : const Color(0xFFE5E7EB);
-    final borderColor = isDark
-        ? const Color(0xFF3F3F46).withValues(alpha: 0.5)
-        : const Color(0xFFD1D5DB);
-    final textColor = isDark ? const Color(0xFFE5E5E5) : const Color(0xFF374151);
-    final secondaryTextColor = isDark
-        ? const Color(0xFF9CA3AF)
-        : const Color(0xFF6B7280);
-    final iconColor = isDark
-        ? const Color(0xFF9CA3AF)
-        : const Color(0xFF9CA3AF);
+    final badgeBg = isPremium
+        ? tokens.neutralAccent.withValues(alpha: 0.14)
+        : tokens.success.withValues(alpha: isDark ? 0.16 : 0.12);
+    final badgeFg = isPremium ? tokens.textSecondary : tokens.success;
 
     return Container(
       decoration: BoxDecoration(
-        color: bgColor,
+        color: tokens.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1),
+        border: Border.all(color: tokens.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -82,154 +121,184 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
-          Container(
+          Padding(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: borderColor, width: 1),
-              ),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
-                      AuthStrings.freePlan,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: textColor,
-                        letterSpacing: -0.3,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AuthStrings.freeTierEyebrow,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.7,
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          AuthStrings.candidateFreePlan,
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.text,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 4,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: isPremium
-                            ? tokens.neutralAccent.withValues(alpha: 0.15)
-                            : tokens.brand.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: isPremium
-                              ? tokens.neutralAccent.withValues(alpha: 0.3)
-                              : tokens.brand.withValues(alpha: 0.3),
-                        ),
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(
-                        isPremium
-                            ? 'Upgraded'
-                            : AuthStrings.currentPlan,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isPremium ? iconColor : tokens.brand,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!isPremium) ...[
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: tokens.success,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            isPremium ? 'Upgraded' : AuthStrings.currentPlan,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: badgeFg,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  AuthStrings.freePlanPrice,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: textColor,
-                    letterSpacing: -0.5,
-                  ),
+                const SizedBox(height: 14),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      AuthStrings.freePlanPrice,
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        color: tokens.text,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    Text(
+                      AuthStrings.freePlanPriceSuffix,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 Text(
                   AuthStrings.freePlanSubtitle,
                   style: TextStyle(
-                    fontSize: 14,
-                    color: secondaryTextColor,
-                    height: 1.4,
+                    fontSize: 13.5,
+                    color: tokens.textSecondary,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Divider(height: 1, color: tokens.border),
+                const SizedBox(height: 16),
+                Text(
+                  AuthStrings.freeEntitlementsHeading,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (var i = 0; i < _freeEntitlements.length; i++) ...[
+                  _buildFeatureItem(
+                    title: _freeEntitlements[i].$1,
+                    description: _freeEntitlements[i].$2,
+                    iconColor: tokens.success,
+                    tokens: tokens,
+                  ),
+                  if (i < _freeEntitlements.length - 1)
+                    const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: tokens.border)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!isPremium) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.surfaceContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.verified_outlined,
+                          size: 16,
+                          color: tokens.textSecondary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          AuthStrings.currentActivePlanLabel,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                Text(
+                  AuthStrings.freePlanFooter,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: tokens.textSecondary,
                   ),
                 ),
               ],
-            ),
-          ),
-
-          // Feature list
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                _buildFeatureRow(
-                  icon: Icons.show_chart_outlined,
-                  text: AuthStrings.basicSkillGraph,
-                  iconColor: iconColor,
-                  textColor: textColor,
-                ),
-                _buildFeatureRow(
-                  icon: Icons.cloud_upload_outlined,
-                  text: AuthStrings.cvGithubConnection,
-                  iconColor: iconColor,
-                  textColor: textColor,
-                ),
-                _buildFeatureRow(
-                  icon: Icons.search_outlined,
-                  text: AuthStrings.jobDiscoveryApplications,
-                  iconColor: iconColor,
-                  textColor: textColor,
-                ),
-                _buildFeatureRow(
-                  icon: Icons.track_changes_outlined,
-                  text: AuthStrings.applicationTracking,
-                  iconColor: iconColor,
-                  textColor: textColor,
-                ),
-                _buildFeatureRow(
-                  icon: Icons.lightbulb_outline,
-                  text: AuthStrings.basicSkillGapInsights,
-                  iconColor: iconColor,
-                  textColor: textColor,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeatureRow({
-    required IconData icon,
-    required String text,
-    required Color iconColor,
-    required Color textColor,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(icon, size: 14, color: iconColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 14,
-                color: textColor,
-                height: 1.5,
-              ),
             ),
           ),
         ],
@@ -244,31 +313,20 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
     WidgetRef ref,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = tokens.brand;
+
     return Container(
       decoration: BoxDecoration(
+        color: tokens.surface,
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.25 : 0.15),
-            const Color(0xFFD97706).withValues(alpha: isDark ? 0.2 : 0.1),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
         border: Border.all(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
-          width: 2,
+          color: accentColor.withValues(alpha: isDark ? 0.65 : 0.75),
+          width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-            blurRadius: 20,
-            spreadRadius: 2,
-            offset: const Offset(0, 4),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
-            blurRadius: 12,
+            color: accentColor.withValues(alpha: isDark ? 0.16 : 0.1),
+            blurRadius: 18,
             offset: const Offset(0, 4),
           ),
         ],
@@ -276,258 +334,261 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
           Container(
-            padding: const EdgeInsets.all(20),
+            height: 4,
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
-                  width: 1,
-                ),
+              color: accentColor,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(14),
               ),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AuthStrings.premiumTierEyebrow,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.7,
+                            color: accentColor,
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
+                        const SizedBox(height: 2),
+                        Text(
+                          AuthStrings.candidatePremiumPlan,
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.text,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bolt, size: 14, color: accentColor),
+                          const SizedBox(width: 4),
+                          Text(
+                            AuthStrings.premiumTierBadge,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: accentColor,
+                            ),
                           ),
                         ],
-                      ),
-                      child: const Icon(
-                        Icons.workspace_premium,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        AuthStrings.premiumPlan,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : const Color(0xFF1F2937),
-                          letterSpacing: -0.3,
-                          shadows: [
-                            Shadow(
-                              color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
+                const SizedBox(height: 14),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Text(
                       AuthStrings.premiumPlanPrice,
                       style: TextStyle(
-                        fontSize: 28,
+                        fontSize: 32,
                         fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF1F2937),
-                        letterSpacing: -0.5,
-                        shadows: [
-                          Shadow(
-                            color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+                        color: tokens.text,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    Text(
+                      AuthStrings.premiumPlanPriceSuffix,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: tokens.textSecondary,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 Text(
                   AuthStrings.premiumPlanSubtitle,
                   style: TextStyle(
-                    fontSize: 14,
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.85)
-                        : const Color(0xFF374151).withValues(alpha: 0.85),
-                    height: 1.4,
+                    fontSize: 13.5,
+                    color: tokens.textSecondary,
+                    height: 1.45,
                   ),
                 ),
-              ],
-            ),
-          ),
-
-          // Feature list
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                _buildPremiumFeatureRow(
-                  text: AuthStrings.detailedSkillAnalysis,
-                  isDark: isDark,
-                ),
-                _buildPremiumFeatureRow(
-                  text: AuthStrings.personalizedRoadmap,
-                  isDark: isDark,
-                ),
-                _buildPremiumFeatureRow(
-                  text: AuthStrings.advancedPracticeAssessments,
-                  isDark: isDark,
-                ),
-                _buildPremiumFeatureRow(
-                  text: AuthStrings.enhancedCareerInsights,
-                  isDark: isDark,
-                ),
-                _buildPremiumFeatureRow(
-                  text: AuthStrings.premiumFeaturesInclude,
-                  isDark: isDark,
-                  isInclusive: true,
-                ),
-              ],
-            ),
-          ),
-
-          // Fairness Micro-Note
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.shield_outlined,
-                    size: 16,
-                    color: const Color(0xFFF59E0B),
+                const SizedBox(height: 16),
+                Divider(height: 1, color: tokens.border),
+                const SizedBox(height: 16),
+                Text(
+                  AuthStrings.premiumFeaturesHeading,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                    color: accentColor,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AuthStrings.fairnessNote,
+                ),
+                const SizedBox(height: 14),
+                for (var i = 0; i < _premiumFeatures.length; i++) ...[
+                  _buildFeatureItem(
+                    title: _premiumFeatures[i].$1,
+                    description: _premiumFeatures[i].$2,
+                    iconColor: accentColor,
+                    tokens: tokens,
+                  ),
+                  if (i < _premiumFeatures.length - 1)
+                    const SizedBox(height: 12),
+                ],
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: tokens.surfaceContainer,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: tokens.warning.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
+                        size: 16,
+                        color: tokens.warning,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          AuthStrings.fairnessNote,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: tokens.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _BkashCtaButton(
+                  isPremium: isPremium,
+                  onTap: () => _showBkashCheckout(context),
+                ),
+                if (!isPremium) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Cancel anytime',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ],
+                if (isPremium) ...[
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => ref
+                        .read(subscriptionControllerProvider.notifier)
+                        .resetToFree(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: tokens.warning,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(
+                          color: tokens.warning.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ),
+                    child: const Text(
+                      AuthStrings.resetToFree,
                       style: TextStyle(
-                        fontSize: 11,
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.75)
-                            : const Color(0xFF4B5563),
-                        height: 1.4,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
-
-          // bKash CTA Button
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: _BkashCtaButton(
-              isPremium: isPremium,
-              onTap: () => _showBkashCheckout(context, ref),
-            ),
-          ),
-
-          // Reset to Free (Demo) option
-          if (isPremium)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: TextButton(
-                onPressed: () => ref
-                    .read(subscriptionControllerProvider.notifier)
-                    .resetToFree(),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFF59E0B),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: BorderSide(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
-                    ),
-                  ),
-                ),
-                child: Text(
-                  AuthStrings.resetToFree,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 
-  Widget _buildPremiumFeatureRow({
-    required String text,
-    required bool isDark,
-    bool isInclusive = false,
+  Widget _buildFeatureItem({
+    required String title,
+    required String description,
+    required Color iconColor,
+    required TgColors tokens,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
-              ),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(
-              isInclusive ? Icons.check : Icons.verified,
-              size: 14,
-              color: Colors.white,
-            ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            Icons.check_circle_outline,
+            size: 18,
+            color: iconColor,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: isInclusive ? FontWeight.w600 : FontWeight.w500,
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.95)
-                    : const Color(0xFF1F2937),
-                height: 1.5,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.text,
+                  height: 1.3,
+                ),
               ),
-            ),
+              const SizedBox(height: 2),
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: tokens.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  void _showBkashCheckout(BuildContext context, WidgetRef ref) {
+  void _showBkashCheckout(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -536,10 +597,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (_) => BkashCheckoutSheet(
-        onSuccess: () {
-          Navigator.of(context).pop();
-          // Trigger rebuild by invalidating or the state will update
-        },
+        onSuccess: () => Navigator.of(context).pop(),
       ),
     );
   }
@@ -556,7 +614,6 @@ class _BkashCtaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     if (isPremium) {
       return Container(
         width: double.infinity,
@@ -574,14 +631,14 @@ class _BkashCtaButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Row(
+        child: const Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.check_circle, color: Colors.white, size: 20),
-            const SizedBox(width: 8),
+            Icon(Icons.check_circle, color: Colors.white, size: 20),
+            SizedBox(width: 8),
             Text(
               'Premium Active',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -599,7 +656,7 @@ class _BkashCtaButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 18),
+          padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFFE2136E), Color(0xFFC0115E)],
@@ -607,14 +664,9 @@ class _BkashCtaButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFE2136E).withValues(alpha: 0.4),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.15),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: const Color(0xFFE2136E).withValues(alpha: 0.35),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
@@ -642,7 +694,7 @@ class _BkashCtaButton extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               const Text(
-                'Pay 299 BDT with bKash',
+                AuthStrings.payWithBkash,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,

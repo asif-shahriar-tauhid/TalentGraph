@@ -1,12 +1,14 @@
 import "../../../../test/setup";
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import config from "../../../config";
 import { prisma } from "../../../lib/prisma";
 import { AppError } from "../../../utils/AppError";
 import {
   detectExperienceLevel,
   extractSkillsDeterministically,
   normalizeWeightsTo100,
+  parseJDWithGemini,
 } from "../job.helpers";
 import { JobService } from "../job.service";
 import { JobValidation } from "../job.validation";
@@ -199,5 +201,123 @@ describe("JobService verification gate & lifecycle", () => {
     const archRes = await JobService.deleteOrArchiveJob("u1", "job-active");
     assert.equal(archRes.archived, true);
     assert.equal(archRes.status, "ARCHIVED");
+  });
+});
+
+describe("parseJDWithGemini strict backup key fallback", () => {
+  const originalFetch = globalThis.fetch;
+  const savedConfig = {
+    gemini_api_key: config.gemini_api_key,
+    gemini_api_key_fallback: config.gemini_api_key_fallback,
+    gemini_model: config.gemini_model,
+  };
+  const catalog = [
+    { id: SKILL_UUID_1, name: "TypeScript", aliases: ["TS"], category: "Language" },
+    { id: SKILL_UUID_2, name: "Node.js", aliases: ["NodeJS"], category: "Backend" },
+  ];
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    Object.assign(config, savedConfig);
+  });
+
+  const makeGeminiJdOk = (skills: Array<{ name: string; weight: number; minThreshold: number; isPreferred: boolean }>) =>
+    new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    experienceLevel: "Senior",
+                    skills,
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+
+  it("uses primary GEMINI_API_KEY first and never calls backup key when primary succeeds", async () => {
+    config.gemini_api_key = "primary-jd-key";
+    config.gemini_api_key_fallback = "backup-jd-key";
+    config.gemini_model = "gemini-4-hydrogen";
+
+    const usedKeys: string[] = [];
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      usedKeys.push(headers.get("x-goog-api-key") ?? "");
+      return makeGeminiJdOk([
+        { name: "TypeScript", weight: 60, minThreshold: 70, isPreferred: false },
+      ]);
+    }) as typeof fetch;
+
+    const result = await parseJDWithGemini("Senior TypeScript engineer", catalog);
+    assert.equal(result?.source, "gemini");
+    assert.deepEqual(usedKeys, ["primary-jd-key"]);
+  });
+
+  it("falls back strictly to GEMINI_API_KEY_1 via x-goog-api-key header when primary returns 429", async () => {
+    config.gemini_api_key = "primary-jd-key";
+    config.gemini_api_key_fallback = "backup-jd-key";
+    config.gemini_model = "gemini-4-hydrogen";
+
+    const usedKeys: string[] = [];
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      const apiKey = headers.get("x-goog-api-key") ?? "";
+      usedKeys.push(apiKey);
+      if (apiKey === "primary-jd-key") {
+        return new Response("Quota exceeded", { status: 429 });
+      }
+      return makeGeminiJdOk([
+        { name: "Node.js", weight: 50, minThreshold: 60, isPreferred: false },
+      ]);
+    }) as typeof fetch;
+
+    const result = await parseJDWithGemini("Senior Node.js engineer", catalog);
+    assert.equal(result?.source, "gemini");
+    assert.equal(result?.suggestedRequirements[0]?.skillName, "Node.js");
+    assert.deepEqual(usedKeys, ["primary-jd-key", "backup-jd-key"]);
+  });
+
+  it("uses backup key when primary key is unset", async () => {
+    config.gemini_api_key = "";
+    config.gemini_api_key_fallback = "backup-jd-key";
+    config.gemini_model = "gemini-4-hydrogen";
+
+    const usedKeys: string[] = [];
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      usedKeys.push(headers.get("x-goog-api-key") ?? "");
+      return makeGeminiJdOk([
+        { name: "TypeScript", weight: 100, minThreshold: 65, isPreferred: false },
+      ]);
+    }) as typeof fetch;
+
+    const result = await parseJDWithGemini("TypeScript developer", catalog);
+    assert.equal(result?.source, "gemini");
+    assert.deepEqual(usedKeys, ["backup-jd-key"]);
+  });
+
+  it("returns null when both primary and backup keys fail", async () => {
+    config.gemini_api_key = "primary-jd-key";
+    config.gemini_api_key_fallback = "backup-jd-key";
+    config.gemini_model = "gemini-4-hydrogen";
+
+    const usedKeys: string[] = [];
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      usedKeys.push(headers.get("x-goog-api-key") ?? "");
+      return new Response("Quota exceeded", { status: 429 });
+    }) as typeof fetch;
+
+    const result = await parseJDWithGemini("Senior TypeScript engineer", catalog);
+    assert.equal(result, null);
+    assert.deepEqual(usedKeys, ["primary-jd-key", "backup-jd-key"]);
   });
 });

@@ -108,14 +108,20 @@ const findSkillByNameOrAlias = (
 };
 
 /**
- * Optional Gemini enhancement via direct REST fetch when GEMINI_API_KEY is configured.
+ * Optional Gemini enhancement via direct REST fetch when GEMINI_API_KEY (or backup GEMINI_API_KEY_1) is configured.
+ * Tries primary key first and falls back strictly to backup key only if primary fails.
  * Returns null if unconfigured, invalid JSON, or network error so caller falls back cleanly.
  */
 export const parseJDWithGemini = async (
   text: string,
   skills: ICanonicalSkill[],
 ): Promise<IParsedJDResult | null> => {
-  if (!config.gemini_api_key || skills.length === 0) return null;
+  const apiKeys = Array.from(
+    new Set(
+      [config.gemini_api_key.trim(), config.gemini_api_key_fallback.trim()].filter(Boolean),
+    ),
+  );
+  if (apiKeys.length === 0 || skills.length === 0) return null;
 
   const skillCatalog = skills
     .map((s) => `${s.name} (aliases: ${s.aliases.join(", ") || "none"})`)
@@ -129,85 +135,102 @@ export const parseJDWithGemini = async (
     text.slice(0, 8000),
   ].join("\n\n");
 
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.gemini_model)}:generateContent?key=${encodeURIComponent(config.gemini_api_key)}`;
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json",
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.gemini_model)}:generateContent`;
+
+  for (let i = 0; i < apiKeys.length; i += 1) {
+    const apiKey = apiKeys[i]!;
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
         },
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-
-    if (!response.ok) return null;
-
-    const data = (await response.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return null;
-
-    const parsed = JSON.parse(rawText) as {
-      experienceLevel?: string;
-      skills?: Array<{
-        name?: string;
-        weight?: number;
-        minThreshold?: number;
-        isPreferred?: boolean;
-      }>;
-    };
-
-    if (!Array.isArray(parsed.skills)) return null;
-
-    const seen = new Set<string>();
-    const mapped: IParsedJDRequirement[] = [];
-    for (const item of parsed.skills) {
-      if (typeof item.name !== "string") continue;
-      const skill = findSkillByNameOrAlias(item.name, skills);
-      if (!skill || seen.has(skill.id)) continue;
-      seen.add(skill.id);
-
-      const weight =
-        typeof item.weight === "number" && item.weight > 0 ? item.weight : 1;
-      const minThreshold =
-        typeof item.minThreshold === "number" &&
-        item.minThreshold >= 0 &&
-        item.minThreshold <= 100
-          ? item.minThreshold
-          : item.isPreferred
-            ? 40
-            : 60;
-
-      mapped.push({
-        skillId: skill.id,
-        skillName: skill.name,
-        category: skill.category,
-        matchedTerm: item.name,
-        suggestedWeight: weight,
-        suggestedMinThreshold: minThreshold,
-        isPreferred: Boolean(item.isPreferred),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: "application/json",
+          },
+        }),
+        signal: AbortSignal.timeout(10_000),
       });
+
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        continue;
+      }
+
+      const data = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) continue;
+
+      const parsed = JSON.parse(rawText) as {
+        experienceLevel?: string;
+        skills?: Array<{
+          name?: string;
+          weight?: number;
+          minThreshold?: number;
+          isPreferred?: boolean;
+        }>;
+      };
+
+      if (!Array.isArray(parsed.skills)) continue;
+
+      const seen = new Set<string>();
+      const mapped: IParsedJDRequirement[] = [];
+      for (const item of parsed.skills) {
+        if (typeof item.name !== "string") continue;
+        const skill = findSkillByNameOrAlias(item.name, skills);
+        if (!skill || seen.has(skill.id)) continue;
+        seen.add(skill.id);
+
+        const weight =
+          typeof item.weight === "number" && item.weight > 0 ? item.weight : 1;
+        const minThreshold =
+          typeof item.minThreshold === "number" &&
+          item.minThreshold >= 0 &&
+          item.minThreshold <= 100
+            ? item.minThreshold
+            : item.isPreferred
+              ? 40
+              : 60;
+
+        mapped.push({
+          skillId: skill.id,
+          skillName: skill.name,
+          category: skill.category,
+          matchedTerm: item.name,
+          suggestedWeight: weight,
+          suggestedMinThreshold: minThreshold,
+          isPreferred: Boolean(item.isPreferred),
+        });
+      }
+
+      if (mapped.length === 0) continue;
+
+      return {
+        source: "gemini",
+        experienceLevel:
+          typeof parsed.experienceLevel === "string" && parsed.experienceLevel.trim()
+            ? parsed.experienceLevel.trim()
+            : detectExperienceLevel(text),
+        suggestedRequirements: normalizeWeightsTo100(mapped),
+      };
+    } catch (err) {
+      const hasBackupRemaining = i + 1 < apiKeys.length;
+      console.warn(
+        hasBackupRemaining
+          ? "[job] Primary Gemini JD parsing failed, trying backup key:"
+          : "[job] Gemini JD parsing unavailable, falling back to taxonomy:",
+        err,
+      );
     }
-
-    if (mapped.length === 0) return null;
-
-    return {
-      source: "gemini",
-      experienceLevel:
-        typeof parsed.experienceLevel === "string" && parsed.experienceLevel.trim()
-          ? parsed.experienceLevel.trim()
-          : detectExperienceLevel(text),
-      suggestedRequirements: normalizeWeightsTo100(mapped),
-    };
-  } catch (err) {
-    console.warn("[job] Gemini JD parsing unavailable, falling back to taxonomy:", err);
-    return null;
   }
+
+  return null;
 };
 
 export const PUBLIC_JOB_TIME_RANGE_MS: Record<

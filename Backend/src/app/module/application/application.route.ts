@@ -1,11 +1,26 @@
 import { Router } from "express";
 import { uploadCV } from "../../lib/multer";
+import { rateLimit } from "../../lib/rateLimit";
 import { auth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { ApplicationController } from "./application.controller";
 import { ApplicationValidation } from "./application.validation";
 
 const applicationRouter = Router();
+const recruiterApplicantsRateLimit = rateLimit({
+  name: "application-applicants",
+  windowSeconds: 15 * 60,
+  max: 60,
+  ipMax: 100,
+  identity: (req) => req.user?.userId,
+});
+const compareCandidatesRateLimit = rateLimit({
+  name: "application-compare",
+  windowSeconds: 15 * 60,
+  max: 10,
+  ipMax: 15,
+  identity: (req) => req.user?.userId,
+});
 
 applicationRouter.post(
   "/",
@@ -59,6 +74,7 @@ recruiterApplicationRouter.get(
 recruiterApplicationRouter.get(
   "/jobs/:jobId/applicants",
   auth("RECRUITER", "SUB_RECRUITER"),
+  recruiterApplicantsRateLimit,
   ApplicationController.getJobApplicantsForRecruiter,
 );
 
@@ -66,6 +82,7 @@ recruiterApplicationRouter.post(
   "/jobs/:jobId/compare",
   auth("RECRUITER", "SUB_RECRUITER"),
   validateRequest(ApplicationValidation.compareCandidatesZodSchema),
+  compareCandidatesRateLimit,
   ApplicationController.compareJobCandidates,
 );
 

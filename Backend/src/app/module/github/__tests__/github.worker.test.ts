@@ -86,8 +86,11 @@ describe("Finding 10: github.worker lease fencing, failure caching, rate limits,
 
   const savedConfig = {
     gemini_api_key: config.gemini_api_key,
+    gemini_api_key_fallback: config.gemini_api_key_fallback,
     groq_api_key: config.groq_api_key,
+    groq_api_key_fallback: config.groq_api_key_fallback,
     openrouter_api_key: config.openrouter_api_key,
+    openrouter_api_key_fallback: config.openrouter_api_key_fallback,
   };
 
   let ghRestore: (() => void) | null = null;
@@ -95,8 +98,11 @@ describe("Finding 10: github.worker lease fencing, failure caching, rate limits,
 
   beforeEach(() => {
     config.gemini_api_key = "test-gemini-key";
+    config.gemini_api_key_fallback = "";
     config.groq_api_key = "test-groq-key";
+    config.groq_api_key_fallback = "";
     config.openrouter_api_key = "";
+    config.openrouter_api_key_fallback = "";
   });
 
   afterEach(() => {

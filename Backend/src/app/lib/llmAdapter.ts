@@ -4,6 +4,7 @@ import { type Clock, systemClock } from "../shared/clock";
 
 export type LlmProviderName = "gemini" | "groq" | "openrouter";
 export type LlmTaskType = "extraction" | "comparison";
+export type LlmKeyTier = "primary" | "backup";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 export const GEMINI_FALLBACK_MODELS = [
@@ -34,10 +35,13 @@ export const PROVIDER_MAX_PROMPT_CHARS: Record<LlmProviderName, number> = {
 
 export interface LlmAdapterConfig {
   geminiApiKey: string;
+  geminiFallbackApiKey: string;
   geminiModel: string;
   groqApiKey: string;
+  groqFallbackApiKey: string;
   groqModel: string;
   openrouterApiKey: string;
+  openrouterFallbackApiKey: string;
   openrouterModel: string;
   frontendUrl: string;
 }
@@ -81,6 +85,7 @@ export interface LlmJsonCallResult<T> {
   provider: LlmProviderName;
   model: string;
   isFallbackScored: boolean;
+  keyTier?: LlmKeyTier;
 }
 
 export class LlmDeadlineExceededError extends Error {
@@ -138,10 +143,14 @@ const sleep = (ms: number): Promise<void> =>
 
 const resolveAdapterConfig = (overrides?: Partial<LlmAdapterConfig>): LlmAdapterConfig => ({
   geminiApiKey: overrides?.geminiApiKey ?? config.gemini_api_key,
+  geminiFallbackApiKey: overrides?.geminiFallbackApiKey ?? config.gemini_api_key_fallback,
   geminiModel: overrides?.geminiModel ?? config.gemini_model,
   groqApiKey: overrides?.groqApiKey ?? config.groq_api_key,
+  groqFallbackApiKey: overrides?.groqFallbackApiKey ?? config.groq_api_key_fallback,
   groqModel: overrides?.groqModel ?? config.groq_model,
   openrouterApiKey: overrides?.openrouterApiKey ?? config.openrouter_api_key,
+  openrouterFallbackApiKey:
+    overrides?.openrouterFallbackApiKey ?? config.openrouter_api_key_fallback,
   openrouterModel: overrides?.openrouterModel ?? config.openrouter_model,
   frontendUrl: overrides?.frontendUrl ?? config.frontend_url,
 });
@@ -370,29 +379,67 @@ const getModelsForProvider = (
   }
 };
 
-const isProviderConfigured = (
+interface LlmProviderAttempt {
+  provider: LlmProviderName;
+  apiKey: string;
+  keyTier: LlmKeyTier;
+}
+
+const getPrimaryKey = (
   provider: LlmProviderName,
   adapterConfig: LlmAdapterConfig,
-): boolean => {
+): string => {
   switch (provider) {
     case "gemini":
-      return Boolean(adapterConfig.geminiApiKey.trim());
+      return adapterConfig.geminiApiKey.trim();
     case "groq":
-      return Boolean(adapterConfig.groqApiKey.trim());
+      return adapterConfig.groqApiKey.trim();
     case "openrouter":
-      return Boolean(adapterConfig.openrouterApiKey.trim());
+      return adapterConfig.openrouterApiKey.trim();
   }
 };
 
-const getProviderOrder = (
+const getFallbackKey = (
+  provider: LlmProviderName,
+  adapterConfig: LlmAdapterConfig,
+): string => {
+  switch (provider) {
+    case "gemini":
+      return adapterConfig.geminiFallbackApiKey.trim();
+    case "groq":
+      return adapterConfig.groqFallbackApiKey.trim();
+    case "openrouter":
+      return adapterConfig.openrouterFallbackApiKey.trim();
+  }
+};
+
+const getProviderAttemptOrder = (
   task: LlmTaskType,
   adapterConfig: LlmAdapterConfig,
-): LlmProviderName[] => {
-  const order: LlmProviderName[] =
+): LlmProviderAttempt[] => {
+  const baseOrder: LlmProviderName[] =
     task === "extraction"
       ? ["gemini", "openrouter", "groq"]
       : ["gemini", "groq", "openrouter"];
-  return order.filter((p) => isProviderConfigured(p, adapterConfig));
+
+  const attempts: LlmProviderAttempt[] = [];
+
+  for (const provider of baseOrder) {
+    const primaryKey = getPrimaryKey(provider, adapterConfig);
+    if (primaryKey) {
+      attempts.push({ provider, apiKey: primaryKey, keyTier: "primary" });
+    }
+  }
+
+  for (const provider of baseOrder) {
+    const primaryKey = getPrimaryKey(provider, adapterConfig);
+    const fallbackKey = getFallbackKey(provider, adapterConfig);
+    if (fallbackKey && fallbackKey !== primaryKey) {
+      attempts.push({ provider, apiKey: fallbackKey, keyTier: "backup" });
+    }
+  }
+
+  return attempts;
 };
 
 const getRemainingDeadlineMs = (
@@ -581,6 +628,8 @@ const callOpenAiCompatible = async (params: {
 
 const invokeProviderRaw = async (params: {
   provider: LlmProviderName;
+  apiKey: string;
+  frontendUrl: string;
   model: string;
   systemPrompt: string;
   userPrompt: string;
@@ -591,7 +640,6 @@ const invokeProviderRaw = async (params: {
   overallTimeoutMs: number;
   clock: Clock;
   maxResponseBytes: number;
-  adapterConfig: LlmAdapterConfig;
   fetchFn: typeof globalThis.fetch;
 }): Promise<string> => {
   const remainingMs = getRemainingDeadlineMs(
@@ -610,7 +658,7 @@ const invokeProviderRaw = async (params: {
       maxOutputTokens: params.maxOutputTokens,
       timeoutMs: effectiveTimeoutMs,
       maxResponseBytes: params.maxResponseBytes,
-      apiKey: params.adapterConfig.geminiApiKey.trim(),
+      apiKey: params.apiKey,
       fetchFn: params.fetchFn,
     });
   }
@@ -619,8 +667,8 @@ const invokeProviderRaw = async (params: {
     return callOpenAiCompatible({
       provider: "groq",
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
-      apiKey: params.adapterConfig.groqApiKey.trim(),
-      frontendUrl: params.adapterConfig.frontendUrl,
+      apiKey: params.apiKey,
+      frontendUrl: params.frontendUrl,
       model: params.model,
       systemPrompt: params.systemPrompt,
       userPrompt: params.userPrompt,
@@ -638,8 +686,8 @@ const invokeProviderRaw = async (params: {
   return callOpenAiCompatible({
     provider: "openrouter",
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
-    apiKey: params.adapterConfig.openrouterApiKey.trim(),
-    frontendUrl: params.adapterConfig.frontendUrl,
+    apiKey: params.apiKey,
+    frontendUrl: params.frontendUrl,
     model: params.model,
     systemPrompt: params.systemPrompt,
     userPrompt: params.userPrompt,
@@ -656,6 +704,8 @@ const invokeProviderRaw = async (params: {
 
 const invokeWithBackoff = async (params: {
   provider: LlmProviderName;
+  apiKey: string;
+  frontendUrl: string;
   model: string;
   systemPrompt: string;
   userPrompt: string;
@@ -666,7 +716,6 @@ const invokeWithBackoff = async (params: {
   overallTimeoutMs: number;
   clock: Clock;
   maxResponseBytes: number;
-  adapterConfig: LlmAdapterConfig;
   fetchFn: typeof globalThis.fetch;
   retryDelaysMs: number[];
   retryOn429: boolean;
@@ -682,6 +731,8 @@ const invokeWithBackoff = async (params: {
     try {
       return await invokeProviderRaw({
         provider: params.provider,
+        apiKey: params.apiKey,
+        frontendUrl: params.frontendUrl,
         model: params.model,
         systemPrompt: params.systemPrompt,
         userPrompt: params.userPrompt,
@@ -692,7 +743,6 @@ const invokeWithBackoff = async (params: {
         overallTimeoutMs: params.overallTimeoutMs,
         clock: params.clock,
         maxResponseBytes: params.maxResponseBytes,
-        adapterConfig: params.adapterConfig,
         fetchFn: params.fetchFn,
       });
     } catch (error) {
@@ -759,10 +809,10 @@ export const generateStructuredJson = async <T>(
   options: LlmJsonCallOptions<T>,
 ): Promise<LlmJsonCallResult<T>> => {
   const adapterConfig = resolveAdapterConfig(options.adapterConfig);
-  const providers = getProviderOrder(options.task, adapterConfig);
-  if (providers.length === 0) {
+  const attempts = getProviderAttemptOrder(options.task, adapterConfig);
+  if (attempts.length === 0) {
     throw new Error(
-      "No LLM provider API keys are configured. Set GEMINI_API_KEY and/or GROQ_API_KEY in Backend/.env.",
+      "No LLM provider API keys are configured. Set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY (or their *_1 backup keys) in Backend/.env.",
     );
   }
 
@@ -788,13 +838,25 @@ export const generateStructuredJson = async <T>(
       : DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS);
   const deadlineAtMs = clock.nowMs() + overallTimeoutMs;
 
-  const primaryProvider = providers[0]!;
+  const primaryProvider = attempts[0]!.provider;
+  const hasPrimaryAttempts = attempts.some((a) => a.keyTier === "primary");
+  let loggedBackupTierEntry = false;
   const errors: string[] = [];
 
-  for (const provider of providers) {
+  for (const attempt of attempts) {
     getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
 
-    const isFallback = provider !== primaryProvider;
+    const { provider, apiKey, keyTier } = attempt;
+    if (keyTier === "backup" && hasPrimaryAttempts && !loggedBackupTierEntry) {
+      loggedBackupTierEntry = true;
+      console.warn(
+        `[LlmAdapter] Primary LLM keys exhausted for ${options.task}; routing to backup key tier.`,
+      );
+    }
+
+    const isFallbackProvider = provider !== primaryProvider;
+    const useFallbackRetryPolicy = isFallbackProvider || keyTier === "backup";
+    const errorLabel = keyTier === "backup" ? `${provider}:backup` : provider;
     const models = getModelsForProvider(provider, adapterConfig);
     const providerMaxPromptChars =
       options.maxRepairPromptChars ?? PROVIDER_MAX_PROMPT_CHARS[provider];
@@ -815,13 +877,13 @@ export const generateStructuredJson = async <T>(
           ? (options.retryDelaysMs ??
               (options.task === "comparison" ? [] : GEMINI_TRANSIENT_RETRY_DELAYS))
           : (options.retryDelaysMs ??
-              (isFallback
+              (useFallbackRetryPolicy
                 ? [2_000]
                 : options.task === "extraction"
                   ? DEFAULT_EXTRACTION_RETRY_DELAYS
                   : DEFAULT_COMPARISON_RETRY_DELAYS));
 
-      let advanceToNextProvider = false;
+      let advanceToNextAttempt = false;
 
       while (true) {
         getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
@@ -832,6 +894,8 @@ export const generateStructuredJson = async <T>(
         try {
           const firstRaw = await invokeWithBackoff({
             provider,
+            apiKey,
+            frontendUrl: adapterConfig.frontendUrl,
             model,
             systemPrompt: options.systemPrompt,
             userPrompt: promptForCall,
@@ -842,7 +906,6 @@ export const generateStructuredJson = async <T>(
             overallTimeoutMs,
             clock,
             maxResponseBytes,
-            adapterConfig,
             fetchFn,
             retryDelaysMs: retryDelays,
             retryOn429,
@@ -857,7 +920,8 @@ export const generateStructuredJson = async <T>(
               data: firstCheck.data,
               provider,
               model,
-              isFallbackScored: isFallback,
+              isFallbackScored: isFallbackProvider,
+              keyTier,
             };
           }
 
@@ -871,6 +935,8 @@ export const generateStructuredJson = async <T>(
 
           const repairedRaw = await invokeWithBackoff({
             provider,
+            apiKey,
+            frontendUrl: adapterConfig.frontendUrl,
             model,
             systemPrompt: options.systemPrompt,
             userPrompt: repairPrompt,
@@ -881,7 +947,6 @@ export const generateStructuredJson = async <T>(
             overallTimeoutMs,
             clock,
             maxResponseBytes,
-            adapterConfig,
             fetchFn,
             retryDelaysMs: options.retryDelaysMs ? options.retryDelaysMs.slice(0, 1) : [1_000],
             retryOn429,
@@ -896,11 +961,12 @@ export const generateStructuredJson = async <T>(
               data: secondCheck.data,
               provider,
               model,
-              isFallbackScored: isFallback,
+              isFallbackScored: isFallbackProvider,
+              keyTier,
             };
           }
 
-          errors.push(`${provider}(${model}): ${secondCheck.errorMessage}`);
+          errors.push(`${errorLabel}(${model}): ${secondCheck.errorMessage}`);
           break;
         } catch (err) {
           if (err instanceof LlmDeadlineExceededError) {
@@ -920,20 +986,20 @@ export const generateStructuredJson = async <T>(
           }
 
           errors.push(
-            `${provider}(${model}): ${err instanceof Error ? err.message : String(err)}`,
+            `${errorLabel}(${model}): ${err instanceof Error ? err.message : String(err)}`,
           );
 
           if (
             err instanceof LlmProviderHttpError &&
             (err.isAuthError || err.status === 413)
           ) {
-            advanceToNextProvider = true;
+            advanceToNextAttempt = true;
           }
           break;
         }
       }
 
-      if (advanceToNextProvider) break;
+      if (advanceToNextAttempt) break;
     }
   }
 
