@@ -2533,6 +2533,7 @@ export const UserScalarFieldEnum = {
   needPasswordChange: 'needPasswordChange',
   githubId: 'githubId',
   githubToken: 'githubToken',
+  googleId: 'googleId',
   imageUrl: 'imageUrl',
   imagePublicId: 'imagePublicId',
   isAssessmentBanned: 'isAssessmentBanned',

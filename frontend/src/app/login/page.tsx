@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertCircle,
   ArrowRight,
   ArrowUpRight,
   Building2,
@@ -11,13 +12,23 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { getGithubAuthUrl } from "@/api/auth.api";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { getGithubAuthUrl, getGoogleAuthUrl } from "@/api/auth.api";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
+import { GoogleIcon } from "@/asset/svg/GoogleIcon";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useLogin } from "@/hooks/auth.hooks";
-import { resolvePostAuthUrl } from "@/lib/authUtils";
+import {
+  getOAuthErrorMessage,
+  resolvePostAuthUrl,
+  resolveRecruiterOAuthState,
+} from "@/lib/authUtils";
 import { LoginZodSchema } from "@/validation";
+
+const subscribeNoop = () => () => {};
+const getUrlErrorSnapshot = () =>
+  new URLSearchParams(window.location.search).get("error");
+const getServerErrorSnapshot = () => null;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,10 +37,21 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isGithubLoading, setIsGithubLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [dismissedOAuthError, setDismissedOAuthError] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  const isPending = isLoginPending || isGithubLoading;
+  const urlErrorCode = useSyncExternalStore(
+    subscribeNoop,
+    getUrlErrorSnapshot,
+    getServerErrorSnapshot,
+  );
+  const oauthError = dismissedOAuthError
+    ? null
+    : getOAuthErrorMessage(urlErrorCode);
+
+  const isPending = isLoginPending || isGithubLoading || isGoogleLoading;
 
   const getRedirectUrl = () => {
     if (typeof window === "undefined") return undefined;
@@ -60,6 +82,36 @@ export default function LoginPage() {
       gooeyToast.error("GitHub sign-in failed", { description: message });
     } finally {
       setIsGithubLoading(false);
+    }
+  };
+
+  const handleRecruiterGoogleLogin = async () => {
+    setDismissedOAuthError(true);
+    try {
+      setIsGoogleLoading(true);
+      const response = await getGoogleAuthUrl(
+        resolveRecruiterOAuthState(getRedirectUrl()),
+      );
+      const authorizationUrl = response?.data?.url;
+      if (!authorizationUrl) {
+        gooeyToast.error("Could not start Google sign in", {
+          description: "The authorization service did not return a sign-in URL.",
+        });
+        setIsGoogleLoading(false);
+        return;
+      }
+
+      window.location.assign(authorizationUrl);
+    } catch (error: unknown) {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string"
+          ? error.message
+          : "Please try again.";
+      gooeyToast.error("Google sign-in failed", { description: message });
+      setIsGoogleLoading(false);
     }
   };
 
@@ -118,6 +170,16 @@ export default function LoginPage() {
               </p>
             </div>
 
+            {oauthError && (
+              <div
+                role="alert"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-medium leading-relaxed text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+              >
+                <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>{oauthError}</span>
+              </div>
+            )}
+
             <section
               aria-labelledby="candidate-access-title"
               className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0D0D0F] p-4 sm:p-5"
@@ -166,6 +228,42 @@ export default function LoginPage() {
               />
               <span className="relative max-w-[90%] bg-white dark:bg-[#121215] px-3 text-center text-xs font-medium uppercase tracking-wider text-zinc-600 dark:text-zinc-400 sm:text-xs">
                 OR RECRUITER WORKSPACE LOGIN
+              </span>
+            </div>
+
+            <div className="mb-4 space-y-2.5">
+              <button
+                className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#19191C] px-3 py-3 text-sm font-semibold text-zinc-950 dark:text-zinc-100 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60 sm:gap-3 sm:px-4"
+                disabled={isPending}
+                onClick={handleRecruiterGoogleLogin}
+                type="button"
+              >
+                {isGoogleLoading ? (
+                  <span
+                    aria-hidden="true"
+                    className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                  />
+                ) : (
+                  <GoogleIcon aria-hidden="true" className="size-4 shrink-0" />
+                )}
+                <span className="truncate">
+                  {isGoogleLoading
+                    ? "Connecting to Google…"
+                    : "Continue with Google (Recruiter)"}
+                </span>
+              </button>
+              <p className="text-center text-xs text-zinc-600 dark:text-zinc-400">
+                Google sign-in is reserved for recruiter workspaces on the web app.
+              </p>
+            </div>
+
+            <div className="relative my-4 flex items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-800"
+              />
+              <span className="relative bg-white dark:bg-[#121215] px-3 text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                or with workspace email
               </span>
             </div>
 

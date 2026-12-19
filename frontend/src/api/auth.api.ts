@@ -96,6 +96,15 @@ export const getGithubAuthUrl = async (
   });
 };
 
+export const getGoogleAuthUrl = async (
+  state?: string,
+): Promise<ApiResponse<{ url: string }>> => {
+  return apiClient("/auth/google/url", {
+    method: "GET",
+    query: state ? { state } : undefined,
+  });
+};
+
 export const githubAuth = async (
   payload: GithubAuthPayload,
 ): Promise<ApiResponse<AuthResponseData>> => {

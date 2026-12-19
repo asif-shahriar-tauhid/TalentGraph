@@ -2,7 +2,9 @@ import type { Request, Response } from "express";
 import httpStatus from "http-status";
 import config from "../../config";
 import { githubAuth } from "../../lib/githubAuth";
+import { googleAuth } from "../../lib/googleAuth";
 import { extractAccessTokenFromRequest } from "../../middleware/checkAuth";
+import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import type { IRequestUser } from "./auth.interface";
@@ -10,13 +12,16 @@ import {
   buildMobileRedirect,
   classifyGithubState,
   getRoleDashboardPath,
+  isSafeRecruiterRedirectPath,
 } from "./auth.helpers";
 import { AuthService } from "./auth.service";
 import {
+  GOOGLE_OAUTH_STATE_COOKIE_NAME,
   OAUTH_STATE_COOKIE_NAME,
   consumeWebOAuthState,
   issueWebOAuthState,
   mapGithubProviderErrorToCode,
+  mapGoogleProviderErrorToCode,
   mapOAuthErrorToFixedCode,
 } from "./oauthState";
 
@@ -189,6 +194,94 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
   }
 });
 
+const getGoogleAuthUrl = catchAsync(async (req: Request, res: Response) => {
+  const requestedRole =
+    typeof req.query.role === "string" ? req.query.role.trim().toUpperCase() : undefined;
+  if (requestedRole && requestedRole !== "RECRUITER") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Google authentication is only available for recruiter accounts.",
+    );
+  }
+
+  const platform =
+    typeof req.query.platform === "string" ? req.query.platform.trim().toLowerCase() : undefined;
+  if (platform && platform !== "web") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Google authentication is only available on the web app.",
+    );
+  }
+
+  const rawState = typeof req.query.state === "string" ? req.query.state : undefined;
+  const redirectPath = isSafeRecruiterRedirectPath(rawState) ? rawState : undefined;
+
+  const issued = await issueWebOAuthState({ redirectPath, provider: "google" });
+  res.cookie(GOOGLE_OAUTH_STATE_COOKIE_NAME, issued.cookieNonce, {
+    httpOnly: true,
+    secure: config.node_env === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: issued.maxAgeMs,
+  });
+
+  const url = googleAuth.getGoogleAuthUrl(issued.state);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Google authorization URL generated.",
+    data: { url },
+  });
+});
+
+const googleAuthRedirectCallback = catchAsync(async (req: Request, res: Response) => {
+  const code = typeof req.query.code === "string" ? req.query.code : undefined;
+  const state = typeof req.query.state === "string" ? req.query.state : undefined;
+  const error = typeof req.query.error === "string" ? req.query.error : undefined;
+
+  const cookieNonce =
+    typeof req.cookies?.[GOOGLE_OAUTH_STATE_COOKIE_NAME] === "string"
+      ? req.cookies[GOOGLE_OAUTH_STATE_COOKIE_NAME]
+      : undefined;
+
+  res.clearCookie(GOOGLE_OAUTH_STATE_COOKIE_NAME, {
+    httpOnly: true,
+    secure: config.node_env === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+
+  const consumed = await consumeWebOAuthState({
+    state,
+    cookieNonce,
+    expectedProvider: "google",
+  });
+  if (!consumed.valid) {
+    res.redirect(`${config.primary_frontend_url}/login?error=${consumed.errorCode}`);
+    return;
+  }
+
+  if (error || !code) {
+    const errorCode = mapGoogleProviderErrorToCode(error);
+    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
+    return;
+  }
+
+  try {
+    const result = await AuthService.googleAuthCallback({ code });
+    setAuthCookies(res, result.accessToken, result.refreshToken);
+
+    const targetPath = isSafeRecruiterRedirectPath(consumed.redirectPath ?? undefined)
+      ? consumed.redirectPath
+      : getRoleDashboardPath(result.user.role);
+    res.redirect(`${config.primary_frontend_url}${targetPath}`);
+  } catch (err: unknown) {
+    console.error("[auth] Google OAuth callback failed:", err);
+    const errorCode = mapOAuthErrorToFixedCode(err, "google");
+    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
+  }
+});
+
 const connectGithubAccount = catchAsync(async (req: Request, res: Response) => {
   const result = await AuthService.connectGithubAccount(
     req.user as unknown as IRequestUser,
@@ -293,6 +386,8 @@ export const AuthController = {
   getGithubAuthUrl,
   githubAuthCallback,
   githubAuthRedirectCallback,
+  getGoogleAuthUrl,
+  googleAuthRedirectCallback,
   connectGithubAccount,
   disconnectGithubAccount,
   refreshToken,

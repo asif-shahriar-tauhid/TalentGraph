@@ -67,6 +67,54 @@ export function getClientAuthToken(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  invalid_oauth_state:
+    "Your sign-in session could not be verified. Please try signing in again.",
+  oauth_state_expired:
+    "Your sign-in session expired before completion. Please try again.",
+  github_authorization_cancelled: "GitHub sign-in was cancelled.",
+  github_authorization_failed: "GitHub authorization failed. Please try again.",
+  github_email_conflict:
+    "This email is already linked to a different GitHub account.",
+  github_authentication_failed:
+    "Could not complete GitHub sign-in. Please try again.",
+  google_authorization_cancelled: "Google sign-in was cancelled.",
+  google_authorization_failed: "Google authorization failed. Please try again.",
+  google_recruiter_only:
+    "Google sign-in is only available for recruiter accounts. Candidates must sign in with GitHub.",
+  google_email_not_verified:
+    "Your Google account email must be verified before signing in.",
+  google_email_conflict:
+    "This email is already linked to a different Google account.",
+  google_authentication_failed:
+    "Could not complete Google sign-in. Please try again.",
+  account_blocked: "Your account has been blocked. Please contact support.",
+  account_deleted: "This account no longer exists.",
+  oauth_service_unavailable:
+    "Authentication service is temporarily unavailable. Please try again shortly.",
+};
+
+export function getOAuthErrorMessage(errorCode?: string | null): string | null {
+  if (!errorCode || typeof errorCode !== "string") return null;
+  const normalized = errorCode.trim();
+  return OAUTH_ERROR_MESSAGES[normalized] ?? null;
+}
+
+export function resolveRecruiterOAuthState(
+  redirectUrl?: string | null,
+): string | undefined {
+  if (!redirectUrl || typeof redirectUrl !== "string") return undefined;
+  const trimmed = redirectUrl.trim();
+  if (
+    trimmed.startsWith("/recruiter") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.includes("\\")
+  ) {
+    return trimmed;
+  }
+  return "/recruiter";
+}
+
 /**
  * Maps each application role to its base portal path.
  */

@@ -36,6 +36,7 @@ export type UserMinAggregateOutputType = {
   needPasswordChange: boolean | null
   githubId: string | null
   githubToken: string | null
+  googleId: string | null
   imageUrl: string | null
   imagePublicId: string | null
   isAssessmentBanned: boolean | null
@@ -57,6 +58,7 @@ export type UserMaxAggregateOutputType = {
   needPasswordChange: boolean | null
   githubId: string | null
   githubToken: string | null
+  googleId: string | null
   imageUrl: string | null
   imagePublicId: string | null
   isAssessmentBanned: boolean | null
@@ -78,6 +80,7 @@ export type UserCountAggregateOutputType = {
   needPasswordChange: number
   githubId: number
   githubToken: number
+  googleId: number
   imageUrl: number
   imagePublicId: number
   isAssessmentBanned: number
@@ -101,6 +104,7 @@ export type UserMinAggregateInputType = {
   needPasswordChange?: true
   githubId?: true
   githubToken?: true
+  googleId?: true
   imageUrl?: true
   imagePublicId?: true
   isAssessmentBanned?: true
@@ -122,6 +126,7 @@ export type UserMaxAggregateInputType = {
   needPasswordChange?: true
   githubId?: true
   githubToken?: true
+  googleId?: true
   imageUrl?: true
   imagePublicId?: true
   isAssessmentBanned?: true
@@ -143,6 +148,7 @@ export type UserCountAggregateInputType = {
   needPasswordChange?: true
   githubId?: true
   githubToken?: true
+  googleId?: true
   imageUrl?: true
   imagePublicId?: true
   isAssessmentBanned?: true
@@ -237,6 +243,7 @@ export type UserGroupByOutputType = {
   needPasswordChange: boolean
   githubId: string | null
   githubToken: string | null
+  googleId: string | null
   imageUrl: string
   imagePublicId: string
   isAssessmentBanned: boolean
@@ -279,6 +286,7 @@ export type UserWhereInput = {
   needPasswordChange?: Prisma.BoolFilter<"User"> | boolean
   githubId?: Prisma.StringNullableFilter<"User"> | string | null
   githubToken?: Prisma.StringNullableFilter<"User"> | string | null
+  googleId?: Prisma.StringNullableFilter<"User"> | string | null
   imageUrl?: Prisma.StringFilter<"User"> | string
   imagePublicId?: Prisma.StringFilter<"User"> | string
   isAssessmentBanned?: Prisma.BoolFilter<"User"> | boolean
@@ -303,6 +311,7 @@ export type UserOrderByWithRelationInput = {
   needPasswordChange?: Prisma.SortOrder
   githubId?: Prisma.SortOrderInput | Prisma.SortOrder
   githubToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleId?: Prisma.SortOrderInput | Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   imagePublicId?: Prisma.SortOrder
   isAssessmentBanned?: Prisma.SortOrder
@@ -319,6 +328,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   email?: string
   githubId?: string
+  googleId?: string
   AND?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
@@ -340,7 +350,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   candidateProfile?: Prisma.XOR<Prisma.CandidateProfileNullableScalarRelationFilter, Prisma.CandidateProfileWhereInput> | null
   recruiterProfile?: Prisma.XOR<Prisma.RecruiterProfileNullableScalarRelationFilter, Prisma.RecruiterProfileWhereInput> | null
   notifications?: Prisma.NotificationListRelationFilter
-}, "id" | "email" | "githubId">
+}, "id" | "email" | "githubId" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -354,6 +364,7 @@ export type UserOrderByWithAggregationInput = {
   needPasswordChange?: Prisma.SortOrder
   githubId?: Prisma.SortOrderInput | Prisma.SortOrder
   githubToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleId?: Prisma.SortOrderInput | Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   imagePublicId?: Prisma.SortOrder
   isAssessmentBanned?: Prisma.SortOrder
@@ -381,6 +392,7 @@ export type UserScalarWhereWithAggregatesInput = {
   needPasswordChange?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   githubId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   githubToken?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  googleId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   imageUrl?: Prisma.StringWithAggregatesFilter<"User"> | string
   imagePublicId?: Prisma.StringWithAggregatesFilter<"User"> | string
   isAssessmentBanned?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
@@ -402,6 +414,7 @@ export type UserCreateInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -426,6 +439,7 @@ export type UserUncheckedCreateInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -450,6 +464,7 @@ export type UserUpdateInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -474,6 +489,7 @@ export type UserUncheckedUpdateInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -498,6 +514,7 @@ export type UserCreateManyInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -519,6 +536,7 @@ export type UserUpdateManyMutationInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -540,6 +558,7 @@ export type UserUncheckedUpdateManyInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -566,6 +585,7 @@ export type UserCountOrderByAggregateInput = {
   needPasswordChange?: Prisma.SortOrder
   githubId?: Prisma.SortOrder
   githubToken?: Prisma.SortOrder
+  googleId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   imagePublicId?: Prisma.SortOrder
   isAssessmentBanned?: Prisma.SortOrder
@@ -587,6 +607,7 @@ export type UserMaxOrderByAggregateInput = {
   needPasswordChange?: Prisma.SortOrder
   githubId?: Prisma.SortOrder
   githubToken?: Prisma.SortOrder
+  googleId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   imagePublicId?: Prisma.SortOrder
   isAssessmentBanned?: Prisma.SortOrder
@@ -608,6 +629,7 @@ export type UserMinOrderByAggregateInput = {
   needPasswordChange?: Prisma.SortOrder
   githubId?: Prisma.SortOrder
   githubToken?: Prisma.SortOrder
+  googleId?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   imagePublicId?: Prisma.SortOrder
   isAssessmentBanned?: Prisma.SortOrder
@@ -683,6 +705,7 @@ export type UserCreateWithoutCandidateProfileInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -706,6 +729,7 @@ export type UserUncheckedCreateWithoutCandidateProfileInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -745,6 +769,7 @@ export type UserUpdateWithoutCandidateProfileInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -768,6 +793,7 @@ export type UserUncheckedUpdateWithoutCandidateProfileInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -791,6 +817,7 @@ export type UserCreateWithoutRecruiterProfileInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -814,6 +841,7 @@ export type UserUncheckedCreateWithoutRecruiterProfileInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -853,6 +881,7 @@ export type UserUpdateWithoutRecruiterProfileInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -876,6 +905,7 @@ export type UserUncheckedUpdateWithoutRecruiterProfileInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -899,6 +929,7 @@ export type UserCreateWithoutNotificationsInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -922,6 +953,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   needPasswordChange?: boolean
   githubId?: string | null
   githubToken?: string | null
+  googleId?: string | null
   imageUrl?: string
   imagePublicId?: string
   isAssessmentBanned?: boolean
@@ -961,6 +993,7 @@ export type UserUpdateWithoutNotificationsInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -984,6 +1017,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
   githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
   imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1038,6 +1072,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   needPasswordChange?: boolean
   githubId?: boolean
   githubToken?: boolean
+  googleId?: boolean
   imageUrl?: boolean
   imagePublicId?: boolean
   isAssessmentBanned?: boolean
@@ -1063,6 +1098,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   needPasswordChange?: boolean
   githubId?: boolean
   githubToken?: boolean
+  googleId?: boolean
   imageUrl?: boolean
   imagePublicId?: boolean
   isAssessmentBanned?: boolean
@@ -1084,6 +1120,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   needPasswordChange?: boolean
   githubId?: boolean
   githubToken?: boolean
+  googleId?: boolean
   imageUrl?: boolean
   imagePublicId?: boolean
   isAssessmentBanned?: boolean
@@ -1105,6 +1142,7 @@ export type UserSelectScalar = {
   needPasswordChange?: boolean
   githubId?: boolean
   githubToken?: boolean
+  googleId?: boolean
   imageUrl?: boolean
   imagePublicId?: boolean
   isAssessmentBanned?: boolean
@@ -1114,7 +1152,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "role" | "status" | "authProvider" | "emailVerified" | "needPasswordChange" | "githubId" | "githubToken" | "imageUrl" | "imagePublicId" | "isAssessmentBanned" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "role" | "status" | "authProvider" | "emailVerified" | "needPasswordChange" | "githubId" | "githubToken" | "googleId" | "imageUrl" | "imagePublicId" | "isAssessmentBanned" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   candidateProfile?: boolean | Prisma.User$candidateProfileArgs<ExtArgs>
   recruiterProfile?: boolean | Prisma.User$recruiterProfileArgs<ExtArgs>
@@ -1143,6 +1181,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     needPasswordChange: boolean
     githubId: string | null
     githubToken: string | null
+    googleId: string | null
     imageUrl: string
     imagePublicId: string
     isAssessmentBanned: boolean
@@ -1587,6 +1626,7 @@ export interface UserFieldRefs {
   readonly needPasswordChange: Prisma.FieldRef<"User", 'Boolean'>
   readonly githubId: Prisma.FieldRef<"User", 'String'>
   readonly githubToken: Prisma.FieldRef<"User", 'String'>
+  readonly googleId: Prisma.FieldRef<"User", 'String'>
   readonly imageUrl: Prisma.FieldRef<"User", 'String'>
   readonly imagePublicId: Prisma.FieldRef<"User", 'String'>
   readonly isAssessmentBanned: Prisma.FieldRef<"User", 'Boolean'>

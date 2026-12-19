@@ -10,6 +10,7 @@ model User {
   needPasswordChange Boolean           @default(false)
   githubId           String?           @unique
   githubToken        String?
+  googleId           String?           @unique
   imageUrl           String            @default("")
   imagePublicId      String            @default("")
   isAssessmentBanned Boolean           @default(false)

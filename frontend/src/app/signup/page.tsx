@@ -19,7 +19,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { getGithubAuthUrl } from "@/api/auth.api";
+import { getGithubAuthUrl, getGoogleAuthUrl } from "@/api/auth.api";
+import { GoogleIcon } from "@/asset/svg/GoogleIcon";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useRegister } from "@/hooks/auth.hooks";
 import { RegisterZodSchema } from "@/validation";
@@ -39,12 +40,13 @@ export default function SignupPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [consentError, setConsentError] = useState("");
   const [isGithubLoading, setIsGithubLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [nameError, setNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
 
-  const isPending = isRegistering || isGithubLoading;
+  const isPending = isRegistering || isGithubLoading || isGoogleLoading;
   const inputClassName =
     "h-11 w-full rounded-lg border border-[#E4E4E7] bg-white pl-10 pr-3 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#D4621A] dark:border-[#3F3F46] dark:bg-[#0D0D0F] dark:text-[#F5F5F5] dark:placeholder:text-[#A1A1AA]";
   const iconClassName =
@@ -109,6 +111,38 @@ export default function SignupPage() {
           : "Please try again.";
       gooeyToast.error("GitHub sign-up failed", { description: message });
       setIsGithubLoading(false);
+    }
+  };
+
+  const handleRecruiterGoogleSignup = async () => {
+    if (!acceptedTerms) {
+      setConsentError("Please agree to the Terms of Service and Privacy Policy.");
+      return;
+    }
+
+    setConsentError("");
+    try {
+      setIsGoogleLoading(true);
+      const response = await getGoogleAuthUrl("/recruiter");
+      const authorizationUrl = response?.data?.url;
+      if (!authorizationUrl) {
+        gooeyToast.error("Could not start Google sign up", {
+          description: "The authorization service did not return a sign-up URL.",
+        });
+        setIsGoogleLoading(false);
+        return;
+      }
+      window.location.assign(authorizationUrl);
+    } catch (error: unknown) {
+      const message =
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string"
+          ? error.message
+          : "Please try again.";
+      gooeyToast.error("Google sign-up failed", { description: message });
+      setIsGoogleLoading(false);
     }
   };
 
@@ -292,7 +326,45 @@ export default function SignupPage() {
                       Employer Onboarding
                   </span>
                   <span className="text-xs text-[#71717A] dark:text-[#A1A1AA]">
-                      Requires Business Email
+                      Google OAuth or Business Email
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  <button
+                    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#D4D4D8] bg-[#F8FAFC] px-4 py-3 text-sm font-semibold text-[#090D16] transition-colors hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#3F3F46] dark:bg-[#0D0D0F] dark:text-[#F5F5F5] dark:hover:bg-[#1E1E24]"
+                    disabled={isPending}
+                    onClick={handleRecruiterGoogleSignup}
+                    type="button"
+                  >
+                    {isGoogleLoading ? (
+                      <span
+                        aria-hidden="true"
+                        className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      />
+                    ) : (
+                      <GoogleIcon aria-hidden="true" className="size-5 shrink-0" />
+                    )}
+                    {isGoogleLoading
+                      ? "Connecting to Google…"
+                      : "Continue with Google"}
+                    {!isGoogleLoading && (
+                      <ArrowRight aria-hidden="true" className="size-4" />
+                    )}
+                  </button>
+                  <p className="text-center text-xs leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
+                    Recruiters can register on the web app using Google or a
+                    business email and password.
+                  </p>
+                </div>
+
+                <div className="relative flex items-center justify-center">
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 border-t border-[#E4E4E7] dark:border-[#3F3F46]"
+                  />
+                  <span className="relative bg-white px-3 text-xs font-medium uppercase tracking-wider text-[#71717A] dark:bg-[#19191C] dark:text-[#A1A1AA]">
+                    or register with email
                   </span>
                 </div>
 

@@ -25,6 +25,10 @@ export interface IGithubAuthPayload {
   role?: TPublicRole;
 }
 
+export interface IGoogleAuthPayload {
+  code: string;
+}
+
 export interface IConnectGithubPayload {
   code: string;
 }

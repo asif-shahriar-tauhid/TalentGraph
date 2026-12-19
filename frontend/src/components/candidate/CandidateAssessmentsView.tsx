@@ -4,7 +4,7 @@ import { Download, Smartphone } from "lucide-react";
 
 const MOBILE_APP_DOWNLOAD_URL =
   process.env.NEXT_PUBLIC_MOBILE_APP_DOWNLOAD_URL?.trim() ||
-  "https://github.com/asif-shahriar-tauhid/TalentGraph/releases/tag/v1.0";
+  "https://github.com/asif-shahriar-tauhid/TalentGraph/releases/tag/v1.0%2C1";
 
 export function CandidateAssessmentsView() {
   return (
