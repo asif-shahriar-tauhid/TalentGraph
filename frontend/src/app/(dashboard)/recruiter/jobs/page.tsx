@@ -27,6 +27,7 @@ import {
   useUpdateJob,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import { downloadCsv } from "@/lib/csv";
 import type { JobItem, JobStatus } from "@/types";
 
 type StatusFilter = "ALL" | JobStatus;
@@ -56,22 +57,6 @@ const STATUS_STYLES: Record<JobStatus, string> = {
   CLOSED: "border-border bg-secondary text-muted-foreground",
   ARCHIVED: "border-border bg-secondary text-muted-foreground",
 };
-
-function downloadCsv(filename: string, rows: string[][]) {
-  const contents = rows
-    .map((row) =>
-      row.map((value) => `"${value.replaceAll('"', '""')}"`).join(","),
-    )
-    .join("\r\n");
-  const url = URL.createObjectURL(
-    new Blob(["\uFEFF", contents], { type: "text/csv;charset=utf-8" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
 
 export default function RecruiterJobsPage() {
   const { user } = useAuth();

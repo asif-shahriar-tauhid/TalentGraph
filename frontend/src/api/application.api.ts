@@ -10,6 +10,7 @@ import type {
   CompareCandidatesPayload,
   RecruiterApplicantFilter,
   RecruiterApplicationDetail,
+  RecruiterDashboardSummaryResponse,
   RecruiterJobApplicantsResponse,
   RecruiterPipelineStatus,
 } from "@/types";
@@ -252,5 +253,13 @@ export const compareJobCandidates = async (
   return apiClient(`/recruiter/jobs/${encodeURIComponent(jobId)}/compare`, {
     method: "POST",
     body: payload,
+  });
+};
+
+export const getRecruiterDashboard = async (): Promise<
+  ApiResponse<RecruiterDashboardSummaryResponse>
+> => {
+  return apiClient("/recruiter/dashboard", {
+    method: "GET",
   });
 };

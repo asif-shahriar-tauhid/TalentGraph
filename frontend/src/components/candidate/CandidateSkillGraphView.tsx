@@ -28,7 +28,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   useCandidateSkillEvidence,
@@ -173,6 +173,18 @@ function formatPercentileBadge(percentile: SkillPercentileResult): string {
   return "Verified · Building peer pool";
 }
 
+function toFifteenScale(rawScore: number): number {
+  const safe = Number.isFinite(rawScore) ? rawScore : 0;
+  const clamped = Math.min(10, Math.max(0, safe));
+  return Math.round(clamped * 1.5 * 10) / 10;
+}
+
+function formatScaledScore(scaledScore: number): string {
+  return Number.isInteger(scaledScore)
+    ? String(scaledScore)
+    : scaledScore.toFixed(1);
+}
+
 function SkillDossierPanel({
   dossier,
   scoredByModel,
@@ -240,6 +252,15 @@ function SkillDossierPanel({
     },
   ].filter((item) => Boolean(item.text?.trim()));
 
+  const normalizedModel = scoredByModel?.trim().toLowerCase() ?? "";
+  const hasLlmModel =
+    normalizedModel.length > 0 &&
+    normalizedModel !== "none" &&
+    normalizedModel !== "deterministic";
+  const showDeterministicFallbackBadge =
+    dossier.usedDeterministicFallback === true ||
+    (Boolean(isFallbackScored) && !hasLlmModel);
+
   return (
     <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#0B0C0E]">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
@@ -253,7 +274,7 @@ function SkillDossierPanel({
                 {dossier.rubricVersion}
               </span>
             )}
-            {isFallbackScored && (
+            {showDeterministicFallbackBadge && (
               <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
                 <AlertTriangle aria-hidden="true" className="size-3" />
                 Deterministic fallback score
@@ -286,7 +307,8 @@ function SkillDossierPanel({
           </div>
           <ul className="space-y-2">
             {rubricItems.map((item) => {
-              const pct = Math.min(100, Math.max(0, (item.value / 15) * 100));
+              const scaled = toFifteenScale(item.value);
+              const pct = Math.min(100, Math.max(0, (scaled / 15) * 100));
               return (
                 <li key={item.label} className="space-y-1">
                   <div className="flex items-center justify-between gap-2 text-xs">
@@ -294,7 +316,7 @@ function SkillDossierPanel({
                       {item.label}
                     </span>
                     <span className="shrink-0 font-mono font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
-                      {Number(item.value.toFixed(1))} / 15
+                      {formatScaledScore(scaled)} / 15
                     </span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
@@ -590,6 +612,21 @@ export function CandidateSkillGraphView() {
   const [isEmptyStateExpanded, setIsEmptyStateExpanded] = useState(false);
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   const [analysisMessage, setAnalysisMessage] = useState("");
+
+  useEffect(() => {
+    const scrollToMatrix = () => {
+      if (window.location.hash !== "#evidence-matrix") return;
+      requestAnimationFrame(() => {
+        document
+          .getElementById("evidence-matrix")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    };
+
+    scrollToMatrix();
+    window.addEventListener("hashchange", scrollToMatrix);
+    return () => window.removeEventListener("hashchange", scrollToMatrix);
+  }, [isGraphLoading]);
 
   const graph = skillGraphRes?.data;
   const nodes = useMemo(() => graph?.nodes ?? [], [graph?.nodes]);
@@ -915,7 +952,11 @@ export function CandidateSkillGraphView() {
         </article>
       </section>
 
-      <section aria-labelledby="evidence-matrix-title" className={cardClassName}>
+      <section
+        id="evidence-matrix"
+        aria-labelledby="evidence-matrix-title"
+        className={`${cardClassName} scroll-mt-20`}
+      >
         <div className="flex min-w-0 flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="min-w-0">
             <div className="flex items-center gap-2">

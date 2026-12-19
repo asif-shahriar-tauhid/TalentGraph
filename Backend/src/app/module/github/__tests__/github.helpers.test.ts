@@ -266,6 +266,7 @@ describe("GithubService.selectRepositories", () => {
       id: "u1",
       name: "Dev",
       isDeleted: false,
+      githubId: "12345",
       githubToken: "gho_valid",
       candidateProfile: { id: "cp1", name: "Dev", links: {} },
     });
@@ -274,6 +275,7 @@ describe("GithubService.selectRepositories", () => {
     let upsertedRepoUrl = "";
     (prisma as any).$transaction = async (cb: (tx: any) => Promise<any>) =>
       cb({
+        $queryRaw: async () => [],
         gitHubRepo: {
           upsert: async ({ create }: any) => {
             upsertedRepoUrl = create.repoUrl;
@@ -287,7 +289,7 @@ describe("GithubService.selectRepositories", () => {
     globalThis.fetch = (async (input: string | URL) => {
       const url = String(input);
       if (url === "https://api.github.com/user") {
-        return new Response(JSON.stringify({ login: "dev-user" }), { status: 200 });
+        return new Response(JSON.stringify({ id: 12345, login: "dev-user" }), { status: 200 });
       }
       if (url === "https://api.github.com/repos/acme-org/shared-api") {
         return new Response(
@@ -334,6 +336,7 @@ describe("GithubService.selectRepositories", () => {
       id: "u1",
       name: "Dev",
       isDeleted: false,
+      githubId: "12345",
       githubToken: "gho_valid",
       candidateProfile: { id: "cp1", name: "Dev", links: {} },
     });
@@ -342,7 +345,7 @@ describe("GithubService.selectRepositories", () => {
     globalThis.fetch = (async (input: string | URL) => {
       const url = String(input);
       if (url === "https://api.github.com/user") {
-        return new Response(JSON.stringify({ login: "dev-user" }), { status: 200 });
+        return new Response(JSON.stringify({ id: 12345, login: "dev-user" }), { status: 200 });
       }
       if (url === "https://api.github.com/repos/other/repo") {
         return new Response(
@@ -387,6 +390,7 @@ describe("GithubService.selectRepositories", () => {
       id: "u1",
       name: "Dev",
       isDeleted: false,
+      githubId: "12345",
       githubToken: "gho_valid",
       candidateProfile: { id: "cp1", name: "Dev", links: {} },
     });
@@ -395,7 +399,7 @@ describe("GithubService.selectRepositories", () => {
     globalThis.fetch = (async (input: string | URL) => {
       const url = String(input);
       if (url === "https://api.github.com/user") {
-        return new Response(JSON.stringify({ login: "dev-user" }), { status: 200 });
+        return new Response(JSON.stringify({ id: 12345, login: "dev-user" }), { status: 200 });
       }
       if (url === "https://api.github.com/repos/dev-user/secret-repo") {
         return new Response(

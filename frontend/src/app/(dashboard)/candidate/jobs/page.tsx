@@ -12,13 +12,15 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCandidateApplications, usePublicJobs } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import type {
   CandidateApplicationItem,
   ExperienceLevel,
   JobType,
+  PublicJobSortBy,
+  PublicJobTimeRange,
   WorkArrangement,
 } from "@/types";
 
@@ -30,6 +32,7 @@ const fieldClass =
 export default function CandidateJobsPage() {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [workArrangement, setWorkArrangement] = useState<WorkArrangement | "">(
     "",
   );
@@ -37,13 +40,25 @@ export default function CandidateJobsPage() {
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel | "">(
     "",
   );
+  const [sortBy, setSortBy] = useState<PublicJobSortBy | "">("");
+  const [timeRange, setTimeRange] = useState<PublicJobTimeRange | "">("");
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isError, refetch } = usePublicJobs({
-    searchTerm: searchTerm.trim() || undefined,
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setDebouncedSearchTerm(searchTerm),
+      searchTerm === "" ? 0 : 250,
+    );
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const { data, isLoading, isFetching, isError, refetch } = usePublicJobs({
+    searchTerm: debouncedSearchTerm.trim() || undefined,
     workArrangement: workArrangement || undefined,
     jobType: jobType || undefined,
     experienceLevel: experienceLevel || undefined,
+    sortBy: sortBy || undefined,
+    timeRange: timeRange || undefined,
     page,
     limit: 10,
   });
@@ -66,9 +81,12 @@ export default function CandidateJobsPage() {
 
   const resetFilters = () => {
     setSearchTerm("");
+    setDebouncedSearchTerm("");
     setWorkArrangement("");
     setJobType("");
     setExperienceLevel("");
+    setSortBy("");
+    setTimeRange("");
     setPage(1);
   };
 
@@ -98,7 +116,7 @@ export default function CandidateJobsPage() {
 
       <section
         aria-label="Job filters"
-        className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-[#121417] sm:grid-cols-2 lg:grid-cols-4"
+        className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-[#121417] sm:grid-cols-2 lg:grid-cols-3"
       >
         <div className="relative min-w-0">
           <Search
@@ -164,6 +182,41 @@ export default function CandidateJobsPage() {
           <option value="SENIOR">Senior</option>
           <option value="STAFF">Staff</option>
         </select>
+
+        {/* "best" is wired end-to-end as a dangling dud (sortBy=best) for the upcoming RAG pipeline; backend currently falls back safely to newest order (see Backend/src/app/module/job/job.helpers.ts). */}
+        <select
+          aria-label="Sort jobs"
+          className={fieldClass}
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value as PublicJobSortBy | "");
+            setPage(1);
+          }}
+        >
+          <option value="">Sort: Newest</option>
+          <option value="most_applied">Most applied</option>
+          <option value="least_applied">Least applied</option>
+          <option value="best">Best</option>
+        </select>
+
+        <select
+          aria-label="Posted timeline"
+          className={fieldClass}
+          value={timeRange}
+          onChange={(e) => {
+            setTimeRange(e.target.value as PublicJobTimeRange | "");
+            setPage(1);
+          }}
+        >
+          <option value="">All time</option>
+          <option value="1h">Past hour</option>
+          <option value="6h">Past 6 hours</option>
+          <option value="12h">Past 12 hours</option>
+          <option value="24h">Past 24 hours</option>
+          <option value="week">Past week</option>
+          <option value="month">Past month</option>
+          <option value="year">Past year</option>
+        </select>
       </section>
 
       {isError && (
@@ -209,7 +262,12 @@ export default function CandidateJobsPage() {
             No active openings from verified companies matched your current
             filters.
           </p>
-          {(searchTerm || workArrangement || jobType || experienceLevel) && (
+          {(searchTerm ||
+            workArrangement ||
+            jobType ||
+            experienceLevel ||
+            sortBy ||
+            timeRange) && (
             <button
               type="button"
               onClick={resetFilters}
@@ -220,7 +278,11 @@ export default function CandidateJobsPage() {
           )}
         </section>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+        <div
+          className={`grid min-w-0 grid-cols-1 gap-4 transition-opacity lg:grid-cols-2 ${
+            isFetching ? "opacity-60" : ""
+          }`}
+        >
           {jobs.map((job) => {
             const existingApp = appliedByJobId.get(job.id);
             return (

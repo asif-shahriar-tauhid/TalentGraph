@@ -1,14 +1,21 @@
 import { randomUUID } from "crypto";
 import httpStatus from "http-status";
 import { z } from "zod";
-import type { ApplicationStatus, Prisma } from "../../../generated/prisma/client";
+import type {
+  ApplicationStatus,
+  JobStatus,
+  Prisma,
+} from "../../../generated/prisma/client";
 import {
+  deleteFromCloudinary,
   downloadCloudinaryOrRemoteFile,
   uploadToCloudinary,
 } from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { LlmAdapter } from "../../lib/llmAdapter";
 import { prisma } from "../../lib/prisma";
+import { type Clock, systemClock } from "../../shared/clock";
+import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
 import { NotificationService } from "../notification/notification.service";
 import {
@@ -23,12 +30,17 @@ import {
 import {
   COMPARISON_RUBRIC_VERSION,
   buildComparisonCacheContext,
+  buildRecruiterThroughput,
   computeCandidateSyncVersion,
   computeDeterministicMatch,
   computePoolRelativeRanking,
   orientVerdictForCaller,
   sanitizeVerdictPermalinks,
 } from "./application.helpers";
+import {
+  assertApplicationStatusTransition,
+  isTerminalApplicationStatus,
+} from "./application.stateMachine";
 import type {
   IApplicantFilter,
   ICandidateApplicationFilter,
@@ -39,6 +51,8 @@ import type {
   IComparisonPermalinkRef,
   ICreateApplicationPayload,
   IPoolRelativeApplicantResult,
+  IRecruiterDashboardEvent,
+  IRecruiterDashboardResponse,
   IUpdateApplicationStatusPayload,
 } from "./application.interface";
 
@@ -51,9 +65,23 @@ const VALID_APPLICATION_STATUSES = new Set<ApplicationStatus>([
   "REJECTED",
 ]);
 
+export const APPLICATION_LIMITS = {
+  MAX_SEARCH_TERM_LENGTH: 100,
+  MAX_PAGINATION_PAGE: 10_000,
+  MAX_PAGINATION_LIMIT: 100,
+} as const;
+
 const parsePagination = (pageRaw?: string | number, limitRaw?: string | number) => {
-  const page = Math.max(1, Number(pageRaw) || 1);
-  const limit = Math.min(100, Math.max(1, Number(limitRaw) || 20));
+  const rawPage = Number(pageRaw);
+  const rawLimit = Number(limitRaw);
+  const page =
+    Number.isFinite(rawPage) && rawPage >= 1
+      ? Math.min(APPLICATION_LIMITS.MAX_PAGINATION_PAGE, Math.trunc(rawPage))
+      : 1;
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit >= 1
+      ? Math.min(APPLICATION_LIMITS.MAX_PAGINATION_LIMIT, Math.trunc(rawLimit))
+      : 20;
   const skip = (page - 1) * limit;
   return { page, limit, skip };
 };
@@ -145,15 +173,17 @@ const computePercentilesForApplication = async (
     cohortBySkill.set(row.skillId, list);
   }
 
-  const percentiles = requirements.map((req) =>
-    computeAnonymizedPercentile(
+  const percentiles = requirements.map((req) => {
+    const isVerified = scoreBySkill.has(req.skillId);
+    return computeAnonymizedPercentile(
       req.skillId,
       req.skill.name,
       scoreBySkill.get(req.skillId) ?? 0,
       cohortBySkill.get(req.skillId) ?? [],
       MIN_COHORT_REQUIRED,
-    ),
-  );
+      isVerified,
+    );
+  });
 
   return {
     hasEnoughCohortData: percentiles.some((p) => p.isAvailable),
@@ -188,11 +218,38 @@ const buildSafeCvPublicId = (file: Express.Multer.File): string => {
   return `${safeBase}_${randomUUID().slice(0, 8)}${ext}`;
 };
 
+export interface IApplicationCvStorage {
+  uploadRaw(
+    buffer: Buffer,
+    folder: string,
+    options?: Record<string, unknown>,
+  ): Promise<{ secure_url: string; public_id: string }>;
+  deleteRaw(publicId: string): Promise<void>;
+}
+
+const defaultApplicationCvStorage: IApplicationCvStorage = {
+  uploadRaw: (buffer, folder, options = {}) =>
+    uploadToCloudinary(buffer, folder, { resource_type: "raw", ...options }),
+  deleteRaw: (publicId) => deleteFromCloudinary(publicId, "raw"),
+};
+
+const isPrismaUniqueError = (err: unknown): boolean =>
+  Boolean(
+    err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: string }).code === "P2002",
+  );
+
 const applyToJob = async (
   userId: string,
   payload: ICreateApplicationPayload,
   file?: Express.Multer.File,
+  deps?: { storage?: IApplicationCvStorage; clock?: Clock },
 ) => {
+  const storage = deps?.storage ?? defaultApplicationCvStorage;
+  const clock = deps?.clock ?? systemClock;
+  const now = clock.now();
   const profile = await getCandidateProfileOrCreate(userId);
 
   const job = await prisma.job.findFirst({
@@ -216,6 +273,13 @@ const applyToJob = async (
     throw new AppError(httpStatus.NOT_FOUND, "Active job opening not found.");
   }
 
+  if (!isJobOpen({ status: job.status, closesAt: job.closesAt }, now)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "This job opening has closed and is no longer accepting applications.",
+    );
+  }
+
   const existing = await prisma.application.findUnique({
     where: {
       jobId_candidateId: {
@@ -233,7 +297,8 @@ const applyToJob = async (
     );
   }
 
-  let cvSnapshotUrl = profile.cvUrl?.trim() || "";
+  let uploadedCvUrl = "";
+  let uploadedCvPublicId = "";
   if (file) {
     if (!hasValidSignature(file.buffer, file.mimetype)) {
       throw new AppError(
@@ -241,18 +306,13 @@ const applyToJob = async (
         "Uploaded CV content does not match its declared PDF/DOCX type.",
       );
     }
-    const uploaded = await uploadToCloudinary(file.buffer, "application_cvs", {
+    // Upload outside any database transaction so locks are never held across network calls.
+    const uploaded = await storage.uploadRaw(file.buffer, "application_cvs", {
       resource_type: "raw",
       public_id: buildSafeCvPublicId(file),
     });
-    cvSnapshotUrl = uploaded.secure_url;
-  }
-
-  if (!cvSnapshotUrl) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "A saved CV on your profile (or an uploaded CV file) is required before applying.",
-    );
+    uploadedCvUrl = uploaded.secure_url;
+    uploadedCvPublicId = uploaded.public_id;
   }
 
   const { matchScore, perSkillBreakdown } = computeDeterministicMatch(
@@ -260,55 +320,143 @@ const applyToJob = async (
     profile.skills,
   );
 
-  const initialStatus: ApplicationStatus = job.assessmentId
-    ? "ASSESSMENT_PENDING"
-    : "APPLIED";
+  let application;
+  let effectiveAssessmentId: string | null = job.assessmentId;
 
-  const application = await prisma.application.create({
-    data: {
-      jobId: job.id,
-      candidateId: profile.id,
-      status: initialStatus,
-      cvSnapshotUrl,
-      matchScore,
-      perSkillBreakdown: perSkillBreakdown as unknown as Prisma.InputJsonValue,
-    },
-    include: {
-      job: {
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          assessmentId: true,
-          assessment: {
+  try {
+    const txResult = await prisma.$transaction(async (tx) => {
+      // Lock CandidateProfile row FOR UPDATE (same lock taken by CandidateProfileService.uploadCV)
+      // so a saved CV cannot be deleted out from under an in-flight application.
+      const lockedProfiles = await tx.$queryRaw<
+        Array<{ id: string; name: string; cvUrl: string }>
+      >`
+        SELECT "id", "name", "cvUrl"
+        FROM "CandidateProfile"
+        WHERE "id" = ${profile.id}
+        FOR UPDATE
+      `;
+      const lockedProfile = lockedProfiles[0];
+      if (!lockedProfile) {
+        throw new AppError(httpStatus.NOT_FOUND, "Candidate not found.");
+      }
+
+      // Lock Job row FOR SHARE (serializes against updateJob's FOR UPDATE assessmentId lock
+      // while allowing concurrent applicants to apply to the same job without blocking each other).
+      const lockedJobs = await tx.$queryRaw<
+        Array<{
+          id: string;
+          status: JobStatus;
+          closesAt: Date | null;
+          assessmentId: string | null;
+        }>
+      >`
+        SELECT "id", "status"::text AS "status", "closesAt", "assessmentId"
+        FROM "Job"
+        WHERE "id" = ${job.id}
+        FOR SHARE
+      `;
+      const lockedJob = lockedJobs[0];
+      if (!lockedJob || lockedJob.status !== "ACTIVE") {
+        throw new AppError(httpStatus.NOT_FOUND, "Active job opening not found.");
+      }
+      if (!isJobOpen({ status: lockedJob.status, closesAt: lockedJob.closesAt }, clock.now())) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "This job opening has closed and is no longer accepting applications.",
+        );
+      }
+
+      const txExisting = await tx.application.findUnique({
+        where: {
+          jobId_candidateId: {
+            jobId: job.id,
+            candidateId: profile.id,
+          },
+        },
+        select: { id: true },
+      });
+      if (txExisting) {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "You have already applied to this job opening.",
+        );
+      }
+
+      const cvSnapshotUrl = uploadedCvUrl || lockedProfile.cvUrl?.trim() || "";
+      if (!cvSnapshotUrl) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "A saved CV on your profile (or an uploaded CV file) is required before applying.",
+        );
+      }
+
+      const initialStatus: ApplicationStatus = lockedJob.assessmentId
+        ? "ASSESSMENT_PENDING"
+        : "APPLIED";
+
+      const created = await tx.application.create({
+        data: {
+          jobId: job.id,
+          candidateId: profile.id,
+          status: initialStatus,
+          cvSnapshotUrl,
+          matchScore,
+          perSkillBreakdown: perSkillBreakdown as unknown as Prisma.InputJsonValue,
+        },
+        include: {
+          job: {
             select: {
               id: true,
               title: true,
-              description: true,
-              overallDurationSecs: true,
-              startsAt: true,
-              endsAt: true,
-              questions: {
-                select: { points: true },
+              status: true,
+              assessmentId: true,
+              assessment: {
+                select: {
+                  id: true,
+                  title: true,
+                  description: true,
+                  overallDurationSecs: true,
+                  startsAt: true,
+                  endsAt: true,
+                  questions: {
+                    select: { points: true },
+                  },
+                },
+              },
+              company: {
+                select: { id: true, name: true, logoUrl: true, verificationStatus: true },
               },
             },
           },
-          company: {
-            select: { id: true, name: true, logoUrl: true, verificationStatus: true },
-          },
         },
-      },
-    },
-  });
+      });
+
+      return { created, assessmentId: lockedJob.assessmentId };
+    });
+
+    application = txResult.created;
+    effectiveAssessmentId = txResult.assessmentId;
+  } catch (err) {
+    if (uploadedCvPublicId) {
+      void storage.deleteRaw(uploadedCvPublicId).catch(() => {});
+    }
+    if (isPrismaUniqueError(err)) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "You have already applied to this job opening.",
+      );
+    }
+    throw err;
+  }
 
   const notifications = [
     {
       userId,
-      category: job.assessmentId ? "ASSESSMENT_INVITE" : "APPLICATION",
-      title: job.assessmentId
+      category: effectiveAssessmentId ? "ASSESSMENT_INVITE" : "APPLICATION",
+      title: effectiveAssessmentId
         ? `Assessment Required: ${job.title}`
         : `Application Submitted: ${job.title}`,
-      message: job.assessmentId
+      message: effectiveAssessmentId
         ? `Your application to ${job.company.name} for ${job.title} was received. Complete the required assessment on mobile.`
         : `Your application to ${job.company.name} for ${job.title} has been submitted.`,
       targetUrl: "/candidate/applications",
@@ -640,6 +788,14 @@ const getJobApplicantsForRecruiter = async (
     throw new AppError(httpStatus.BAD_REQUEST, "Invalid application status filter.");
   }
 
+  const rawSearchTerm = typeof filters.searchTerm === "string" ? filters.searchTerm.trim() : "";
+  if (rawSearchTerm.length > APPLICATION_LIMITS.MAX_SEARCH_TERM_LENGTH) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Search term cannot exceed ${APPLICATION_LIMITS.MAX_SEARCH_TERM_LENGTH} characters.`,
+    );
+  }
+
   const { page, limit, skip } = parsePagination(filters.page, filters.limit);
 
   // Always fetch the full applicant pool for this job so pool maximums (M_k) reflect
@@ -732,6 +888,7 @@ const getJobApplicantsForRecruiter = async (
 
   const integritySummaryMap = await getCandidateIntegritySummaryMap(
     paged.map(({ app }) => app.candidateId),
+    { viewerCompanyId: recruiter.companyId },
   );
 
   const rankedApplicants = paged.map(({ app, ranking }, index) => {
@@ -862,46 +1019,103 @@ const updateApplicationStatus = async (
   userId: string,
   applicationId: string,
   payload: IUpdateApplicationStatusPayload,
+  deps?: { clock?: Clock },
 ) => {
+  const clock = deps?.clock ?? systemClock;
   const recruiter = await getRecruiterCompanyId(userId);
+  const terminalTarget = isTerminalApplicationStatus(payload.status);
 
-  const existing = await prisma.application.findFirst({
-    where: {
-      id: applicationId,
-      job: { companyId: recruiter.companyId },
-    },
-    include: {
-      job: {
-        select: {
-          title: true,
-          company: { select: { name: true } },
+  const txResult = await prisma.$transaction(async (tx) => {
+    // Match finalizeAttempt's lock ordering (AssessmentAttempt -> Application)
+    // whenever we may close an open attempt on a terminal transition to avoid deadlocks.
+    let openAttemptId: string | null = null;
+    if (terminalTarget) {
+      const lockedAttempts = await tx.$queryRaw<
+        Array<{ id: string; status: string }>
+      >`
+        SELECT "id", "status"::text AS "status"
+        FROM "AssessmentAttempt"
+        WHERE "applicationId" = ${applicationId}
+        FOR UPDATE
+      `;
+      if (lockedAttempts[0]?.status === "STARTED") {
+        openAttemptId = lockedAttempts[0].id;
+      }
+    }
+
+    const lockedApps = await tx.$queryRaw<
+      Array<{
+        id: string;
+        status: ApplicationStatus;
+        jobTitle: string;
+        companyName: string;
+        candidateUserId: string;
+      }>
+    >`
+      SELECT
+        a."id",
+        a."status"::text AS "status",
+        j."title" AS "jobTitle",
+        c."name" AS "companyName",
+        cp."userId" AS "candidateUserId"
+      FROM "Application" a
+      INNER JOIN "Job" j ON j."id" = a."jobId"
+      INNER JOIN "Company" c ON c."id" = j."companyId"
+      INNER JOIN "CandidateProfile" cp ON cp."id" = a."candidateId"
+      WHERE a."id" = ${applicationId} AND j."companyId" = ${recruiter.companyId}
+      FOR UPDATE OF a
+    `;
+
+    const lockedApp = lockedApps[0];
+    if (!lockedApp) {
+      throw new AppError(
+        httpStatus.NOT_FOUND,
+        "Application not found in your company.",
+      );
+    }
+
+    assertApplicationStatusTransition(lockedApp.status, payload.status);
+
+    const updated = await tx.application.update({
+      where: { id: lockedApp.id },
+      data: { status: payload.status },
+    });
+
+    if (terminalTarget && openAttemptId) {
+      const answers = await tx.assessmentAnswer.findMany({
+        where: { attemptId: openAttemptId },
+        select: { score: true },
+      });
+      const totalScore = Number(
+        answers.reduce((sum, ans) => sum + ans.score, 0).toFixed(2),
+      );
+      await tx.assessmentAttempt.updateMany({
+        where: { id: openAttemptId, status: "STARTED" },
+        data: {
+          status: "COMPLETED",
+          totalScore,
+          completedAt: clock.now(),
         },
-      },
-      candidate: { select: { userId: true } },
-    },
-  });
+      });
+    }
 
-  if (!existing) {
-    throw new AppError(
-      httpStatus.NOT_FOUND,
-      "Application not found in your company.",
-    );
-  }
-
-  const updated = await prisma.application.update({
-    where: { id: existing.id },
-    data: { status: payload.status },
+    return {
+      updated,
+      jobTitle: lockedApp.jobTitle,
+      companyName: lockedApp.companyName,
+      candidateUserId: lockedApp.candidateUserId,
+    };
   });
 
   await NotificationService.send({
-    userId: existing.candidate.userId,
+    userId: txResult.candidateUserId,
     category: "APPLICATION_STATUS",
-    title: `Application Update: ${existing.job.title}`,
-    message: `Your application to ${existing.job.company.name} for ${existing.job.title} is now ${payload.status}.`,
+    title: `Application Update: ${txResult.jobTitle}`,
+    message: `Your application to ${txResult.companyName} for ${txResult.jobTitle} is now ${payload.status}.`,
     targetUrl: "/candidate/applications",
   });
 
-  return updated;
+  return txResult.updated;
 };
 
 const fetchApplicationCvOrThrow = async (cvSnapshotUrl: string | null | undefined) => {
@@ -1407,9 +1621,10 @@ const compareJobCandidates = async (
       userPrompt,
       schema: verdictSchema,
       temperature: 0.2,
-      maxOutputTokens: 3072,
+      maxOutputTokens: 8192,
     });
   } catch (err) {
+    console.error("[compareJobCandidates] LLM comparison failed:", err);
     if (err instanceof AppError) {
       throw err;
     }
@@ -1452,6 +1667,259 @@ const compareJobCandidates = async (
   };
 };
 
+const PIPELINE_STAGE_LABELS: Partial<Record<ApplicationStatus, string>> = {
+  UNDER_REVIEW: "Under Review",
+  SHORTLISTED: "Shortlisted",
+  INTERVIEW: "Technical Interview",
+  REJECTED: "Rejected",
+};
+
+const getRecruiterDashboard = async (
+  userId: string,
+  deps?: { clock?: Clock },
+): Promise<IRecruiterDashboardResponse> => {
+  const { companyId } = await getRecruiterCompanyId(userId);
+  const now = (deps?.clock ?? systemClock).now();
+  const startOfTodayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const cutoff90d = new Date(startOfTodayUtc - 89 * 86_400_000);
+
+  const [
+    jobCounts,
+    statusCounts,
+    pendingReviews,
+    recentApps90d,
+    recentApps,
+    recentAttempts,
+  ] = await Promise.all([
+    prisma.job.groupBy({
+      by: ["status"],
+      where: { companyId },
+      _count: { _all: true },
+    }),
+    prisma.application.groupBy({
+        by: ["status"],
+        where: { job: { companyId } },
+        _count: { _all: true },
+      }),
+      prisma.assessmentAttempt.count({
+        where: {
+          status: { not: "STARTED" },
+          reviewVerdict: "PENDING",
+          application: { job: { companyId } },
+        },
+      }),
+      // shortcut: aggregates last 90d application rows in JS; switch to SQL date_trunc if a company exceeds ~50k apps per 90d
+      prisma.application.findMany({
+        where: { job: { companyId }, createdAt: { gte: cutoff90d } },
+        select: {
+          createdAt: true,
+          assessmentAttempt: {
+            select: {
+              reviewVerdict: true,
+              completedAt: true,
+              startedAt: true,
+              _count: { select: { integrityFlags: true } },
+            },
+          },
+        },
+      }),
+      prisma.application.findMany({
+        where: { job: { companyId } },
+        orderBy: { updatedAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          jobId: true,
+          status: true,
+          matchScore: true,
+          createdAt: true,
+          updatedAt: true,
+          candidate: { select: { name: true } },
+          job: { select: { title: true } },
+        },
+      }),
+      prisma.assessmentAttempt.findMany({
+        where: { status: { not: "STARTED" }, application: { job: { companyId } } },
+        orderBy: [
+          { reviewedAt: "desc" },
+          { completedAt: "desc" },
+          { startedAt: "desc" },
+        ],
+        take: 10,
+        select: {
+          id: true,
+          status: true,
+          reviewVerdict: true,
+          totalScore: true,
+          startedAt: true,
+          completedAt: true,
+          reviewedAt: true,
+          _count: { select: { integrityFlags: true } },
+          application: {
+            select: {
+              candidate: { select: { name: true } },
+              job: { select: { title: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+  let activeJobs = 0;
+  let totalJobs = 0;
+  for (const row of jobCounts) {
+    totalJobs += row._count._all;
+    if (row.status === "ACTIVE") {
+      activeJobs = row._count._all;
+    }
+  }
+
+  const statusMap = new Map<ApplicationStatus, number>();
+  for (const row of statusCounts) {
+    statusMap.set(row.status, row._count._all);
+  }
+
+  const underReview =
+    (statusMap.get("APPLIED") ?? 0) +
+    (statusMap.get("ASSESSMENT_PENDING") ?? 0) +
+    (statusMap.get("UNDER_REVIEW") ?? 0);
+  const shortlisted = statusMap.get("SHORTLISTED") ?? 0;
+  const interview = statusMap.get("INTERVIEW") ?? 0;
+  const rejected = statusMap.get("REJECTED") ?? 0;
+  const totalApplicants = underReview + shortlisted + interview + rejected;
+  const inPipelineCount = shortlisted + interview;
+
+  const throughput = buildRecruiterThroughput(
+    recentApps90d.map((app) => {
+      const attempt = app.assessmentAttempt;
+      const isFlagged = Boolean(
+        attempt &&
+          (attempt.reviewVerdict === "CONFIRMED_VIOLATION" ||
+            (attempt.reviewVerdict === "PENDING" &&
+              attempt._count.integrityFlags > 0)),
+      );
+      return {
+        createdAt: app.createdAt,
+        isFlagged,
+        flaggedAt: attempt?.completedAt ?? attempt?.startedAt ?? app.createdAt,
+      };
+    }),
+    now,
+  );
+
+  const appEvents: IRecruiterDashboardEvent[] = recentApps.map((app) => {
+    const candidateName = app.candidate.name;
+    const jobTitle = app.job.title;
+    const matchPct = Math.round(app.matchScore);
+    const href = `/recruiter/jobs/${encodeURIComponent(app.jobId)}/applicants`;
+
+    if (app.status === "APPLIED" || app.status === "ASSESSMENT_PENDING") {
+      return {
+        id: `app-${app.id}`,
+        kind: "APPLICATION",
+        tone: "neutral",
+        title: `${candidateName} applied for ${jobTitle}`,
+        detail: `Deterministic match ${matchPct}%`,
+        timestamp: app.updatedAt.toISOString(),
+        href,
+      };
+    }
+
+    const humanStage = PIPELINE_STAGE_LABELS[app.status] ?? app.status;
+    return {
+      id: `app-${app.id}`,
+      kind: "PIPELINE",
+      tone:
+        app.status === "SHORTLISTED" || app.status === "INTERVIEW"
+          ? "success"
+          : "neutral",
+      title: `${candidateName} moved to ${humanStage}`,
+      detail: `${jobTitle} · Match ${matchPct}%`,
+      timestamp: app.updatedAt.toISOString(),
+      href,
+    };
+  });
+
+  const attemptEvents: IRecruiterDashboardEvent[] = recentAttempts.map((attempt) => {
+    const candidateName = attempt.application.candidate.name;
+    const jobTitle = attempt.application.job.title;
+    const flagCount = attempt._count.integrityFlags;
+    const href = `/recruiter/assessments/${encodeURIComponent(attempt.id)}/review`;
+    const timestamp = (
+      attempt.reviewedAt ??
+      attempt.completedAt ??
+      attempt.startedAt
+    ).toISOString();
+
+    if (
+      attempt.reviewVerdict === "CONFIRMED_VIOLATION" ||
+      (attempt.reviewVerdict === "PENDING" && flagCount > 0)
+    ) {
+      return {
+        id: `attempt-${attempt.id}`,
+        kind: "INTEGRITY",
+        tone: "warning",
+        title:
+          attempt.reviewVerdict === "CONFIRMED_VIOLATION"
+            ? "Integrity violation confirmed"
+            : "Assessment flagged for review",
+        detail: `${candidateName} · ${jobTitle} (${flagCount} flag${flagCount === 1 ? "" : "s"})`,
+        timestamp,
+        href,
+      };
+    }
+
+    if (attempt.reviewVerdict === "NO_VIOLATION") {
+      return {
+        id: `attempt-${attempt.id}`,
+        kind: "ASSESSMENT",
+        tone: "success",
+        title: "Assessment review cleared",
+        detail: `${candidateName} · ${jobTitle} (Score ${attempt.totalScore})`,
+        timestamp,
+        href,
+      };
+    }
+
+    return {
+      id: `attempt-${attempt.id}`,
+      kind: "ASSESSMENT",
+      tone: "neutral",
+      title: "Assessment submitted for review",
+      detail: `${candidateName} · ${jobTitle} (Score ${attempt.totalScore})`,
+      timestamp,
+      href,
+    };
+  });
+
+  const recentEvents = [...appEvents, ...attemptEvents]
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+    .slice(0, 10);
+
+  return {
+    summary: {
+      activeJobs,
+      totalJobs,
+      totalApplicants,
+      pendingReviews,
+      shortlistedCount: shortlisted,
+      inPipelineCount,
+    },
+    pipeline: {
+      underReview,
+      shortlisted,
+      interview,
+      rejected,
+    },
+    throughput,
+    recentEvents,
+  };
+};
+
 export const ApplicationService = {
   applyToJob,
   getCandidateApplications,
@@ -1463,4 +1931,5 @@ export const ApplicationService = {
   getRecruiterApplicationCv,
   getCandidateApplicationCv,
   compareJobCandidates,
+  getRecruiterDashboard,
 };

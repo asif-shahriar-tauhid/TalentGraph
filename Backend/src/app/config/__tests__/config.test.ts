@@ -10,6 +10,7 @@ const BASE = {
   JWT_REFRESH_SECRET: "prod_refresh_secret_value_9876543210",
   SERVICE_API_KEY: "a-very-long-random-service-key-123456",
   SYSTEM_ADMIN_PASSWORD: "Str0ng&UniqueAdminPass",
+  TOKEN_ENCRYPTION_KEY: "0123456789abcdef".repeat(4),
 };
 
 const saved = { ...process.env };
@@ -73,5 +74,25 @@ describe("config env validation", () => {
   it("never falls back to a public service key in development", async () => {
     const config = await loadConfig({ NODE_ENV: "development", SERVICE_API_KEY: undefined });
     assert.equal(config.service_api_key, "");
+  });
+
+  it("loads optional *_1 LLM backup keys and defaults them to empty strings when unset", async () => {
+    const unset = await loadConfig({
+      GEMINI_API_KEY_1: undefined,
+      GROQ_API_KEY_1: undefined,
+      OPENROUTER_API_KEY_1: undefined,
+    });
+    assert.equal(unset.gemini_api_key_fallback, "");
+    assert.equal(unset.groq_api_key_fallback, "");
+    assert.equal(unset.openrouter_api_key_fallback, "");
+
+    const configured = await loadConfig({
+      GEMINI_API_KEY_1: "backup-gemini-key",
+      GROQ_API_KEY_1: "backup-groq-key",
+      OPENROUTER_API_KEY_1: "backup-openrouter-key",
+    });
+    assert.equal(configured.gemini_api_key_fallback, "backup-gemini-key");
+    assert.equal(configured.groq_api_key_fallback, "backup-groq-key");
+    assert.equal(configured.openrouter_api_key_fallback, "backup-openrouter-key");
   });
 });

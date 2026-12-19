@@ -131,7 +131,7 @@ void main() {
       expect(controller.mapDioException(e), isA<AppFailureUnauthorized>());
     });
 
-    test('403 → accessDenied', () {
+    test('403 → accountUnavailable', () {
       final controller = _createController();
       final e = DioException(
         requestOptions: RequestOptions(path: '/auth/me'),
@@ -142,7 +142,20 @@ void main() {
         ),
         type: DioExceptionType.badResponse,
       );
-      expect(controller.mapDioException(e), isA<AppFailureAccessDenied>());
+      final failure = controller.mapDioException(e);
+      expect(failure, isA<AppFailureAccountUnavailable>());
+      expect(controller.noticeFor(failure), AuthStrings.accountUnavailable);
+    });
+
+    test('connectionError → network', () {
+      final controller = _createController();
+      final e = DioException(
+        requestOptions: RequestOptions(path: '/auth/me'),
+        type: DioExceptionType.connectionError,
+      );
+      final failure = controller.mapDioException(e);
+      expect(failure, isA<AppFailureNetwork>());
+      expect(controller.noticeFor(failure), AuthStrings.network);
     });
 
     test('502 → server', () {

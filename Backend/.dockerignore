@@ -9,3 +9,6 @@ dist
 .gitignore
 Dockerfile
 .dockerignore
+docker-compose.test.yml
+scripts
+src/test

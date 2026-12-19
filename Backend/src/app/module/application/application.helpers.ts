@@ -5,6 +5,7 @@ import type {
   IDeterministicMatchResult,
   IPoolRelativeApplicantResult,
   IPoolRelativeSkillBreakdownItem,
+  IRecruiterThroughputSeries,
   ISkillBreakdownItem,
 } from "./application.interface";
 
@@ -58,13 +59,73 @@ export interface IPoolRelativeApplicantInput {
 const createdAtMs = (value: Date | string): number =>
   value instanceof Date ? value.getTime() : new Date(value).getTime();
 
+export interface ISkillContributionInput {
+  normalizedWeight: number;
+  minThreshold: number;
+  isPreferred: boolean;
+  rawScore: number;
+  evidenceCount: number;
+  denominator?: number;
+}
+
+export interface ISkillContributionResult {
+  effectiveScore: number;
+  metThreshold: boolean;
+  status: ISkillBreakdownItem["status"];
+  contribution: number;
+}
+
 /**
- * Deterministic, evidence-grounded match scoring (0-100):
- *  - Business Rule #1: skills with 0 Evidence rows contribute 0 and are marked UNVERIFIED.
- *  - Normalizes job skill weights to sum to 100.
- *  - Required (!isPreferred) skills meeting minThreshold, and all preferred skills, receive
- *    full proportional credit `(score / 100) * normalizedWeight`.
+ * Single canonical skill scoring function shared across apply, notifications,
+ * deterministic refresh, pool-relative ranking, and pairwise comparisons:
+ *  - Business Rule #1: skills with 0 Evidence rows contribute 0 and are UNVERIFIED.
+ *  - Required (!isPreferred) skills meeting minThreshold, and all preferred skills,
+ *    receive full proportional credit `normalizedWeight * (effectiveScore / denominator)`.
  *  - Required skills below minThreshold receive 0.5x penalized proportional credit.
+ */
+export const scoreSkillRequirement = (
+  input: ISkillContributionInput,
+): ISkillContributionResult => {
+  if (input.evidenceCount <= 0) {
+    return {
+      effectiveScore: 0,
+      metThreshold: false,
+      status: "UNVERIFIED",
+      contribution: 0,
+    };
+  }
+
+  const effectiveScore = clampScore(input.rawScore);
+  const metThreshold = effectiveScore >= input.minThreshold;
+  const safeDenominator =
+    typeof input.denominator === "number" &&
+    Number.isFinite(input.denominator) &&
+    input.denominator > 0
+      ? input.denominator
+      : 100;
+  const proportional =
+    input.normalizedWeight * (effectiveScore / safeDenominator);
+
+  if (input.isPreferred || metThreshold) {
+    return {
+      effectiveScore,
+      metThreshold,
+      status: "VERIFIED",
+      contribution: proportional,
+    };
+  }
+
+  return {
+    effectiveScore,
+    metThreshold: false,
+    status: "BELOW_THRESHOLD",
+    contribution: proportional * REQUIRED_BELOW_THRESHOLD_MULTIPLIER,
+  };
+};
+
+/**
+ * Deterministic, evidence-grounded match scoring (0-100) using denominator = 100.
+ * Delegates per-skill evaluation to `scoreSkillRequirement`.
  */
 export const computeDeterministicMatch = (
   requirements: IMatchRequirementInput[],
@@ -91,29 +152,16 @@ export const computeDeterministicMatch = (
     const evidenceCount = evidence.length;
     const evidenceTypes = [...new Set(evidence.map((e) => e.type))];
 
-    const effectiveScore =
-      evidenceCount > 0 ? clampScore(cs!.overallScore) : 0;
-    const metThreshold =
-      evidenceCount > 0 && effectiveScore >= req.minThreshold;
+    const scored = scoreSkillRequirement({
+      normalizedWeight,
+      minThreshold: req.minThreshold,
+      isPreferred: req.isPreferred,
+      rawScore: cs?.overallScore ?? 0,
+      evidenceCount,
+      denominator: 100,
+    });
 
-    let status: ISkillBreakdownItem["status"];
-    let contribution = 0;
-
-    if (evidenceCount === 0) {
-      status = "UNVERIFIED";
-      contribution = 0;
-    } else if (req.isPreferred || metThreshold) {
-      status = "VERIFIED";
-      contribution = (effectiveScore / 100) * normalizedWeight;
-    } else {
-      status = "BELOW_THRESHOLD";
-      contribution =
-        (effectiveScore / 100) *
-        normalizedWeight *
-        REQUIRED_BELOW_THRESHOLD_MULTIPLIER;
-    }
-
-    rawScoreTotal += contribution;
+    rawScoreTotal += scored.contribution;
 
     return {
       skillId: req.skillId,
@@ -123,18 +171,18 @@ export const computeDeterministicMatch = (
       normalizedWeight: round2(normalizedWeight),
       minThreshold: req.minThreshold,
       isPreferred: req.isPreferred,
-      candidateScore: round2(effectiveScore),
+      candidateScore: round2(scored.effectiveScore),
       evidenceCount,
       evidenceTypes,
-      metThreshold,
-      contribution: round2(contribution),
+      metThreshold: scored.metThreshold,
+      contribution: round2(scored.contribution),
       maxContribution: round2(normalizedWeight),
-      status,
+      status: scored.status,
     };
   });
 
   return {
-    matchScore: round2(Math.min(100, rawScoreTotal)),
+    matchScore: round2(clampScore(rawScoreTotal)),
     perSkillBreakdown,
   };
 };
@@ -142,7 +190,8 @@ export const computeDeterministicMatch = (
 /**
  * Computes live pool-relative weighted rankings across all applicants for a job.
  * Each skill's denominator is `max(poolMax, POOL_RELATIVE_MIN_FLOOR)` so weak or single-applicant
- * pools never yield inflated 100% scores, while strong pools normalize against the top peer.
+ * pools never yield inflated 100% scores, while delegating per-skill evaluation (including the
+ * 0.5x required below-threshold penalty) to `scoreSkillRequirement`.
  */
 export const computePoolRelativeRanking = (
   requirements: IPoolRelativeRequirementInput[],
@@ -200,6 +249,7 @@ export const computePoolRelativeRanking = (
 
   const results: IPoolRelativeApplicantResult[] = applicantSkillMaps.map(
     ({ app, skillMap }) => {
+      let rawWeightedTotal = 0;
       const perSkillBreakdown: IPoolRelativeSkillBreakdownItem[] =
         requirements.map((req) => {
           const rawWeight = req.weight > 0 ? req.weight : 1;
@@ -208,21 +258,19 @@ export const computePoolRelativeRanking = (
           const evidence = cs?.evidence ?? [];
           const evidenceCount = evidence.length;
           const evidenceTypes = [...new Set(evidence.map((e) => e.type))];
-          const rawScore = evidenceCount > 0 ? clampScore(cs!.overallScore) : 0;
-
           const stats = poolStatsBySkill.get(req.skillId)!;
-          const weightedContribution = round2(
-            normalizedWeight * (rawScore / stats.denominator),
-          );
-          const metThreshold =
-            evidenceCount > 0 && rawScore >= req.minThreshold;
 
-          const status: ISkillBreakdownItem["status"] =
-            evidenceCount === 0
-              ? "UNVERIFIED"
-              : req.isPreferred || metThreshold
-                ? "VERIFIED"
-                : "BELOW_THRESHOLD";
+          const scored = scoreSkillRequirement({
+            normalizedWeight,
+            minThreshold: req.minThreshold,
+            isPreferred: req.isPreferred,
+            rawScore: cs?.overallScore ?? 0,
+            evidenceCount,
+            denominator: stats.denominator,
+          });
+
+          rawWeightedTotal += scored.contribution;
+          const weightedContribution = round2(scored.contribution);
 
           return {
             skillId: req.skillId,
@@ -232,29 +280,22 @@ export const computePoolRelativeRanking = (
             normalizedWeight: round2(normalizedWeight),
             minThreshold: req.minThreshold,
             isPreferred: req.isPreferred,
-            rawScore: round2(rawScore),
-            candidateScore: round2(rawScore),
+            rawScore: round2(scored.effectiveScore),
+            candidateScore: round2(scored.effectiveScore),
             evidenceCount,
             evidenceTypes,
-            metThreshold,
+            metThreshold: scored.metThreshold,
             poolMax: stats.poolMax,
             denominator: stats.denominator,
             verifiedPoolCount: stats.verifiedPoolCount,
             weightedContribution,
             contribution: weightedContribution,
             maxContribution: round2(normalizedWeight),
-            status,
+            status: scored.status,
           };
         });
 
-      const weightedScore = round2(
-        clampScore(
-          perSkillBreakdown.reduce(
-            (sum, item) => sum + item.weightedContribution,
-            0,
-          ),
-        ),
-      );
+      const weightedScore = round2(clampScore(rawWeightedTotal));
 
       return {
         applicationId: app.applicationId,
@@ -481,4 +522,86 @@ export const sanitizeVerdictPermalinks = (
     ...verdict,
     verifiedPermalinks,
   };
+};
+
+const THROUGHPUT_WINDOWS: Array<{
+  key: "7D" | "30D" | "90D";
+  days: number;
+  labels: string[];
+}> = [
+  {
+    key: "7D",
+    days: 7,
+    labels: ["6d ago", "5d ago", "4d ago", "3d ago", "2d ago", "Yesterday", "Today"],
+  },
+  {
+    key: "30D",
+    days: 30,
+    labels: ["30d ago", "25d ago", "20d ago", "15d ago", "10d ago", "5d ago", "Today"],
+  },
+  {
+    key: "90D",
+    days: 90,
+    labels: ["90d ago", "75d ago", "60d ago", "45d ago", "30d ago", "15d ago", "Today"],
+  },
+];
+
+export const buildRecruiterThroughput = (
+  records: Array<{ createdAt: Date; isFlagged: boolean; flaggedAt?: Date | null }>,
+  now: Date,
+): Record<"7D" | "30D" | "90D", IRecruiterThroughputSeries> => {
+  const startOfTodayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const daysAgo = (date: Date) =>
+    Math.max(
+      0,
+      Math.floor(
+        (startOfTodayUtc -
+          Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())) /
+          86_400_000,
+      ),
+    );
+
+  const result = {} as Record<"7D" | "30D" | "90D", IRecruiterThroughputSeries>;
+
+  for (const win of THROUGHPUT_WINDOWS) {
+    const approved = Array.from({ length: 7 }, () => 0);
+    const flagged = Array.from({ length: 7 }, () => 0);
+    let approvedTotal = 0;
+    let flaggedTotal = 0;
+
+    for (const record of records) {
+      const targetDate = record.isFlagged
+        ? (record.flaggedAt ?? record.createdAt)
+        : record.createdAt;
+      const d = daysAgo(targetDate);
+      if (d >= win.days) continue;
+
+      const idx =
+        win.days === 7
+          ? 6 - d
+          : Math.min(6, Math.max(0, 6 - Math.floor((d * 7) / win.days)));
+
+      if (record.isFlagged) {
+        flagged[idx] += 1;
+        flaggedTotal += 1;
+      } else {
+        approved[idx] += 1;
+        approvedTotal += 1;
+      }
+    }
+
+    result[win.key] = {
+      labels: win.labels,
+      approved,
+      flagged,
+      approvedTotal,
+      flaggedTotal,
+    };
+  }
+
+  return result;
 };

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import httpStatus from "http-status";
 import config from "../../config";
 import { githubAuth } from "../../lib/githubAuth";
+import { extractAccessTokenFromRequest } from "../../middleware/checkAuth";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import type { IRequestUser } from "./auth.interface";
@@ -9,38 +10,47 @@ import {
   buildMobileRedirect,
   classifyGithubState,
   getRoleDashboardPath,
-  isSafeRedirectPath,
 } from "./auth.helpers";
 import { AuthService } from "./auth.service";
+import {
+  OAUTH_STATE_COOKIE_NAME,
+  consumeWebOAuthState,
+  issueWebOAuthState,
+  mapGithubProviderErrorToCode,
+  mapOAuthErrorToFixedCode,
+} from "./oauthState";
 
 const setAuthCookies = (res: Response, accessToken: string, refreshToken: string) => {
+  const isProd = config.node_env === "production";
   res.cookie("accessToken", accessToken, {
+    // shortcut: httpOnly deferred until frontend/ stops reading/writing accessToken via document.cookie
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
-    maxAge: 24 * 60 * 60 * 1000, // 1 day
+    maxAge: config.jwt_access_max_age_ms,
   });
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxAge: config.jwt_refresh_max_age_ms,
   });
 };
 
 const clearAuthCookies = (res: Response) => {
+  const isProd = config.node_env === "production";
   res.clearCookie("accessToken", {
     httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
   });
   res.clearCookie("refreshToken", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     path: "/",
   });
 };
@@ -78,8 +88,30 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getGithubAuthUrl = catchAsync(async (req: Request, res: Response) => {
-  const state = req.query.state as string | undefined;
-  const url = githubAuth.getGithubAuthUrl(state);
+  const rawState = typeof req.query.state === "string" ? req.query.state : undefined;
+  const flow = classifyGithubState(rawState);
+
+  if (flow === "mobile") {
+    const url = githubAuth.getGithubAuthUrl(rawState);
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "GitHub authorization URL generated.",
+      data: { url },
+    });
+    return;
+  }
+
+  const issued = await issueWebOAuthState({ redirectPath: rawState });
+  res.cookie(OAUTH_STATE_COOKIE_NAME, issued.cookieNonce, {
+    httpOnly: true,
+    secure: config.node_env === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: issued.maxAgeMs,
+  });
+
+  const url = githubAuth.getGithubAuthUrl(issued.state);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -112,7 +144,7 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
     res.redirect(
       buildMobileRedirect(config.mobile_callback_url, {
         ...(error || !code
-          ? { error: error || "github_authorization_cancelled" }
+          ? { error: mapGithubProviderErrorToCode(error) }
           : { code }),
         state,
       }),
@@ -120,9 +152,27 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
     return;
   }
 
+  const cookieNonce =
+    typeof req.cookies?.[OAUTH_STATE_COOKIE_NAME] === "string"
+      ? req.cookies[OAUTH_STATE_COOKIE_NAME]
+      : undefined;
+
+  res.clearCookie(OAUTH_STATE_COOKIE_NAME, {
+    httpOnly: true,
+    secure: config.node_env === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+
+  const consumed = await consumeWebOAuthState({ state, cookieNonce });
+  if (!consumed.valid) {
+    res.redirect(`${config.primary_frontend_url}/login?error=${consumed.errorCode}`);
+    return;
+  }
+
   if (error || !code) {
-    const errorMsg = encodeURIComponent(error || "github_authorization_cancelled");
-    res.redirect(`${config.frontend_url}/login?error=${errorMsg}`);
+    const errorCode = mapGithubProviderErrorToCode(error);
+    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
     return;
   }
 
@@ -130,14 +180,12 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
     const result = await AuthService.githubAuthCallback({ code });
     setAuthCookies(res, result.accessToken, result.refreshToken);
 
-    const targetPath = isSafeRedirectPath(state)
-      ? state
-      : getRoleDashboardPath(result.user.role);
-    res.redirect(`${config.frontend_url}${targetPath}`);
+    const targetPath = consumed.redirectPath ?? getRoleDashboardPath(result.user.role);
+    res.redirect(`${config.primary_frontend_url}${targetPath}`);
   } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "github_authentication_failed";
-    res.redirect(`${config.frontend_url}/login?error=${encodeURIComponent(message)}`);
+    console.error("[auth] GitHub OAuth callback failed:", err);
+    const errorCode = mapOAuthErrorToFixedCode(err);
+    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
   }
 });
 
@@ -167,7 +215,7 @@ const disconnectGithubAccount = catchAsync(async (req: Request, res: Response) =
 });
 
 const refreshToken = catchAsync(async (req: Request, res: Response) => {
-  const token = req.cookies?.refreshToken || req.body?.refreshToken;
+  const token = req.body?.refreshToken || req.cookies?.refreshToken;
   const result = await AuthService.refreshToken(token);
   setAuthCookies(res, result.accessToken, result.refreshToken);
   sendResponse(res, {
@@ -213,7 +261,12 @@ const changePassword = catchAsync(async (req: Request, res: Response) => {
 });
 
 const logout = catchAsync(async (req: Request, res: Response) => {
-  await AuthService.logout(req.cookies?.refreshToken || req.body?.refreshToken);
+  await AuthService.logout({
+    bodyRefreshToken: typeof req.body?.refreshToken === "string" ? req.body.refreshToken : undefined,
+    cookieRefreshToken:
+      typeof req.cookies?.refreshToken === "string" ? req.cookies.refreshToken : undefined,
+    accessToken: extractAccessTokenFromRequest(req),
+  });
   clearAuthCookies(res);
   sendResponse(res, {
     statusCode: httpStatus.OK,

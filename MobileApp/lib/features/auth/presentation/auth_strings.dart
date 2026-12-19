@@ -52,20 +52,35 @@ class AuthStrings {
 
   // Subscription & bKash Checkout
   static const String getPremium = 'Get Premium';
-  static const String upgradePlan = 'Upgrade Plan';
-  static const String currentPlan = 'Current Plan';
+  static const String upgradePlan = 'Subscription & Entitlements';
+  static const String currentPlan = 'Current Active Tier';
   static const String freePlan = 'Free';
   static const String premiumPlan = 'Premium';
   static const String activePlan = 'Active';
-  static const String freePlanPrice = '0 BDT';
-  static const String premiumPlanPrice = '299 BDT / month';
-  static const String freePlanSubtitle = 'For candidates getting started';
-  static const String premiumPlanSubtitle = 'For candidates who want to grow faster';
-  static const String getPremiumSubtitle = 'Unlock detailed skill analysis & roadmap · 299 BDT/mo';
-  static const String premiumPlanBilled = '299 BDT/mo · Billed via bKash';
+  static const String freeTierEyebrow = 'FREE ENGINEERING TIER';
+  static const String candidateFreePlan = 'Candidate Free';
+  static const String freePlanPrice = '৳0';
+  static const String freePlanPriceSuffix = '/ forever (no credit card needed)';
+  static const String freePlanSubtitle =
+      'Essential AST verification, unlimited job applications, and official ground-truth technical credentials without financial barriers.';
+  static const String freeEntitlementsHeading = 'INCLUDED ENTITLEMENTS';
+  static const String currentActivePlanLabel = 'Current Active Plan';
+  static const String freePlanFooter = 'Zero renewal charge • Permanent entitlement';
+  static const String premiumTierEyebrow = 'DIAGNOSTIC POWERHOUSE';
+  static const String candidatePremiumPlan = 'Candidate Premium';
+  static const String premiumTierBadge = 'Advanced Diagnostics';
+  static const String premiumPlanPrice = '৳299';
+  static const String premiumPlanPriceSuffix =
+      '/ month (BDT via Bangladesh Bank Gateway)';
+  static const String premiumPlanSubtitle =
+      'Deep-dive AST breakdown, on-demand performance sandboxes, and repo refactoring paths for serious engineering progression.';
+  static const String premiumFeaturesHeading = 'ALL FREE TIER FEATURES, PLUS:';
+  static const String getPremiumSubtitle =
+      'Deep-dive AST breakdown, katas & refactor roadmap · ৳299/mo';
+  static const String premiumPlanBilled = '৳299/mo · Billed via bKash';
   static const String fairnessNote =
-      'Payment never improves your score, percentile, or rank. Employer-required assessments remain free.';
-  static const String payWithBkash = 'Pay 299 BDT with bKash';
+      'Payment never boosts your candidate SkillGraph, match score, percentile rank, or recruiter visibility. Upgrading to Candidate Premium unlocks personalized deep-dive katas, advanced AST diagnostics, and architectural roadmaps.';
+  static const String payWithBkash = 'Pay ৳299 with bKash';
   static const String bkashMerchant = 'TalentGraph BD';
   static const String bkashAmount = '299.00 BDT';
   static const String bkashWalletLabel = 'bKash wallet number';
@@ -77,16 +92,6 @@ class AuthStrings {
   static const String transactionIdPrefix = 'TrxID: BKH';
   static const String receiptTitle = 'Receipt';
   static const String resetToFree = 'Reset to Free (Demo)';
-  static const String premiumFeaturesInclude = 'Includes all Free features';
-  static const String detailedSkillAnalysis = 'Detailed skill analysis';
-  static const String personalizedRoadmap = 'Personalized improvement roadmap';
-  static const String advancedPracticeAssessments = 'Advanced practice assessments';
-  static const String enhancedCareerInsights = 'Enhanced career insights';
-  static const String basicSkillGraph = 'Basic SkillGraph';
-  static const String cvGithubConnection = 'CV and GitHub connection';
-  static const String jobDiscoveryApplications = 'Job discovery and applications';
-  static const String applicationTracking = 'Application tracking';
-  static const String basicSkillGapInsights = 'Basic skill-gap insights';
 
   static const String cancelledDescription =
       'Your GitHub connection was not completed. You can try again whenever you\'re ready.';

@@ -334,3 +334,40 @@ export interface CandidateComparisonResponse {
   modelUsed: string;
   rubricVersion: string;
 }
+
+export interface RecruiterThroughputSeries {
+  labels: string[];
+  approved: number[];
+  flagged: number[];
+  approvedTotal: number;
+  flaggedTotal: number;
+}
+
+export interface RecruiterDashboardEvent {
+  id: string;
+  kind: "APPLICATION" | "PIPELINE" | "ASSESSMENT" | "INTEGRITY";
+  tone: "warning" | "success" | "neutral";
+  title: string;
+  detail: string;
+  timestamp: string;
+  href: string;
+}
+
+export interface RecruiterDashboardSummaryResponse {
+  summary: {
+    activeJobs: number;
+    totalJobs: number;
+    totalApplicants: number;
+    pendingReviews: number;
+    shortlistedCount: number;
+    inPipelineCount: number;
+  };
+  pipeline: {
+    underReview: number;
+    shortlisted: number;
+    interview: number;
+    rejected: number;
+  };
+  throughput: Record<"7D" | "30D" | "90D", RecruiterThroughputSeries>;
+  recentEvents: RecruiterDashboardEvent[];
+}

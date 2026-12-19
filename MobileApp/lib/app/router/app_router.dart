@@ -10,9 +10,12 @@ import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/applications/presentation/applied_jobs_screen.dart';
 import 'package:talentgraph/features/applications/presentation/skill_percentiles_screen.dart';
-import 'package:talentgraph/features/shell/shell.dart';
+import 'package:talentgraph/features/assessments/presentation/assessment_center_screen.dart';
+import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
+import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
 import 'package:talentgraph/shared/widgets/primary_button.dart';
+import 'package:talentgraph/shared/widgets/tg_app_bar.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
 import 'package:talentgraph/features/applications/presentation/review_application_screen.dart';
@@ -37,9 +40,11 @@ class _AuthRefreshListenable extends Listenable {
       listener();
     }
   }
-}
 
-final _authRefresh = _AuthRefreshListenable();
+  void dispose() {
+    _listeners.clear();
+  }
+}
 
 /// Redirect target for the given auth state and current location.
 /// Returns `null` when no redirect is needed.
@@ -69,13 +74,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   // its refreshListenable so redirect re-evaluates (e.g. cached session
   // resolved, OAuth completed, sign-out) without recreating the router
   // or resetting the active navigation stack.
+  final refreshListenable = _AuthRefreshListenable();
   ref.listen(authControllerProvider, (previous, next) {
-    _authRefresh.notify();
+    refreshListenable.notify();
   });
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: '/welcome',
-    refreshListenable: _authRefresh,
+    refreshListenable: refreshListenable,
     redirect: (context, state) {
       final authState = ref.read(authControllerProvider);
       return redirectFor(state.matchedLocation, authState);
@@ -93,11 +99,45 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/oauth-status',
         builder: (context, state) => const OAuthStatusScreen(),
       ),
-      GoRoute(
-        path: '/jobs',
-        pageBuilder:
-            (context, state) =>
-                const NoTransitionPage(child: ShellScreen(tabIndex: 0)),
+      StatefulShellRoute.indexedStack(
+        builder:
+            (context, state, navigationShell) =>
+                _StatefulAppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/jobs',
+                pageBuilder:
+                    (context, state) => const NoTransitionPage(
+                      child: RepaintBoundary(child: JobsDiscoveryScreen()),
+                    ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/assessments',
+                pageBuilder:
+                    (context, state) => const NoTransitionPage(
+                      child: RepaintBoundary(child: AssessmentCenterScreen()),
+                    ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/notifications',
+                pageBuilder:
+                    (context, state) => const NoTransitionPage(
+                      child: RepaintBoundary(child: NotificationsScreen()),
+                    ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/jobs/:id',
@@ -110,18 +150,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         builder:
             (context, state) =>
                 ReviewApplicationScreen(jobId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/assessments',
-        pageBuilder:
-            (context, state) =>
-                const NoTransitionPage(child: ShellScreen(tabIndex: 1)),
-      ),
-      GoRoute(
-        path: '/notifications',
-        pageBuilder:
-            (context, state) =>
-                const NoTransitionPage(child: ShellScreen(tabIndex: 2)),
       ),
       GoRoute(
         path: '/applied-jobs',
@@ -140,7 +168,74 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.onDispose(() {
+    refreshListenable.dispose();
+    router.dispose();
+  });
+
+  return router;
 });
+
+class _StatefulAppShell extends StatelessWidget {
+  const _StatefulAppShell({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  static const MethodChannel _lifecycleChannel = MethodChannel(
+    'com.groupf.talentgraph/app_lifecycle',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final currentIndex = navigationShell.currentIndex;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (currentIndex != 0) {
+          navigationShell.goBranch(0);
+          return;
+        }
+        try {
+          await _lifecycleChannel.invokeMethod('moveTaskToBack');
+        } on MissingPluginException {
+          // Channel unavailable (e.g. widget tests) — ignore.
+        }
+      },
+      child: Scaffold(
+        appBar: const TgAppBar(),
+        body: navigationShell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: currentIndex,
+          onDestinationSelected: (index) {
+            navigationShell.goBranch(
+              index,
+              initialLocation: index == currentIndex,
+            );
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.work_outline),
+              selectedIcon: Icon(Icons.work),
+              label: 'Jobs',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.assignment_outlined),
+              selectedIcon: Icon(Icons.assignment),
+              label: 'Assessments',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.notifications_outlined),
+              selectedIcon: Icon(Icons.notifications),
+              label: 'Notifications',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});

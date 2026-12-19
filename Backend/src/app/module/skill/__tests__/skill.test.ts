@@ -232,7 +232,7 @@ describe("SkillService", () => {
     assert.equal(dockerGap.gap, 50);
     assert.equal(dockerGap.percentile.isAvailable, false);
     assert.equal(dockerGap.percentile.percentile, null);
-    assert.equal(dockerGap.percentile.badge, "Verified · Building peer pool");
+    assert.equal(dockerGap.percentile.badge, "Unverified");
   });
 
   it("throws 404 for unknown skill or inactive job", async () => {

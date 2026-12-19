@@ -56,7 +56,10 @@ const getPublicJobs = catchAsync(async (req: Request, res: Response) => {
     workArrangement: normalizeQueryString(req.query.workArrangement),
     jobType: normalizeQueryString(req.query.jobType),
     experienceLevel: normalizeQueryString(req.query.experienceLevel),
+    sortBy: normalizeQueryString(req.query.sortBy),
+    timeRange: normalizeQueryString(req.query.timeRange),
   };
+  // RAG hook-in: pass `viewerUserId: extractOptionalUserId(req)` here when `sortBy === "best"` personalization is ready.
   const result = await JobService.getPublicJobs(filters);
 
   sendResponse(res, {

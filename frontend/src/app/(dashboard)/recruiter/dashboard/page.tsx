@@ -20,8 +20,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useMyCompany, useRecruiterJobs } from "@/hooks";
+import { useMyCompany, useRecruiterDashboard, useRecruiterJobs } from "@/hooks";
+import { downloadCsv } from "@/lib/csv";
+import { computeDaysRemaining, formatRelativeTime } from "@/lib/recruiterDashboard";
 import { useAuth } from "@/providers/authProvider";
+import type { RecruiterDashboardEvent } from "@/types";
 
 type Timeframe = "7D" | "30D" | "90D";
 type EventTone = "warning" | "success" | "neutral";
@@ -53,7 +56,7 @@ interface JobOpening {
   title: string;
   skills: string[];
   applicants: number;
-  daysRemaining: number;
+  daysRemaining: number | null;
   status: "Active";
 }
 
@@ -63,6 +66,7 @@ interface HiringEvent {
   detail: string;
   time: string;
   tone: EventTone;
+  href: string;
   Icon: LucideIcon;
 }
 
@@ -118,7 +122,7 @@ const INITIAL_EMPTY_DATA: RecruiterDashboardData = {
     "90D": emptySeries("90D"),
   },
   pipeline: [
-    { id: "review", label: "Under Review", count: 0, color: "#E5933A" },
+    { id: "review", label: "Applied & Under Review", count: 0, color: "#E5933A" },
     { id: "shortlisted", label: "Shortlisted", count: 0, color: "#4ADE80" },
     {
       id: "interview",
@@ -127,18 +131,25 @@ const INITIAL_EMPTY_DATA: RecruiterDashboardData = {
       color: "#95CCFF",
     },
     {
-      id: "decision",
-      label: "Final Offer Decision",
+      id: "rejected",
+      label: "Rejected",
       count: 0,
-      color: "#D4621A",
+      color: "#F43F5E",
     },
   ],
   jobOpenings: [],
   hiringEvents: [],
 };
 
+const EVENT_ICON_MAP: Record<RecruiterDashboardEvent["kind"], LucideIcon> = {
+  INTEGRITY: AlertTriangle,
+  ASSESSMENT: ShieldCheck,
+  PIPELINE: UserRoundCheck,
+  APPLICATION: Users,
+};
+
 const chartX = [70, 170, 270, 370, 470, 570, 670];
-const chartY = [20, 60, 100, 140, 148];
+const chartY = [20, 52, 84, 116, 148];
 const panelClass =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417] sm:p-5";
 const quietButtonClass =
@@ -154,32 +165,36 @@ function chartPolyline(values: number[], maxVal = 40) {
     .join(" ");
 }
 
-function downloadCsv(filename: string, rows: string[][]) {
-  const contents = rows
-    .map((row) =>
-      row.map((value) => `"${value.replaceAll('"', '""')}"`).join(","),
-    )
-    .join("\r\n");
-  const url = URL.createObjectURL(
-    new Blob(["\uFEFF", contents], { type: "text/csv;charset=utf-8" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
 export default function RecruiterDashboardPage() {
   const { user } = useAuth();
-  const { data: companyRes } = useMyCompany(Boolean(user));
-  const { data: jobsRes, isLoading: isJobsLoading } = useRecruiterJobs(
-    { limit: 100 },
+  const { data: companyRes, refetch: refetchCompany } = useMyCompany(
     Boolean(user),
   );
+  const {
+    data: jobsRes,
+    isLoading: isJobsLoading,
+    isError: isJobsError,
+    isFetching: isJobsFetching,
+    refetch: refetchJobs,
+  } = useRecruiterJobs({ status: "ACTIVE", limit: 100 }, Boolean(user));
+  const {
+    data: dashboardRes,
+    isError: isDashboardError,
+    isFetching: isDashboardFetching,
+    refetch: refetchDashboard,
+  } = useRecruiterDashboard(Boolean(user));
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isCompanyVerified = company?.verificationStatus === "VERIFIED";
   const backendJobs = useMemo(() => jobsRes?.data ?? [], [jobsRes?.data]);
+  const dashboard = dashboardRes?.data;
+  const isRefreshing = isJobsFetching || isDashboardFetching;
+  const hasLoadError = isJobsError || isDashboardError;
+
+  const refreshDashboard = () => {
+    setNowMs(Date.now());
+    void Promise.all([refetchCompany(), refetchJobs(), refetchDashboard()]);
+  };
 
   const data = useMemo<RecruiterDashboardData>(() => {
     const activeJobsList = backendJobs.filter((j) => j.status === "ACTIVE");
@@ -187,39 +202,86 @@ export default function RecruiterDashboardPage() {
       (sum, j) => sum + j._count.applications,
       0,
     );
-    const nowMs = Date.parse(
-      backendJobs[0]?.updatedAt || "2026-12-01T00:00:00.000Z",
-    );
-    const jobOpenings: JobOpening[] = activeJobsList.map((job) => {
-      const closesMs = job.closesAt ? Date.parse(job.closesAt) : NaN;
-      const daysRemaining = Number.isFinite(closesMs)
-        ? Math.max(0, Math.ceil((closesMs - nowMs) / 86_400_000))
-        : 30;
-      return {
-        id: job.id,
-        title: job.title,
-        skills: job.requirements.map((r) => `${r.skill.name} ${r.weight}%`),
-        applicants: job._count.applications,
-        daysRemaining,
-        status: "Active",
-      };
-    });
+    const jobOpenings: JobOpening[] = activeJobsList.map((job) => ({
+      id: job.id,
+      title: job.title,
+      skills: job.requirements.map((r) => `${r.skill.name} ${r.weight}%`),
+      applicants: job._count.applications,
+      daysRemaining: computeDaysRemaining(job.closesAt, nowMs),
+      status: "Active",
+    }));
+
+    const activeJobsCount = dashboard?.summary.activeJobs ?? activeJobsList.length;
+    const totalJobsCount = dashboard?.summary.totalJobs ?? backendJobs.length;
+    const pendingReviewsCount = dashboard?.summary.pendingReviews ?? 0;
+    const shortlistedCount = dashboard?.summary.shortlistedCount ?? 0;
+    const inPipelineCount = dashboard?.summary.inPipelineCount ?? 0;
+    const newApplicantsCount =
+      dashboard?.summary.totalApplicants ?? totalApplicants;
 
     return {
-      ...INITIAL_EMPTY_DATA,
       activeJobs: {
-        value: activeJobsList.length,
-        description: `${backendJobs.length} total postings`,
+        value: activeJobsCount,
+        description: `${totalJobsCount} total postings`,
         badge: isCompanyVerified ? "Verified Company" : "Verification Needed",
       },
       newApplicants: {
-        value: totalApplicants,
+        value: newApplicantsCount,
         description: "Across all company jobs",
-        badge: `${activeJobsList.length} Active Roles`,
+        badge: `${activeJobsCount} Active Roles`,
       },
+      pendingReviews: {
+        value: pendingReviewsCount,
+        description: "Human integrity queue",
+        badge:
+          pendingReviewsCount > 0
+            ? `${pendingReviewsCount} Needs Review`
+            : "Queue empty",
+      },
+      shortlistedTalent: {
+        value: shortlistedCount,
+        description: "Deterministic match",
+        badge: `${inPipelineCount} In Pipeline`,
+      },
+      throughput: dashboard?.throughput ?? INITIAL_EMPTY_DATA.throughput,
+      pipeline: [
+        {
+          id: "review",
+          label: "Applied & Under Review",
+          count: dashboard?.pipeline.underReview ?? 0,
+          color: "#E5933A",
+        },
+        {
+          id: "shortlisted",
+          label: "Shortlisted",
+          count: dashboard?.pipeline.shortlisted ?? 0,
+          color: "#4ADE80",
+        },
+        {
+          id: "interview",
+          label: "Technical Interview",
+          count: dashboard?.pipeline.interview ?? 0,
+          color: "#95CCFF",
+        },
+        {
+          id: "rejected",
+          label: "Rejected",
+          count: dashboard?.pipeline.rejected ?? 0,
+          color: "#F43F5E",
+        },
+      ],
       jobOpenings,
+      hiringEvents: (dashboard?.recentEvents ?? []).map((event) => ({
+        id: event.id,
+        title: event.title,
+        detail: event.detail,
+        time: formatRelativeTime(event.timestamp, nowMs),
+        tone: event.tone,
+        href: event.href,
+        Icon: EVENT_ICON_MAP[event.kind],
+      })),
     };
-  }, [backendJobs, isCompanyVerified]);
+  }, [backendJobs, dashboard, isCompanyVerified, nowMs]);
   const [timeframe, setTimeframe] = useState<Timeframe>("7D");
   const [search, setSearch] = useState("");
   const [jobWindow, setJobWindow] = useState<JobWindow>("All");
@@ -241,7 +303,8 @@ export default function RecruiterDashboardPage() {
             .toLowerCase()
             .includes(normalizedSearch);
         const matchesWindow =
-          jobWindow === "All" || job.daysRemaining <= 14;
+          jobWindow === "All" ||
+          (job.daysRemaining !== null && job.daysRemaining <= 14);
         return matchesSearch && matchesWindow;
       }),
     [data.jobOpenings, jobWindow, normalizedSearch],
@@ -270,7 +333,7 @@ export default function RecruiterDashboardPage() {
         job.title,
         job.skills.join("; "),
         String(job.applicants),
-        String(job.daysRemaining),
+        job.daysRemaining === null ? "No deadline" : String(job.daysRemaining),
         job.status,
       ]),
     ]);
@@ -308,11 +371,11 @@ export default function RecruiterDashboardPage() {
                 aria-hidden="true"
                 className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-slate-500 dark:text-zinc-400"
               />
-              <span className="sr-only">Search jobs and candidates</span>
+              <span className="sr-only">Search open jobs, skills, and recent events</span>
               <input
                 className="h-9 w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-[13px] text-[#090D16] placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.12] dark:bg-[#161619] dark:text-white dark:placeholder:text-zinc-400"
                 onChange={(event) => setSearch(event.currentTarget.value)}
-                placeholder="Search jobs or candidates..."
+                placeholder="Search jobs, skills, or events..."
                 type="search"
                 value={search}
               />
@@ -327,7 +390,8 @@ export default function RecruiterDashboardPage() {
             <div className="flex items-center gap-1 self-end sm:self-auto">
               <button
                 aria-label="Export filtered job openings to CSV"
-                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
+                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
+                disabled={filteredJobs.length === 0}
                 onClick={exportJobs}
                 title="Export filtered job openings to CSV"
                 type="button"
@@ -335,18 +399,51 @@ export default function RecruiterDashboardPage() {
                 <Download aria-hidden="true" className="size-[18px]" />
               </button>
               <button
-                aria-label="Reset dashboard filters"
-                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
-                onClick={resetFilters}
-                title="Reset dashboard filters"
+                aria-label="Refresh dashboard data"
+                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-400 dark:hover:bg-[#20242B] dark:hover:text-white"
+                disabled={isRefreshing}
+                onClick={refreshDashboard}
+                title="Refresh dashboard data"
                 type="button"
               >
-                <RefreshCw aria-hidden="true" className="size-[18px]" />
+                <RefreshCw
+                  aria-hidden="true"
+                  className={`size-[18px] ${isRefreshing ? "animate-spin" : ""}`}
+                />
               </button>
             </div>
           </div>
         </div>
       </header>
+
+      {hasLoadError && (
+        <section
+          aria-label="Dashboard data error"
+          role="alert"
+          className="flex min-w-0 flex-col gap-3 rounded-xl border border-red-300 bg-red-50 p-4 dark:border-red-900/60 dark:bg-[#1E1113] sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-red-300 bg-white text-red-700 dark:border-red-900/60 dark:bg-[#121417] dark:text-red-400">
+              <AlertTriangle aria-hidden="true" className="size-4" />
+            </span>
+            <p className="min-w-0 text-xs leading-relaxed text-red-900 dark:text-red-200">
+              Could not load live dashboard metrics. Numbers below may be incomplete.
+            </p>
+          </div>
+          <button
+            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 text-xs font-semibold text-red-800 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/60 dark:bg-[#121417] dark:text-red-300 dark:hover:bg-red-950/60"
+            disabled={isRefreshing}
+            onClick={refreshDashboard}
+            type="button"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+            />
+            Retry
+          </button>
+        </section>
+      )}
 
       {!isCompanyVerified && (
         <section
@@ -386,7 +483,7 @@ export default function RecruiterDashboardPage() {
             metric={data.activeJobs}
             Icon={BriefcaseBusiness}
             iconTone="brand"
-            badgeTone="success"
+            badgeTone={isCompanyVerified ? "success" : "warning"}
           />
           <MetricCard
             label="New Applicants"
@@ -400,7 +497,7 @@ export default function RecruiterDashboardPage() {
             metric={data.pendingReviews}
             Icon={ShieldCheck}
             iconTone="warning"
-            badgeTone="neutral"
+            badgeTone={data.pendingReviews.value > 0 ? "warning" : "neutral"}
           />
           <MetricCard
             label="Shortlisted Talent"
@@ -477,7 +574,9 @@ export default function RecruiterDashboardPage() {
                 />
               </div>
               <span className="font-mono text-xs text-muted-foreground">
-                No trend data
+                {hasThroughputData
+                  ? `${chart.approvedTotal + chart.flaggedTotal} evaluated (${timeframe})`
+                  : "No trend data"}
               </span>
             </div>
           </div>
@@ -601,7 +700,7 @@ export default function RecruiterDashboardPage() {
                     className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     href="/recruiter/jobs"
                   >
-                    View all ({data.jobOpenings.length})
+                    View all ({data.activeJobs.value})
                     <ArrowRight aria-hidden="true" className="size-3.5" />
                   </Link>
                 </div>
@@ -658,7 +757,11 @@ export default function RecruiterDashboardPage() {
                             </span>
                           </td>
                           <td className="px-3 py-3 text-right align-middle font-mono text-xs text-muted-foreground">
-                            {job.daysRemaining}d left
+                            {job.daysRemaining === null
+                              ? "No deadline"
+                              : job.daysRemaining === 0
+                                ? "Closing today"
+                                : `${job.daysRemaining}d left`}
                           </td>
                           <td className="py-3 pl-3 text-right align-middle">
                             <div className="flex items-center justify-end gap-1.5">
@@ -766,7 +869,8 @@ export default function RecruiterDashboardPage() {
                 Audit trail
               </span>
               <button
-                className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={filteredEvents.length === 0}
                 onClick={exportEvents}
                 type="button"
               >
@@ -803,7 +907,7 @@ function MetricCard({
   metric: RecruiterDashboardMetric;
   Icon: LucideIcon;
   iconTone: "brand" | "success" | "warning" | "neutral";
-  badgeTone: "success" | "neutral";
+  badgeTone: "success" | "warning" | "neutral";
 }) {
   const iconToneClass = {
     brand: "text-[#D4621A]",
@@ -814,6 +918,8 @@ function MetricCard({
   const badgeToneClass = {
     success:
       "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]",
+    warning:
+      "border-amber-200 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-[#E5933A]",
     neutral:
       "border-slate-200 bg-[#F8FAFC] text-slate-700 dark:border-white/[0.08] dark:bg-[#1A1E24] dark:text-zinc-300",
   }[badgeTone];
@@ -978,7 +1084,10 @@ function EventRow({ event }: { event: HiringEvent }) {
   const Icon = event.Icon;
 
   return (
-    <article className="group -mx-2 flex items-start gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-secondary/60 dark:hover:bg-[#1A1A1E]">
+    <Link
+      className="group -mx-2 flex items-start gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:hover:bg-[#1A1A1E]"
+      href={event.href}
+    >
       <span
         className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border ${toneClass}`}
       >
@@ -998,6 +1107,6 @@ function EventRow({ event }: { event: HiringEvent }) {
         aria-hidden="true"
         className="mt-1 size-4 shrink-0 text-[#52525B] transition-colors group-hover:text-foreground"
       />
-    </article>
+    </Link>
   );
 }

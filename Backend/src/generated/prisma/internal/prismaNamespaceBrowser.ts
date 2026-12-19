@@ -402,6 +402,11 @@ export const BackgroundJobScalarFieldEnum = {
   payload: 'payload',
   retryCount: 'retryCount',
   errorSummary: 'errorSummary',
+  leaseOwner: 'leaseOwner',
+  attemptToken: 'attemptToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  heartbeatAt: 'heartbeatAt',
+  quotaChargedAt: 'quotaChargedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

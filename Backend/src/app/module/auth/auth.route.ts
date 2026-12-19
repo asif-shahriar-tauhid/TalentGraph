@@ -9,44 +9,45 @@ const router = Router();
 
 const MIN = 60;
 const limits = {
-  register: rateLimit({ name: "register", windowSeconds: 60 * MIN, max: 5 }),
-  verifyEmail: rateLimit({ name: "verify-email", windowSeconds: 15 * MIN, max: 10, identity: emailIdentity }),
-  login: rateLimit({ name: "login", windowSeconds: 15 * MIN, max: 10, identity: emailIdentity }),
+  register: rateLimit({ name: "register", windowSeconds: 60 * MIN, max: 5, ipMax: 15, identity: emailIdentity }),
+  verifyEmail: rateLimit({ name: "verify-email", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
+  login: rateLimit({ name: "login", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   github: rateLimit({ name: "github", windowSeconds: 15 * MIN, max: 20 }),
+  githubCallback: rateLimit({ name: "github-callback", windowSeconds: 15 * MIN, max: 30 }),
   refresh: rateLimit({ name: "refresh", windowSeconds: 15 * MIN, max: 60 }),
-  forgotPassword: rateLimit({ name: "forgot-password", windowSeconds: 60 * MIN, max: 5, identity: emailIdentity }),
-  resetPassword: rateLimit({ name: "reset-password", windowSeconds: 15 * MIN, max: 10, identity: emailIdentity }),
+  forgotPassword: rateLimit({ name: "forgot-password", windowSeconds: 60 * MIN, max: 5, ipMax: 15, identity: emailIdentity }),
+  resetPassword: rateLimit({ name: "reset-password", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   changePassword: rateLimit({ name: "change-password", windowSeconds: 15 * MIN, max: 10 }),
 };
 
 router.post(
   "/register",
-  limits.register,
   validateRequest(AuthValidation.RegisterZodSchema),
+  limits.register,
   AuthController.registerUser,
 );
 
 router.post(
   "/verify-email",
-  limits.verifyEmail,
   validateRequest(AuthValidation.VerifyEmailZodSchema),
+  limits.verifyEmail,
   AuthController.verifyEmail,
 );
 
 router.post(
   "/login",
-  limits.login,
   validateRequest(AuthValidation.LoginZodSchema),
+  limits.login,
   AuthController.loginUser,
 );
 
 router.get("/github/url", AuthController.getGithubAuthUrl);
-router.get("/github/callback", AuthController.githubAuthRedirectCallback);
+router.get("/github/callback", limits.githubCallback, AuthController.githubAuthRedirectCallback);
 
 router.post(
   "/github",
-  limits.github,
   validateRequest(AuthValidation.GithubAuthZodSchema),
+  limits.github,
   AuthController.githubAuthCallback,
 );
 
@@ -67,23 +68,23 @@ router.post("/refresh-token", limits.refresh, AuthController.refreshToken);
 
 router.post(
   "/forgot-password",
-  limits.forgotPassword,
   validateRequest(AuthValidation.ForgotPasswordZodSchema),
+  limits.forgotPassword,
   AuthController.forgotPassword,
 );
 
 router.post(
   "/reset-password",
-  limits.resetPassword,
   validateRequest(AuthValidation.ResetPasswordZodSchema),
+  limits.resetPassword,
   AuthController.resetPassword,
 );
 
 router.post(
   "/change-password",
   auth(),
-  limits.changePassword,
   validateRequest(AuthValidation.ChangePasswordZodSchema),
+  limits.changePassword,
   AuthController.changePassword,
 );
 

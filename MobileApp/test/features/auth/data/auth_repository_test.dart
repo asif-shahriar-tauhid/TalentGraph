@@ -98,7 +98,7 @@ class FakeAuthApi implements AuthApi {
   }
 
   @override
-  Future<void> logout() async {}
+  Future<void> logout({String? refreshToken, String? accessToken}) async {}
 }
 
 void main() {
@@ -269,6 +269,79 @@ void main() {
           final uri = Uri.parse(url);
           final state = uri.queryParameters['state'] ?? '';
           return 'talentgraph://auth/callback?code=bad-code&state=$state';
+        },
+      );
+
+      final result = await repository.signIn();
+
+      expect(result, isA<AuthFailure>());
+      expect((result as AuthFailure).failure, isA<AppFailureFailed>());
+    });
+
+    test('exchangeCode 403 maps to AppFailureAccountUnavailable', () async {
+      fakeApi.exchangeCodeError = DioException(
+        requestOptions: RequestOptions(path: '/auth/github'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/auth/github'),
+          statusCode: 403,
+          data: {'success': false, 'statusCode': 403, 'message': 'blocked'},
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+      repository = AuthRepository(
+        api: fakeApi,
+        tokenStore: tokenStore,
+        authenticate: (url, scheme) async {
+          final uri = Uri.parse(url);
+          final state = uri.queryParameters['state'] ?? '';
+          return 'talentgraph://auth/callback?code=code&state=$state';
+        },
+      );
+
+      final result = await repository.signIn();
+
+      expect(result, isA<AuthFailure>());
+      expect((result as AuthFailure).failure, isA<AppFailureAccountUnavailable>());
+    });
+
+    test('exchangeCode connectionError maps to AppFailureNetwork', () async {
+      fakeApi.exchangeCodeError = DioException(
+        requestOptions: RequestOptions(path: '/auth/github'),
+        type: DioExceptionType.connectionError,
+        error: 'socket closed',
+      );
+
+      repository = AuthRepository(
+        api: fakeApi,
+        tokenStore: tokenStore,
+        authenticate: (url, scheme) async {
+          final uri = Uri.parse(url);
+          final state = uri.queryParameters['state'] ?? '';
+          return 'talentgraph://auth/callback?code=code&state=$state';
+        },
+      );
+
+      final result = await repository.signIn();
+
+      expect(result, isA<AuthFailure>());
+      expect((result as AuthFailure).failure, isA<AppFailureNetwork>());
+    });
+
+    test('malformed exchangeCode payload returns AppFailureFailed without TypeError', () async {
+      fakeApi.exchangeCodeResult = {
+        'user': 'not-a-map',
+        'accessToken': 123,
+        'refreshToken': null,
+      };
+
+      repository = AuthRepository(
+        api: fakeApi,
+        tokenStore: tokenStore,
+        authenticate: (url, scheme) async {
+          final uri = Uri.parse(url);
+          final state = uri.queryParameters['state'] ?? '';
+          return 'talentgraph://auth/callback?code=code&state=$state';
         },
       );
 

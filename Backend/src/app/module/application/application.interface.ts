@@ -121,3 +121,40 @@ export interface ICandidateComparisonResponse {
   modelUsed: string;
   rubricVersion: string;
 }
+
+export interface IRecruiterThroughputSeries {
+  labels: string[];
+  approved: number[];
+  flagged: number[];
+  approvedTotal: number;
+  flaggedTotal: number;
+}
+
+export interface IRecruiterDashboardEvent {
+  id: string;
+  kind: "APPLICATION" | "PIPELINE" | "ASSESSMENT" | "INTEGRITY";
+  tone: "warning" | "success" | "neutral";
+  title: string;
+  detail: string;
+  timestamp: string;
+  href: string;
+}
+
+export interface IRecruiterDashboardResponse {
+  summary: {
+    activeJobs: number;
+    totalJobs: number;
+    totalApplicants: number;
+    pendingReviews: number;
+    shortlistedCount: number;
+    inPipelineCount: number;
+  };
+  pipeline: {
+    underReview: number;
+    shortlisted: number;
+    interview: number;
+    rejected: number;
+  };
+  throughput: Record<"7D" | "30D" | "90D", IRecruiterThroughputSeries>;
+  recentEvents: IRecruiterDashboardEvent[];
+}

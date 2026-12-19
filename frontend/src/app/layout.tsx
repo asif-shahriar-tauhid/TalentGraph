@@ -4,10 +4,38 @@ import { GooeyToaster } from "@/components/ui/goey-toaster";
 import { GlobalHeader } from "@/components/layout/GlobalHeader";
 import Providers from "@/providers";
 
+function resolveMetadataBase(): URL {
+  const rawUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "http://localhost:3000");
+
+  try {
+    return new URL(rawUrl);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
+const APP_DESCRIPTION =
+  "Don't just claim a skill. Prove it. AI-assisted, evidence-grounded technical hiring connecting verified GitHub code, candidate CVs, and technical assessments.";
+
 export const metadata: Metadata = {
-  title: "TalentGraph | Evidence-Based Technical Recruitment",
-  description:
-    "Don't just claim a skill. Prove it. AI-assisted, evidence-grounded technical hiring connecting verified GitHub code, candidate CVs, and technical assessments.",
+  metadataBase: resolveMetadataBase(),
+  title: {
+    default: "TalentGraph | Evidence-Based Technical Recruitment",
+    template: "%s | TalentGraph",
+  },
+  description: APP_DESCRIPTION,
+  openGraph: {
+    title: "TalentGraph | Evidence-Based Technical Recruitment",
+    description: APP_DESCRIPTION,
+    siteName: "TalentGraph",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

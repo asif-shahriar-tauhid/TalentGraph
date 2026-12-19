@@ -64,8 +64,8 @@ export const globalErrorHandler = (
     }
   } else if (err instanceof Prisma.PrismaClientInitializationError) {
     if (err.errorCode === "P1000") {
-      statusCode = httpStatus.UNAUTHORIZED;
-      message = "Database authentication failed. Please check credentials.";
+      statusCode = httpStatus.SERVICE_UNAVAILABLE;
+      message = "Service temporarily unavailable. Please try again shortly.";
     } else if (err.errorCode === "P1001") {
       statusCode = httpStatus.SERVICE_UNAVAILABLE;
       message = "Cannot reach database server. Please check connectivity.";

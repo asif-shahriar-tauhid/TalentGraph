@@ -50,12 +50,25 @@ class AuthApi {
     return envelope['data'] as Map<String, dynamic>;
   }
 
-  /// POST /auth/logout — best-effort server-side cookie clear.
-  Future<void> logout() async {
+  /// POST /auth/logout — best-effort server-side session revocation via plain client.
+  /// Sends refreshToken in body and optional bearer accessToken so logout never
+  /// triggers an auth refresh loop on an expired session.
+  Future<void> logout({String? refreshToken, String? accessToken}) async {
     try {
-      await _dioClient.authed.post('/auth/logout');
+      final hasRefresh = refreshToken != null && refreshToken.isNotEmpty;
+      final hasAccess = accessToken != null && accessToken.isNotEmpty;
+      await _dioClient.plain.post(
+        '/auth/logout',
+        data: hasRefresh ? {'refreshToken': refreshToken} : null,
+        options:
+            hasAccess
+                ? Options(headers: {'Authorization': 'Bearer $accessToken'})
+                : null,
+      );
     } on DioException {
       // Best-effort only — device sign-out is local token deletion.
+    } catch (_) {
+      // Best-effort only — never block local sign-out.
     }
   }
 }

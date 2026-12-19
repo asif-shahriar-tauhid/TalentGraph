@@ -2,12 +2,12 @@ export type TGithubFlow = "web" | "mobile";
 
 /**
  * GitHub redirects every client to the same backend callback. We tell them apart by `state`:
- *  - empty, or a site-relative path ("/candidate")  -> web: backend exchanges the code and redirects
+ *  - empty, a site-relative path ("/candidate"), or a server-issued "web.<token>" -> web flow
  *  - anything else (the mobile app's random CSRF state) -> mobile: hand the raw code back via deep link
  */
 export const classifyGithubState = (state?: string): TGithubFlow => {
   if (!state) return "web";
-  return state.startsWith("/") ? "web" : "mobile";
+  return state.startsWith("/") || state.startsWith("web.") ? "web" : "mobile";
 };
 
 /** Only same-site relative paths, never protocol-relative or backslash tricks. */

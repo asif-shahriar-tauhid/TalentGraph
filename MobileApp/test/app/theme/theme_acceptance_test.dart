@@ -5,9 +5,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
 import 'package:talentgraph/app/theme/tg_colors.dart';
 import 'package:talentgraph/app/theme/theme_controller.dart';
+import 'package:talentgraph/features/auth/domain/auth_state.dart';
+import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
+import 'package:talentgraph/main.dart';
 import 'package:talentgraph/shared/widgets/primary_button.dart';
 import 'package:talentgraph/shared/widgets/state_banner.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
+
+class _SignedOutAuthNotifier extends AuthController {
+  @override
+  AuthState build() => const AuthSignedOut();
+}
 
 void main() {
   setUp(() {
@@ -66,6 +74,30 @@ void main() {
       await controller2.init();
       expect(controller2.state, ThemeMode.dark);
     });
+
+    testWidgets(
+      'bootstrapAppContainer initializes ThemeController before first frame',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({'theme_mode': false});
+
+        final container = await bootstrapAppContainer(
+          extraOverrides: [
+            authControllerProvider.overrideWith(_SignedOutAuthNotifier.new),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        expect(container.read(themeControllerProvider), ThemeMode.light);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(container: container, child: const MyApp()),
+        );
+        await tester.pump();
+
+        final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+        expect(app.themeMode, ThemeMode.light);
+      },
+    );
   });
 
   group('ThemeData', () {

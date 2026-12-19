@@ -2,15 +2,19 @@
   "name": "talentgraph-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --experimental-strip-types --test src/lib/__tests__/*.test.mjs"
   },
   "dependencies": {
-    "@base-ui/react": "^1.0.0-alpha.0",
+    "@base-ui/react": "^1.9.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.7",
     "class-variance-authority": "^0.7.1",
@@ -18,7 +22,7 @@
     "goey-toast": "^0.6.0",
     "gsap": "^3.15.1",
     "lucide-react": "^1.90.0",
-    "next": "16.5.1",
+    "next": "^16.5.2",
     "ofetch": "^1.4.1",
     "qrcode.react": "^4.2.0",
     "react": "19.3.1",
@@ -33,7 +37,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "^16.5.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^5"
   }

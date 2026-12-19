@@ -24,9 +24,12 @@ export const buildEvidenceBreakdown = (
 
 /**
  * Computes an anonymized skill percentile for a candidate against verified cohort scores.
- * When eligibleCohortSize < MIN_COHORT_REQUIRED (5), percentile is withheld (`null`,
- * `isAvailable: false`, badge `"Verified · Building peer pool"`) to avoid leaking small-cohort standings.
- * When eligibleCohortSize >= 5, computes strictly-lower peer percentile capped at 99.
+ * - When `isVerified` is false (0 evidence), percentile is withheld (`null`,
+ *   `isAvailable: false`, badge `"Unverified"`).
+ * - When verified and eligibleCohortSize < MIN_COHORT_REQUIRED (5), percentile is withheld
+ *   (`null`, `isAvailable: false`, badge `"Verified · Building peer pool"`) to avoid leaking
+ *   small-cohort standings.
+ * - When verified and eligibleCohortSize >= 5, computes strictly-lower peer percentile capped at 99.
  */
 export const computeAnonymizedPercentile = (
   skillId: string,
@@ -34,8 +37,21 @@ export const computeAnonymizedPercentile = (
   candidateScore: number,
   cohortScores: number[],
   minCohortRequired = MIN_COHORT_REQUIRED,
+  isVerified = true,
 ): ISkillPercentileResult => {
   const eligibleCohortSize = cohortScores.length;
+
+  if (!isVerified) {
+    return {
+      skillId,
+      skillName,
+      percentile: null,
+      isAvailable: false,
+      eligibleCohortSize,
+      minCohortRequired,
+      badge: "Unverified",
+    };
+  }
 
   if (eligibleCohortSize < minCohortRequired) {
     return {
