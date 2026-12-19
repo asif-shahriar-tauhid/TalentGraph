@@ -12,6 +12,7 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
+import { DeckSpreadGrid } from "@/components/ui/deck-spread-grid";
 import { FoldText } from "@/components/ui/fold-text";
 import ScrollStack, { ScrollStackItem } from "@/components/ui/scroll-stack";
 import { ThemedShinyText } from "@/components/ui/shiny-text";
@@ -370,7 +371,7 @@ export function Features() {
 
       <section
         aria-labelledby="screening-title"
-        className="px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="overflow-x-clip px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
@@ -467,7 +468,10 @@ export function Features() {
             </article>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <DeckSpreadGrid
+            className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+            threshold={0.35}
+          >
             {screeningPrinciples.map(({ title, description, status, color, icon: Icon }) => {
               const palette = {
                 green: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
@@ -478,7 +482,7 @@ export function Features() {
 
               return (
                 <article
-                  className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215]"
+                  className="h-full rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215]"
                   key={title}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -496,7 +500,7 @@ export function Features() {
                 </article>
               );
             })}
-          </div>
+          </DeckSpreadGrid>
         </div>
       </section>
     </div>

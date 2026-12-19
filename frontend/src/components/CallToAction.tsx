@@ -1,6 +1,6 @@
 import { ArrowRight, BriefcaseBusiness } from "lucide-react";
 import { ThemedMaskedHeading } from "@/components/ui/masked-heading";
-import { SpecularLink } from "@/components/ui/specular-button";
+import { PillActionLink } from "@/components/ui/pill-nav";
 
 export function CallToAction() {
   return (
@@ -59,22 +59,22 @@ export function CallToAction() {
             proof without black-box scores.
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <SpecularLink
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-4 py-3 text-base font-semibold text-[#17120F] shadow-lg shadow-[#F97316]/25 hover:bg-[#FB923C] sm:w-auto sm:px-6"
+            <PillActionLink
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-4 py-3 text-base font-semibold text-[#17120F] shadow-lg shadow-[#F97316]/25 sm:w-auto sm:px-6"
               href="/register"
-              tone="orange"
+              tone="primary"
             >
               Create Candidate Account
               <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
-            </SpecularLink>
-            <SpecularLink
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 hover:bg-slate-100 dark:border-white/15 dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1D22] sm:w-auto sm:px-6"
+            </PillActionLink>
+            <PillActionLink
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 dark:border-white/15 dark:bg-[#121417] dark:text-white sm:w-auto sm:px-6"
               href="/pricing"
               tone="outline"
             >
               <BriefcaseBusiness aria-hidden="true" className="size-5 shrink-0" />
               Post Verified Jobs
-            </SpecularLink>
+            </PillActionLink>
           </div>
         </div>
       </div>

@@ -3,8 +3,7 @@
 import { Download, Smartphone } from "lucide-react";
 
 const MOBILE_APP_DOWNLOAD_URL =
-  process.env.NEXT_PUBLIC_MOBILE_APP_DOWNLOAD_URL?.trim() ||
-  "https://github.com/asif-shahriar-tauhid/TalentGraph/releases/tag/v1.0";
+  "https://github.com/asif-shahriar-tauhid/TalentGraph/releases/download/v1.0%2C1/app-release.apk";
 
 export function CandidateAssessmentsView() {
   return (
@@ -38,6 +37,7 @@ export function CandidateAssessmentsView() {
           <div className="mt-7 flex w-full justify-center">
             <a
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-2.5 text-sm font-semibold text-[#18181B] shadow-md shadow-[#F97316]/20 transition-colors hover:bg-[#E85D04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#121417] sm:w-auto"
+              download="TalentGraph.apk"
               href={MOBILE_APP_DOWNLOAD_URL}
               rel="noopener noreferrer"
               target="_blank"
