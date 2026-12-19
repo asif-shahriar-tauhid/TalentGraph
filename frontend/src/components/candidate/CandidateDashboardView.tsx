@@ -15,8 +15,11 @@ import {
   Smartphone,
   type LucideIcon,
 } from "lucide-react";
+import { gsap } from "gsap";
 import Link from "next/link";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { PopInGrid } from "@/components/ui/pop-in-grid";
 import {
   useCandidateApplications,
   useCandidateCVStatus,
@@ -26,6 +29,9 @@ import {
   useSyncGithubRepos,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const cardClassName =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-5 lg:p-6 dark:border-white/[0.08] dark:bg-[#121417]";
@@ -39,7 +45,7 @@ interface KpiCardProps {
 
 function KpiCard({ label, value, detail, icon: Icon }: KpiCardProps) {
   return (
-    <article className="flex min-h-32 min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:p-5 dark:border-white/[0.08] dark:bg-[#121417]">
+    <article className="flex h-full min-h-32 min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:p-5 dark:border-white/[0.08] dark:bg-[#121417]">
       <div className="flex min-w-0 items-center justify-between gap-2">
         <h2 className="min-w-0 break-words text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
           {label}
@@ -102,6 +108,81 @@ export function CandidateDashboardView() {
     (app) => app.status === "INTERVIEW" || app.status === "SHORTLISTED",
   ).length;
   const isCVStatusUnavailable = Boolean(profile?.cvUrl && isCVStatusError);
+  const skillGraphSectionRef = useRef<HTMLElement>(null);
+  const displayedSkills = verifiedSkills.slice(0, 3);
+  const skillBarsKey = displayedSkills
+    .map(
+      (skill) =>
+        `${skill.id}:${Math.max(0, Math.min(100, Math.round(skill.overallScore)))}`,
+    )
+    .join("|");
+
+  useIsomorphicLayoutEffect(() => {
+    const section = skillGraphSectionRef.current;
+    if (!section || !skillBarsKey) return undefined;
+
+    const bars = Array.from(
+      section.querySelectorAll<HTMLElement>("[data-skill-bar]"),
+    );
+    if (!bars.length) return undefined;
+
+    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const settle = () => {
+      bars.forEach((bar) => {
+        gsap.set(bar, { width: `${bar.dataset.skillTarget ?? "0"}%` });
+      });
+    };
+
+    if (motionQuery?.matches) {
+      settle();
+      return undefined;
+    }
+
+    let hasPlayed = false;
+    let tween: gsap.core.Tween | null = null;
+
+    gsap.set(bars, { width: "0%" });
+
+    const play = () => {
+      if (hasPlayed) return;
+      hasPlayed = true;
+      tween?.kill();
+      tween = gsap.to(bars, {
+        width: (_index: number, target: HTMLElement) =>
+          `${target.dataset.skillTarget ?? "0"}%`,
+        duration: 0.85,
+        ease: "power3.out",
+        stagger: 0.12,
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          play();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 },
+    );
+    observer.observe(section);
+
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        hasPlayed = true;
+        tween?.kill();
+        observer.disconnect();
+        settle();
+      }
+    };
+    motionQuery?.addEventListener("change", onMotionChange);
+
+    return () => {
+      observer.disconnect();
+      motionQuery?.removeEventListener("change", onMotionChange);
+      tween?.kill();
+    };
+  }, [skillBarsKey]);
 
   return (
     <div className="min-w-0 space-y-3 overflow-x-clip sm:space-y-5">
@@ -239,9 +320,13 @@ export function CandidateDashboardView() {
         </div>
       </section>
 
-      <section
-        aria-label="Candidate dashboard summary"
+      <PopInGrid
+        ariaLabel="Candidate dashboard summary"
+        as="section"
         className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4"
+        duration={0.62}
+        stagger={0.06}
+        trigger="mount"
       >
         <KpiCard
           label="Active CV & Profile"
@@ -308,7 +393,7 @@ export function CandidateDashboardView() {
           }
           icon={Briefcase}
         />
-      </section>
+      </PopInGrid>
 
       <section className="min-w-0 space-y-3 sm:space-y-5">
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
@@ -407,7 +492,11 @@ export function CandidateDashboardView() {
         )}
       </section>
 
-      <section aria-labelledby="skillgraph-title" className={cardClassName}>
+      <section
+        ref={skillGraphSectionRef}
+        aria-labelledby="skillgraph-title"
+        className={cardClassName}
+      >
         <div className="flex min-w-0 items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/[0.08]">
           <div className="min-w-0">
             <h2
@@ -440,8 +529,8 @@ export function CandidateDashboardView() {
             >
               Loading verified skill evidence...
             </div>
-          ) : verifiedSkills.length > 0 ? (
-            verifiedSkills.slice(0, 3).map((skill) => {
+          ) : displayedSkills.length > 0 ? (
+            displayedSkills.map((skill) => {
               const score = Math.max(
                 0,
                 Math.min(100, Math.round(skill.overallScore)),
@@ -470,6 +559,8 @@ export function CandidateDashboardView() {
                   >
                     <span
                       className="block h-full rounded-full bg-[#D4621A]"
+                      data-skill-bar=""
+                      data-skill-target={score}
                       style={{ width: `${score}%` }}
                     />
                   </div>
