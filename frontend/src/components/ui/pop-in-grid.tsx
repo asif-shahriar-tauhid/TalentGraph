@@ -19,6 +19,10 @@ export interface PopInGridProps {
   className?: string;
   threshold?: number;
   stagger?: number;
+  duration?: number;
+  trigger?: "view" | "mount";
+  as?: "div" | "section";
+  ariaLabel?: string;
 }
 
 export function PopInGrid({
@@ -26,6 +30,10 @@ export function PopInGrid({
   className,
   threshold = 0.3,
   stagger = 0.1,
+  duration = 0.72,
+  trigger = "view",
+  as = "div",
+  ariaLabel,
 }: PopInGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const items = Children.toArray(children);
@@ -61,43 +69,54 @@ export function PopInGrid({
       tween = gsap.to(cards, {
         scale: 1,
         opacity: 1,
-        duration: 0.72,
+        duration,
         ease: "back.out(1.45)",
         stagger,
         clearProps: "transform,opacity",
       });
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          play();
-          observer.disconnect();
-        }
-      },
-      { threshold },
-    );
-    observer.observe(container);
+    let observer: IntersectionObserver | null = null;
+    if (trigger === "mount") {
+      play();
+    } else {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            play();
+            observer?.disconnect();
+          }
+        },
+        { threshold },
+      );
+      observer.observe(container);
+    }
 
     const onMotionChange = (event: MediaQueryListEvent) => {
       if (event.matches) {
         hasPlayed = true;
         tween?.kill();
-        observer.disconnect();
+        observer?.disconnect();
         gsap.set(cards, { clearProps: "transform,opacity" });
       }
     };
     motionQuery?.addEventListener("change", onMotionChange);
 
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       motionQuery?.removeEventListener("change", onMotionChange);
       tween?.kill();
     };
-  }, [items.length, stagger, threshold]);
+  }, [duration, items.length, stagger, threshold, trigger]);
+
+  const Component = as;
 
   return (
-    <div ref={containerRef} className={cn("relative", className)}>
+    <Component
+      ref={containerRef as React.RefObject<HTMLDivElement & HTMLElement>}
+      aria-label={ariaLabel}
+      className={cn("relative", className)}
+    >
       {items.map((child, index) => (
         <div
           className="h-full min-w-0 origin-center will-change-transform"
@@ -107,7 +126,7 @@ export function PopInGrid({
           {child}
         </div>
       ))}
-    </div>
+    </Component>
   );
 }
 
