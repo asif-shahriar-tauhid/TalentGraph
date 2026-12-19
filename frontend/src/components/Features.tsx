@@ -12,7 +12,11 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
-import Link from "next/link";
+import { DeckSpreadGrid } from "@/components/ui/deck-spread-grid";
+import { FoldText } from "@/components/ui/fold-text";
+import ScrollStack, { ScrollStackItem } from "@/components/ui/scroll-stack";
+import { ThemedShinyText } from "@/components/ui/shiny-text";
+import { SpecularLink } from "@/components/ui/specular-button";
 
 const steps = [
   {
@@ -235,13 +239,26 @@ export function Features() {
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-3xl space-y-3 text-center sm:mb-14">
             <p className="inline-flex rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-semibold tracking-[0.16em] text-orange-700 dark:text-orange-300 sm:text-xs">
-              EVIDENCE - BASED MATCHING TECHNOLOGY
+              <ThemedShinyText delay={2.2} speed={2.8} tone="accent">
+                EVIDENCE - BASED MATCHING TECHNOLOGY
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="features-title"
             >
-              Four Steps to Absolute Provenance
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.024}
+                text="Four Steps to Absolute Provenance"
+                trigger="scroll"
+              />
             </h2>
             <p className="mx-auto max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Connect candidate claims to inspectable sources, thoughtful review,
@@ -249,10 +266,21 @@ export function Features() {
             </p>
           </header>
 
-          <div className="space-y-4 sm:space-y-5">
+          <ScrollStack
+            useWindowScroll
+            smoothScroll={false}
+            stackPosition={80}
+            itemDistance={64}
+            itemStackDistance={18}
+            itemScale={0.03}
+            baseScale={0.9}
+            dimAmount={0.14}
+            holdDistance={48}
+          >
             {steps.map(({ number, title, description, tags, preview }) => (
-              <article
-                className="grid min-w-0 gap-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215] sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
+              <ScrollStackItem
+                as="article"
+                itemClassName="grid min-w-0 gap-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215] sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
                 key={number}
               >
                 <div className="flex min-w-0 flex-col">
@@ -277,9 +305,9 @@ export function Features() {
                   </div>
                 </div>
                 <StepPreview type={preview} />
-              </article>
+              </ScrollStackItem>
             ))}
-          </div>
+          </ScrollStack>
         </div>
       </section>
 
@@ -291,13 +319,26 @@ export function Features() {
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
-              One evidence graph. Two perspectives.
+              <ThemedShinyText delay={2.4} speed={2.6} tone="accent">
+                One evidence graph. Two perspectives.
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="audiences-title"
             >
-              Built for Two Rigorous Audiences
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.024}
+                text="Built for Two Rigorous Audiences"
+                trigger="scroll"
+              />
             </h2>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Give candidates a fair way to prove their skills and recruiters
@@ -330,18 +371,31 @@ export function Features() {
 
       <section
         aria-labelledby="screening-title"
-        className="px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="overflow-x-clip px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
-              Transparent by design
+              <ThemedShinyText delay={2.4} speed={2.6} tone="accent">
+                Transparent by design
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="screening-title"
             >
-              AI supports screening. People make decisions.
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.02}
+                text="AI supports screening. People make decisions."
+                trigger="scroll"
+              />
             </h2>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Technology organizes evidence and highlights relevant context. It
@@ -414,7 +468,10 @@ export function Features() {
             </article>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <DeckSpreadGrid
+            className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+            threshold={0.35}
+          >
             {screeningPrinciples.map(({ title, description, status, color, icon: Icon }) => {
               const palette = {
                 green: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
@@ -425,7 +482,7 @@ export function Features() {
 
               return (
                 <article
-                  className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215]"
+                  className="h-full rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215]"
                   key={title}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -443,7 +500,7 @@ export function Features() {
                 </article>
               );
             })}
-          </div>
+          </DeckSpreadGrid>
         </div>
       </section>
     </div>
@@ -496,13 +553,14 @@ function AudienceCard({
           </li>
         ))}
       </ul>
-      <Link
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${buttonClass}`}
+      <SpecularLink
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${buttonClass}`}
         href={href}
+        tone={isCandidate ? "emerald" : "burnt-orange"}
       >
         {action}
         <ArrowRight aria-hidden="true" className="size-4" />
-      </Link>
+      </SpecularLink>
     </article>
   );
 }

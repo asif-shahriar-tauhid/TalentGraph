@@ -11,14 +11,11 @@ import {
   LoaderCircle,
   QrCode,
   RefreshCw,
-  Send,
   ShieldCheck,
   Smartphone,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   useCandidateApplications,
@@ -86,8 +83,6 @@ export function CandidateDashboardView() {
   const { data: skillGraphRes } = useCandidateSkillGraph(Boolean(user));
   const { mutate: triggerSync, isPending: isSyncPending } =
     useSyncGithubRepos();
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [sendLinkMessage, setSendLinkMessage] = useState("");
 
   const quotaUsed = syncStatusRes?.data?.quotaDetails?.used ?? 0;
   const quotaTotal = syncStatusRes?.data?.quotaDetails?.total ?? 3;
@@ -107,13 +102,6 @@ export function CandidateDashboardView() {
     (app) => app.status === "INTERVIEW" || app.status === "SHORTLISTED",
   ).length;
   const isCVStatusUnavailable = Boolean(profile?.cvUrl && isCVStatusError);
-
-  const handleSendLink = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSendLinkMessage(
-      "No assessment is currently assigned, so no link was sent.",
-    );
-  };
 
   return (
     <div className="min-w-0 space-y-3 overflow-x-clip sm:space-y-5">
@@ -548,94 +536,6 @@ export function CandidateDashboardView() {
               </p>
             </div>
           </article>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="assessment-station-title"
-        className={cardClassName}
-      >
-        <div className="flex min-w-0 items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/[0.08]">
-          <div className="min-w-0">
-            <h2
-              id="assessment-station-title"
-              className="text-sm font-bold text-[#090D16] dark:text-white"
-            >
-              Mobile Assessment Station
-            </h2>
-            <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
-              The timed assessment runs in the TalentGraph Mobile App.
-            </p>
-          </div>
-          <Smartphone
-            aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-[#D4621A]"
-          />
-        </div>
-        <div className="mt-3 grid min-w-0 grid-cols-1 items-center gap-3 sm:mt-5 sm:gap-5 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col items-center rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-center dark:border-white/[0.08] dark:bg-[#0B0C0E] sm:p-5">
-            <div className="flex size-36 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-slate-500 dark:border-white/[0.08] dark:bg-[#121417] dark:text-zinc-400 sm:size-44">
-              <QrCode aria-hidden="true" className="size-12 text-[#D4621A]" />
-              <span className="mt-2 text-xs font-medium">
-                QR appears when assigned
-              </span>
-            </div>
-            <p className="mt-3 text-xs font-medium text-[#090D16] dark:text-white">
-              Exam slot:{" "}
-              <span className="font-mono text-[#D4621A]">
-                #EXAM-UNASSIGNED
-              </span>
-            </p>
-          </div>
-          <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
-            <div className="flex min-w-0 items-start gap-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
-              <UserRound
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-[#D4621A]"
-              />
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                Assessment invitations and launch instructions will appear
-                here. The website does not run timed assessments.
-              </p>
-            </div>
-            <form className="min-w-0 space-y-2" onSubmit={handleSendLink}>
-              <label
-                htmlFor="candidate-mobile-number"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400"
-              >
-                SMS Mobile App Magic Link
-              </label>
-              <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                <input
-                  id="candidate-mobile-number"
-                  autoComplete="tel"
-                  className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#090D16] placeholder:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:placeholder:text-zinc-500"
-                  onChange={(event) => {
-                    setPhoneNumber(event.target.value);
-                    setSendLinkMessage("");
-                  }}
-                  placeholder="+880 1XXX-XXXXXX"
-                  type="tel"
-                  value={phoneNumber}
-                />
-                <Button
-                  type="submit"
-                  variant="outline"
-                  className="h-10 shrink-0 gap-1.5 border-slate-200 bg-white text-xs text-[#090D16] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white"
-                >
-                  <Send aria-hidden="true" className="size-3.5" />
-                  <span>Send Link</span>
-                </Button>
-              </div>
-              <p
-                aria-live="polite"
-                className="min-h-4 text-xs text-slate-600 dark:text-zinc-400"
-                role="status"
-              >
-                {sendLinkMessage}
-              </p>
-            </form>
-          </div>
         </div>
       </section>
     </div>

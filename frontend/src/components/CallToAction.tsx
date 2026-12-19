@@ -1,5 +1,6 @@
 import { ArrowRight, BriefcaseBusiness } from "lucide-react";
-import Link from "next/link";
+import { ThemedMaskedHeading } from "@/components/ui/masked-heading";
+import { PillActionLink } from "@/components/ui/pill-nav";
 
 export function CallToAction() {
   return (
@@ -24,10 +25,33 @@ export function CallToAction() {
             className="font-serif text-3xl font-medium leading-[1.1] tracking-tight text-slate-950 dark:text-white lg:text-[38px]"
             id="final-cta-title"
           >
-            Ready to move beyond
-            <span className="block font-serif italic text-orange-700 dark:text-[#FDBA74]">
-              unverified CV claims?
-            </span>
+            <ThemedMaskedHeading
+              className="-mb-[0.18em] pb-[0.18em]"
+              drift={14}
+              duration={1.05}
+              fillScale={1.25}
+              parallax={18}
+              reveal="rise"
+              stagger={0.07}
+              tag="span"
+              text="Ready to move beyond"
+              tone="heading"
+              trigger="view"
+            />
+            <ThemedMaskedHeading
+              className="-mb-[0.18em] pb-[0.18em] pr-[0.12em] font-serif italic text-orange-700 dark:text-[#FDBA74]"
+              delay={0.22}
+              drift={14}
+              duration={1.05}
+              fillScale={1.25}
+              parallax={18}
+              reveal="rise"
+              stagger={0.07}
+              tag="span"
+              text="unverified CV claims?"
+              tone="accent"
+              trigger="view"
+            />
           </h2>
           <p className="mt-2.5 w-full text-sm leading-relaxed text-slate-700 dark:text-zinc-300 lg:text-[15px]">
             Join engineering leaders and software developers relying on
@@ -35,20 +59,22 @@ export function CallToAction() {
             proof without black-box scores.
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-4 py-3 text-base font-semibold text-[#17120F] shadow-lg shadow-[#F97316]/25 transition-colors hover:bg-[#FB923C] sm:w-auto sm:px-6"
+            <PillActionLink
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F97316] px-4 py-3 text-base font-semibold text-[#17120F] shadow-lg shadow-[#F97316]/25 sm:w-auto sm:px-6"
               href="/register"
+              tone="primary"
             >
               Create Candidate Account
               <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
-            </Link>
-            <Link
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-[#121417] dark:text-white dark:hover:bg-[#1A1D22] sm:w-auto sm:px-6"
+            </PillActionLink>
+            <PillActionLink
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-900 dark:border-white/15 dark:bg-[#121417] dark:text-white sm:w-auto sm:px-6"
               href="/pricing"
+              tone="outline"
             >
               <BriefcaseBusiness aria-hidden="true" className="size-5 shrink-0" />
               Post Verified Jobs
-            </Link>
+            </PillActionLink>
           </div>
         </div>
       </div>
