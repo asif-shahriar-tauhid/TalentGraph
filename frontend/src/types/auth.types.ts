@@ -70,6 +70,7 @@ export interface User {
   emailVerified: boolean;
   needPasswordChange?: boolean;
   githubId?: string | null;
+  googleId?: string | null;
   imageUrl?: string;
   imagePublicId?: string;
   authProvider: "CREDENTIAL" | "GITHUB" | "GOOGLE";

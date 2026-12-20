@@ -14,6 +14,7 @@ const limits = {
   login: rateLimit({ name: "login", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   github: rateLimit({ name: "github", windowSeconds: 15 * MIN, max: 20 }),
   githubCallback: rateLimit({ name: "github-callback", windowSeconds: 15 * MIN, max: 30 }),
+  googleCallback: rateLimit({ name: "google-callback", windowSeconds: 15 * MIN, max: 30 }),
   refresh: rateLimit({ name: "refresh", windowSeconds: 15 * MIN, max: 60 }),
   forgotPassword: rateLimit({ name: "forgot-password", windowSeconds: 60 * MIN, max: 5, ipMax: 15, identity: emailIdentity }),
   resetPassword: rateLimit({ name: "reset-password", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
@@ -43,6 +44,9 @@ router.post(
 
 router.get("/github/url", AuthController.getGithubAuthUrl);
 router.get("/github/callback", limits.githubCallback, AuthController.githubAuthRedirectCallback);
+
+router.get("/google/url", AuthController.getGoogleAuthUrl);
+router.get("/google/callback", limits.googleCallback, AuthController.googleAuthRedirectCallback);
 
 router.post(
   "/github",

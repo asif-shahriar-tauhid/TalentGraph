@@ -18,7 +18,13 @@ export const isSafeRedirectPath = (path?: string): path is string =>
   !path!.includes("\\") &&
   !/[\u0000-\u001f]/.test(path!) &&
   !path!.startsWith("/login") &&
-  !path!.startsWith("/register");
+  !path!.startsWith("/register") &&
+  !path!.startsWith("/signup");
+
+export const isSafeRecruiterRedirectPath = (path?: string): path is string =>
+  isSafeRedirectPath(path) &&
+  !path.startsWith("/candidate") &&
+  !path.startsWith("/admin");
 
 export const getRoleDashboardPath = (role: string): string => {
   if (role === "SYSTEM_ADMIN") return "/admin";

@@ -6,19 +6,28 @@ import { AppError } from "../../utils/AppError";
 import { isSafeRedirectPath } from "./auth.helpers";
 
 export const OAUTH_STATE_COOKIE_NAME = "gh_oauth_state";
+export const GOOGLE_OAUTH_STATE_COOKIE_NAME = "google_oauth_state";
 export const OAUTH_STATE_PREFIX = "web.";
 export const OAUTH_STATE_TTL_SECONDS = 10 * 60; // 10 minutes
+
+export type OAuthProvider = "github" | "google";
 
 export type FixedOAuthErrorCode =
   | "invalid_oauth_state"
   | "oauth_state_expired"
   | "github_authorization_cancelled"
   | "github_authorization_failed"
+  | "google_authorization_cancelled"
+  | "google_authorization_failed"
+  | "google_recruiter_only"
+  | "google_email_not_verified"
+  | "google_email_conflict"
   | "account_blocked"
   | "account_deleted"
   | "github_email_conflict"
   | "oauth_service_unavailable"
-  | "github_authentication_failed";
+  | "github_authentication_failed"
+  | "google_authentication_failed";
 
 export interface IOAuthStateStore {
   set(key: string, value: string, ttlSeconds: number): Promise<void>;
@@ -77,10 +86,12 @@ interface StoredOAuthState {
   nonceHash: string;
   redirectPath: string | null;
   expiresAtMs: number;
+  provider?: OAuthProvider;
 }
 
 export const issueWebOAuthState = async (opts: {
   redirectPath?: string;
+  provider?: OAuthProvider;
   ttlSeconds?: number;
   clock?: Clock;
   store?: IOAuthStateStore;
@@ -88,6 +99,7 @@ export const issueWebOAuthState = async (opts: {
   const ttlSeconds = opts.ttlSeconds ?? OAUTH_STATE_TTL_SECONDS;
   const clock = opts.clock ?? systemClock;
   const store = opts.store ?? redisOAuthStateStore;
+  const provider = opts.provider ?? "github";
 
   const state = `${OAUTH_STATE_PREFIX}${crypto.randomBytes(32).toString("base64url")}`;
   const cookieNonce = crypto.randomBytes(32).toString("base64url");
@@ -95,6 +107,7 @@ export const issueWebOAuthState = async (opts: {
     nonceHash: hashNonce(cookieNonce),
     redirectPath: isSafeRedirectPath(opts.redirectPath) ? opts.redirectPath : null,
     expiresAtMs: clock.nowMs() + ttlSeconds * 1000,
+    provider,
   };
 
   await store.set(`oauth-state:${state}`, JSON.stringify(payload), ttlSeconds);
@@ -113,11 +126,13 @@ export type ConsumeOAuthStateResult =
 export const consumeWebOAuthState = async (opts: {
   state?: string;
   cookieNonce?: string;
+  expectedProvider?: OAuthProvider;
   clock?: Clock;
   store?: IOAuthStateStore;
 }): Promise<ConsumeOAuthStateResult> => {
   const clock = opts.clock ?? systemClock;
   const store = opts.store ?? redisOAuthStateStore;
+  const expectedProvider = opts.expectedProvider ?? "github";
   const state = typeof opts.state === "string" ? opts.state.trim() : "";
 
   if (!state || !state.startsWith(OAUTH_STATE_PREFIX) || state.length < OAUTH_STATE_PREFIX.length + 16) {
@@ -139,6 +154,10 @@ export const consumeWebOAuthState = async (opts: {
   try {
     parsed = JSON.parse(raw) as StoredOAuthState;
   } catch {
+    return { valid: false, errorCode: "invalid_oauth_state" };
+  }
+
+  if ((parsed.provider ?? "github") !== expectedProvider) {
     return { valid: false, errorCode: "invalid_oauth_state" };
   }
 
@@ -166,16 +185,33 @@ export const mapGithubProviderErrorToCode = (errorParam?: string): FixedOAuthErr
   return "github_authorization_failed";
 };
 
+export const mapGoogleProviderErrorToCode = (errorParam?: string): FixedOAuthErrorCode => {
+  if (!errorParam || errorParam === "access_denied") {
+    return "google_authorization_cancelled";
+  }
+  return "google_authorization_failed";
+};
+
 /** Maps internal exceptions to a fixed allowlisted error code. Raw error messages NEVER leave the server. */
-export const mapOAuthErrorToFixedCode = (err: unknown): FixedOAuthErrorCode => {
+export const mapOAuthErrorToFixedCode = (
+  err: unknown,
+  provider: OAuthProvider = "github",
+): FixedOAuthErrorCode => {
   if (err instanceof AppError) {
     if (err.statusCode === httpStatus.SERVICE_UNAVAILABLE) return "oauth_service_unavailable";
-    if (err.statusCode === httpStatus.CONFLICT) return "github_email_conflict";
+    if (err.statusCode === httpStatus.CONFLICT) {
+      return provider === "google" ? "google_email_conflict" : "github_email_conflict";
+    }
+    if (err.statusCode === httpStatus.BAD_REQUEST && provider === "google") {
+      const lower = err.message.toLowerCase();
+      if (lower.includes("verified")) return "google_email_not_verified";
+    }
     if (err.statusCode === httpStatus.FORBIDDEN) {
       const lower = err.message.toLowerCase();
       if (lower.includes("blocked")) return "account_blocked";
       if (lower.includes("deleted") || lower.includes("no longer exists")) return "account_deleted";
+      if (provider === "google" && lower.includes("recruiter")) return "google_recruiter_only";
     }
   }
-  return "github_authentication_failed";
+  return provider === "google" ? "google_authentication_failed" : "github_authentication_failed";
 };

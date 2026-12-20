@@ -4,6 +4,7 @@ import ejs from "ejs";
 import httpStatus from "http-status";
 import config from "../../config";
 import { githubAuth } from "../../lib/githubAuth";
+import { googleAuth } from "../../lib/googleAuth";
 import { transporter } from "../../lib/nodemailer";
 import { OTP_EXPIRY_SECONDS, generateOtp, storeOtp, verifyOtp } from "../../lib/otp";
 import { SessionService } from "../../lib/session";
@@ -17,6 +18,7 @@ import type {
   IConnectGithubPayload,
   IForgotPasswordPayload,
   IGithubAuthPayload,
+  IGoogleAuthPayload,
   ILoginUserPayload,
   IRegisterUserPayload,
   IRequestUser,
@@ -154,6 +156,12 @@ const loginUser = async (payload: ILoginUserPayload) => {
         "This account was created with GitHub. Please log in using GitHub.",
       );
     }
+    if (user.googleId || user.authProvider === "GOOGLE") {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "This account was created with Google. Please log in using Google.",
+      );
+    }
     throw new AppError(httpStatus.UNAUTHORIZED, "Invalid email or password.");
   }
 
@@ -270,6 +278,103 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
   const { password: _, githubToken: _gh, ...userData } = user;
   return {
     user: { ...userData, isGithubConnected: true },
+    accessToken,
+    refreshToken,
+  };
+};
+
+const googleAuthCallback = async (payload: IGoogleAuthPayload) => {
+  const googleAccessToken = await googleAuth.getGoogleAccessToken(payload.code);
+  const googleProfile = await googleAuth.getGoogleUserProfile(googleAccessToken);
+
+  if (!googleProfile.emailVerified) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Your Google email address must be verified before signing in.",
+    );
+  }
+
+  // Match by Google sub first; fall back to verified email lookup only when emailVerified === true.
+  let user = await prisma.user.findUnique({
+    where: { googleId: googleProfile.id },
+    include: {
+      recruiterProfile: {
+        include: { company: true },
+      },
+    },
+  });
+
+  if (!user) {
+    user = await prisma.user.findUnique({
+      where: { email: googleProfile.email },
+      include: {
+        recruiterProfile: {
+          include: { company: true },
+        },
+      },
+    });
+  }
+
+  if (user) {
+    if (user.status === "BLOCKED") {
+      throw new AppError(httpStatus.FORBIDDEN, "Your account has been blocked.");
+    }
+    if (user.isDeleted || user.status === "DELETED") {
+      throw new AppError(httpStatus.FORBIDDEN, "Account no longer exists.");
+    }
+    if (user.role !== "RECRUITER") {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "Google sign-in is only available for recruiter accounts.",
+      );
+    }
+    if (user.googleId && user.googleId !== googleProfile.id) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "This email is already linked to a different Google account.",
+      );
+    }
+
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        googleId: user.googleId || googleProfile.id,
+        imageUrl: user.imageUrl || googleProfile.picture,
+        emailVerified: true,
+      },
+      include: {
+        recruiterProfile: {
+          include: { company: true },
+        },
+      },
+    });
+  } else {
+    user = await prisma.user.create({
+      data: {
+        name: googleProfile.name,
+        email: googleProfile.email,
+        googleId: googleProfile.id,
+        imageUrl: googleProfile.picture,
+        authProvider: "GOOGLE",
+        emailVerified: true,
+        role: "RECRUITER",
+      },
+      include: {
+        recruiterProfile: {
+          include: { company: true },
+        },
+      },
+    });
+  }
+
+  const { accessToken, refreshToken } = await SessionService.issueTokens(user);
+
+  const { password: _, githubToken: _gh, ...userData } = user;
+  return {
+    user: {
+      ...userData,
+      isGithubConnected: Boolean(user.githubId && user.githubToken),
+    },
     accessToken,
     refreshToken,
   };
@@ -547,6 +652,7 @@ export const AuthService = {
   verifyEmail,
   loginUser,
   githubAuthCallback,
+  googleAuthCallback,
   connectGithubAccount,
   disconnectGithubAccount,
   refreshToken,

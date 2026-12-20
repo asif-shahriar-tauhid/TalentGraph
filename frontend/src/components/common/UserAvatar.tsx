@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const ALLOWED_IMAGE_HOSTS = new Set([
   "res.cloudinary.com",
   "avatars.githubusercontent.com",
+  "lh3.googleusercontent.com",
 ]);
 
 const SIZE_CLASSES = {
