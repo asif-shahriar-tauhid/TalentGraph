@@ -12,7 +12,17 @@ import {
   Terminal,
   Users,
 } from "lucide-react";
-import Link from "next/link";
+import {
+  AnimatedWeightBars,
+  type WeightBarItem,
+} from "@/components/ui/animated-weight-bars";
+import { CodeTypewriterBox } from "@/components/ui/code-typewriter-box";
+import { DeckSpreadGrid } from "@/components/ui/deck-spread-grid";
+import { FoldText } from "@/components/ui/fold-text";
+import { PopInGrid } from "@/components/ui/pop-in-grid";
+import ScrollStack, { ScrollStackItem } from "@/components/ui/scroll-stack";
+import { ThemedShinyText } from "@/components/ui/shiny-text";
+import { SpecularLink } from "@/components/ui/specular-button";
 
 const steps = [
   {
@@ -91,6 +101,13 @@ const screeningPrinciples = [
     icon: Users,
   },
 ] as const;
+
+const matchWeights: readonly WeightBarItem[] = [
+  { label: "Repository evidence", value: "35%", percent: 35, color: "bg-orange-400" },
+  { label: "Technical assessment", value: "30%", percent: 30, color: "bg-violet-400" },
+  { label: "Role skills", value: "25%", percent: 25, color: "bg-sky-400" },
+  { label: "Experience", value: "10%", percent: 10, color: "bg-emerald-400" },
+];
 
 function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
   if (type === "sync") {
@@ -183,13 +200,6 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
     );
   }
 
-  const weights = [
-    { label: "Repository evidence", value: "35%", width: "w-[35%]", color: "bg-orange-400" },
-    { label: "Technical assessment", value: "30%", width: "w-[30%]", color: "bg-violet-400" },
-    { label: "Role skills", value: "25%", width: "w-[25%]", color: "bg-sky-400" },
-    { label: "Experience", value: "10%", width: "w-[10%]", color: "bg-emerald-400" },
-  ];
-
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-inner dark:border-zinc-800 dark:bg-[#09090B] sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
@@ -199,21 +209,7 @@ function StepPreview({ type }: { type: (typeof steps)[number]["preview"] }) {
         </span>
         <span className="text-xs text-zinc-500">ILLUSTRATIVE</span>
       </div>
-      <div className="space-y-3">
-        {weights.map(({ label, value, width, color }) => (
-          <div className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-3" key={label}>
-            <div>
-              <div className="mb-1.5 flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
-                <span>{label}</span>
-                <span>{value}</span>
-              </div>
-              <div className="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800">
-                <div className={`h-full rounded-full ${width} ${color}`} />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      <AnimatedWeightBars items={matchWeights} threshold={0.35} />
       <div className="mt-4 flex items-end justify-between border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <span className="text-xs text-zinc-500">DETERMINISTIC ROLE MATCH</span>
         <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
@@ -235,13 +231,26 @@ export function Features() {
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-3xl space-y-3 text-center sm:mb-14">
             <p className="inline-flex rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-semibold tracking-[0.16em] text-orange-700 dark:text-orange-300 sm:text-xs">
-              EVIDENCE - BASED MATCHING TECHNOLOGY
+              <ThemedShinyText delay={2.2} speed={2.8} tone="accent">
+                EVIDENCE - BASED MATCHING TECHNOLOGY
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="features-title"
             >
-              Four Steps to Absolute Provenance
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.024}
+                text="Four Steps to Absolute Provenance"
+                trigger="scroll"
+              />
             </h2>
             <p className="mx-auto max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Connect candidate claims to inspectable sources, thoughtful review,
@@ -249,10 +258,21 @@ export function Features() {
             </p>
           </header>
 
-          <div className="space-y-4 sm:space-y-5">
+          <ScrollStack
+            useWindowScroll
+            smoothScroll={false}
+            stackPosition={80}
+            itemDistance={64}
+            itemStackDistance={18}
+            itemScale={0.03}
+            baseScale={0.9}
+            dimAmount={0.14}
+            holdDistance={48}
+          >
             {steps.map(({ number, title, description, tags, preview }) => (
-              <article
-                className="grid min-w-0 gap-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215] sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
+              <ScrollStackItem
+                as="article"
+                itemClassName="grid min-w-0 gap-6 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215] sm:p-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-10 lg:p-8"
                 key={number}
               >
                 <div className="flex min-w-0 flex-col">
@@ -277,9 +297,9 @@ export function Features() {
                   </div>
                 </div>
                 <StepPreview type={preview} />
-              </article>
+              </ScrollStackItem>
             ))}
-          </div>
+          </ScrollStack>
         </div>
       </section>
 
@@ -291,13 +311,26 @@ export function Features() {
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
-              One evidence graph. Two perspectives.
+              <ThemedShinyText delay={2.4} speed={2.6} tone="accent">
+                One evidence graph. Two perspectives.
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="audiences-title"
             >
-              Built for Two Rigorous Audiences
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.024}
+                text="Built for Two Rigorous Audiences"
+                trigger="scroll"
+              />
             </h2>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Give candidates a fair way to prove their skills and recruiters
@@ -305,7 +338,11 @@ export function Features() {
             </p>
           </header>
 
-          <div className="grid gap-5 lg:grid-cols-2">
+          <PopInGrid
+            className="grid gap-5 lg:grid-cols-2"
+            stagger={0.1}
+            threshold={0.3}
+          >
             <AudienceCard
               title="For Candidates"
               subtitle="Make your engineering work speak for itself."
@@ -324,24 +361,37 @@ export function Features() {
               benefits={recruiterBenefits}
               accent="orange"
             />
-          </div>
+          </PopInGrid>
         </div>
       </section>
 
       <section
         aria-labelledby="screening-title"
-        className="px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+        className="overflow-x-clip px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
       >
         <div className="mx-auto max-w-7xl">
           <header className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700 dark:text-orange-300">
-              Transparent by design
+              <ThemedShinyText delay={2.4} speed={2.6} tone="accent">
+                Transparent by design
+              </ThemedShinyText>
             </p>
             <h2
               className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-4xl"
               id="screening-title"
             >
-              AI supports screening. People make decisions.
+              <FoldText
+                creaseShading={0.45}
+                duration={0.58}
+                foldAngle={88}
+                foldStyle="paper"
+                hinge="top"
+                perspective={700}
+                splitBy="char"
+                stagger={0.02}
+                text="AI supports screening. People make decisions."
+                trigger="scroll"
+              />
             </h2>
             <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-base">
               Technology organizes evidence and highlights relevant context. It
@@ -368,18 +418,7 @@ export function Features() {
                 No hidden score makes a hiring decision. Every signal can be
                 traced to its source and reviewed by a person.
               </p>
-              <div className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 font-mono text-xs leading-relaxed dark:border-zinc-800 dark:bg-[#09090B] sm:text-xs">
-                <p className="text-zinc-600 dark:text-zinc-500">{"// Evidence stays inspectable"}</p>
-                <p className="mt-2 text-zinc-700 dark:text-zinc-300">
-                  <span className="text-violet-700 dark:text-violet-400">match</span>.explain()
-                </p>
-                <p className="mt-1 text-emerald-700 dark:text-emerald-400">
-                  &rarr; criteria + weights + source evidence
-                </p>
-                <p className="mt-1 text-zinc-600 dark:text-zinc-500">
-                  &rarr; recruiter review required
-                </p>
-              </div>
+              <CodeTypewriterBox threshold={0.35} />
             </article>
 
             <article className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#121215] sm:p-7">
@@ -402,10 +441,11 @@ export function Features() {
                 predictably.
               </p>
               <div className="mt-5 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-[#09090B]">
-                <MetricBar label="Repository evidence" value="35%" color="bg-orange-400" width="w-[35%]" />
-                <MetricBar label="Technical assessment" value="30%" color="bg-violet-400" width="w-[30%]" />
-                <MetricBar label="Role skills" value="25%" color="bg-sky-400" width="w-[25%]" />
-                <MetricBar label="Experience" value="10%" color="bg-emerald-400" width="w-[10%]" />
+                <AnimatedWeightBars
+                  items={matchWeights}
+                  layout="full"
+                  threshold={0.35}
+                />
                 <div className="flex justify-between border-t border-zinc-200 pt-3 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-500">
                   <span>ROLE CRITERIA TOTAL</span>
                   <span className="font-semibold text-zinc-800 dark:text-zinc-200">100%</span>
@@ -414,7 +454,10 @@ export function Features() {
             </article>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <DeckSpreadGrid
+            className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+            threshold={0.35}
+          >
             {screeningPrinciples.map(({ title, description, status, color, icon: Icon }) => {
               const palette = {
                 green: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
@@ -425,7 +468,7 @@ export function Features() {
 
               return (
                 <article
-                  className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215]"
+                  className="h-full rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-[#121215]"
                   key={title}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -443,7 +486,7 @@ export function Features() {
                 </article>
               );
             })}
-          </div>
+          </DeckSpreadGrid>
         </div>
       </section>
     </div>
@@ -496,37 +539,14 @@ function AudienceCard({
           </li>
         ))}
       </ul>
-      <Link
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${buttonClass}`}
+      <SpecularLink
+        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${buttonClass}`}
         href={href}
+        tone={isCandidate ? "emerald" : "burnt-orange"}
       >
         {action}
         <ArrowRight aria-hidden="true" className="size-4" />
-      </Link>
+      </SpecularLink>
     </article>
-  );
-}
-
-function MetricBar({
-  label,
-  value,
-  color,
-  width,
-}: {
-  label: string;
-  value: string;
-  color: string;
-  width: string;
-}) {
-  return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
-        <span>{label}</span>
-        <span>{value}</span>
-      </div>
-      <div className="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800">
-        <div className={`h-full rounded-full ${width} ${color}`} />
-      </div>
-    </div>
   );
 }

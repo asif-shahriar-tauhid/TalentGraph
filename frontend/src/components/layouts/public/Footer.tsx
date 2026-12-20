@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
+import { ThemedShinyText } from "@/components/ui/shiny-text";
+import { SpecularLink } from "@/components/ui/specular-button";
 
 export function Footer() {
   return (
@@ -7,14 +9,24 @@ export function Footer() {
       <div className="mx-auto mb-4 grid w-full max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-6 lg:mb-5 lg:grid-cols-[1.2fr_0.8fr_1fr] lg:gap-8 lg:px-8">
         <div className="min-w-0">
           <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-            Let&apos;s design what&apos;s next.
+            <ThemedShinyText
+              className="-my-[0.04em] py-[0.04em]"
+              delay={2.4}
+              shineWidth={28}
+              softness={0.75}
+              speed={3}
+              tone="footer-dark"
+            >
+              Let&apos;s design what&apos;s next.
+            </ThemedShinyText>
           </h2>
-          <Link
-            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-bold uppercase tracking-wider text-black transition-colors hover:bg-white/85"
+          <SpecularLink
+            className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-white/85"
             href="mailto:team@talentgraph.io"
+            tone="footer-white"
           >
             Contact us
-          </Link>
+          </SpecularLink>
         </div>
 
         <nav
@@ -60,9 +72,19 @@ export function Footer() {
 
       <div
         aria-hidden="true"
-        className="w-full select-none bg-gradient-to-b from-white to-zinc-200 bg-clip-text pt-1 text-center text-[11.5vw] font-black uppercase leading-[0.8] tracking-tighter text-transparent lg:text-[12vw]"
+        className="w-full select-none pt-1 text-center text-[11.5vw] font-black uppercase leading-[0.8] tracking-tighter lg:text-[12vw]"
       >
-        TALENTGRAPH
+        <ThemedShinyText
+          angle={112}
+          delay={0.6}
+          glow={0.22}
+          shineWidth={28}
+          softness={0.78}
+          speed={2.4}
+          tone="footer-white"
+        >
+          TALENTGRAPH
+        </ThemedShinyText>
       </div>
     </footer>
   );
