@@ -259,7 +259,7 @@ export default function SignupPage() {
 
                 <div className="space-y-3">
                   <button
-                    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#30363D] bg-[#24292F] px-4 py-3 text-sm font-semibold text-[#F8FAFC] dark:text-white transition-colors hover:bg-[#1B1F23] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#30363D] bg-[#24292F] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1B1F23] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#3F3F46] dark:bg-[#24292F] dark:hover:bg-[#30363D]"
                     disabled={isPending}
                     onClick={handleGithubSignup}
                     type="button"
