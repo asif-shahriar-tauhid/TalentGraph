@@ -36,6 +36,7 @@ import {
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { normalizeHttpUrl } from "@/lib/url";
 import type { CompanyVerificationStatus } from "@/types";
 
 const panelClass =
@@ -141,11 +142,13 @@ export default function RecruiterCompanyPage() {
     if (!isPrimaryRecruiter) return;
     if (!entity.name.trim() || entity.name.trim().length < 2) return;
 
+    const website = normalizeHttpUrl(entity.website);
+
     if (!hasCompany) {
       createCompany(
         {
           name: entity.name.trim(),
-          website: entity.website.trim(),
+          website,
           description: entity.description.trim(),
         },
         {
@@ -158,7 +161,7 @@ export default function RecruiterCompanyPage() {
     updateCompany(
       {
         name: entity.name.trim(),
-        website: entity.website.trim(),
+        website,
         description: entity.description.trim(),
       },
       {
@@ -399,12 +402,13 @@ export default function RecruiterCompanyPage() {
                     disabled={!isPrimaryRecruiter}
                     className={fieldClass}
                     value={entity.name}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const value = e.currentTarget.value;
                       setEntityOverrides((prev) => ({
                         ...(prev ?? {}),
-                        name: e.currentTarget.value,
-                      }))
-                    }
+                        name: value,
+                      }));
+                    }}
                     placeholder="e.g. Acme Engineering Ltd."
                   />
                 </div>
@@ -417,16 +421,18 @@ export default function RecruiterCompanyPage() {
                   </label>
                   <input
                     id="company-website"
-                    type="url"
+                    inputMode="url"
+                    type="text"
                     disabled={!isPrimaryRecruiter}
                     className={fieldClass}
                     value={entity.website}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const value = e.currentTarget.value;
                       setEntityOverrides((prev) => ({
                         ...(prev ?? {}),
-                        website: e.currentTarget.value,
-                      }))
-                    }
+                        website: value,
+                      }));
+                    }}
                     placeholder="https://company.com"
                   />
                 </div>
@@ -446,12 +452,13 @@ export default function RecruiterCompanyPage() {
                   disabled={!isPrimaryRecruiter}
                   className={`${fieldClass} min-h-24 resize-y leading-relaxed`}
                   value={entity.description}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const value = e.currentTarget.value;
                     setEntityOverrides((prev) => ({
                       ...(prev ?? {}),
-                      description: e.currentTarget.value,
-                    }))
-                  }
+                      description: value,
+                    }));
+                  }}
                   placeholder="Describe your organization and engineering work."
                 />
               </div>
