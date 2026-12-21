@@ -16,6 +16,88 @@ export const resolvePrimaryFrontendUrl = (rawFrontendUrl?: string): string => {
   return first || "http://localhost:3000";
 };
 
+const parseUrlOrigin = (raw?: string): string | null => {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+};
+
+export interface GoogleCallbackValidationResult {
+  error: string | null;
+  warning: string | null;
+}
+
+export const validateProductionGoogleCallbackUrl = (opts: {
+  googleCallbackUrl: string;
+  primaryFrontendUrl: string;
+  explicitBackendUrl?: string;
+}): GoogleCallbackValidationResult => {
+  const callbackUrl = opts.googleCallbackUrl.trim();
+  if (!callbackUrl) {
+    return { error: null, warning: null };
+  }
+
+  let parsedCallback: URL;
+  try {
+    parsedCallback = new URL(callbackUrl);
+  } catch {
+    return {
+      error: `GOOGLE_CALLBACK_URL must be a valid URL (expected ${opts.primaryFrontendUrl}/api/v1/auth/google/callback)`,
+      warning: null,
+    };
+  }
+
+  if (parsedCallback.protocol !== "http:" && parsedCallback.protocol !== "https:") {
+    return {
+      error: `GOOGLE_CALLBACK_URL must use http(s) protocol (expected ${opts.primaryFrontendUrl}/api/v1/auth/google/callback)`,
+      warning: null,
+    };
+  }
+
+  const normalizedPath = parsedCallback.pathname.replace(/\/+$/, "");
+  if (normalizedPath !== "/api/v1/auth/google/callback") {
+    return {
+      error: `GOOGLE_CALLBACK_URL path must be /api/v1/auth/google/callback (got ${parsedCallback.pathname || "/"})`,
+      warning: null,
+    };
+  }
+
+  const frontendOrigin = parseUrlOrigin(opts.primaryFrontendUrl);
+  const backendOrigin = parseUrlOrigin(opts.explicitBackendUrl);
+
+  if (frontendOrigin && parsedCallback.origin === frontendOrigin) {
+    return { error: null, warning: null };
+  }
+
+  if (backendOrigin && parsedCallback.origin === backendOrigin) {
+    return {
+      error: null,
+      warning:
+        `[config] GOOGLE_CALLBACK_URL (${parsedCallback.origin}) matches BACKEND_URL instead of FRONTEND_URL (${frontendOrigin ?? opts.primaryFrontendUrl}). ` +
+        `Behind Vercel's /api/v1/* rewrite, set GOOGLE_CALLBACK_URL to ${opts.primaryFrontendUrl}/api/v1/auth/google/callback so OAuth state and auth cookies land on the frontend origin.`,
+    };
+  }
+
+  const allowedTargets = [
+    frontendOrigin ? `${frontendOrigin}/api/v1/auth/google/callback (FRONTEND_URL)` : null,
+    backendOrigin ? `${backendOrigin}/api/v1/auth/google/callback (BACKEND_URL)` : null,
+  ].filter(Boolean);
+
+  return {
+    error:
+      `GOOGLE_CALLBACK_URL origin (${parsedCallback.origin}) must match primary FRONTEND_URL` +
+      (backendOrigin ? " or BACKEND_URL" : "") +
+      (allowedTargets.length > 0 ? `. Expected ${allowedTargets.join(" or ")}` : ""),
+    warning: null,
+  };
+};
+
 export const parseDurationToMs = (raw: string | undefined, fallbackMs: number): number => {
   const trimmed = (raw ?? "").trim();
   if (!trimmed) return fallbackMs;
@@ -55,9 +137,17 @@ const isProduction = env.NODE_ENV === "production";
 const serviceApiKey = process.env.SERVICE_API_KEY || "";
 const systemAdminPassword = process.env.SYSTEM_ADMIN_PASSWORD || DEV_ADMIN_PASSWORD;
 const tokenEncryptionKey = (process.env.TOKEN_ENCRYPTION_KEY || "").trim();
+const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+const primaryFrontendUrl = resolvePrimaryFrontendUrl(frontendUrl);
+const rawBackendUrl = (process.env.BACKEND_URL || "").trim();
+const backendUrl = rawBackendUrl || "http://localhost:5000";
+const googleClientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
+const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || "").trim();
+const googleCallbackUrl = (process.env.GOOGLE_CALLBACK_URL || "").trim();
 
 if (isProduction) {
   const problems: string[] = [];
+  const warnings: string[] = [];
   if (!serviceApiKey || serviceApiKey.length < 24 || PLACEHOLDER.test(serviceApiKey)) {
     problems.push("SERVICE_API_KEY must be set to a strong value (>= 24 chars)");
   }
@@ -73,15 +163,32 @@ if (isProduction) {
   if (!tokenEncryptionKey || !HEX_64.test(tokenEncryptionKey)) {
     problems.push("TOKEN_ENCRYPTION_KEY must be a 64-character hex string (32 bytes) in production");
   }
+  if (googleClientId && PLACEHOLDER.test(googleClientId)) {
+    problems.push("GOOGLE_CLIENT_ID must not be a placeholder value");
+  }
+  if (googleClientSecret && PLACEHOLDER.test(googleClientSecret)) {
+    problems.push("GOOGLE_CLIENT_SECRET must not be a placeholder value");
+  }
+  const googleCallbackCheck = validateProductionGoogleCallbackUrl({
+    googleCallbackUrl,
+    primaryFrontendUrl,
+    explicitBackendUrl: rawBackendUrl,
+  });
+  if (googleCallbackCheck.error) {
+    problems.push(googleCallbackCheck.error);
+  } else if (googleCallbackCheck.warning) {
+    warnings.push(googleCallbackCheck.warning);
+  }
   if (problems.length > 0) {
     throw new Error(`Unsafe production configuration:\n - ${problems.join("\n - ")}`);
+  }
+  for (const warning of warnings) {
+    console.warn(warning);
   }
 } else if (!serviceApiKey) {
   console.warn("[config] SERVICE_API_KEY is not set: /service endpoints will reject all requests.");
 }
 
-const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
-const primaryFrontendUrl = resolvePrimaryFrontendUrl(frontendUrl);
 const jwtAccessExpiresIn = process.env.JWT_ACCESS_EXPIRES_IN || "15m";
 const jwtRefreshExpiresIn = process.env.JWT_REFRESH_EXPIRES_IN || "7d";
 const jwtAccessMaxAgeMs = parseDurationToMs(jwtAccessExpiresIn, 15 * 60 * 1000);
@@ -95,7 +202,7 @@ export default {
   trust_proxy: Number(process.env.TRUST_PROXY) || 0,
   frontend_url: frontendUrl,
   primary_frontend_url: primaryFrontendUrl,
-  backend_url: process.env.BACKEND_URL || "http://localhost:5000",
+  backend_url: backendUrl,
   bcrypt_salt_rounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
   jwt_access_secret: env.JWT_ACCESS_SECRET,
   jwt_refresh_secret: env.JWT_REFRESH_SECRET,
@@ -117,9 +224,9 @@ export default {
   github_client_id: process.env.GITHUB_CLIENT_ID || "",
   github_client_secret: process.env.GITHUB_CLIENT_SECRET || "",
   github_callback_url: process.env.GITHUB_CALLBACK_URL || "",
-  google_client_id: process.env.GOOGLE_CLIENT_ID || "",
-  google_client_secret: process.env.GOOGLE_CLIENT_SECRET || "",
-  google_callback_url: process.env.GOOGLE_CALLBACK_URL || "",
+  google_client_id: googleClientId,
+  google_client_secret: googleClientSecret,
+  google_callback_url: googleCallbackUrl,
   mobile_callback_url: process.env.MOBILE_CALLBACK_URL || "talentgraph://auth/callback",
   cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   cloudinary_api_key: process.env.CLOUDINARY_API_KEY,

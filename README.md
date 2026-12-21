@@ -606,6 +606,7 @@ Defined in [Backend/src/app/config/index.ts](Backend/src/app/config/index.ts) an
 | `MOBILE_CALLBACK_URL` | `talentgraph://auth/callback` | Deep-link URI for Flutter OAuth callback |
 | `SYSTEM_ADMIN_NAME` / `SYSTEM_ADMIN_EMAIL` / `SYSTEM_ADMIN_PASSWORD` | `System Admin` / `admin@talentgraph.com` / `AdminPassword@123` | Must not use default password in production |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL` | Optional locally | Required for GitHub OAuth & authenticated repo/GraphQL sync |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Optional locally | Required for recruiter Google OAuth; in production use `${FRONTEND_URL}/api/v1/auth/google/callback` behind Vercel's rewrite |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | `gemini-4-hydrogen` | Primary LLM provider |
 | `GROQ_API_KEY`, `GROQ_MODEL` | `openai/gpt-oss-120b` | First LLM fallback |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | `meta-llama/llama-3.3-70b-instruct:free` | Second LLM fallback |

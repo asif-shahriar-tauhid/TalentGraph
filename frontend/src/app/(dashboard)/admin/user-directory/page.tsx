@@ -52,6 +52,19 @@ function getRoleLabel(role: UserRole) {
   }
 }
 
+function getAuthProviderLabel(provider?: User["authProvider"]) {
+  switch (provider) {
+    case "GOOGLE":
+      return "Google OAuth";
+    case "GITHUB":
+      return "GitHub OAuth";
+    case "CREDENTIAL":
+      return "Email & Password";
+    default:
+      return provider ?? "Unknown";
+  }
+}
+
 function formatDate(value?: string | null) {
   if (!value) return "Not recorded";
   const date = new Date(value);
@@ -174,7 +187,7 @@ export default function UserDirectoryPage() {
         directoryUser.name,
         directoryUser.email,
         getRoleLabel(directoryUser.role),
-        directoryUser.authProvider,
+        getAuthProviderLabel(directoryUser.authProvider),
         accountStateLabel(directoryUser.status),
         directoryUser.createdAt ?? "",
       ]),
@@ -565,9 +578,7 @@ export default function UserDirectoryPage() {
                               {getRoleLabel(directoryUser.role)}
                             </span>
                             <span className="mt-1 block font-mono text-xs text-[#71717A]">
-                              {directoryUser.authProvider === "GITHUB"
-                                ? "GitHub OAuth"
-                                : directoryUser.authProvider}
+                              {getAuthProviderLabel(directoryUser.authProvider)}
                             </span>
                           </td>
                           <td className="px-4 py-3.5 text-[#71717A]">
@@ -691,7 +702,7 @@ export default function UserDirectoryPage() {
                       <div className="flex justify-between gap-3">
                         <dt className="text-[#71717A]">Provider</dt>
                         <dd className="text-right text-zinc-700 dark:text-[#D4D4D8]">
-                          {selectedUser.authProvider}
+                          {getAuthProviderLabel(selectedUser.authProvider)}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">

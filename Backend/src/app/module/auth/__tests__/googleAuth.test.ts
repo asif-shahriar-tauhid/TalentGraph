@@ -6,6 +6,7 @@ import app from "../../../../app";
 import { installFakeRedis } from "../../../../test/fakeRedis";
 import config from "../../../config";
 import { googleAuth } from "../../../lib/googleAuth";
+import { storeOtp } from "../../../lib/otp";
 import { prisma } from "../../../lib/prisma";
 import { SessionService } from "../../../lib/session";
 import { AppError } from "../../../utils/AppError";
@@ -553,5 +554,319 @@ describe("Recruiter-Only Web Google OAuth", () => {
         server.close((err) => (err ? reject(err) : resolve())),
       );
     }
+  });
+
+  it("rate-limits GET /google/url and GET /github/url and stops Redis oauth-state flooding at 429", async () => {
+    const stack = (AuthRoutes as any).stack as Array<{
+      route?: { path: string; stack: Array<{ handle: Function }> };
+    }>;
+    for (const path of ["/google/url", "/github/url"]) {
+      const route = stack.find((l) => l.route?.path === path)?.route;
+      assert.ok(route, `GET ${path} route must exist`);
+      assert.equal(
+        route.stack.some((s) => s.handle.name === "rateLimitMiddleware"),
+        true,
+        `GET ${path} must be rate limited`,
+      );
+    }
+
+    const server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+
+    try {
+      for (let i = 0; i < 30; i += 1) {
+        const resp = await fetch(`${baseUrl}/api/v1/auth/google/url`);
+        assert.equal(resp.status, 200, `Expected 200 on request #${i + 1}`);
+      }
+      const stateKeysBefore429 = [...store.strings.keys()].filter((k) =>
+        k.startsWith("oauth-state:"),
+      ).length;
+      assert.equal(stateKeysBefore429, 30);
+
+      const blockedResp = await fetch(`${baseUrl}/api/v1/auth/google/url`);
+      assert.equal(blockedResp.status, 429);
+      assert.ok(blockedResp.headers.get("retry-after"));
+
+      const stateKeysAfter429 = [...store.strings.keys()].filter((k) =>
+        k.startsWith("oauth-state:"),
+      ).length;
+      assert.equal(stateKeysAfter429, 30, "429 must not write another oauth-state key");
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      );
+    }
+  });
+
+  it("returns Google OAuth errors to allowlisted origin (/signup, /register) and falls back to /login for untrusted origins", async () => {
+    const cases: Array<{ origin: string; expectedPath: string; errorMode: "cancel" | "recruiter_only" }> = [
+      { origin: "/signup", expectedPath: "/signup?error=google_authorization_cancelled", errorMode: "cancel" },
+      { origin: "/register", expectedPath: "/register?error=google_recruiter_only", errorMode: "recruiter_only" },
+      { origin: "https://evil.com", expectedPath: "/login?error=google_authorization_cancelled", errorMode: "cancel" },
+      { origin: "//evil.com", expectedPath: "/login?error=google_authorization_cancelled", errorMode: "cancel" },
+      { origin: "/candidate", expectedPath: "/login?error=google_authorization_cancelled", errorMode: "cancel" },
+    ];
+
+    AuthService.googleAuthCallback = async () => {
+      throw new AppError(403, "Google sign-in is only available for recruiter accounts.");
+    };
+
+    const origErr = console.error;
+    console.error = () => {};
+    try {
+      for (const tc of cases) {
+        const urlRes = createMockRes();
+        await invokeHandler(
+          AuthController.getGoogleAuthUrl,
+          { query: { origin: tc.origin } },
+          urlRes,
+        );
+        const state = new URL(urlRes.jsonBody.data.url).searchParams.get("state")!;
+        const nonce = urlRes.cookiesSet.find(
+          (c) => c.name === GOOGLE_OAUTH_STATE_COOKIE_NAME,
+        )!.value;
+
+        const cbRes = createMockRes();
+        await invokeHandler(
+          AuthController.googleAuthRedirectCallback,
+          {
+            query:
+              tc.errorMode === "cancel"
+                ? { error: "access_denied", state }
+                : { code: "cand-code", state },
+            cookies: { [GOOGLE_OAUTH_STATE_COOKIE_NAME]: nonce },
+          },
+          cbRes,
+        );
+        assert.equal(
+          cbRes.redirectUrl,
+          `${config.primary_frontend_url}${tc.expectedPath}`,
+          `origin=${tc.origin}`,
+        );
+      }
+    } finally {
+      console.error = origErr;
+    }
+  });
+
+  it("redirects TimeoutError from Google OAuth callback to /login?error=google_authentication_failed", async () => {
+    const urlRes = createMockRes();
+    await invokeHandler(AuthController.getGoogleAuthUrl, { query: {} }, urlRes);
+    const state = new URL(urlRes.jsonBody.data.url).searchParams.get("state")!;
+    const nonce = urlRes.cookiesSet.find((c) => c.name === GOOGLE_OAUTH_STATE_COOKIE_NAME)!.value;
+
+    AuthService.googleAuthCallback = async () => {
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    };
+
+    const origErr = console.error;
+    console.error = () => {};
+    const cbRes = createMockRes();
+    try {
+      await invokeHandler(
+        AuthController.googleAuthRedirectCallback,
+        {
+          query: { code: "c-timeout", state },
+          cookies: { [GOOGLE_OAUTH_STATE_COOKIE_NAME]: nonce },
+        },
+        cbRes,
+      );
+    } finally {
+      console.error = origErr;
+    }
+
+    assert.equal(
+      cbRes.redirectUrl,
+      `${config.primary_frontend_url}/login?error=google_authentication_failed`,
+    );
+  });
+
+  it("exposes hasPassword boolean on getMe without leaking password hash", async () => {
+    (prisma.user as any).findUnique = async () => ({
+      id: "u-google-me",
+      name: "Google Recruiter",
+      email: "google-me@acme.io",
+      password: null,
+      role: "RECRUITER",
+      status: "ACTIVE",
+      authProvider: "GOOGLE",
+      googleId: "g-me-1",
+      githubId: null,
+      githubToken: null,
+      recruiterProfile: null,
+    });
+
+    const googleMe = await AuthService.getMe({
+      userId: "u-google-me",
+      email: "google-me@acme.io",
+      name: "Google Recruiter",
+      role: "RECRUITER",
+    });
+    assert.equal(googleMe.hasPassword, false);
+    assert.equal("password" in googleMe, false);
+
+    (prisma.user as any).findUnique = async () => ({
+      id: "u-cred-me",
+      name: "Credential Recruiter",
+      email: "cred-me@acme.io",
+      password: "$2b$10$hashedpasswordvalue",
+      role: "RECRUITER",
+      status: "ACTIVE",
+      authProvider: "CREDENTIAL",
+      googleId: null,
+      githubId: null,
+      githubToken: null,
+      recruiterProfile: null,
+    });
+
+    const credMe = await AuthService.getMe({
+      userId: "u-cred-me",
+      email: "cred-me@acme.io",
+      name: "Credential Recruiter",
+      role: "RECRUITER",
+    });
+    assert.equal(credMe.hasPassword, true);
+    assert.equal("password" in credMe, false);
+  });
+
+  it("rejects forgotPassword and resetPassword for passwordless Google and GitHub accounts", async () => {
+    let updateCalled = 0;
+    (prisma.user as any).update = async () => {
+      updateCalled += 1;
+      return { id: "should-not-update" };
+    };
+
+    const googleUser = {
+      id: "u-google-only",
+      name: "Google Only",
+      email: "google-only@acme.io",
+      password: null,
+      role: "RECRUITER",
+      status: "ACTIVE",
+      isDeleted: false,
+      authProvider: "GOOGLE",
+      googleId: "g-only-1",
+      githubId: null,
+    };
+
+    (prisma.user as any).findUnique = async () => googleUser;
+
+    await assert.rejects(
+      AuthService.forgotPassword({ email: googleUser.email }),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 400 &&
+        err.message === "This account uses Google sign-in and does not use a password.",
+    );
+    assert.equal(
+      store.strings.has(`forgot-password-otp:${googleUser.email}`),
+      false,
+      "Must not store OTP for passwordless Google account",
+    );
+
+    await storeOtp({
+      otpKey: `forgot-password-otp:${googleUser.email}`,
+      attemptsKey: `forgot-password-otp-attempts:${googleUser.email}`,
+      otp: "123456",
+      ttlSeconds: 300,
+    });
+    await assert.rejects(
+      AuthService.resetPassword({
+        email: googleUser.email,
+        otp: "123456",
+        newPassword: "NewPassword@123",
+      }),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 400 &&
+        err.message === "This account uses Google sign-in and does not use a password.",
+    );
+    assert.equal(updateCalled, 0);
+
+    const githubUser = {
+      id: "u-github-only",
+      name: "GitHub Only",
+      email: "github-only@dev.io",
+      password: null,
+      role: "CANDIDATE",
+      status: "ACTIVE",
+      isDeleted: false,
+      authProvider: "GITHUB",
+      googleId: null,
+      githubId: "gh-only-1",
+    };
+
+    (prisma.user as any).findUnique = async () => githubUser;
+
+    await assert.rejects(
+      AuthService.forgotPassword({ email: githubUser.email }),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 400 &&
+        err.message === "This account uses GitHub sign-in and does not use a password.",
+    );
+    assert.equal(store.strings.has(`forgot-password-otp:${githubUser.email}`), false);
+
+    await storeOtp({
+      otpKey: `forgot-password-otp:${githubUser.email}`,
+      attemptsKey: `forgot-password-otp-attempts:${githubUser.email}`,
+      otp: "654321",
+      ttlSeconds: 300,
+    });
+    await assert.rejects(
+      AuthService.resetPassword({
+        email: githubUser.email,
+        otp: "654321",
+        newPassword: "NewPassword@123",
+      }),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 400 &&
+        err.message === "This account uses GitHub sign-in and does not use a password.",
+    );
+    assert.equal(updateCalled, 0);
+  });
+
+  it("allows resetPassword for a CREDENTIAL recruiter who also linked Google OAuth", async () => {
+    const email = "linked-rec@acme.io";
+    (prisma.user as any).findUnique = async () => ({
+      id: "u-linked-rec",
+      name: "Linked Recruiter",
+      email,
+      password: "$2b$10$existinghashedpassword",
+      role: "RECRUITER",
+      status: "ACTIVE",
+      isDeleted: false,
+      authProvider: "CREDENTIAL",
+      googleId: "g-linked-1",
+      githubId: null,
+    });
+
+    let capturedUpdate: any = null;
+    (prisma.user as any).update = async (args: any) => {
+      capturedUpdate = args;
+      return { id: "u-linked-rec" };
+    };
+
+    await storeOtp({
+      otpKey: `forgot-password-otp:${email}`,
+      attemptsKey: `forgot-password-otp-attempts:${email}`,
+      otp: "246810",
+      ttlSeconds: 300,
+    });
+
+    await AuthService.resetPassword({
+      email,
+      otp: "246810",
+      newPassword: "NewPassword@123",
+    });
+
+    assert.equal(capturedUpdate?.where?.email, email);
+    assert.equal(typeof capturedUpdate?.data?.password, "string");
+    assert.notEqual(capturedUpdate?.data?.password, "NewPassword@123");
+    assert.equal(capturedUpdate?.data?.needPasswordChange, false);
   });
 });

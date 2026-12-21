@@ -74,6 +74,7 @@ export interface User {
   imageUrl?: string;
   imagePublicId?: string;
   authProvider: "CREDENTIAL" | "GITHUB" | "GOOGLE";
+  hasPassword?: boolean;
   isAssessmentBanned?: boolean;
   isGithubConnected?: boolean;
   isDeleted?: boolean;

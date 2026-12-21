@@ -8,6 +8,7 @@ import {
 const AUTH_PAGES = [
   "/login",
   "/register",
+  "/signup",
   "/forgot-password",
   "/reset-password",
   "/account-verify",
@@ -72,6 +73,7 @@ export const config = {
     "/admin/:path*",
     "/login",
     "/register",
+    "/signup",
     "/forgot-password",
     "/reset-password",
     "/account-verify",

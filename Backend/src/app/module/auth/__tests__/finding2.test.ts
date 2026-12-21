@@ -276,7 +276,7 @@ describe("Finding 2: Single-Use Cookie-Bound OAuth State & Fixed Error Codes", (
     });
     assert.deepEqual(c3, { valid: false, errorCode: "oauth_state_expired" });
 
-    // Confirm GET /github/callback has rateLimitMiddleware attached
+    // Confirm GET /github/callback and GET /github/url have rateLimitMiddleware attached
     const stack = (AuthRoutes as any).stack as Array<{
       route?: { path: string; stack: Array<{ handle: Function }> };
     }>;
@@ -286,6 +286,38 @@ describe("Finding 2: Single-Use Cookie-Bound OAuth State & Fixed Error Codes", (
       cbRoute.stack.some((s) => s.handle.name === "rateLimitMiddleware"),
       true,
       "GET /github/callback must be rate limited",
+    );
+    const urlRoute = stack.find((l) => l.route?.path === "/github/url")?.route;
+    assert.ok(urlRoute);
+    assert.equal(
+      urlRoute.stack.some((s) => s.handle.name === "rateLimitMiddleware"),
+      true,
+      "GET /github/url must be rate limited",
+    );
+  });
+
+  it("2.6 redirects GitHub OAuth errors back to allowlisted origin /signup when provided", async () => {
+    const urlRes = createMockRes();
+    await invokeHandler(
+      AuthController.getGithubAuthUrl,
+      { query: { state: "/candidate", origin: "/signup" } },
+      urlRes,
+    );
+    const issuedState = new URL(urlRes.jsonBody.data.url).searchParams.get("state")!;
+    const nonce = urlRes.cookiesSet.find((c) => c.name === "gh_oauth_state")!.value;
+
+    const cbRes = createMockRes();
+    await invokeHandler(
+      AuthController.githubAuthRedirectCallback,
+      {
+        query: { error: "access_denied", state: issuedState },
+        cookies: { gh_oauth_state: nonce },
+      },
+      cbRes,
+    );
+    assert.ok(
+      cbRes.redirectUrl?.endsWith("/signup?error=github_authorization_cancelled"),
+      `Expected /signup error redirect, got "${cbRes.redirectUrl}"`,
     );
   });
 });

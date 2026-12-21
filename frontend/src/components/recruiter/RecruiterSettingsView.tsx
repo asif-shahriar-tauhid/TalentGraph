@@ -61,6 +61,12 @@ export default function RecruiterSettingsView() {
 
   const displayName = nameOverride ?? user?.name ?? "";
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
+  const isPasswordlessOAuth =
+    user?.hasPassword === false ||
+    (user?.hasPassword === undefined &&
+      (user?.authProvider === "GOOGLE" || user?.authProvider === "GITHUB"));
+  const isGoogleOAuthAccount =
+    user?.authProvider === "GOOGLE" || Boolean(user?.googleId);
 
   const handleProfileSave = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -244,49 +250,64 @@ export default function RecruiterSettingsView() {
           <h2 className="text-base font-bold">Password &amp; Security</h2>
         </div>
 
-        <form onSubmit={handlePasswordUpdate} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <input
-              type="password"
-              className={inputClass}
-              placeholder="Current password"
-              value={passwords.current}
-              onChange={(e) =>
-                setPasswords((p) => ({ ...p, current: e.target.value }))
-              }
-            />
-            <input
-              type="password"
-              className={inputClass}
-              placeholder="New password"
-              value={passwords.next}
-              onChange={(e) =>
-                setPasswords((p) => ({ ...p, next: e.target.value }))
-              }
-            />
-            <input
-              type="password"
-              className={inputClass}
-              placeholder="Confirm new password"
-              value={passwords.confirm}
-              onChange={(e) =>
-                setPasswords((p) => ({ ...p, confirm: e.target.value }))
-              }
-            />
-          </div>
-          {passwordError && (
-            <p className="text-xs font-medium text-red-600 dark:text-red-400">
-              {passwordError}
+        {isPasswordlessOAuth ? (
+          <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 text-sm text-[#090D16] dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-200">
+            <p className="font-semibold">
+              {isGoogleOAuthAccount
+                ? "Signed in with Google OAuth (no local password)"
+                : "Signed in with OAuth (no local password)"}
             </p>
-          )}
-          <button
-            type="submit"
-            disabled={isChangingPassword}
-            className={secondaryBtnClass}
-          >
-            {isChangingPassword ? "Updating..." : "Update Password"}
-          </button>
-        </form>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
+              {isGoogleOAuthAccount
+                ? "Your recruiter account authenticates with Google. Manage sign-in security from your Google Account."
+                : "Your account authenticates through your connected identity provider and does not use a local password."}
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={handlePasswordUpdate} className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <input
+                type="password"
+                className={inputClass}
+                placeholder="Current password"
+                value={passwords.current}
+                onChange={(e) =>
+                  setPasswords((p) => ({ ...p, current: e.target.value }))
+                }
+              />
+              <input
+                type="password"
+                className={inputClass}
+                placeholder="New password"
+                value={passwords.next}
+                onChange={(e) =>
+                  setPasswords((p) => ({ ...p, next: e.target.value }))
+                }
+              />
+              <input
+                type="password"
+                className={inputClass}
+                placeholder="Confirm new password"
+                value={passwords.confirm}
+                onChange={(e) =>
+                  setPasswords((p) => ({ ...p, confirm: e.target.value }))
+                }
+              />
+            </div>
+            {passwordError && (
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                {passwordError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={isChangingPassword}
+              className={secondaryBtnClass}
+            >
+              {isChangingPassword ? "Updating..." : "Update Password"}
+            </button>
+          </form>
+        )}
       </section>
 
       <section className={`${panelClass} space-y-4`}>

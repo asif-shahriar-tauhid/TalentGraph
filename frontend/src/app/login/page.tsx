@@ -59,6 +59,7 @@ export default function LoginPage() {
   };
 
   const handleGithubLogin = async () => {
+    setDismissedOAuthError(true);
     try {
       setIsGithubLoading(true);
       const response = await getGithubAuthUrl(getRedirectUrl());
@@ -117,6 +118,7 @@ export default function LoginPage() {
 
   const handleRecruiterSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setDismissedOAuthError(true);
     setEmailError("");
     setPasswordError("");
 

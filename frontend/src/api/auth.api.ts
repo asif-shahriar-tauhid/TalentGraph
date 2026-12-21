@@ -89,19 +89,29 @@ export const changePassword = async (
 
 export const getGithubAuthUrl = async (
   state?: string,
+  origin?: string,
 ): Promise<ApiResponse<{ url: string }>> => {
+  const query = {
+    ...(state ? { state } : {}),
+    ...(origin ? { origin } : {}),
+  };
   return apiClient("/auth/github/url", {
     method: "GET",
-    query: state ? { state } : undefined,
+    query: Object.keys(query).length > 0 ? query : undefined,
   });
 };
 
 export const getGoogleAuthUrl = async (
   state?: string,
+  origin?: string,
 ): Promise<ApiResponse<{ url: string }>> => {
+  const query = {
+    ...(state ? { state } : {}),
+    ...(origin ? { origin } : {}),
+  };
   return apiClient("/auth/google/url", {
     method: "GET",
-    query: state ? { state } : undefined,
+    query: Object.keys(query).length > 0 ? query : undefined,
   });
 };
 
