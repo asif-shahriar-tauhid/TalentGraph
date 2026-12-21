@@ -13,7 +13,9 @@ const limits = {
   verifyEmail: rateLimit({ name: "verify-email", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   login: rateLimit({ name: "login", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   github: rateLimit({ name: "github", windowSeconds: 15 * MIN, max: 20 }),
+  githubUrl: rateLimit({ name: "github-url", windowSeconds: 15 * MIN, max: 30 }),
   githubCallback: rateLimit({ name: "github-callback", windowSeconds: 15 * MIN, max: 30 }),
+  googleUrl: rateLimit({ name: "google-url", windowSeconds: 15 * MIN, max: 30 }),
   googleCallback: rateLimit({ name: "google-callback", windowSeconds: 15 * MIN, max: 30 }),
   refresh: rateLimit({ name: "refresh", windowSeconds: 15 * MIN, max: 60 }),
   forgotPassword: rateLimit({ name: "forgot-password", windowSeconds: 60 * MIN, max: 5, ipMax: 15, identity: emailIdentity }),
@@ -42,10 +44,10 @@ router.post(
   AuthController.loginUser,
 );
 
-router.get("/github/url", AuthController.getGithubAuthUrl);
+router.get("/github/url", limits.githubUrl, AuthController.getGithubAuthUrl);
 router.get("/github/callback", limits.githubCallback, AuthController.githubAuthRedirectCallback);
 
-router.get("/google/url", AuthController.getGoogleAuthUrl);
+router.get("/google/url", limits.googleUrl, AuthController.getGoogleAuthUrl);
 router.get("/google/callback", limits.googleCallback, AuthController.googleAuthRedirectCallback);
 
 router.post(

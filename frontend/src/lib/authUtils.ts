@@ -3,6 +3,7 @@ import type { JWTPayload, UserRole } from "@/types/auth.types";
 const AUTH_ROUTES = [
   "/login",
   "/register",
+  "/signup",
   "/account-verify",
   "/forgot-password",
   "/reset-password",

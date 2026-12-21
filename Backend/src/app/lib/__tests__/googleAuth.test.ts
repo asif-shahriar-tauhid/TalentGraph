@@ -64,6 +64,7 @@ describe("googleAuth library", () => {
     const stub = installScopedFetchStub(async (url, init) => {
       assert.equal(url, "https://oauth2.googleapis.com/token");
       assert.equal(init?.method, "POST");
+      assert.ok(init?.signal instanceof AbortSignal, "Expected AbortSignal timeout on token exchange");
       const body = new URLSearchParams(String(init?.body ?? ""));
       assert.equal(body.get("code"), "auth-code-1");
       assert.equal(body.get("client_id"), "cid-123");
@@ -115,6 +116,7 @@ describe("googleAuth library", () => {
   it("fetches Google userinfo and preserves strict email_verified boolean", async () => {
     const okStub = installScopedFetchStub(async (url, init) => {
       assert.equal(url, "https://openidconnect.googleapis.com/v1/userinfo");
+      assert.ok(init?.signal instanceof AbortSignal, "Expected AbortSignal timeout on userinfo fetch");
       const headers = new Headers(init?.headers);
       assert.equal(headers.get("authorization"), "Bearer ya29.valid");
 
@@ -172,6 +174,30 @@ describe("googleAuth library", () => {
       );
     } finally {
       missingSubStub.restore();
+    }
+  });
+
+  it("rejects cleanly when Google token or userinfo fetch aborts on timeout", async () => {
+    config.google_client_id = "cid-123";
+    config.google_client_secret = "secret-456";
+    config.google_callback_url = "http://localhost:5000/api/v1/auth/google/callback";
+
+    const timeoutStub = installScopedFetchStub(async (_url, init) => {
+      assert.ok(init?.signal instanceof AbortSignal);
+      throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    });
+
+    try {
+      await assert.rejects(
+        getGoogleAccessToken("auth-code-timeout"),
+        (err: unknown) => err instanceof Error && err.name === "TimeoutError",
+      );
+      await assert.rejects(
+        getGoogleUserProfile("ya29.timeout"),
+        (err: unknown) => err instanceof Error && err.name === "TimeoutError",
+      );
+    } finally {
+      timeoutStub.restore();
     }
   });
 });

@@ -215,10 +215,10 @@ class _BkashCheckoutSheetState extends ConsumerState<BkashCheckoutSheet> {
           TextFormField(
             controller: _pinController,
             keyboardType: TextInputType.number,
-            maxLength: 4,
+            maxLength: 5,
             obscureText: true,
             decoration: InputDecoration(
-              hintText: '****',
+              hintText: '*****',
               counterText: '',
               filled: true,
               fillColor: tokens.surface,
@@ -239,10 +239,10 @@ class _BkashCheckoutSheetState extends ConsumerState<BkashCheckoutSheet> {
             style: TextStyle(fontSize: 16, color: tokens.text, letterSpacing: 4),
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'Please enter your 4-digit PIN';
+                return 'Please enter your 5-digit PIN';
               }
-              if (!RegExp(r'^\d{4}$').hasMatch(value)) {
-                return 'PIN must be 4 digits';
+              if (!RegExp(r'^\d{5}$').hasMatch(value)) {
+                return 'PIN must be 5 digits';
               }
               return null;
             },

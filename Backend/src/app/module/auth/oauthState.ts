@@ -3,7 +3,11 @@ import httpStatus from "http-status";
 import { redisClient } from "../../lib/redis";
 import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
-import { isSafeRedirectPath } from "./auth.helpers";
+import {
+  isSafeRedirectPath,
+  normalizeOAuthOriginPath,
+  type OAuthOriginPath,
+} from "./auth.helpers";
 
 export const OAUTH_STATE_COOKIE_NAME = "gh_oauth_state";
 export const GOOGLE_OAUTH_STATE_COOKIE_NAME = "google_oauth_state";
@@ -87,11 +91,13 @@ interface StoredOAuthState {
   redirectPath: string | null;
   expiresAtMs: number;
   provider?: OAuthProvider;
+  originPath?: OAuthOriginPath;
 }
 
 export const issueWebOAuthState = async (opts: {
   redirectPath?: string;
   provider?: OAuthProvider;
+  originPath?: string;
   ttlSeconds?: number;
   clock?: Clock;
   store?: IOAuthStateStore;
@@ -100,6 +106,7 @@ export const issueWebOAuthState = async (opts: {
   const clock = opts.clock ?? systemClock;
   const store = opts.store ?? redisOAuthStateStore;
   const provider = opts.provider ?? "github";
+  const normalizedOrigin = normalizeOAuthOriginPath(opts.originPath);
 
   const state = `${OAUTH_STATE_PREFIX}${crypto.randomBytes(32).toString("base64url")}`;
   const cookieNonce = crypto.randomBytes(32).toString("base64url");
@@ -108,6 +115,7 @@ export const issueWebOAuthState = async (opts: {
     redirectPath: isSafeRedirectPath(opts.redirectPath) ? opts.redirectPath : null,
     expiresAtMs: clock.nowMs() + ttlSeconds * 1000,
     provider,
+    ...(normalizedOrigin ? { originPath: normalizedOrigin } : {}),
   };
 
   await store.set(`oauth-state:${state}`, JSON.stringify(payload), ttlSeconds);
@@ -120,8 +128,8 @@ export const issueWebOAuthState = async (opts: {
 };
 
 export type ConsumeOAuthStateResult =
-  | { valid: true; redirectPath: string | null }
-  | { valid: false; errorCode: FixedOAuthErrorCode };
+  | { valid: true; redirectPath: string | null; originPath?: OAuthOriginPath }
+  | { valid: false; errorCode: FixedOAuthErrorCode; originPath?: OAuthOriginPath };
 
 export const consumeWebOAuthState = async (opts: {
   state?: string;
@@ -157,16 +165,23 @@ export const consumeWebOAuthState = async (opts: {
     return { valid: false, errorCode: "invalid_oauth_state" };
   }
 
+  const validOrigin = normalizeOAuthOriginPath(parsed.originPath);
+  const cookieNonce = typeof opts.cookieNonce === "string" ? opts.cookieNonce.trim() : "";
+  const cookieMatches = Boolean(cookieNonce) && safeHexEqual(hashNonce(cookieNonce), parsed.nonceHash);
+
   if ((parsed.provider ?? "github") !== expectedProvider) {
     return { valid: false, errorCode: "invalid_oauth_state" };
   }
 
   if (!Number.isFinite(parsed.expiresAtMs) || clock.nowMs() >= parsed.expiresAtMs) {
-    return { valid: false, errorCode: "oauth_state_expired" };
+    return {
+      valid: false,
+      errorCode: "oauth_state_expired",
+      ...(validOrigin && cookieMatches ? { originPath: validOrigin } : {}),
+    };
   }
 
-  const cookieNonce = typeof opts.cookieNonce === "string" ? opts.cookieNonce.trim() : "";
-  if (!cookieNonce || !safeHexEqual(hashNonce(cookieNonce), parsed.nonceHash)) {
+  if (!cookieMatches) {
     return { valid: false, errorCode: "invalid_oauth_state" };
   }
 
@@ -175,6 +190,7 @@ export const consumeWebOAuthState = async (opts: {
     redirectPath: isSafeRedirectPath(parsed.redirectPath ?? undefined)
       ? parsed.redirectPath
       : null,
+    ...(validOrigin ? { originPath: validOrigin } : {}),
   };
 };
 

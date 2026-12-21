@@ -107,7 +107,8 @@ const getGithubAuthUrl = catchAsync(async (req: Request, res: Response) => {
     return;
   }
 
-  const issued = await issueWebOAuthState({ redirectPath: rawState });
+  const rawOrigin = typeof req.query.origin === "string" ? req.query.origin : undefined;
+  const issued = await issueWebOAuthState({ redirectPath: rawState, originPath: rawOrigin });
   res.cookie(OAUTH_STATE_COOKIE_NAME, issued.cookieNonce, {
     httpOnly: true,
     secure: config.node_env === "production",
@@ -170,14 +171,15 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
   });
 
   const consumed = await consumeWebOAuthState({ state, cookieNonce });
+  const errorPagePath = consumed.originPath ?? "/login";
   if (!consumed.valid) {
-    res.redirect(`${config.primary_frontend_url}/login?error=${consumed.errorCode}`);
+    res.redirect(`${config.primary_frontend_url}${errorPagePath}?error=${consumed.errorCode}`);
     return;
   }
 
   if (error || !code) {
     const errorCode = mapGithubProviderErrorToCode(error);
-    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
+    res.redirect(`${config.primary_frontend_url}${errorPagePath}?error=${errorCode}`);
     return;
   }
 
@@ -190,7 +192,7 @@ const githubAuthRedirectCallback = catchAsync(async (req: Request, res: Response
   } catch (err: unknown) {
     console.error("[auth] GitHub OAuth callback failed:", err);
     const errorCode = mapOAuthErrorToFixedCode(err);
-    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
+    res.redirect(`${config.primary_frontend_url}${errorPagePath}?error=${errorCode}`);
   }
 });
 
@@ -214,9 +216,14 @@ const getGoogleAuthUrl = catchAsync(async (req: Request, res: Response) => {
   }
 
   const rawState = typeof req.query.state === "string" ? req.query.state : undefined;
+  const rawOrigin = typeof req.query.origin === "string" ? req.query.origin : undefined;
   const redirectPath = isSafeRecruiterRedirectPath(rawState) ? rawState : undefined;
 
-  const issued = await issueWebOAuthState({ redirectPath, provider: "google" });
+  const issued = await issueWebOAuthState({
+    redirectPath,
+    provider: "google",
+    originPath: rawOrigin,
+  });
   res.cookie(GOOGLE_OAUTH_STATE_COOKIE_NAME, issued.cookieNonce, {
     httpOnly: true,
     secure: config.node_env === "production",
@@ -256,14 +263,15 @@ const googleAuthRedirectCallback = catchAsync(async (req: Request, res: Response
     cookieNonce,
     expectedProvider: "google",
   });
+  const errorPagePath = consumed.originPath ?? "/login";
   if (!consumed.valid) {
-    res.redirect(`${config.primary_frontend_url}/login?error=${consumed.errorCode}`);
+    res.redirect(`${config.primary_frontend_url}${errorPagePath}?error=${consumed.errorCode}`);
     return;
   }
 
   if (error || !code) {
     const errorCode = mapGoogleProviderErrorToCode(error);
-    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
+    res.redirect(`${config.primary_frontend_url}${errorPagePath}?error=${errorCode}`);
     return;
   }
 
@@ -278,7 +286,7 @@ const googleAuthRedirectCallback = catchAsync(async (req: Request, res: Response
   } catch (err: unknown) {
     console.error("[auth] Google OAuth callback failed:", err);
     const errorCode = mapOAuthErrorToFixedCode(err, "google");
-    res.redirect(`${config.primary_frontend_url}/login?error=${errorCode}`);
+    res.redirect(`${config.primary_frontend_url}${errorPagePath}?error=${errorCode}`);
   }
 });
 

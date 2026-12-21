@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertCircle,
   ArrowRight,
   Building2,
   CheckCircle2,
@@ -17,18 +18,30 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { getGithubAuthUrl, getGoogleAuthUrl } from "@/api/auth.api";
 import { GoogleIcon } from "@/asset/svg/GoogleIcon";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useRegister } from "@/hooks/auth.hooks";
+import {
+  getOAuthErrorMessage,
+  resolvePostAuthUrl,
+  resolveRecruiterOAuthState,
+} from "@/lib/authUtils";
 import { RegisterZodSchema } from "@/validation";
 
 type SignupRole = "CANDIDATE" | "RECRUITER";
 
+const subscribeNoop = () => () => {};
+const getUrlErrorSnapshot = () =>
+  new URLSearchParams(window.location.search).get("error");
+const getServerErrorSnapshot = () => null;
+
 export default function SignupPage() {
+  const pathname = usePathname();
   const router = useRouter();
+  const originPath = pathname === "/signup" ? "/signup" : "/register";
   const { mutate: register, isPending: isRegistering } = useRegister();
   const [role, setRole] = useState<SignupRole>("CANDIDATE");
   const [name, setName] = useState("");
@@ -39,12 +52,27 @@ export default function SignupPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [consentError, setConsentError] = useState("");
+  const [dismissedOAuthError, setDismissedOAuthError] = useState(false);
   const [isGithubLoading, setIsGithubLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [nameError, setNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+
+  const urlErrorCode = useSyncExternalStore(
+    subscribeNoop,
+    getUrlErrorSnapshot,
+    getServerErrorSnapshot,
+  );
+  const oauthError = dismissedOAuthError
+    ? null
+    : getOAuthErrorMessage(urlErrorCode);
+
+  const getRedirectUrl = () => {
+    if (typeof window === "undefined") return undefined;
+    return new URLSearchParams(window.location.search).get("redirect") ?? undefined;
+  };
 
   const isPending = isRegistering || isGithubLoading || isGoogleLoading;
   const inputClassName =
@@ -89,9 +117,14 @@ export default function SignupPage() {
     }
 
     setConsentError("");
+    setDismissedOAuthError(true);
     try {
       setIsGithubLoading(true);
-      const response = await getGithubAuthUrl("/candidate");
+      const redirectState = resolvePostAuthUrl({
+        userRole: "CANDIDATE",
+        redirectUrl: getRedirectUrl(),
+      });
+      const response = await getGithubAuthUrl(redirectState, originPath);
       const authorizationUrl = response?.data?.url;
       if (!authorizationUrl) {
         gooeyToast.error("Could not start GitHub sign up", {
@@ -121,9 +154,12 @@ export default function SignupPage() {
     }
 
     setConsentError("");
+    setDismissedOAuthError(true);
     try {
       setIsGoogleLoading(true);
-      const response = await getGoogleAuthUrl("/recruiter");
+      const redirectState =
+        resolveRecruiterOAuthState(getRedirectUrl()) ?? "/recruiter";
+      const response = await getGoogleAuthUrl(redirectState, originPath);
       const authorizationUrl = response?.data?.url;
       if (!authorizationUrl) {
         gooeyToast.error("Could not start Google sign up", {
@@ -154,6 +190,7 @@ export default function SignupPage() {
     }
 
     setConsentError("");
+    setDismissedOAuthError(true);
     const values = validateRegistration();
     if (!values) return;
 
@@ -187,8 +224,9 @@ export default function SignupPage() {
               Build Your Verifiable SkillGraph
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#71717A] sm:text-base dark:text-[#A1A1AA]">
-              Authenticate once with your primary GitHub profile. No passwords
-              required, zero noise.
+              {role === "CANDIDATE"
+                ? "Authenticate once with your primary GitHub profile. No passwords required, zero noise."
+                : "Register with Google or a business email to verify your company workspace and hire on verifiable evidence."}
             </p>
           </div>
           <div className="w-fit max-w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#121215] px-3 py-2.5 text-xs font-medium leading-relaxed text-zinc-800 dark:text-zinc-200 sm:px-4 sm:text-sm">
@@ -203,6 +241,16 @@ export default function SignupPage() {
             aria-label="Registration forms"
             className="rounded-xl border border-[#E4E4E7] bg-white p-5 shadow-sm sm:p-7 lg:col-span-7 dark:border-[#3F3F46] dark:bg-[#19191C]"
           >
+            {oauthError && (
+              <div
+                role="alert"
+                className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-medium leading-relaxed text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+              >
+                <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>{oauthError}</span>
+              </div>
+            )}
+
             <div
               aria-label="Choose account type"
               className="mb-6 flex border-b border-[#E4E4E7] dark:border-[#3F3F46]"

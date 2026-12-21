@@ -49,4 +49,21 @@ describe("resolveRecruiterOAuthState", () => {
       "/recruiter/pipeline",
     );
   });
+
+  it("blocks auth routes including /signup from post-auth redirects", () => {
+    for (const authRoute of ["/login", "/register", "/signup", "/signup?redirect=/recruiter"]) {
+      assert.equal(
+        resolvePostAuthUrl({ userRole: "RECRUITER", redirectUrl: authRoute }),
+        "/recruiter",
+      );
+      assert.equal(
+        resolvePostAuthUrl({ userRole: "CANDIDATE", redirectUrl: authRoute }),
+        "/candidate",
+      );
+    }
+    assert.equal(
+      resolvePostAuthUrl({ userRole: "CANDIDATE", redirectUrl: "/candidate/profile" }),
+      "/candidate/profile",
+    );
+  });
 });

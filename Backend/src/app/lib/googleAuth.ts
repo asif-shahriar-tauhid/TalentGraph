@@ -11,6 +11,8 @@ export interface IGoogleUserProfile {
   picture: string;
 }
 
+const GOOGLE_OAUTH_TIMEOUT_MS = 10_000;
+
 const assertGoogleUrlConfig = () => {
   if (!config.google_client_id) {
     throw new AppError(
@@ -69,6 +71,7 @@ export const getGoogleAccessToken = async (code: string): Promise<string> => {
       redirect_uri: config.google_callback_url,
       grant_type: "authorization_code",
     }).toString(),
+    signal: AbortSignal.timeout(GOOGLE_OAUTH_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -120,6 +123,7 @@ export const getGoogleUserProfile = async (
       Authorization: `Bearer ${accessToken}`,
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(GOOGLE_OAUTH_TIMEOUT_MS),
   });
 
   if (!response.ok) {

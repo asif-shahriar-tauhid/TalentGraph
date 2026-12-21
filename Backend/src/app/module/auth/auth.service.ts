@@ -26,6 +26,20 @@ import type {
   IVerifyEmailPayload,
 } from "./auth.interface";
 
+const getPasswordlessAccountMessage = (user: {
+  authProvider?: string | null;
+  googleId?: string | null;
+  githubId?: string | null;
+}): string => {
+  if (user.googleId || user.authProvider === "GOOGLE") {
+    return "This account uses Google sign-in and does not use a password.";
+  }
+  if (user.githubId || user.authProvider === "GITHUB") {
+    return "This account uses GitHub sign-in and does not use a password.";
+  }
+  return "This account does not use a password.";
+};
+
 const registerUser = async (payload: IRegisterUserPayload) => {
   const email = payload.email.trim().toLowerCase();
   const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -129,8 +143,8 @@ const verifyEmail = async (payload: IVerifyEmailPayload) => {
 
   const { accessToken, refreshToken } = await SessionService.issueTokens(newUser);
 
-  const { password: _, githubToken: _gh, ...userData } = newUser;
-  return { user: userData, accessToken, refreshToken };
+  const { password, githubToken: _gh, ...userData } = newUser;
+  return { user: { ...userData, hasPassword: Boolean(password) }, accessToken, refreshToken };
 };
 
 const loginUser = async (payload: ILoginUserPayload) => {
@@ -172,8 +186,8 @@ const loginUser = async (payload: ILoginUserPayload) => {
 
   const { accessToken, refreshToken } = await SessionService.issueTokens(user);
 
-  const { password: _, githubToken: _gh, ...userData } = user;
-  return { user: userData, accessToken, refreshToken };
+  const { password, githubToken: _gh, ...userData } = user;
+  return { user: { ...userData, hasPassword: Boolean(password) }, accessToken, refreshToken };
 };
 
 const githubAuthCallback = async (payload: IGithubAuthPayload) => {
@@ -275,9 +289,9 @@ const githubAuthCallback = async (payload: IGithubAuthPayload) => {
 
   const { accessToken, refreshToken } = await SessionService.issueTokens(user);
 
-  const { password: _, githubToken: _gh, ...userData } = user;
+  const { password, githubToken: _gh, ...userData } = user;
   return {
-    user: { ...userData, isGithubConnected: true },
+    user: { ...userData, hasPassword: Boolean(password), isGithubConnected: true },
     accessToken,
     refreshToken,
   };
@@ -369,10 +383,11 @@ const googleAuthCallback = async (payload: IGoogleAuthPayload) => {
 
   const { accessToken, refreshToken } = await SessionService.issueTokens(user);
 
-  const { password: _, githubToken: _gh, ...userData } = user;
+  const { password, githubToken: _gh, ...userData } = user;
   return {
     user: {
       ...userData,
+      hasPassword: Boolean(password),
       isGithubConnected: Boolean(user.githubId && user.githubToken),
     },
     accessToken,
@@ -445,9 +460,10 @@ const connectGithubAccount = async (
     },
   });
 
-  const { password: _, githubToken: _gh, ...userData } = updatedUser;
+  const { password, githubToken: _gh, ...userData } = updatedUser;
   return {
     ...userData,
+    hasPassword: Boolean(password),
     isGithubConnected: true,
   };
 };
@@ -479,9 +495,10 @@ const disconnectGithubAccount = async (requestUser: IRequestUser) => {
     },
   });
 
-  const { password: _, githubToken: _gh, ...userData } = updatedUser;
+  const { password, githubToken: _gh, ...userData } = updatedUser;
   return {
     ...userData,
+    hasPassword: Boolean(password),
     isGithubConnected: false,
   };
 };
@@ -544,8 +561,12 @@ const forgotPassword = async (payload: IForgotPasswordPayload) => {
   const email = payload.email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!user || user.isDeleted || user.status === "BLOCKED") {
+  if (!user || user.isDeleted || user.status === "BLOCKED" || user.status === "DELETED") {
     throw new AppError(httpStatus.NOT_FOUND, "No active user found with this email.");
+  }
+
+  if (!user.password) {
+    throw new AppError(httpStatus.BAD_REQUEST, getPasswordlessAccountMessage(user));
   }
 
   const otp = generateOtp();
@@ -581,6 +602,16 @@ const forgotPassword = async (payload: IForgotPasswordPayload) => {
 
 const resetPassword = async (payload: IResetPasswordPayload) => {
   const email = payload.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user || user.isDeleted || user.status === "BLOCKED" || user.status === "DELETED") {
+    throw new AppError(httpStatus.NOT_FOUND, "No active user found with this email.");
+  }
+
+  if (!user.password) {
+    throw new AppError(httpStatus.BAD_REQUEST, getPasswordlessAccountMessage(user));
+  }
+
   const otpKey = `forgot-password-otp:${email}`;
   await verifyOtp({
     otpKey,
@@ -640,9 +671,10 @@ const getMe = async (requestUser: IRequestUser) => {
     throw new AppError(httpStatus.NOT_FOUND, "User profile not found.");
   }
 
-  const { password: _, githubToken: _gh, ...userData } = user;
+  const { password, githubToken: _gh, ...userData } = user;
   return {
     ...userData,
+    hasPassword: Boolean(password),
     isGithubConnected: Boolean(user.githubId && user.githubToken),
   };
 };

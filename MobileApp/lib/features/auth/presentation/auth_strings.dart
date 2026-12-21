@@ -84,7 +84,7 @@ class AuthStrings {
   static const String bkashMerchant = 'TalentGraph BD';
   static const String bkashAmount = '299.00 BDT';
   static const String bkashWalletLabel = 'bKash wallet number';
-  static const String bkashPinLabel = '4-digit bKash PIN';
+  static const String bkashPinLabel = '5-digit bKash PIN';
   static const String confirmBkashPayment = 'Confirm bKash Payment';
   static const String paymentProcessing = 'Processing payment…';
   static const String paymentSuccess = 'Payment Successful!';

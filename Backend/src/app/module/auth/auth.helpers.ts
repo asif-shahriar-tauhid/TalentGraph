@@ -1,5 +1,18 @@
 export type TGithubFlow = "web" | "mobile";
 
+export type OAuthOriginPath = "/login" | "/register" | "/signup";
+
+const ALLOWED_OAUTH_ORIGIN_PATHS = new Set<string>(["/login", "/register", "/signup"]);
+
+export const normalizeOAuthOriginPath = (path?: string): OAuthOriginPath | undefined => {
+  if (typeof path !== "string") return undefined;
+  const trimmed = path.trim();
+  return ALLOWED_OAUTH_ORIGIN_PATHS.has(trimmed) ? (trimmed as OAuthOriginPath) : undefined;
+};
+
+export const isAllowedOAuthOriginPath = (path?: string): path is OAuthOriginPath =>
+  normalizeOAuthOriginPath(path) !== undefined;
+
 /**
  * GitHub redirects every client to the same backend callback. We tell them apart by `state`:
  *  - empty, a site-relative path ("/candidate"), or a server-issued "web.<token>" -> web flow
