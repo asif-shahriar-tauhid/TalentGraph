@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   GitBranch,
-  Globe,
   Info,
   KeyRound,
   LockKeyhole,
@@ -494,74 +493,6 @@ export default function SignupPage() {
                       )}
                     </div>
                   </div>
-
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="min-w-0">
-                      <label
-                        className="mb-1.5 block text-sm font-medium"
-                        htmlFor="signup-company"
-                      >
-                        Company Name
-                      </label>
-                      <div className="relative">
-                        <Building2 aria-hidden="true" className={iconClassName} />
-                        <input
-                          autoComplete="organization"
-                          className={inputClassName}
-                          id="signup-company"
-                          name="companyName"
-                          placeholder="Acme Systems Corp"
-                          type="text"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="min-w-0">
-                      <label
-                        className="mb-1.5 block text-sm font-medium"
-                        htmlFor="signup-website"
-                      >
-                        Official Website
-                      </label>
-                      <div className="relative">
-                        <Globe aria-hidden="true" className={iconClassName} />
-                        <input
-                          autoComplete="url"
-                          className={inputClassName}
-                          id="signup-website"
-                          name="website"
-                          placeholder="https://acmesystems.io"
-                          type="url"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      className="mb-1.5 block text-sm font-medium"
-                      htmlFor="signup-recruiter-title"
-                    >
-                      Recruiter Title / Role
-                    </label>
-                    <div className="relative">
-                      <UserRound aria-hidden="true" className={iconClassName} />
-                      <input
-                        autoComplete="organization-title"
-                        className={inputClassName}
-                        id="signup-recruiter-title"
-                        name="recruiterTitle"
-                        placeholder="VP of Talent & Engineering Systems"
-                        type="text"
-                      />
-                    </div>
-                  </div>
-
-                  <p className="text-xs leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
-                    Company name, website, and recruiter title are collected for
-                    the interface but are not submitted by the current
-                    registration API.
-                  </p>
 
                   <div className="rounded-lg border border-zinc-200 dark:border-[#3F3F46] bg-white dark:bg-[#121215] p-3.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
                     <div className="flex items-start gap-2.5">

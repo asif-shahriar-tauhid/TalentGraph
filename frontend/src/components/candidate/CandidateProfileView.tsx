@@ -33,6 +33,7 @@ import {
 import { getGithubAuthUrl } from "@/api/auth.api";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import { normalizeHttpUrl } from "@/lib/url";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useCandidateCVStatus,
@@ -241,9 +242,12 @@ export function CandidateProfileView() {
     }
 
     const linksPayload: Record<string, string> = {};
-    if (draft.github.trim()) linksPayload.github = draft.github.trim();
-    if (draft.linkedin.trim()) linksPayload.linkedin = draft.linkedin.trim();
-    if (draft.portfolio.trim()) linksPayload.portfolio = draft.portfolio.trim();
+    const github = normalizeHttpUrl(draft.github);
+    const linkedin = normalizeHttpUrl(draft.linkedin);
+    const portfolio = normalizeHttpUrl(draft.portfolio);
+    if (github) linksPayload.github = github;
+    if (linkedin) linksPayload.linkedin = linkedin;
+    if (portfolio) linksPayload.portfolio = portfolio;
 
     try {
       const ops: Promise<unknown>[] = [];
@@ -346,9 +350,14 @@ export function CandidateProfileView() {
 
     let url: URL;
     try {
-      url = new URL(repositoryUrl.trim());
+      url = new URL(normalizeHttpUrl(repositoryUrl));
     } catch {
       setRepositoryError("Enter a full public GitHub repository URL.");
+      return;
+    }
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      setRepositoryError("Use an http:// or https:// GitHub repository URL.");
       return;
     }
 
@@ -790,25 +799,28 @@ export function CandidateProfileView() {
                     <input
                       aria-label="GitHub profile URL"
                       className={inputClass}
+                      inputMode="url"
                       onChange={(e) => updateField("github", e.target.value)}
                       placeholder="https://github.com/username"
-                      type="url"
+                      type="text"
                       value={draft.github}
                     />
                     <input
                       aria-label="LinkedIn profile URL"
                       className={inputClass}
+                      inputMode="url"
                       onChange={(e) => updateField("linkedin", e.target.value)}
                       placeholder="https://linkedin.com/in/username"
-                      type="url"
+                      type="text"
                       value={draft.linkedin}
                     />
                     <input
                       aria-label="Portfolio or website URL"
                       className={`${inputClass} sm:col-span-2`}
+                      inputMode="url"
                       onChange={(e) => updateField("portfolio", e.target.value)}
                       placeholder="https://your-portfolio.dev"
-                      type="url"
+                      type="text"
                       value={draft.portfolio}
                     />
                   </div>
@@ -1201,9 +1213,10 @@ export function CandidateProfileView() {
                   <input
                     aria-label="Public GitHub repository URL"
                     className={inputClass}
+                    inputMode="url"
                     onChange={(e) => setRepositoryUrl(e.target.value)}
                     placeholder="https://github.com/owner/repository"
-                    type="url"
+                    type="text"
                     value={repositoryUrl}
                   />
                   <button
