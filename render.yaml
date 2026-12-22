@@ -24,6 +24,8 @@ services:
         value: https://talentgraph-frontend-ten.vercel.app
       - key: MOBILE_CALLBACK_URL
         value: talentgraph://auth/callback
+      - key: MOBILE_PAYMENT_CALLBACK_URL
+        value: talentgraph://payment/callback
       - key: GEMINI_MODEL
         value: gemini-4-hydrogen
       - key: GROQ_MODEL
@@ -83,4 +85,16 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: OPENROUTER_API_KEY
+        sync: false
+      - key: BKASH_BASE_URL
+        sync: false
+      - key: BKASH_USERNAME
+        sync: false
+      - key: BKASH_PASSWORD
+        sync: false
+      - key: BKASH_APP_KEY
+        sync: false
+      - key: BKASH_APP_SECRET
+        sync: false
+      - key: BKASH_CALLBACK_URL
         sync: false

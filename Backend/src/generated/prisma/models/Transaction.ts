@@ -27,37 +27,85 @@ export type AggregateTransaction = {
 }
 
 export type TransactionAvgAggregateOutputType = {
-  amount: number | null
+  amount: runtime.Decimal | null
+  refundAmount: runtime.Decimal | null
 }
 
 export type TransactionSumAggregateOutputType = {
-  amount: number | null
+  amount: runtime.Decimal | null
+  refundAmount: runtime.Decimal | null
 }
 
 export type TransactionMinAggregateOutputType = {
   id: string | null
-  amount: number | null
+  amount: runtime.Decimal | null
   currency: string | null
   companyId: string | null
   candidateId: string | null
+  subscriptionId: string | null
+  initiatedByUserId: string | null
+  planCode: string | null
+  targetTier: $Enums.SubscriptionTier | null
   gateway: $Enums.PaymentGateway | null
+  merchantInvoiceNumber: string | null
+  gatewayPaymentId: string | null
   gatewayTransactionId: string | null
   status: $Enums.PaymentStatus | null
   description: string | null
+  checkoutUrl: string | null
+  clientType: $Enums.PaymentClientType | null
+  returnOrigin: string | null
+  payerReference: string | null
+  invoiceUrl: string | null
+  invoicePublicId: string | null
+  refundTrxId: string | null
+  refundAmount: runtime.Decimal | null
+  refundReason: string | null
+  refundedAt: Date | null
+  refundedByUserId: string | null
+  expiresAt: Date | null
+  initiatedAt: Date | null
+  completedAt: Date | null
+  failedAt: Date | null
+  cancelledAt: Date | null
   createdAt: Date | null
+  updatedAt: Date | null
 }
 
 export type TransactionMaxAggregateOutputType = {
   id: string | null
-  amount: number | null
+  amount: runtime.Decimal | null
   currency: string | null
   companyId: string | null
   candidateId: string | null
+  subscriptionId: string | null
+  initiatedByUserId: string | null
+  planCode: string | null
+  targetTier: $Enums.SubscriptionTier | null
   gateway: $Enums.PaymentGateway | null
+  merchantInvoiceNumber: string | null
+  gatewayPaymentId: string | null
   gatewayTransactionId: string | null
   status: $Enums.PaymentStatus | null
   description: string | null
+  checkoutUrl: string | null
+  clientType: $Enums.PaymentClientType | null
+  returnOrigin: string | null
+  payerReference: string | null
+  invoiceUrl: string | null
+  invoicePublicId: string | null
+  refundTrxId: string | null
+  refundAmount: runtime.Decimal | null
+  refundReason: string | null
+  refundedAt: Date | null
+  refundedByUserId: string | null
+  expiresAt: Date | null
+  initiatedAt: Date | null
+  completedAt: Date | null
+  failedAt: Date | null
+  cancelledAt: Date | null
   createdAt: Date | null
+  updatedAt: Date | null
 }
 
 export type TransactionCountAggregateOutputType = {
@@ -66,21 +114,47 @@ export type TransactionCountAggregateOutputType = {
   currency: number
   companyId: number
   candidateId: number
+  subscriptionId: number
+  initiatedByUserId: number
+  planCode: number
+  targetTier: number
   gateway: number
+  merchantInvoiceNumber: number
+  gatewayPaymentId: number
   gatewayTransactionId: number
   status: number
   description: number
+  checkoutUrl: number
+  clientType: number
+  returnOrigin: number
+  payerReference: number
+  gatewayResponse: number
+  invoiceUrl: number
+  invoicePublicId: number
+  refundTrxId: number
+  refundAmount: number
+  refundReason: number
+  refundedAt: number
+  refundedByUserId: number
+  expiresAt: number
+  initiatedAt: number
+  completedAt: number
+  failedAt: number
+  cancelledAt: number
   createdAt: number
+  updatedAt: number
   _all: number
 }
 
 
 export type TransactionAvgAggregateInputType = {
   amount?: true
+  refundAmount?: true
 }
 
 export type TransactionSumAggregateInputType = {
   amount?: true
+  refundAmount?: true
 }
 
 export type TransactionMinAggregateInputType = {
@@ -89,11 +163,34 @@ export type TransactionMinAggregateInputType = {
   currency?: true
   companyId?: true
   candidateId?: true
+  subscriptionId?: true
+  initiatedByUserId?: true
+  planCode?: true
+  targetTier?: true
   gateway?: true
+  merchantInvoiceNumber?: true
+  gatewayPaymentId?: true
   gatewayTransactionId?: true
   status?: true
   description?: true
+  checkoutUrl?: true
+  clientType?: true
+  returnOrigin?: true
+  payerReference?: true
+  invoiceUrl?: true
+  invoicePublicId?: true
+  refundTrxId?: true
+  refundAmount?: true
+  refundReason?: true
+  refundedAt?: true
+  refundedByUserId?: true
+  expiresAt?: true
+  initiatedAt?: true
+  completedAt?: true
+  failedAt?: true
+  cancelledAt?: true
   createdAt?: true
+  updatedAt?: true
 }
 
 export type TransactionMaxAggregateInputType = {
@@ -102,11 +199,34 @@ export type TransactionMaxAggregateInputType = {
   currency?: true
   companyId?: true
   candidateId?: true
+  subscriptionId?: true
+  initiatedByUserId?: true
+  planCode?: true
+  targetTier?: true
   gateway?: true
+  merchantInvoiceNumber?: true
+  gatewayPaymentId?: true
   gatewayTransactionId?: true
   status?: true
   description?: true
+  checkoutUrl?: true
+  clientType?: true
+  returnOrigin?: true
+  payerReference?: true
+  invoiceUrl?: true
+  invoicePublicId?: true
+  refundTrxId?: true
+  refundAmount?: true
+  refundReason?: true
+  refundedAt?: true
+  refundedByUserId?: true
+  expiresAt?: true
+  initiatedAt?: true
+  completedAt?: true
+  failedAt?: true
+  cancelledAt?: true
   createdAt?: true
+  updatedAt?: true
 }
 
 export type TransactionCountAggregateInputType = {
@@ -115,11 +235,35 @@ export type TransactionCountAggregateInputType = {
   currency?: true
   companyId?: true
   candidateId?: true
+  subscriptionId?: true
+  initiatedByUserId?: true
+  planCode?: true
+  targetTier?: true
   gateway?: true
+  merchantInvoiceNumber?: true
+  gatewayPaymentId?: true
   gatewayTransactionId?: true
   status?: true
   description?: true
+  checkoutUrl?: true
+  clientType?: true
+  returnOrigin?: true
+  payerReference?: true
+  gatewayResponse?: true
+  invoiceUrl?: true
+  invoicePublicId?: true
+  refundTrxId?: true
+  refundAmount?: true
+  refundReason?: true
+  refundedAt?: true
+  refundedByUserId?: true
+  expiresAt?: true
+  initiatedAt?: true
+  completedAt?: true
+  failedAt?: true
+  cancelledAt?: true
   createdAt?: true
+  updatedAt?: true
   _all?: true
 }
 
@@ -211,15 +355,39 @@ export type TransactionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 
 export type TransactionGroupByOutputType = {
   id: string
-  amount: number
+  amount: runtime.Decimal
   currency: string
   companyId: string | null
   candidateId: string | null
+  subscriptionId: string | null
+  initiatedByUserId: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
+  merchantInvoiceNumber: string
+  gatewayPaymentId: string | null
+  gatewayTransactionId: string | null
   status: $Enums.PaymentStatus
   description: string
+  checkoutUrl: string | null
+  clientType: $Enums.PaymentClientType
+  returnOrigin: string | null
+  payerReference: string | null
+  gatewayResponse: runtime.JsonValue | null
+  invoiceUrl: string | null
+  invoicePublicId: string | null
+  refundTrxId: string | null
+  refundAmount: runtime.Decimal | null
+  refundReason: string | null
+  refundedAt: Date | null
+  refundedByUserId: string | null
+  expiresAt: Date | null
+  initiatedAt: Date | null
+  completedAt: Date | null
+  failedAt: Date | null
+  cancelledAt: Date | null
   createdAt: Date
+  updatedAt: Date
   _count: TransactionCountAggregateOutputType | null
   _avg: TransactionAvgAggregateOutputType | null
   _sum: TransactionSumAggregateOutputType | null
@@ -247,17 +415,42 @@ export type TransactionWhereInput = {
   OR?: Prisma.TransactionWhereInput[]
   NOT?: Prisma.TransactionWhereInput | Prisma.TransactionWhereInput[]
   id?: Prisma.StringFilter<"Transaction"> | string
-  amount?: Prisma.FloatFilter<"Transaction"> | number
+  amount?: Prisma.DecimalFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFilter<"Transaction"> | string
   companyId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   candidateId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  subscriptionId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  initiatedByUserId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  planCode?: Prisma.StringFilter<"Transaction"> | string
+  targetTier?: Prisma.EnumSubscriptionTierFilter<"Transaction"> | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFilter<"Transaction"> | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFilter<"Transaction"> | string
+  merchantInvoiceNumber?: Prisma.StringFilter<"Transaction"> | string
+  gatewayPaymentId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  gatewayTransactionId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   status?: Prisma.EnumPaymentStatusFilter<"Transaction"> | $Enums.PaymentStatus
   description?: Prisma.StringFilter<"Transaction"> | string
+  checkoutUrl?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFilter<"Transaction"> | $Enums.PaymentClientType
+  returnOrigin?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  payerReference?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  gatewayResponse?: Prisma.JsonNullableFilter<"Transaction">
+  invoiceUrl?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  invoicePublicId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundTrxId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundAmount?: Prisma.DecimalNullableFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  refundedByUserId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  initiatedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  completedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  failedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  cancelledAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyNullableScalarRelationFilter, Prisma.CompanyWhereInput> | null
   candidate?: Prisma.XOR<Prisma.CandidateProfileNullableScalarRelationFilter, Prisma.CandidateProfileWhereInput> | null
+  subscription?: Prisma.XOR<Prisma.SubscriptionNullableScalarRelationFilter, Prisma.SubscriptionWhereInput> | null
 }
 
 export type TransactionOrderByWithRelationInput = {
@@ -266,32 +459,82 @@ export type TransactionOrderByWithRelationInput = {
   currency?: Prisma.SortOrder
   companyId?: Prisma.SortOrderInput | Prisma.SortOrder
   candidateId?: Prisma.SortOrderInput | Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  initiatedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  planCode?: Prisma.SortOrder
+  targetTier?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
-  gatewayTransactionId?: Prisma.SortOrder
+  merchantInvoiceNumber?: Prisma.SortOrder
+  gatewayPaymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  gatewayTransactionId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  checkoutUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientType?: Prisma.SortOrder
+  returnOrigin?: Prisma.SortOrderInput | Prisma.SortOrder
+  payerReference?: Prisma.SortOrderInput | Prisma.SortOrder
+  gatewayResponse?: Prisma.SortOrderInput | Prisma.SortOrder
+  invoiceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  invoicePublicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundTrxId?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  initiatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  failedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
   company?: Prisma.CompanyOrderByWithRelationInput
   candidate?: Prisma.CandidateProfileOrderByWithRelationInput
+  subscription?: Prisma.SubscriptionOrderByWithRelationInput
 }
 
 export type TransactionWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  merchantInvoiceNumber?: string
+  gatewayPaymentId?: string
   gatewayTransactionId?: string
   AND?: Prisma.TransactionWhereInput | Prisma.TransactionWhereInput[]
   OR?: Prisma.TransactionWhereInput[]
   NOT?: Prisma.TransactionWhereInput | Prisma.TransactionWhereInput[]
-  amount?: Prisma.FloatFilter<"Transaction"> | number
+  amount?: Prisma.DecimalFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFilter<"Transaction"> | string
   companyId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   candidateId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  subscriptionId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  initiatedByUserId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  planCode?: Prisma.StringFilter<"Transaction"> | string
+  targetTier?: Prisma.EnumSubscriptionTierFilter<"Transaction"> | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFilter<"Transaction"> | $Enums.PaymentGateway
   status?: Prisma.EnumPaymentStatusFilter<"Transaction"> | $Enums.PaymentStatus
   description?: Prisma.StringFilter<"Transaction"> | string
+  checkoutUrl?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFilter<"Transaction"> | $Enums.PaymentClientType
+  returnOrigin?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  payerReference?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  gatewayResponse?: Prisma.JsonNullableFilter<"Transaction">
+  invoiceUrl?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  invoicePublicId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundTrxId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundAmount?: Prisma.DecimalNullableFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  refundedByUserId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  initiatedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  completedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  failedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  cancelledAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyNullableScalarRelationFilter, Prisma.CompanyWhereInput> | null
   candidate?: Prisma.XOR<Prisma.CandidateProfileNullableScalarRelationFilter, Prisma.CandidateProfileWhereInput> | null
-}, "id" | "gatewayTransactionId">
+  subscription?: Prisma.XOR<Prisma.SubscriptionNullableScalarRelationFilter, Prisma.SubscriptionWhereInput> | null
+}, "id" | "merchantInvoiceNumber" | "gatewayPaymentId" | "gatewayTransactionId">
 
 export type TransactionOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -299,11 +542,35 @@ export type TransactionOrderByWithAggregationInput = {
   currency?: Prisma.SortOrder
   companyId?: Prisma.SortOrderInput | Prisma.SortOrder
   candidateId?: Prisma.SortOrderInput | Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  initiatedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  planCode?: Prisma.SortOrder
+  targetTier?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
-  gatewayTransactionId?: Prisma.SortOrder
+  merchantInvoiceNumber?: Prisma.SortOrder
+  gatewayPaymentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  gatewayTransactionId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  checkoutUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  clientType?: Prisma.SortOrder
+  returnOrigin?: Prisma.SortOrderInput | Prisma.SortOrder
+  payerReference?: Prisma.SortOrderInput | Prisma.SortOrder
+  gatewayResponse?: Prisma.SortOrderInput | Prisma.SortOrder
+  invoiceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  invoicePublicId?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundTrxId?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  refundedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  initiatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  failedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
   _count?: Prisma.TransactionCountOrderByAggregateInput
   _avg?: Prisma.TransactionAvgOrderByAggregateInput
   _max?: Prisma.TransactionMaxOrderByAggregateInput
@@ -316,104 +583,295 @@ export type TransactionScalarWhereWithAggregatesInput = {
   OR?: Prisma.TransactionScalarWhereWithAggregatesInput[]
   NOT?: Prisma.TransactionScalarWhereWithAggregatesInput | Prisma.TransactionScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Transaction"> | string
-  amount?: Prisma.FloatWithAggregatesFilter<"Transaction"> | number
+  amount?: Prisma.DecimalWithAggregatesFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringWithAggregatesFilter<"Transaction"> | string
   companyId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
   candidateId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  subscriptionId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  initiatedByUserId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  planCode?: Prisma.StringWithAggregatesFilter<"Transaction"> | string
+  targetTier?: Prisma.EnumSubscriptionTierWithAggregatesFilter<"Transaction"> | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayWithAggregatesFilter<"Transaction"> | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringWithAggregatesFilter<"Transaction"> | string
+  merchantInvoiceNumber?: Prisma.StringWithAggregatesFilter<"Transaction"> | string
+  gatewayPaymentId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  gatewayTransactionId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
   status?: Prisma.EnumPaymentStatusWithAggregatesFilter<"Transaction"> | $Enums.PaymentStatus
   description?: Prisma.StringWithAggregatesFilter<"Transaction"> | string
+  checkoutUrl?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  clientType?: Prisma.EnumPaymentClientTypeWithAggregatesFilter<"Transaction"> | $Enums.PaymentClientType
+  returnOrigin?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  payerReference?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  gatewayResponse?: Prisma.JsonNullableWithAggregatesFilter<"Transaction">
+  invoiceUrl?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  invoicePublicId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  refundTrxId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  refundAmount?: Prisma.DecimalNullableWithAggregatesFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  refundedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
+  refundedByUserId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  expiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
+  initiatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
+  completedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
+  failedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
+  cancelledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Transaction"> | Date | string
+  updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Transaction"> | Date | string
 }
 
 export type TransactionCreateInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
   company?: Prisma.CompanyCreateNestedOneWithoutTransactionsInput
   candidate?: Prisma.CandidateProfileCreateNestedOneWithoutTransactionsInput
+  subscription?: Prisma.SubscriptionCreateNestedOneWithoutTransactionsInput
 }
 
 export type TransactionUncheckedCreateInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
   companyId?: string | null
   candidateId?: string | null
+  subscriptionId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type TransactionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneWithoutTransactionsNestedInput
   candidate?: Prisma.CandidateProfileUpdateOneWithoutTransactionsNestedInput
+  subscription?: Prisma.SubscriptionUpdateOneWithoutTransactionsNestedInput
 }
 
 export type TransactionUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TransactionCreateManyInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
   companyId?: string | null
   candidateId?: string | null
+  subscriptionId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type TransactionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TransactionUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TransactionListRelationFilter = {
@@ -432,15 +890,40 @@ export type TransactionCountOrderByAggregateInput = {
   currency?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   candidateId?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrder
+  initiatedByUserId?: Prisma.SortOrder
+  planCode?: Prisma.SortOrder
+  targetTier?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
+  merchantInvoiceNumber?: Prisma.SortOrder
+  gatewayPaymentId?: Prisma.SortOrder
   gatewayTransactionId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  checkoutUrl?: Prisma.SortOrder
+  clientType?: Prisma.SortOrder
+  returnOrigin?: Prisma.SortOrder
+  payerReference?: Prisma.SortOrder
+  gatewayResponse?: Prisma.SortOrder
+  invoiceUrl?: Prisma.SortOrder
+  invoicePublicId?: Prisma.SortOrder
+  refundTrxId?: Prisma.SortOrder
+  refundAmount?: Prisma.SortOrder
+  refundReason?: Prisma.SortOrder
+  refundedAt?: Prisma.SortOrder
+  refundedByUserId?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  initiatedAt?: Prisma.SortOrder
+  completedAt?: Prisma.SortOrder
+  failedAt?: Prisma.SortOrder
+  cancelledAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type TransactionAvgOrderByAggregateInput = {
   amount?: Prisma.SortOrder
+  refundAmount?: Prisma.SortOrder
 }
 
 export type TransactionMaxOrderByAggregateInput = {
@@ -449,11 +932,34 @@ export type TransactionMaxOrderByAggregateInput = {
   currency?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   candidateId?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrder
+  initiatedByUserId?: Prisma.SortOrder
+  planCode?: Prisma.SortOrder
+  targetTier?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
+  merchantInvoiceNumber?: Prisma.SortOrder
+  gatewayPaymentId?: Prisma.SortOrder
   gatewayTransactionId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  checkoutUrl?: Prisma.SortOrder
+  clientType?: Prisma.SortOrder
+  returnOrigin?: Prisma.SortOrder
+  payerReference?: Prisma.SortOrder
+  invoiceUrl?: Prisma.SortOrder
+  invoicePublicId?: Prisma.SortOrder
+  refundTrxId?: Prisma.SortOrder
+  refundAmount?: Prisma.SortOrder
+  refundReason?: Prisma.SortOrder
+  refundedAt?: Prisma.SortOrder
+  refundedByUserId?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  initiatedAt?: Prisma.SortOrder
+  completedAt?: Prisma.SortOrder
+  failedAt?: Prisma.SortOrder
+  cancelledAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type TransactionMinOrderByAggregateInput = {
@@ -462,15 +968,39 @@ export type TransactionMinOrderByAggregateInput = {
   currency?: Prisma.SortOrder
   companyId?: Prisma.SortOrder
   candidateId?: Prisma.SortOrder
+  subscriptionId?: Prisma.SortOrder
+  initiatedByUserId?: Prisma.SortOrder
+  planCode?: Prisma.SortOrder
+  targetTier?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
+  merchantInvoiceNumber?: Prisma.SortOrder
+  gatewayPaymentId?: Prisma.SortOrder
   gatewayTransactionId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  checkoutUrl?: Prisma.SortOrder
+  clientType?: Prisma.SortOrder
+  returnOrigin?: Prisma.SortOrder
+  payerReference?: Prisma.SortOrder
+  invoiceUrl?: Prisma.SortOrder
+  invoicePublicId?: Prisma.SortOrder
+  refundTrxId?: Prisma.SortOrder
+  refundAmount?: Prisma.SortOrder
+  refundReason?: Prisma.SortOrder
+  refundedAt?: Prisma.SortOrder
+  refundedByUserId?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
+  initiatedAt?: Prisma.SortOrder
+  completedAt?: Prisma.SortOrder
+  failedAt?: Prisma.SortOrder
+  cancelledAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
 }
 
 export type TransactionSumOrderByAggregateInput = {
   amount?: Prisma.SortOrder
+  refundAmount?: Prisma.SortOrder
 }
 
 export type TransactionCreateNestedManyWithoutCandidateInput = {
@@ -557,32 +1087,142 @@ export type TransactionUncheckedUpdateManyWithoutCompanyNestedInput = {
   deleteMany?: Prisma.TransactionScalarWhereInput | Prisma.TransactionScalarWhereInput[]
 }
 
+export type TransactionCreateNestedManyWithoutSubscriptionInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutSubscriptionInput, Prisma.TransactionUncheckedCreateWithoutSubscriptionInput> | Prisma.TransactionCreateWithoutSubscriptionInput[] | Prisma.TransactionUncheckedCreateWithoutSubscriptionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutSubscriptionInput | Prisma.TransactionCreateOrConnectWithoutSubscriptionInput[]
+  createMany?: Prisma.TransactionCreateManySubscriptionInputEnvelope
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+}
+
+export type TransactionUncheckedCreateNestedManyWithoutSubscriptionInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutSubscriptionInput, Prisma.TransactionUncheckedCreateWithoutSubscriptionInput> | Prisma.TransactionCreateWithoutSubscriptionInput[] | Prisma.TransactionUncheckedCreateWithoutSubscriptionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutSubscriptionInput | Prisma.TransactionCreateOrConnectWithoutSubscriptionInput[]
+  createMany?: Prisma.TransactionCreateManySubscriptionInputEnvelope
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+}
+
+export type TransactionUpdateManyWithoutSubscriptionNestedInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutSubscriptionInput, Prisma.TransactionUncheckedCreateWithoutSubscriptionInput> | Prisma.TransactionCreateWithoutSubscriptionInput[] | Prisma.TransactionUncheckedCreateWithoutSubscriptionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutSubscriptionInput | Prisma.TransactionCreateOrConnectWithoutSubscriptionInput[]
+  upsert?: Prisma.TransactionUpsertWithWhereUniqueWithoutSubscriptionInput | Prisma.TransactionUpsertWithWhereUniqueWithoutSubscriptionInput[]
+  createMany?: Prisma.TransactionCreateManySubscriptionInputEnvelope
+  set?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  disconnect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  delete?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  update?: Prisma.TransactionUpdateWithWhereUniqueWithoutSubscriptionInput | Prisma.TransactionUpdateWithWhereUniqueWithoutSubscriptionInput[]
+  updateMany?: Prisma.TransactionUpdateManyWithWhereWithoutSubscriptionInput | Prisma.TransactionUpdateManyWithWhereWithoutSubscriptionInput[]
+  deleteMany?: Prisma.TransactionScalarWhereInput | Prisma.TransactionScalarWhereInput[]
+}
+
+export type TransactionUncheckedUpdateManyWithoutSubscriptionNestedInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutSubscriptionInput, Prisma.TransactionUncheckedCreateWithoutSubscriptionInput> | Prisma.TransactionCreateWithoutSubscriptionInput[] | Prisma.TransactionUncheckedCreateWithoutSubscriptionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutSubscriptionInput | Prisma.TransactionCreateOrConnectWithoutSubscriptionInput[]
+  upsert?: Prisma.TransactionUpsertWithWhereUniqueWithoutSubscriptionInput | Prisma.TransactionUpsertWithWhereUniqueWithoutSubscriptionInput[]
+  createMany?: Prisma.TransactionCreateManySubscriptionInputEnvelope
+  set?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  disconnect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  delete?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  update?: Prisma.TransactionUpdateWithWhereUniqueWithoutSubscriptionInput | Prisma.TransactionUpdateWithWhereUniqueWithoutSubscriptionInput[]
+  updateMany?: Prisma.TransactionUpdateManyWithWhereWithoutSubscriptionInput | Prisma.TransactionUpdateManyWithWhereWithoutSubscriptionInput[]
+  deleteMany?: Prisma.TransactionScalarWhereInput | Prisma.TransactionScalarWhereInput[]
+}
+
+export type DecimalFieldUpdateOperationsInput = {
+  set?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
 export type EnumPaymentStatusFieldUpdateOperationsInput = {
   set?: $Enums.PaymentStatus
 }
 
+export type EnumPaymentClientTypeFieldUpdateOperationsInput = {
+  set?: $Enums.PaymentClientType
+}
+
+export type NullableDecimalFieldUpdateOperationsInput = {
+  set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
 export type TransactionCreateWithoutCandidateInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
   company?: Prisma.CompanyCreateNestedOneWithoutTransactionsInput
+  subscription?: Prisma.SubscriptionCreateNestedOneWithoutTransactionsInput
 }
 
 export type TransactionUncheckedCreateWithoutCandidateInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
   companyId?: string | null
+  subscriptionId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type TransactionCreateOrConnectWithoutCandidateInput = {
@@ -616,39 +1256,111 @@ export type TransactionScalarWhereInput = {
   OR?: Prisma.TransactionScalarWhereInput[]
   NOT?: Prisma.TransactionScalarWhereInput | Prisma.TransactionScalarWhereInput[]
   id?: Prisma.StringFilter<"Transaction"> | string
-  amount?: Prisma.FloatFilter<"Transaction"> | number
+  amount?: Prisma.DecimalFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFilter<"Transaction"> | string
   companyId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   candidateId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  subscriptionId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  initiatedByUserId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  planCode?: Prisma.StringFilter<"Transaction"> | string
+  targetTier?: Prisma.EnumSubscriptionTierFilter<"Transaction"> | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFilter<"Transaction"> | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFilter<"Transaction"> | string
+  merchantInvoiceNumber?: Prisma.StringFilter<"Transaction"> | string
+  gatewayPaymentId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  gatewayTransactionId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   status?: Prisma.EnumPaymentStatusFilter<"Transaction"> | $Enums.PaymentStatus
   description?: Prisma.StringFilter<"Transaction"> | string
+  checkoutUrl?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFilter<"Transaction"> | $Enums.PaymentClientType
+  returnOrigin?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  payerReference?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  gatewayResponse?: Prisma.JsonNullableFilter<"Transaction">
+  invoiceUrl?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  invoicePublicId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundTrxId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundAmount?: Prisma.DecimalNullableFilter<"Transaction"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  refundedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  refundedByUserId?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  initiatedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  completedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  failedAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
+  cancelledAt?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
 }
 
 export type TransactionCreateWithoutCompanyInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
   candidate?: Prisma.CandidateProfileCreateNestedOneWithoutTransactionsInput
+  subscription?: Prisma.SubscriptionCreateNestedOneWithoutTransactionsInput
 }
 
 export type TransactionUncheckedCreateWithoutCompanyInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
   candidateId?: string | null
+  subscriptionId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type TransactionCreateOrConnectWithoutCompanyInput = {
@@ -677,100 +1389,534 @@ export type TransactionUpdateManyWithWhereWithoutCompanyInput = {
   data: Prisma.XOR<Prisma.TransactionUpdateManyMutationInput, Prisma.TransactionUncheckedUpdateManyWithoutCompanyInput>
 }
 
-export type TransactionCreateManyCandidateInput = {
+export type TransactionCreateWithoutSubscriptionInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: string
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
+  gateway: $Enums.PaymentGateway
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
+  description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  company?: Prisma.CompanyCreateNestedOneWithoutTransactionsInput
+  candidate?: Prisma.CandidateProfileCreateNestedOneWithoutTransactionsInput
+}
+
+export type TransactionUncheckedCreateWithoutSubscriptionInput = {
+  id?: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
   companyId?: string | null
+  candidateId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TransactionCreateOrConnectWithoutSubscriptionInput = {
+  where: Prisma.TransactionWhereUniqueInput
+  create: Prisma.XOR<Prisma.TransactionCreateWithoutSubscriptionInput, Prisma.TransactionUncheckedCreateWithoutSubscriptionInput>
+}
+
+export type TransactionCreateManySubscriptionInputEnvelope = {
+  data: Prisma.TransactionCreateManySubscriptionInput | Prisma.TransactionCreateManySubscriptionInput[]
+  skipDuplicates?: boolean
+}
+
+export type TransactionUpsertWithWhereUniqueWithoutSubscriptionInput = {
+  where: Prisma.TransactionWhereUniqueInput
+  update: Prisma.XOR<Prisma.TransactionUpdateWithoutSubscriptionInput, Prisma.TransactionUncheckedUpdateWithoutSubscriptionInput>
+  create: Prisma.XOR<Prisma.TransactionCreateWithoutSubscriptionInput, Prisma.TransactionUncheckedCreateWithoutSubscriptionInput>
+}
+
+export type TransactionUpdateWithWhereUniqueWithoutSubscriptionInput = {
+  where: Prisma.TransactionWhereUniqueInput
+  data: Prisma.XOR<Prisma.TransactionUpdateWithoutSubscriptionInput, Prisma.TransactionUncheckedUpdateWithoutSubscriptionInput>
+}
+
+export type TransactionUpdateManyWithWhereWithoutSubscriptionInput = {
+  where: Prisma.TransactionScalarWhereInput
+  data: Prisma.XOR<Prisma.TransactionUpdateManyMutationInput, Prisma.TransactionUncheckedUpdateManyWithoutSubscriptionInput>
+}
+
+export type TransactionCreateManyCandidateInput = {
+  id?: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: string
+  companyId?: string | null
+  subscriptionId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
+  gateway: $Enums.PaymentGateway
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
+  description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type TransactionUpdateWithoutCandidateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneWithoutTransactionsNestedInput
+  subscription?: Prisma.SubscriptionUpdateOneWithoutTransactionsNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutCandidateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TransactionUncheckedUpdateManyWithoutCandidateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TransactionCreateManyCompanyInput = {
   id?: string
-  amount: number
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: string
   candidateId?: string | null
+  subscriptionId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
   gateway: $Enums.PaymentGateway
-  gatewayTransactionId: string
-  status: $Enums.PaymentStatus
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
   description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
   createdAt?: Date | string
+  updatedAt?: Date | string
 }
 
 export type TransactionUpdateWithoutCompanyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidate?: Prisma.CandidateProfileUpdateOneWithoutTransactionsNestedInput
+  subscription?: Prisma.SubscriptionUpdateOneWithoutTransactionsNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutCompanyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type TransactionUncheckedUpdateManyWithoutCompanyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  amount?: Prisma.FloatFieldUpdateOperationsInput | number
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  subscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewayTransactionId?: Prisma.StringFieldUpdateOperationsInput | string
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type TransactionCreateManySubscriptionInput = {
+  id?: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: string
+  companyId?: string | null
+  candidateId?: string | null
+  initiatedByUserId?: string | null
+  planCode: string
+  targetTier: $Enums.SubscriptionTier
+  gateway: $Enums.PaymentGateway
+  merchantInvoiceNumber: string
+  gatewayPaymentId?: string | null
+  gatewayTransactionId?: string | null
+  status?: $Enums.PaymentStatus
+  description: string
+  checkoutUrl?: string | null
+  clientType?: $Enums.PaymentClientType
+  returnOrigin?: string | null
+  payerReference?: string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: string | null
+  invoicePublicId?: string | null
+  refundTrxId?: string | null
+  refundAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: string | null
+  refundedAt?: Date | string | null
+  refundedByUserId?: string | null
+  expiresAt?: Date | string | null
+  initiatedAt?: Date | string | null
+  completedAt?: Date | string | null
+  failedAt?: Date | string | null
+  cancelledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TransactionUpdateWithoutSubscriptionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  company?: Prisma.CompanyUpdateOneWithoutTransactionsNestedInput
+  candidate?: Prisma.CandidateProfileUpdateOneWithoutTransactionsNestedInput
+}
+
+export type TransactionUncheckedUpdateWithoutSubscriptionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type TransactionUncheckedUpdateManyWithoutSubscriptionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  initiatedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  planCode?: Prisma.StringFieldUpdateOperationsInput | string
+  targetTier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
+  merchantInvoiceNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewayPaymentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  description?: Prisma.StringFieldUpdateOperationsInput | string
+  checkoutUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clientType?: Prisma.EnumPaymentClientTypeFieldUpdateOperationsInput | $Enums.PaymentClientType
+  returnOrigin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  payerReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gatewayResponse?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  invoiceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  invoicePublicId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundTrxId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  refundReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  refundedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  refundedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  initiatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -781,13 +1927,38 @@ export type TransactionSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   currency?: boolean
   companyId?: boolean
   candidateId?: boolean
+  subscriptionId?: boolean
+  initiatedByUserId?: boolean
+  planCode?: boolean
+  targetTier?: boolean
   gateway?: boolean
+  merchantInvoiceNumber?: boolean
+  gatewayPaymentId?: boolean
   gatewayTransactionId?: boolean
   status?: boolean
   description?: boolean
+  checkoutUrl?: boolean
+  clientType?: boolean
+  returnOrigin?: boolean
+  payerReference?: boolean
+  gatewayResponse?: boolean
+  invoiceUrl?: boolean
+  invoicePublicId?: boolean
+  refundTrxId?: boolean
+  refundAmount?: boolean
+  refundReason?: boolean
+  refundedAt?: boolean
+  refundedByUserId?: boolean
+  expiresAt?: boolean
+  initiatedAt?: boolean
+  completedAt?: boolean
+  failedAt?: boolean
+  cancelledAt?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
   company?: boolean | Prisma.Transaction$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Transaction$candidateArgs<ExtArgs>
+  subscription?: boolean | Prisma.Transaction$subscriptionArgs<ExtArgs>
 }, ExtArgs["result"]["transaction"]>
 
 export type TransactionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -796,13 +1967,38 @@ export type TransactionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   currency?: boolean
   companyId?: boolean
   candidateId?: boolean
+  subscriptionId?: boolean
+  initiatedByUserId?: boolean
+  planCode?: boolean
+  targetTier?: boolean
   gateway?: boolean
+  merchantInvoiceNumber?: boolean
+  gatewayPaymentId?: boolean
   gatewayTransactionId?: boolean
   status?: boolean
   description?: boolean
+  checkoutUrl?: boolean
+  clientType?: boolean
+  returnOrigin?: boolean
+  payerReference?: boolean
+  gatewayResponse?: boolean
+  invoiceUrl?: boolean
+  invoicePublicId?: boolean
+  refundTrxId?: boolean
+  refundAmount?: boolean
+  refundReason?: boolean
+  refundedAt?: boolean
+  refundedByUserId?: boolean
+  expiresAt?: boolean
+  initiatedAt?: boolean
+  completedAt?: boolean
+  failedAt?: boolean
+  cancelledAt?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
   company?: boolean | Prisma.Transaction$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Transaction$candidateArgs<ExtArgs>
+  subscription?: boolean | Prisma.Transaction$subscriptionArgs<ExtArgs>
 }, ExtArgs["result"]["transaction"]>
 
 export type TransactionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -811,13 +2007,38 @@ export type TransactionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   currency?: boolean
   companyId?: boolean
   candidateId?: boolean
+  subscriptionId?: boolean
+  initiatedByUserId?: boolean
+  planCode?: boolean
+  targetTier?: boolean
   gateway?: boolean
+  merchantInvoiceNumber?: boolean
+  gatewayPaymentId?: boolean
   gatewayTransactionId?: boolean
   status?: boolean
   description?: boolean
+  checkoutUrl?: boolean
+  clientType?: boolean
+  returnOrigin?: boolean
+  payerReference?: boolean
+  gatewayResponse?: boolean
+  invoiceUrl?: boolean
+  invoicePublicId?: boolean
+  refundTrxId?: boolean
+  refundAmount?: boolean
+  refundReason?: boolean
+  refundedAt?: boolean
+  refundedByUserId?: boolean
+  expiresAt?: boolean
+  initiatedAt?: boolean
+  completedAt?: boolean
+  failedAt?: boolean
+  cancelledAt?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
   company?: boolean | Prisma.Transaction$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Transaction$candidateArgs<ExtArgs>
+  subscription?: boolean | Prisma.Transaction$subscriptionArgs<ExtArgs>
 }, ExtArgs["result"]["transaction"]>
 
 export type TransactionSelectScalar = {
@@ -826,25 +2047,52 @@ export type TransactionSelectScalar = {
   currency?: boolean
   companyId?: boolean
   candidateId?: boolean
+  subscriptionId?: boolean
+  initiatedByUserId?: boolean
+  planCode?: boolean
+  targetTier?: boolean
   gateway?: boolean
+  merchantInvoiceNumber?: boolean
+  gatewayPaymentId?: boolean
   gatewayTransactionId?: boolean
   status?: boolean
   description?: boolean
+  checkoutUrl?: boolean
+  clientType?: boolean
+  returnOrigin?: boolean
+  payerReference?: boolean
+  gatewayResponse?: boolean
+  invoiceUrl?: boolean
+  invoicePublicId?: boolean
+  refundTrxId?: boolean
+  refundAmount?: boolean
+  refundReason?: boolean
+  refundedAt?: boolean
+  refundedByUserId?: boolean
+  expiresAt?: boolean
+  initiatedAt?: boolean
+  completedAt?: boolean
+  failedAt?: boolean
+  cancelledAt?: boolean
   createdAt?: boolean
+  updatedAt?: boolean
 }
 
-export type TransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "amount" | "currency" | "companyId" | "candidateId" | "gateway" | "gatewayTransactionId" | "status" | "description" | "createdAt", ExtArgs["result"]["transaction"]>
+export type TransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "amount" | "currency" | "companyId" | "candidateId" | "subscriptionId" | "initiatedByUserId" | "planCode" | "targetTier" | "gateway" | "merchantInvoiceNumber" | "gatewayPaymentId" | "gatewayTransactionId" | "status" | "description" | "checkoutUrl" | "clientType" | "returnOrigin" | "payerReference" | "gatewayResponse" | "invoiceUrl" | "invoicePublicId" | "refundTrxId" | "refundAmount" | "refundReason" | "refundedAt" | "refundedByUserId" | "expiresAt" | "initiatedAt" | "completedAt" | "failedAt" | "cancelledAt" | "createdAt" | "updatedAt", ExtArgs["result"]["transaction"]>
 export type TransactionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.Transaction$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Transaction$candidateArgs<ExtArgs>
+  subscription?: boolean | Prisma.Transaction$subscriptionArgs<ExtArgs>
 }
 export type TransactionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.Transaction$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Transaction$candidateArgs<ExtArgs>
+  subscription?: boolean | Prisma.Transaction$subscriptionArgs<ExtArgs>
 }
 export type TransactionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.Transaction$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Transaction$candidateArgs<ExtArgs>
+  subscription?: boolean | Prisma.Transaction$subscriptionArgs<ExtArgs>
 }
 
 export type $TransactionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -852,18 +2100,43 @@ export type $TransactionPayload<ExtArgs extends runtime.Types.Extensions.Interna
   objects: {
     company: Prisma.$CompanyPayload<ExtArgs> | null
     candidate: Prisma.$CandidateProfilePayload<ExtArgs> | null
+    subscription: Prisma.$SubscriptionPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    amount: number
+    amount: runtime.Decimal
     currency: string
     companyId: string | null
     candidateId: string | null
+    subscriptionId: string | null
+    initiatedByUserId: string | null
+    planCode: string
+    targetTier: $Enums.SubscriptionTier
     gateway: $Enums.PaymentGateway
-    gatewayTransactionId: string
+    merchantInvoiceNumber: string
+    gatewayPaymentId: string | null
+    gatewayTransactionId: string | null
     status: $Enums.PaymentStatus
     description: string
+    checkoutUrl: string | null
+    clientType: $Enums.PaymentClientType
+    returnOrigin: string | null
+    payerReference: string | null
+    gatewayResponse: runtime.JsonValue | null
+    invoiceUrl: string | null
+    invoicePublicId: string | null
+    refundTrxId: string | null
+    refundAmount: runtime.Decimal | null
+    refundReason: string | null
+    refundedAt: Date | null
+    refundedByUserId: string | null
+    expiresAt: Date | null
+    initiatedAt: Date | null
+    completedAt: Date | null
+    failedAt: Date | null
+    cancelledAt: Date | null
     createdAt: Date
+    updatedAt: Date
   }, ExtArgs["result"]["transaction"]>
   composites: {}
 }
@@ -1260,6 +2533,7 @@ export interface Prisma__TransactionClient<T, Null = never, ExtArgs extends runt
   readonly [Symbol.toStringTag]: "PrismaPromise"
   company<T extends Prisma.Transaction$companyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$companyArgs<ExtArgs>>): Prisma.Prisma__CompanyClient<runtime.Types.Result.GetResult<Prisma.$CompanyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   candidate<T extends Prisma.Transaction$candidateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$candidateArgs<ExtArgs>>): Prisma.Prisma__CandidateProfileClient<runtime.Types.Result.GetResult<Prisma.$CandidateProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  subscription<T extends Prisma.Transaction$subscriptionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$subscriptionArgs<ExtArgs>>): Prisma.Prisma__SubscriptionClient<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1290,15 +2564,39 @@ export interface Prisma__TransactionClient<T, Null = never, ExtArgs extends runt
  */
 export interface TransactionFieldRefs {
   readonly id: Prisma.FieldRef<"Transaction", 'String'>
-  readonly amount: Prisma.FieldRef<"Transaction", 'Float'>
+  readonly amount: Prisma.FieldRef<"Transaction", 'Decimal'>
   readonly currency: Prisma.FieldRef<"Transaction", 'String'>
   readonly companyId: Prisma.FieldRef<"Transaction", 'String'>
   readonly candidateId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly subscriptionId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly initiatedByUserId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly planCode: Prisma.FieldRef<"Transaction", 'String'>
+  readonly targetTier: Prisma.FieldRef<"Transaction", 'SubscriptionTier'>
   readonly gateway: Prisma.FieldRef<"Transaction", 'PaymentGateway'>
+  readonly merchantInvoiceNumber: Prisma.FieldRef<"Transaction", 'String'>
+  readonly gatewayPaymentId: Prisma.FieldRef<"Transaction", 'String'>
   readonly gatewayTransactionId: Prisma.FieldRef<"Transaction", 'String'>
   readonly status: Prisma.FieldRef<"Transaction", 'PaymentStatus'>
   readonly description: Prisma.FieldRef<"Transaction", 'String'>
+  readonly checkoutUrl: Prisma.FieldRef<"Transaction", 'String'>
+  readonly clientType: Prisma.FieldRef<"Transaction", 'PaymentClientType'>
+  readonly returnOrigin: Prisma.FieldRef<"Transaction", 'String'>
+  readonly payerReference: Prisma.FieldRef<"Transaction", 'String'>
+  readonly gatewayResponse: Prisma.FieldRef<"Transaction", 'Json'>
+  readonly invoiceUrl: Prisma.FieldRef<"Transaction", 'String'>
+  readonly invoicePublicId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly refundTrxId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly refundAmount: Prisma.FieldRef<"Transaction", 'Decimal'>
+  readonly refundReason: Prisma.FieldRef<"Transaction", 'String'>
+  readonly refundedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
+  readonly refundedByUserId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly expiresAt: Prisma.FieldRef<"Transaction", 'DateTime'>
+  readonly initiatedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
+  readonly completedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
+  readonly failedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
+  readonly cancelledAt: Prisma.FieldRef<"Transaction", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Transaction", 'DateTime'>
+  readonly updatedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
 }
     
 
@@ -1735,6 +3033,25 @@ export type Transaction$candidateArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   include?: Prisma.CandidateProfileInclude<ExtArgs> | null
   where?: Prisma.CandidateProfileWhereInput
+}
+
+/**
+ * Transaction.subscription
+ */
+export type Transaction$subscriptionArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Subscription
+   */
+  select?: Prisma.SubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Subscription
+   */
+  omit?: Prisma.SubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubscriptionInclude<ExtArgs> | null
+  where?: Prisma.SubscriptionWhereInput
 }
 
 /**

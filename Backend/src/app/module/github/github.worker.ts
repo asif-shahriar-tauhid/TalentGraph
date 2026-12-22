@@ -38,9 +38,9 @@ import {
   validateAndScoreRepoExtraction,
 } from "./github.evidence";
 import {
-  MONTHLY_SYNC_LIMIT,
   computeQuotaWindow,
   getDhakaMonthDetails,
+  getMonthlySyncLimit,
   parseRepoUrl,
 } from "./github.helpers";
 import {
@@ -1863,6 +1863,7 @@ const commitGithubSyncResult = async (params: {
       const lockedProfile = await tx.candidateProfile.findUniqueOrThrow({
         where: { id: params.profileId },
       });
+      const syncLimit = getMonthlySyncLimit(lockedProfile.subscriptionTier);
 
       const window = computeQuotaWindow(
         lockedProfile.githubSyncCount,
@@ -1872,9 +1873,9 @@ const commitGithubSyncResult = async (params: {
       );
 
       const alreadyCharged = lockedJob.quotaChargedAt !== null;
-      if (!alreadyCharged && window.used >= MONTHLY_SYNC_LIMIT) {
+      if (!alreadyCharged && window.used >= syncLimit) {
         throw new QuotaExceededError(
-          `Monthly GitHub repository sync quota exceeded (${MONTHLY_SYNC_LIMIT}/${MONTHLY_SYNC_LIMIT}). Limit resets on ${window.resetAt.toISOString()}.`,
+          `Monthly GitHub repository sync quota exceeded (${syncLimit}/${syncLimit}). Limit resets on ${window.resetAt.toISOString()}.`,
         );
       }
 
@@ -2124,7 +2125,7 @@ const commitGithubSyncResult = async (params: {
 
       // 8. Charge monthly quota AT MOST ONCE per BackgroundJob id
       if (!alreadyCharged) {
-        const nextCount = Math.min(MONTHLY_SYNC_LIMIT, window.used + 1);
+        const nextCount = Math.min(syncLimit, window.used + 1);
         await tx.candidateProfile.update({
           where: { id: params.profileId },
           data: {
@@ -2427,6 +2428,7 @@ export const processGithubSyncJob = async (
     // Fail fast on 0 remaining monthly quota (unless this job already charged quota)
     if (job.quotaChargedAt === null) {
       const now = clock.now();
+      const syncLimit = getMonthlySyncLimit(profile.subscriptionTier);
       const { nextResetDate } = getDhakaMonthDetails(now);
       const quotaWindow = computeQuotaWindow(
         profile.githubSyncCount,
@@ -2434,9 +2436,9 @@ export const processGithubSyncJob = async (
         now,
         nextResetDate,
       );
-      if (quotaWindow.used >= MONTHLY_SYNC_LIMIT) {
+      if (quotaWindow.used >= syncLimit) {
         throw new QuotaExceededError(
-          `Monthly GitHub repository sync quota exceeded (${MONTHLY_SYNC_LIMIT}/${MONTHLY_SYNC_LIMIT}). Limit resets on ${quotaWindow.resetAt.toISOString()}.`,
+          `Monthly GitHub repository sync quota exceeded (${syncLimit}/${syncLimit}). Limit resets on ${quotaWindow.resetAt.toISOString()}.`,
         );
       }
     }

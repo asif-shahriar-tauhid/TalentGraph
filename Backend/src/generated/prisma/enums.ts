@@ -129,13 +129,23 @@ export type PaymentGateway = (typeof PaymentGateway)[keyof typeof PaymentGateway
 
 
 export const PaymentStatus = {
+  UNPAID: 'UNPAID',
   PENDING: 'PENDING',
-  SUCCESS: 'SUCCESS',
+  COMPLETED: 'COMPLETED',
   FAILED: 'FAILED',
+  CANCELLED: 'CANCELLED',
   REFUNDED: 'REFUNDED'
 } as const
 
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
+
+
+export const PaymentClientType = {
+  WEB: 'WEB',
+  MOBILE: 'MOBILE'
+} as const
+
+export type PaymentClientType = (typeof PaymentClientType)[keyof typeof PaymentClientType]
 
 
 export const SubscriptionStatus = {

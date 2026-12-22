@@ -295,41 +295,73 @@ model IntegrityFlag {
 }
 
 model Subscription {
-  id                    String             @id @default(uuid())
-  tier                  SubscriptionTier
-  status                SubscriptionStatus
-  companyId             String?
-  candidateId           String?
-  gateway               PaymentGateway
-  gatewaySubscriptionId String
-  currentPeriodStart    DateTime
-  currentPeriodEnd      DateTime
-  cancelAtPeriodEnd     Boolean
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
-  company               Company?           @relation(fields: [companyId], references: [id])
-  candidate             CandidateProfile?  @relation(fields: [candidateId], references: [id])
+  id                      String             @id @default(uuid())
+  tier                    SubscriptionTier
+  status                  SubscriptionStatus
+  companyId               String?
+  candidateId             String?
+  gateway                 PaymentGateway
+  gatewaySubscriptionId   String?
+  jobSlotCreditsRemaining Int                @default(0)
+  currentPeriodStart      DateTime
+  currentPeriodEnd        DateTime
+  cancelAtPeriodEnd       Boolean
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
+  company                 Company?           @relation(fields: [companyId], references: [id])
+  candidate               CandidateProfile?  @relation(fields: [candidateId], references: [id])
+  transactions            Transaction[]
 
   @@index([companyId])
   @@index([candidateId])
+  @@index([companyId, status])
+  @@index([candidateId, status])
 }
 
 model Transaction {
-  id                   String            @id @default(uuid())
-  amount               Float
-  currency             String            @default("BDT")
-  companyId            String?
-  candidateId          String?
-  gateway              PaymentGateway
-  gatewayTransactionId String            @unique
-  status               PaymentStatus
-  description          String
-  createdAt            DateTime          @default(now())
-  company              Company?          @relation(fields: [companyId], references: [id])
-  candidate            CandidateProfile? @relation(fields: [candidateId], references: [id])
+  id                    String            @id @default(uuid())
+  amount                Decimal           @db.Decimal(10, 2)
+  currency              String            @default("BDT")
+  companyId             String?
+  candidateId           String?
+  subscriptionId        String?
+  initiatedByUserId     String?
+  planCode              String
+  targetTier            SubscriptionTier
+  gateway               PaymentGateway
+  merchantInvoiceNumber String            @unique
+  gatewayPaymentId      String?           @unique
+  gatewayTransactionId  String?           @unique
+  status                PaymentStatus     @default(UNPAID)
+  description           String
+  checkoutUrl           String?
+  clientType            PaymentClientType @default(WEB)
+  returnOrigin          String?
+  payerReference        String?
+  gatewayResponse       Json?
+  invoiceUrl            String?
+  invoicePublicId       String?
+  refundTrxId           String?
+  refundAmount          Decimal?          @db.Decimal(10, 2)
+  refundReason          String?
+  refundedAt            DateTime?
+  refundedByUserId      String?
+  expiresAt             DateTime?
+  initiatedAt           DateTime?
+  completedAt           DateTime?
+  failedAt              DateTime?
+  cancelledAt           DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  company               Company?          @relation(fields: [companyId], references: [id])
+  candidate             CandidateProfile? @relation(fields: [candidateId], references: [id])
+  subscription          Subscription?     @relation(fields: [subscriptionId], references: [id])
 
   @@index([companyId])
   @@index([candidateId])
+  @@index([candidateId, status, createdAt])
+  @@index([companyId, status, createdAt])
+  @@index([status, createdAt])
 }
 
 model Notification {
