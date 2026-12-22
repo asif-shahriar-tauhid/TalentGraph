@@ -110,18 +110,6 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface RegisterPayload {
-  name: string;
-  email: string;
-  password: string;
-  role?: "RECRUITER" | "SUB_RECRUITER" | "CANDIDATE";
-}
-
-export interface VerifyEmailPayload {
-  email: string;
-  otp: string;
-}
-
 export interface GithubAuthPayload {
   code: string;
   role?: "RECRUITER" | "SUB_RECRUITER" | "CANDIDATE";

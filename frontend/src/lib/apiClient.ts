@@ -88,9 +88,7 @@ const apiClient = async <T = unknown>(
     const reqStr = typeof request === "string" ? request : "";
     const isAuthEndpoint =
       reqStr.includes("/auth/login") ||
-      reqStr.includes("/auth/register") ||
-      reqStr.includes("/auth/refresh-token") ||
-      reqStr.includes("/auth/verify-email");
+      reqStr.includes("/auth/refresh-token");
 
     if (status === 401 && !isAuthEndpoint && typeof window !== "undefined") {
       const newAccessToken = await attemptTokenRefresh();
