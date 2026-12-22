@@ -13,18 +13,6 @@ export const LoginZodSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
-export const RegisterZodSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters").max(60),
-  email: z.string().email("Invalid email address"),
-  password: passwordSchema,
-  role: z.enum(["RECRUITER", "SUB_RECRUITER", "CANDIDATE"]).optional(),
-});
-
-export const VerifyEmailZodSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  otp: z.string().length(6, "OTP must be exactly 6 digits"),
-});
-
 export const ForgotPasswordZodSchema = z.object({
   email: z.string().email("Invalid email address"),
 });

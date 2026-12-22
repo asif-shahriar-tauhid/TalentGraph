@@ -11,7 +11,6 @@ const AUTH_PAGES = [
   "/signup",
   "/forgot-password",
   "/reset-password",
-  "/account-verify",
 ];
 
 const ROLE_PREFIX_MAP: Array<{ prefix: string; roles: string[] }> = [
@@ -76,6 +75,5 @@ export const config = {
     "/signup",
     "/forgot-password",
     "/reset-password",
-    "/account-verify",
   ],
 };

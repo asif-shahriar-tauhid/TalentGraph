@@ -4,7 +4,6 @@ const AUTH_ROUTES = [
   "/login",
   "/register",
   "/signup",
-  "/account-verify",
   "/forgot-password",
   "/reset-password",
 ];

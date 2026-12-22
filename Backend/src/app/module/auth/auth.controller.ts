@@ -60,27 +60,6 @@ const clearAuthCookies = (res: Response) => {
   });
 };
 
-const registerUser = catchAsync(async (req: Request, res: Response) => {
-  await AuthService.registerUser(req.body);
-  sendResponse(res, {
-    statusCode: httpStatus.CREATED,
-    success: true,
-    message: "Verification OTP code sent to your email.",
-    data: null,
-  });
-});
-
-const verifyEmail = catchAsync(async (req: Request, res: Response) => {
-  const result = await AuthService.verifyEmail(req.body);
-  setAuthCookies(res, result.accessToken, result.refreshToken);
-  sendResponse(res, {
-    statusCode: httpStatus.CREATED,
-    success: true,
-    message: "Email verified successfully.",
-    data: result,
-  });
-});
-
 const loginUser = catchAsync(async (req: Request, res: Response) => {
   const result = await AuthService.loginUser(req.body);
   setAuthCookies(res, result.accessToken, result.refreshToken);
@@ -388,8 +367,6 @@ const getMe = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const AuthController = {
-  registerUser,
-  verifyEmail,
   loginUser,
   getGithubAuthUrl,
   githubAuthCallback,

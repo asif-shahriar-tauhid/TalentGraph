@@ -6,34 +6,14 @@ import type {
   ConnectGithubPayload,
   GithubAuthPayload,
   LoginPayload,
-  RegisterPayload,
   ResetPasswordPayload,
   User,
-  VerifyEmailPayload,
 } from "@/types";
 
 export const login = async (
   payload: LoginPayload,
 ): Promise<ApiResponse<AuthResponseData>> => {
   return apiClient("/auth/login", {
-    method: "POST",
-    body: payload,
-  });
-};
-
-export const register = async (
-  payload: RegisterPayload,
-): Promise<ApiResponse<null>> => {
-  return apiClient("/auth/register", {
-    method: "POST",
-    body: payload,
-  });
-};
-
-export const verifyEmail = async (
-  payload: VerifyEmailPayload,
-): Promise<ApiResponse<AuthResponseData>> => {
-  return apiClient("/auth/verify-email", {
     method: "POST",
     body: payload,
   });

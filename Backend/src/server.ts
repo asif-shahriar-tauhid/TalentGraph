@@ -54,18 +54,22 @@ const main = async () => {
     await redisClient.connect();
     console.log("Connected to Redis successfully.");
 
-    try {
-      await transporter.verify();
-      console.log("Nodemailer SMTP verified successfully.");
-    } catch (smtpErr) {
-      console.warn("Nodemailer SMTP verification warning (check SMTP credentials in .env):", smtpErr);
-    }
-
     await seedSuperAdmin();
 
     server = app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
       startGithubSyncWorker();
+      if (config.smtp_user && config.smtp_password) {
+        void transporter
+          .verify()
+          .then(() => console.log("Nodemailer SMTP verified successfully."))
+          .catch((smtpErr) =>
+            console.warn(
+              "Nodemailer SMTP verification warning (check SMTP credentials in .env):",
+              smtpErr,
+            ),
+          );
+      }
     });
   } catch (error) {
     console.error("Failed to start server:", error);

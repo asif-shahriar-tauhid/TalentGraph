@@ -50,17 +50,14 @@ describe("GitHub callback routing", () => {
 });
 
 describe("public role selection", () => {
-  const base = { name: "Test User", email: "t@example.com", password: "Passw0rd!x" };
-
-  it("accepts CANDIDATE, RECRUITER and omitted role", () => {
+  it("accepts CANDIDATE, RECRUITER and omitted role on GitHub auth", () => {
     for (const role of ["CANDIDATE", "RECRUITER", undefined]) {
-      assert.equal(AuthValidation.RegisterZodSchema.safeParse({ ...base, role }).success, true);
+      assert.equal(AuthValidation.GithubAuthZodSchema.safeParse({ code: "c", role }).success, true);
     }
   });
 
-  it("rejects SUB_RECRUITER and SYSTEM_ADMIN on register and GitHub auth", () => {
+  it("rejects SUB_RECRUITER and SYSTEM_ADMIN on GitHub auth", () => {
     for (const role of ["SUB_RECRUITER", "SYSTEM_ADMIN"]) {
-      assert.equal(AuthValidation.RegisterZodSchema.safeParse({ ...base, role }).success, false);
       assert.equal(AuthValidation.GithubAuthZodSchema.safeParse({ code: "c", role }).success, false);
     }
   });

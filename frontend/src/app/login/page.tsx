@@ -265,7 +265,7 @@ export default function LoginPage() {
                 className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-800"
               />
               <span className="relative bg-white dark:bg-[#121215] px-3 text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                or with workspace email
+                or sign in with provisioned credentials
               </span>
             </div>
 
@@ -313,8 +313,7 @@ export default function LoginPage() {
                     className="mt-1.5 text-xs leading-relaxed text-zinc-500"
                     id="emailHelperText"
                   >
-                    Company domain required for verified team workspaces.
-                    Personal webmails rejected.
+                    For Sub-Recruiters, Admins, or existing credential accounts.
                   </p>
                 )}
               </div>

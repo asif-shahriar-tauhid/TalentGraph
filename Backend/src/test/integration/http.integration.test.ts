@@ -97,7 +97,7 @@ describe("Backend HTTP Integration (Postgres + Redis)", () => {
     assert.equal(notFoundJob.status, 404);
   });
 
-  it("completes register -> OTP in Redis -> verify -> login -> me -> refresh rotation -> logout", async () => {
+  it("rejects removed email registration routes (404) and completes login -> me -> refresh rotation -> logout", async () => {
     const email = "alice.integration@example.com";
     const password = "StrongPassword@123";
 
@@ -106,18 +106,16 @@ describe("Backend HTTP Integration (Postgres + Redis)", () => {
       headers: jsonHeaders(),
       body: JSON.stringify({ name: "Alice Integrator", email, password, role: "CANDIDATE" }),
     });
-    assert.equal(reg.status, 201);
-    assert.equal(srv.sentEmails.length, 1);
-
-    const otpCode = await srv.redisClient.get(`registration-otp:${email}`);
-    assert.ok(otpCode && /^\d{6}$/.test(otpCode), "6-digit OTP should be persisted in Redis");
+    assert.equal(reg.status, 404);
 
     const verify = await fetch(`${srv.baseUrl}/api/v1/auth/verify-email`, {
       method: "POST",
       headers: jsonHeaders(),
-      body: JSON.stringify({ email, otp: otpCode }),
+      body: JSON.stringify({ email, otp: "123456" }),
     });
-    assert.equal(verify.status, 201);
+    assert.equal(verify.status, 404);
+
+    await seedCandidate({ name: "Alice Integrator", email, password });
 
     const login = await fetch(`${srv.baseUrl}/api/v1/auth/login`, {
       method: "POST",
