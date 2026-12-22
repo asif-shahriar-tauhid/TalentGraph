@@ -2442,6 +2442,7 @@ export const SubscriptionScalarFieldEnum = {
   candidateId: 'candidateId',
   gateway: 'gateway',
   gatewaySubscriptionId: 'gatewaySubscriptionId',
+  jobSlotCreditsRemaining: 'jobSlotCreditsRemaining',
   currentPeriodStart: 'currentPeriodStart',
   currentPeriodEnd: 'currentPeriodEnd',
   cancelAtPeriodEnd: 'cancelAtPeriodEnd',
@@ -2458,11 +2459,35 @@ export const TransactionScalarFieldEnum = {
   currency: 'currency',
   companyId: 'companyId',
   candidateId: 'candidateId',
+  subscriptionId: 'subscriptionId',
+  initiatedByUserId: 'initiatedByUserId',
+  planCode: 'planCode',
+  targetTier: 'targetTier',
   gateway: 'gateway',
+  merchantInvoiceNumber: 'merchantInvoiceNumber',
+  gatewayPaymentId: 'gatewayPaymentId',
   gatewayTransactionId: 'gatewayTransactionId',
   status: 'status',
   description: 'description',
-  createdAt: 'createdAt'
+  checkoutUrl: 'checkoutUrl',
+  clientType: 'clientType',
+  returnOrigin: 'returnOrigin',
+  payerReference: 'payerReference',
+  gatewayResponse: 'gatewayResponse',
+  invoiceUrl: 'invoiceUrl',
+  invoicePublicId: 'invoicePublicId',
+  refundTrxId: 'refundTrxId',
+  refundAmount: 'refundAmount',
+  refundReason: 'refundReason',
+  refundedAt: 'refundedAt',
+  refundedByUserId: 'refundedByUserId',
+  expiresAt: 'expiresAt',
+  initiatedAt: 'initiatedAt',
+  completedAt: 'completedAt',
+  failedAt: 'failedAt',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 } as const
 
 export type TransactionScalarFieldEnum = (typeof TransactionScalarFieldEnum)[keyof typeof TransactionScalarFieldEnum]
@@ -2860,6 +2885,20 @@ export type ListEnumPaymentGatewayFieldRefInput<$PrismaModel> = FieldRefInputTyp
 
 
 /**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
  * Reference to a field of type 'PaymentStatus'
  */
 export type EnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentStatus'>
@@ -2870,6 +2909,20 @@ export type EnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
  * Reference to a field of type 'PaymentStatus[]'
  */
 export type ListEnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PaymentClientType'
+ */
+export type EnumPaymentClientTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentClientType'>
+    
+
+
+/**
+ * Reference to a field of type 'PaymentClientType[]'
+ */
+export type ListEnumPaymentClientTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentClientType[]'>
     
 
 

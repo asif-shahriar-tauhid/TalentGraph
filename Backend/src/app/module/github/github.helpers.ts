@@ -48,6 +48,13 @@ export const extractGithubUsername = (githubUrlOrHandle?: string): string | null
 };
 
 export const MONTHLY_SYNC_LIMIT = 3;
+export const PREMIUM_MONTHLY_SYNC_LIMIT = 20;
+
+export const getMonthlySyncLimit = (tier?: string | null): number =>
+  tier === "PREMIUM" || tier === "PRO" || tier === "TEAM"
+    ? PREMIUM_MONTHLY_SYNC_LIMIT
+    : MONTHLY_SYNC_LIMIT;
+
 export const MAX_GITHUB_PAGES = 5;
 
 /** Parses GitHub's `Link` header and returns the `rel="next"` URL if it targets api.github.com. */

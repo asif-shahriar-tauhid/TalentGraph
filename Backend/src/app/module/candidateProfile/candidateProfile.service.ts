@@ -6,10 +6,11 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
 import {
-  MONTHLY_SYNC_LIMIT,
   computeQuotaWindow,
   getDhakaMonthDetails,
+  getMonthlySyncLimit,
 } from "../github/github.helpers";
+import { syncExpiredSubscriptionsForCandidate } from "../payment/payment.service";
 import type {
   ICandidateProfileResponse,
   IUpdateCandidateProfilePayload,
@@ -76,6 +77,7 @@ const formatCandidateProfile = (
       evidenceCount: s.evidence.length,
     }));
 
+  const syncLimit = getMonthlySyncLimit(profile.subscriptionTier);
   return {
     id: profile.id,
     userId: user.id,
@@ -88,9 +90,9 @@ const formatCandidateProfile = (
     cvUrl: profile.cvUrl,
     subscriptionTier: profile.subscriptionTier,
     syncQuota: {
-      total: MONTHLY_SYNC_LIMIT,
+      total: syncLimit,
       used: quotaWindow.used,
-      remaining: Math.max(0, MONTHLY_SYNC_LIMIT - quotaWindow.used),
+      remaining: Math.max(0, syncLimit - quotaWindow.used),
       resetAt: quotaWindow.resetAt,
     },
     verifiedSkills,
@@ -140,6 +142,13 @@ const getCandidateProfile = async (
         },
       },
     });
+  }
+
+  if (
+    profile.subscriptionTier !== "FREE" &&
+    typeof prisma.subscription?.findMany === "function"
+  ) {
+    profile.subscriptionTier = await syncExpiredSubscriptionsForCandidate(profile.id, now);
   }
 
   return formatCandidateProfile(user, profile, now);

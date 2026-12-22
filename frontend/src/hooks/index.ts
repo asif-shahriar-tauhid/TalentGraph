@@ -6,5 +6,6 @@ export * from "./candidate.hooks";
 export * from "./company.hooks";
 export * from "./job.hooks";
 export * from "./notification.hooks";
+export * from "./payment.hooks";
 export * from "./skill.hooks";
 export * from "./user.hooks";

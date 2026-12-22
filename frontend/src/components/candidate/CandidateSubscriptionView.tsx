@@ -6,24 +6,30 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
-  Code2,
   Download,
+  FileText,
   Gavel,
   GitBranch,
-  Landmark,
+  Loader2,
   LockKeyhole,
   Mail,
   ShieldCheck,
-  X,
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useCandidateApplications, useCandidateProfile } from "@/hooks";
+import {
+  useCandidateApplications,
+  useCandidateProfile,
+  useInitiatePayment,
+  useMyPayments,
+  useOpenPaymentInvoice,
+  usePaymentEntitlements,
+} from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import type { PaymentStatus } from "@/types";
 
 const cardClassName =
-  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#141414] sm:p-5";
+  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#121417] sm:p-5";
 
 const freeEntitlements = [
   {
@@ -57,6 +63,11 @@ const freeEntitlements = [
 
 const premiumFeatures = [
   {
+    title: "Expanded GitHub AST Sync Quota (20 / month)",
+    description:
+      "Run up to 20 monthly repository synchronizations compared to 3 on Free.",
+  },
+  {
     title: "Unlimited On-Demand Practice Sandboxes",
     description:
       "Timed engineering katas (eBPF telemetry, Raft consensus, Kafka partition lags).",
@@ -76,22 +87,46 @@ const premiumFeatures = [
     description:
       "Multi-requisition percentile benchmarking across regional and global remote hubs.",
   },
-  {
-    title: "Historical Code Lineage Replay",
-    description:
-      "Full visual provenance of AST node evolution across historical commit histories.",
-  },
 ];
 
-const invoice = {
-  id: "#INV-TG-INIT-001",
-  date: "—",
-  description: "Candidate Free Tier Provisioning",
-  detail: "Initial AST Workspace Lifecycle Allocation",
-  amount: "৳0.00",
-  method: "System Provisioning",
-  status: "Settled",
+const PLAN_LABELS: Record<string, string> = {
+  CANDIDATE_PREMIUM: "Candidate Premium",
 };
+
+function statusBadgeClasses(status: PaymentStatus) {
+  switch (status) {
+    case "COMPLETED":
+      return "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300";
+    case "PENDING":
+    case "UNPAID":
+    case "REFUNDED":
+      return "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300";
+    default:
+      return "bg-rose-50 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300";
+  }
+}
+
+function statusDotColor(status: PaymentStatus) {
+  switch (status) {
+    case "COMPLETED":
+      return "bg-emerald-500";
+    case "PENDING":
+    case "UNPAID":
+    case "REFUNDED":
+      return "bg-amber-500";
+    default:
+      return "bg-rose-500";
+  }
+}
+
+function formatBdt(amount: string) {
+  const num = Number(amount);
+  if (!Number.isFinite(num)) return `৳${amount}`;
+  return `৳${num.toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 function FeatureRow({
   title,
@@ -211,7 +246,7 @@ function StatusPill({
   }[tone];
 
   return (
-    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#141414]">
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#121417]">
       {Icon ? (
         <Icon aria-hidden="true" className={`size-4 shrink-0 ${toneClasses}`} />
       ) : (
@@ -235,48 +270,63 @@ function StatusPill({
 export function CandidateSubscriptionView() {
   const { user } = useAuth();
   const { data: profileRes } = useCandidateProfile(Boolean(user));
+  const { data: entitlementsRes } = usePaymentEntitlements(Boolean(user));
+  const { data: paymentsRes, isLoading: paymentsLoading } = useMyPayments(
+    { limit: 50 },
+    Boolean(user),
+  );
   const { data: appsRes } = useCandidateApplications(
     { limit: 50 },
     Boolean(user),
   );
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const initiateMutation = useInitiatePayment();
+  const invoiceMutation = useOpenPaymentInvoice();
 
   const profile = profileRes?.data;
-  const tier = profile?.subscriptionTier ?? "FREE";
-  const syncUsed = profile?.syncQuota?.used ?? 0;
-  const syncTotal = profile?.syncQuota?.total ?? 3;
-  const syncPct = syncTotal > 0 ? Math.min(100, Math.round((syncUsed / syncTotal) * 100)) : 0;
+  const entitlements =
+    entitlementsRes?.data?.ownerType === "CANDIDATE"
+      ? entitlementsRes.data
+      : null;
+
+  const tier = entitlements?.tier ?? profile?.subscriptionTier ?? "FREE";
+  const isPremium = tier === "PREMIUM" || tier === "PRO" || tier === "TEAM";
+  const periodEnd = entitlements?.activeSubscription?.currentPeriodEnd;
+  const syncUsed = entitlements?.syncQuota.used ?? profile?.syncQuota?.used ?? 0;
+  const syncTotal =
+    entitlements?.syncQuota.total ??
+    profile?.syncQuota?.total ??
+    (isPremium ? 20 : 3);
+  const syncPct =
+    syncTotal > 0 ? Math.min(100, Math.round((syncUsed / syncTotal) * 100)) : 0;
+
   const apps = appsRes?.data ?? [];
   const activeAppsCount = apps.filter((a) => a.status !== "REJECTED").length;
-  const pendingExamsCount = apps.filter((a) => a.status === "ASSESSMENT_PENDING").length;
-  const completedExamsCount = apps.flatMap((a) => a.assessmentAttempts).filter((t) => t.status === "COMPLETED" || t.status === "REVIEWED").length;
+  const pendingExamsCount = apps.filter(
+    (a) => a.status === "ASSESSMENT_PENDING",
+  ).length;
+  const completedExamsCount = apps
+    .flatMap((a) => a.assessmentAttempts)
+    .filter((t) => t.status === "COMPLETED" || t.status === "REVIEWED").length;
 
-  useEffect(() => {
-    if (!isCheckoutOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsCheckoutOpen(false);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isCheckoutOpen]);
+  const payments = paymentsRes?.data ?? [];
 
   const downloadLedger = () => {
     const values = [
-      ["Invoice ID", "Date", "Description", "Amount", "Method", "Status"],
-      [
-        invoice.id,
-        invoice.date,
-        `${invoice.description} — ${invoice.detail}`,
-        invoice.amount,
-        invoice.method,
-        invoice.status,
-      ],
+      ["Invoice ID", "Date (BST)", "Plan", "Amount", "Gateway & TrxID", "Status"],
+      ...payments.map((tx) => [
+        tx.merchantInvoiceNumber,
+        new Date(tx.createdAt).toLocaleString("en-BD", {
+          timeZone: "Asia/Dhaka",
+        }),
+        PLAN_LABELS[tx.planCode] ?? tx.planCode,
+        `${tx.currency} ${tx.amount}`,
+        `${tx.gateway}${tx.gatewayTransactionId ? ` (${tx.gatewayTransactionId})` : ""}`,
+        tx.status,
+      ]),
     ];
     const csv = values
       .map((row) =>
-        row.map((value) => `"${value.replace(/"/g, '""')}"`).join(","),
+        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
       )
       .join("\r\n");
     const url = URL.createObjectURL(
@@ -291,7 +341,7 @@ export function CandidateSubscriptionView() {
 
   return (
     <div className="min-w-0 overflow-x-clip bg-[#F8FAFC] text-slate-900 dark:bg-[#0B0C0E] dark:text-slate-100">
-      <div className="mx-auto flex min-w-0 w-full max-w-[1440px] flex-col gap-6 py-2 sm:gap-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-6 py-2 sm:gap-8">
         <header className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <h1 className="min-w-0 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
             Subscription &amp; Entitlements
@@ -304,15 +354,24 @@ export function CandidateSubscriptionView() {
             />
             <StatusPill
               icon={ShieldCheck}
-              label="State Reconciled"
+              label="Reconciliation"
               tone="sky"
-              value="Webhook Verified (HMAC-256)"
+              value="bKash Server-Verified"
             />
             <StatusPill
               icon={CalendarDays}
-              label="Cycle Renewal"
+              label="Cycle Expiry"
               tone="slate"
-              value="Auto-renews 1st of month"
+              value={
+                periodEnd
+                  ? new Date(periodEnd).toLocaleDateString("en-BD", {
+                      timeZone: "Asia/Dhaka",
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })
+                  : "No active paid period"
+              }
             />
           </div>
         </header>
@@ -344,8 +403,8 @@ export function CandidateSubscriptionView() {
               <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 Payment never boosts your candidate SkillGraph, match score,
                 percentile rank, or recruiter visibility. Upgrading to Candidate
-                Premium unlocks personalized deep-dive katas, advanced AST
-                diagnostics, and architectural roadmaps.
+                Premium unlocks expanded GitHub sync quota, deep-dive katas, and
+                advanced AST diagnostics.
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -370,9 +429,17 @@ export function CandidateSubscriptionView() {
                     Candidate Free
                   </h2>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
-                  <span className="size-1.5 rounded-full bg-emerald-500" />
-                  Current Active Tier
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    !isPremium
+                      ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+                      : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300"
+                  }`}
+                >
+                  {!isPremium && (
+                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                  )}
+                  {!isPremium ? "Current Active Tier" : "Included Base Tier"}
                 </span>
               </div>
               <div className="flex flex-wrap items-baseline gap-2">
@@ -380,7 +447,7 @@ export function CandidateSubscriptionView() {
                   ৳0
                 </span>
                 <span className="text-sm text-slate-600 dark:text-slate-400">
-                  / forever (no credit card needed)
+                  / forever (no payment needed)
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -411,7 +478,7 @@ export function CandidateSubscriptionView() {
                 type="button"
               >
                 <BadgeCheck aria-hidden="true" className="size-4" />
-                Current Active Plan
+                {!isPremium ? "Current Active Plan" : "Base Entitlement Active"}
               </button>
               <span className="text-center text-xs text-slate-600 dark:text-slate-400">
                 Zero renewal charge • Permanent entitlement
@@ -438,7 +505,7 @@ export function CandidateSubscriptionView() {
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-900 dark:bg-orange-500/20 dark:text-orange-200">
                   <Zap aria-hidden="true" className="size-3.5" />
-                  Advanced Diagnostics
+                  {isPremium ? "Active Plan" : "Advanced Diagnostics"}
                 </span>
               </div>
               <div className="flex flex-wrap items-baseline gap-2">
@@ -446,12 +513,13 @@ export function CandidateSubscriptionView() {
                   ৳299
                 </span>
                 <span className="text-sm text-slate-600 dark:text-slate-400">
-                  / month (BDT via Bangladesh Bank Gateway)
+                  / 30 days (BDT via bKash Tokenized Checkout)
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                Deep-dive AST breakdown, on-demand performance sandboxes, and
-                repo refactoring paths for serious engineering progression.
+                Deep-dive AST breakdown, expanded monthly sync quota, and repo
+                refactoring paths. Manual prepaid renewal extends your current
+                period by 30 days.
               </p>
               <div className="h-px bg-slate-200 dark:bg-white/10" />
               <div>
@@ -472,12 +540,23 @@ export function CandidateSubscriptionView() {
             </div>
             <div className="relative mt-6 flex flex-col gap-2 border-t border-slate-200 pt-4 dark:border-white/10">
               <button
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-bold text-[#090D16] transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#141414]"
-                onClick={() => setIsCheckoutOpen(true)}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 py-2 text-sm font-bold text-[#090D16] transition-colors hover:bg-[#E85D04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-[#121417]"
+                disabled={initiateMutation.isPending || !user}
+                onClick={() => initiateMutation.mutate("CANDIDATE_PREMIUM")}
                 type="button"
               >
-                <Zap aria-hidden="true" className="size-4" />
-                <span>Upgrade to Candidate Premium — ৳299/mo</span>
+                {initiateMutation.isPending ? (
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                ) : (
+                  <Zap aria-hidden="true" className="size-4" />
+                )}
+                <span>
+                  {initiateMutation.isPending
+                    ? "Redirecting to bKash…"
+                    : isPremium
+                      ? "Renew / Extend 30 Days — ৳299"
+                      : "Upgrade to Candidate Premium — ৳299/mo"}
+                </span>
               </button>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-xs text-slate-600 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
@@ -485,9 +564,9 @@ export function CandidateSubscriptionView() {
                     aria-hidden="true"
                     className="size-3.5 text-emerald-600 dark:text-emerald-400"
                   />
-                  Web-Only Checkout (SSL 256-Bit)
+                  bKash Hosted Checkout (Redirect)
                 </span>
-                <span>Cancel anytime</span>
+                <span>Prepaid 30-day cycle · No auto-debit</span>
               </div>
             </div>
           </article>
@@ -561,12 +640,11 @@ export function CandidateSubscriptionView() {
                 Transaction &amp; Invoicing History
               </h2>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Cryptographically reconciled settlement receipts anchored via
-                Bangladesh Bank authorized settlement rails
+                Server-reconciled bKash settlement records and PDF invoices
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-white/10 dark:bg-[#141414] dark:text-slate-300">
+              <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 dark:border-white/10 dark:bg-[#121417] dark:text-slate-300">
                 Currency:{" "}
                 <strong className="text-slate-900 dark:text-slate-100">
                   BDT (৳)
@@ -574,56 +652,114 @@ export function CandidateSubscriptionView() {
               </span>
               <button
                 aria-label="Download transaction ledger as CSV"
-                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-white/10 dark:bg-[#141414] dark:text-slate-300 dark:hover:bg-white/10"
+                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-[#121417] dark:text-slate-300 dark:hover:bg-white/10"
+                disabled={payments.length === 0}
                 onClick={downloadLedger}
-                title="Download ledger"
+                title="Download ledger CSV"
                 type="button"
               >
                 <Download aria-hidden="true" className="size-4" />
               </button>
             </div>
           </div>
-          <div className="min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#141414]">
+          <div className="min-w-0 overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-[#121417]">
             <table className="w-full min-w-[760px] border-collapse text-left text-xs">
               <thead className="bg-slate-100 text-xs uppercase tracking-wider text-slate-600 dark:bg-white/5 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Invoice ID</th>
-                  <th className="px-4 py-3 font-semibold">Date</th>
-                  <th className="px-4 py-3 font-semibold">Description</th>
+                  <th className="px-4 py-3 font-semibold">Date (BST)</th>
+                  <th className="px-4 py-3 font-semibold">Plan</th>
                   <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                  <th className="px-4 py-3 font-semibold">Method</th>
+                  <th className="px-4 py-3 font-semibold">Method &amp; TrxID</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">
+                    Receipt
+                  </th>
                 </tr>
               </thead>
-              <tbody>
-                <tr className="border-t border-slate-200 dark:border-white/10">
-                  <td className="whitespace-nowrap px-4 py-4 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {invoice.id}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-slate-600 dark:text-slate-400">
-                    {invoice.date}
-                  </td>
-                  <td className="px-4 py-4">
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">
-                      {invoice.description}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                      {invoice.detail}
-                    </p>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {invoice.amount}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-slate-600 dark:text-slate-400">
-                    {invoice.method}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-4">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
-                      <span className="size-1.5 rounded-full bg-emerald-500" />
-                      {invoice.status}
-                    </span>
-                  </td>
-                </tr>
+              <tbody className="divide-y divide-slate-200 dark:divide-white/10">
+                {paymentsLoading ? (
+                  <tr>
+                    <td className="px-4 py-8 text-center" colSpan={7}>
+                      <Loader2
+                        aria-hidden="true"
+                        className="mx-auto size-5 animate-spin text-[#F97316]"
+                      />
+                    </td>
+                  </tr>
+                ) : payments.length === 0 ? (
+                  <tr>
+                    <td className="px-4 py-10 text-center" colSpan={7}>
+                      <div className="mx-auto flex max-w-md flex-col items-center gap-2">
+                        <FileText
+                          aria-hidden="true"
+                          className="size-5 text-slate-500 dark:text-slate-400"
+                        />
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          No bKash transactions recorded yet
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                          Verified payments and downloadable PDF receipts will
+                          appear here once you upgrade.
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  payments.map((tx) => (
+                    <tr key={tx.paymentId}>
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        {tx.merchantInvoiceNumber}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-slate-600 dark:text-slate-400">
+                        {new Date(tx.createdAt).toLocaleString("en-BD", {
+                          timeZone: "Asia/Dhaka",
+                        })}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                          {PLAN_LABELS[tx.planCode] ?? tx.planCode}
+                        </p>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        {formatBdt(tx.amount)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-slate-600 dark:text-slate-400">
+                        {tx.gateway}
+                        {tx.gatewayTransactionId
+                          ? ` · ${tx.gatewayTransactionId}`
+                          : ""}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClasses(tx.status)}`}
+                        >
+                          <span
+                            className={`size-1.5 rounded-full ${statusDotColor(tx.status)}`}
+                          />
+                          {tx.status}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                        {tx.status === "COMPLETED" ? (
+                          <button
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-[#1A1E24] dark:text-slate-100 dark:hover:bg-[#242A33]"
+                            disabled={invoiceMutation.isPending}
+                            onClick={() => invoiceMutation.mutate(tx.paymentId)}
+                            type="button"
+                          >
+                            <Download aria-hidden="true" className="size-3.5" />
+                            PDF
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">
+                            —
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -638,14 +774,12 @@ export function CandidateSubscriptionView() {
             </span>
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Platform Boundary &amp; Webhook Reconciliation
+                Server-Verified bKash Reconciliation
               </h2>
               <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                All billing mutations run exclusively via this web interface.
-                Provider webhooks (HMAC SHA-256 signed) are the source of truth
-                for payment reconciliation; redirects alone do not substantiate
-                payment. Bangladesh Bank e-Commerce and PCI-DSS Level 1
-                compliance are required for settlement.
+                Payments are verified directly against bKash Tokenized Checkout
+                APIs using exact amount and currency checks. Browser return URLs
+                alone never activate a plan or confirm settlement.
               </p>
             </div>
           </div>
@@ -658,90 +792,6 @@ export function CandidateSubscriptionView() {
           </a>
         </footer>
       </div>
-
-      {isCheckoutOpen && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm dark:bg-black/75"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setIsCheckoutOpen(false);
-            }
-          }}
-        >
-          <section
-            aria-labelledby="checkout-dialog-heading"
-            aria-modal="true"
-            className="my-auto w-full max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#141414] sm:p-6"
-            role="dialog"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-white/10">
-              <div className="flex min-w-0 items-center gap-2">
-                <Landmark
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-orange-600 dark:text-orange-400"
-                />
-                <h2
-                  className="text-lg font-bold text-slate-900 dark:text-slate-100"
-                  id="checkout-dialog-heading"
-                >
-                  Web Checkout Preview
-                </h2>
-              </div>
-              <button
-                aria-label="Close checkout preview"
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-                onClick={() => setIsCheckoutOpen(false)}
-                type="button"
-              >
-                <X aria-hidden="true" className="size-4" />
-              </button>
-            </div>
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 dark:bg-[#0B0C0E]">
-                <span className="text-xs text-slate-600 dark:text-slate-400">
-                  Target Tier
-                </span>
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Candidate Premium
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 dark:bg-[#0B0C0E]">
-                <span className="text-xs text-slate-600 dark:text-slate-400">
-                  Subscription Fee
-                </span>
-                <span className="text-sm font-bold text-orange-700 dark:text-orange-300">
-                  ৳299.00 / month
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 dark:bg-[#0B0C0E]">
-                <span className="text-xs text-slate-600 dark:text-slate-400">
-                  Settlement Rail
-                </span>
-                <span className="text-right text-xs font-medium text-slate-800 dark:text-slate-200">
-                  BDT gateway (when available)
-                </span>
-              </div>
-            </div>
-            <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-sky-50 p-3 text-sky-900 dark:bg-sky-500/10 dark:text-sky-200">
-              <Code2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <p className="text-xs leading-relaxed">
-                This is a checkout preview only. A verified payment provider is
-                not connected, so no payment will be initiated or recorded.
-              </p>
-            </div>
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
-              <button
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold text-[#090D16] transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                onClick={() => setIsCheckoutOpen(false)}
-                type="button"
-              >
-                <CheckCircle2 aria-hidden="true" className="size-4" />
-                Close Preview
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 }
