@@ -19,6 +19,7 @@ import {
 } from "./app/module/assessment/assessment.route";
 import { AuthRoutes } from "./app/module/auth/auth.route";
 import { CandidateProfileRoutes } from "./app/module/candidateProfile/candidateProfile.route";
+import { ChatRoutes } from "./app/module/chat/chat.route";
 import { CompanyRoutes } from "./app/module/company/company.route";
 import { GithubRoutes } from "./app/module/github/github.route";
 import { JobRoutes, RecruiterJobRoutes } from "./app/module/job/job.route";
@@ -103,6 +104,7 @@ app.use("/api/v1/jobs", JobRoutes);
 app.use("/api/v1/notifications", NotificationRoutes);
 app.use("/api/v1/payments", PaymentRoutes);
 app.use("/api/v1/admin", AdminRoutes);
+app.use("/api/v1/chat", ChatRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);

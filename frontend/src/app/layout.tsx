@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { GooeyToaster } from "@/components/ui/goey-toaster";
+import { TalentGraphChatbot } from "@/components/chat/TalentGraphChatbot";
 import { GlobalHeader } from "@/components/layout/GlobalHeader";
 import Providers from "@/providers";
 
@@ -63,6 +64,7 @@ export default function RootLayout({
             {children}
           </div>
           <GooeyToaster />
+          <TalentGraphChatbot />
         </Providers>
       </body>
     </html>

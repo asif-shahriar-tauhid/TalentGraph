@@ -116,3 +116,58 @@ export const auth = (...requiredRoles: string[]) => {
     next();
   });
 };
+
+export const optionalAuth = () => {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    req.user = undefined;
+
+    try {
+      const token = extractAccessTokenFromRequest(req);
+      if (token) {
+        const verifiedToken = jwtUtils.verifyToken(token, config.jwt_access_secret);
+        if (verifiedToken.success && verifiedToken.data) {
+          const { userId, role: tokenRole, iat, iatMs } = verifiedToken.data as JwtPayload & {
+            userId?: string;
+            role?: string;
+            iatMs?: number;
+          };
+
+          if (userId) {
+            const tokenIssuedAtMs =
+              typeof iatMs === "number" && Number.isFinite(iatMs)
+                ? iatMs
+                : typeof iat === "number" && Number.isFinite(iat)
+                  ? iat * 1000
+                  : 0;
+
+            const isRevoked = await SessionService.isAccessTokenRevoked(userId, tokenIssuedAtMs);
+            if (!isRevoked) {
+              const user = await prisma.user.findUnique({
+                where: { id: userId },
+              });
+
+              if (
+                user &&
+                (!tokenRole || tokenRole === user.role) &&
+                user.status !== "BLOCKED" &&
+                !user.isDeleted &&
+                user.status !== "DELETED"
+              ) {
+                req.user = {
+                  userId: user.id,
+                  email: user.email,
+                  name: user.name,
+                  role: user.role,
+                };
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      req.user = undefined;
+    }
+
+    next();
+  };
+};

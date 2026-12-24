@@ -3,6 +3,7 @@ export * from "./application.api";
 export * from "./assessment.api";
 export * from "./auth.api";
 export * from "./candidate.api";
+export * from "./chat.api";
 export * from "./company.api";
 export * from "./job.api";
 export * from "./notification.api";
