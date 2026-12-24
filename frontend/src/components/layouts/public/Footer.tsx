@@ -5,7 +5,7 @@ import { SpecularLink } from "@/components/ui/specular-button";
 
 export function Footer() {
   return (
-    <footer className="flex min-h-[54vh] w-full flex-col justify-between overflow-x-clip bg-[#E85D04] pt-7 pb-0 text-[#18181B] lg:pt-8">
+    <footer className="flex min-h-[54vh] w-full flex-col justify-between overflow-clip bg-[#E85D04] pt-7 pb-0 text-[#18181B] lg:pt-8">
       <div className="mx-auto mb-4 grid w-full max-w-[1440px] grid-cols-1 gap-8 px-4 sm:px-6 lg:mb-5 lg:grid-cols-[1.2fr_0.8fr_1fr] lg:gap-8 lg:px-8">
         <div className="min-w-0">
           <h2 className="font-serif text-3xl font-bold leading-tight tracking-tight sm:text-4xl">

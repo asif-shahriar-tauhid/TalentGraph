@@ -130,7 +130,7 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-x-clip bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
       <main
-        className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 md:py-12 lg:px-8"
+        className="mx-auto w-full max-w-360 flex-1 px-4 py-8 sm:px-6 md:py-12 lg:px-8"
         id="register-core"
       >
         <div className="mb-8 flex flex-col gap-5 border-b border-[#E4E4E7] pb-7 sm:mb-10 sm:pb-8 md:flex-row md:items-end md:justify-between dark:border-[#3F3F46]">

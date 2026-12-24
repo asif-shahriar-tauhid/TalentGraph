@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
 import {
   Activity,
   AlertTriangle,
@@ -136,19 +137,10 @@ export default function WorkerTelemetryPage() {
         job.updatedAt,
       ]),
     ];
-    const csv = rows
-      .map((row) =>
-        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","),
-      )
-      .join("\n");
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    downloadCsv(
+      `talentgraph-background-jobs-${statusTab.toLowerCase()}.csv`,
+      rows,
     );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `talentgraph-background-jobs-${statusTab.toLowerCase()}.csv`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   const counts = telemetry?.counts ?? {

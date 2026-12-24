@@ -26,6 +26,7 @@ import {
   useUpdateAssessmentBan,
   useUpdateUserStatus,
 } from "@/hooks";
+import { downloadCsv } from "@/lib/csv";
 import { useAuth } from "@/providers/authProvider";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import type { User, UserRole } from "@/types/auth.types";
@@ -192,17 +193,7 @@ export default function UserDirectoryPage() {
         directoryUser.createdAt ?? "",
       ]),
     ];
-    const csv = rows
-      .map((row) =>
-        row.map((value) => `"${value.replaceAll('"', '""')}"`).join(","),
-      )
-      .join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "talentgraph-user-directory.csv";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadCsv("talentgraph-user-directory.csv", rows);
   };
 
   const resetFilters = () => {

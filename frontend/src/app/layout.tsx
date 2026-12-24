@@ -31,6 +31,9 @@ export const metadata: Metadata = {
     template: "%s | TalentGraph",
   },
   description: APP_DESCRIPTION,
+  icons: {
+    icon: "/dark.svg",
+  },
   openGraph: {
     title: "TalentGraph | Evidence-Based Technical Recruitment",
     description: APP_DESCRIPTION,

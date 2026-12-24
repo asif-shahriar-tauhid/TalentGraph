@@ -3,6 +3,7 @@ import httpStatus from "http-status";
 import config from "../../config";
 import { type BkashClient, type BkashPaymentResult, bkashClient } from "../../lib/bkash";
 import { prisma } from "../../lib/prisma";
+import { redisClient } from "../../lib/redis";
 import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
 import { getDhakaMonthDetails } from "../github/github.helpers";
@@ -51,6 +52,42 @@ const isPrismaErrorCode = (err: unknown, code: string): boolean =>
   Boolean(err && typeof err === "object" && "code" in err && (err as { code?: string }).code === code);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const inFlightRefunds = new Set<string>();
+
+const acquireRefundLock = async (paymentId: string): Promise<void> => {
+  if (inFlightRefunds.has(paymentId)) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "A refund for this transaction is already in progress.",
+    );
+  }
+  inFlightRefunds.add(paymentId);
+  if (redisClient.isOpen) {
+    try {
+      const acquired = await redisClient.set(`payment:refund-lock:${paymentId}`, "1", {
+        NX: true,
+        EX: 60,
+      });
+      if (acquired === null) {
+        inFlightRefunds.delete(paymentId);
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "A refund for this transaction is already in progress.",
+        );
+      }
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      // Keep the in-process lock if Redis briefly hiccups so refunds still work.
+    }
+  }
+};
+
+const releaseRefundLock = async (paymentId: string): Promise<void> => {
+  inFlightRefunds.delete(paymentId);
+  if (redisClient.isOpen) {
+    await redisClient.del(`payment:refund-lock:${paymentId}`).catch(() => {});
+  }
+};
 
 const MONTHLY_TIER_PRIORITY: Record<string, number> = {
   GROWTH: 4,
@@ -509,6 +546,9 @@ const reconcileWithProviderPayload = async (params: {
 
   let transitioned = false;
   const updated = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT "id" FROM "Transaction" WHERE "id" = ${existing.id} FOR UPDATE
+    `;
     const fresh = await tx.transaction.findUniqueOrThrow({ where: { id: existing.id } });
     const nextStatus = nextPaymentStatus(fresh.status, mappedStatus);
 
@@ -1181,57 +1221,94 @@ const adminRefundTransaction = async (
   }
 
   const refundAmountStr = formatMoney(existing.amount);
-  const refundRes = await bkash.refundPayment({
-    paymentID: existing.gatewayPaymentId,
-    trxID: existing.gatewayTransactionId,
-    amount: refundAmountStr,
-    sku: existing.planCode,
-    reason,
-  });
+  await acquireRefundLock(existing.id);
 
-  if (!refundRes.refundTrxID) {
-    throw new AppError(httpStatus.BAD_GATEWAY, "bKash refund response missing refundTrxID.");
-  }
+  let updated;
+  try {
+    const refundRes = await bkash.refundPayment({
+      paymentID: existing.gatewayPaymentId,
+      trxID: existing.gatewayTransactionId,
+      amount: refundAmountStr,
+      sku: existing.planCode,
+      reason,
+    });
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const fresh = await tx.transaction.findUniqueOrThrow({ where: { id: existing.id } });
-    if (fresh.status !== "COMPLETED") {
-      throw new AppError(httpStatus.CONFLICT, "Transaction status changed before refund commit.");
+    if (!refundRes.refundTrxID) {
+      throw new AppError(httpStatus.BAD_GATEWAY, "bKash refund response missing refundTrxID.");
     }
 
-    if (fresh.subscriptionId) {
-      await tx.subscription.update({
-        where: { id: fresh.subscriptionId },
+    updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id" FROM "Transaction" WHERE "id" = ${existing.id} FOR UPDATE
+      `;
+      const fresh = await tx.transaction.findUniqueOrThrow({ where: { id: existing.id } });
+      if (fresh.status !== "COMPLETED") {
+        throw new AppError(httpStatus.CONFLICT, "Transaction status changed before refund commit.");
+      }
+
+      if (fresh.subscriptionId) {
+        const sub =
+          typeof tx.subscription.findUnique === "function"
+            ? await tx.subscription.findUnique({ where: { id: fresh.subscriptionId } })
+            : null;
+        const plan = PAYMENT_PLANS[fresh.planCode as PaymentPlanCode];
+
+        if (sub && isMonthlyTier(sub.tier) && plan) {
+          const rolledBackEnd = new Date(
+            sub.currentPeriodEnd.getTime() - plan.durationDays * DAY_MS,
+          );
+          if (rolledBackEnd.getTime() > now.getTime()) {
+            await tx.subscription.update({
+              where: { id: fresh.subscriptionId },
+              data: { currentPeriodEnd: rolledBackEnd },
+            });
+          } else {
+            await tx.subscription.update({
+              where: { id: fresh.subscriptionId },
+              data: {
+                status: "CANCELED",
+                jobSlotCreditsRemaining: 0,
+                cancelAtPeriodEnd: true,
+              },
+            });
+          }
+        } else {
+          await tx.subscription.update({
+            where: { id: fresh.subscriptionId },
+            data: {
+              status: "CANCELED",
+              jobSlotCreditsRemaining: 0,
+              cancelAtPeriodEnd: true,
+            },
+          });
+        }
+      }
+
+      if (fresh.candidateId) {
+        await syncExpiredSubscriptionsForCandidate(fresh.candidateId, now, tx);
+      } else if (fresh.companyId) {
+        await syncExpiredSubscriptionsForCompany(fresh.companyId, now, tx);
+      }
+
+      return tx.transaction.update({
+        where: { id: fresh.id },
         data: {
-          status: "CANCELED",
-          jobSlotCreditsRemaining: 0,
-          cancelAtPeriodEnd: true,
+          status: "REFUNDED",
+          refundTrxId: refundRes.refundTrxID,
+          refundAmount: fresh.amount,
+          refundReason: reason,
+          refundedAt: now,
+          refundedByUserId: adminUserId,
+          gatewayResponse: mergeGatewayJson(fresh.gatewayResponse, {
+            refund: sanitiseGatewayPayload(refundRes),
+            refundAudit: { adminUserId, reason, at: now.toISOString() },
+          }),
         },
       });
-    }
-
-    if (fresh.candidateId) {
-      await syncExpiredSubscriptionsForCandidate(fresh.candidateId, now, tx);
-    } else if (fresh.companyId) {
-      await syncExpiredSubscriptionsForCompany(fresh.companyId, now, tx);
-    }
-
-    return tx.transaction.update({
-      where: { id: fresh.id },
-      data: {
-        status: "REFUNDED",
-        refundTrxId: refundRes.refundTrxID,
-        refundAmount: fresh.amount,
-        refundReason: reason,
-        refundedAt: now,
-        refundedByUserId: adminUserId,
-        gatewayResponse: mergeGatewayJson(fresh.gatewayResponse, {
-          refund: sanitiseGatewayPayload(refundRes),
-          refundAudit: { adminUserId, reason, at: now.toISOString() },
-        }),
-      },
     });
-  });
+  } finally {
+    await releaseRefundLock(existing.id);
+  }
 
   await emitPaymentNotification({ tx: updated, status: "REFUNDED" });
   return formatPaymentView(updated);

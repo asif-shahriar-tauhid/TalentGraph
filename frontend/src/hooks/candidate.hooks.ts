@@ -88,17 +88,53 @@ export const useUploadCandidateCV = () => {
   });
 };
 
+const MAX_CV_STATUS_POLLS = 20;
+
 export const useCandidateCVStatus = (enabled = true) => {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const pollCountRef = useRef(0);
+  const previousJobRef = useRef<{ jobId: string | null; status: string | null }>({
+    jobId: null,
+    status: null,
+  });
+
+  const query = useQuery({
     queryKey: ["candidate-cv-status"],
     queryFn: () => getCandidateCVStatus(),
     enabled,
     retry: false,
-    refetchInterval: (query) => {
-      const status = query.state.data?.data?.status;
-      return status === "PENDING" || status === "PROCESSING" ? 5000 : false;
+    refetchInterval: (q) => {
+      const status = q.state.data?.data?.status;
+      if (status !== "PENDING" && status !== "PROCESSING") {
+        pollCountRef.current = 0;
+        return false;
+      }
+      if (pollCountRef.current >= MAX_CV_STATUS_POLLS) return false;
+      pollCountRef.current += 1;
+      return 3000;
     },
   });
+
+  const jobId = query.data?.data?.jobId ?? null;
+  const status = query.data?.data?.status ?? null;
+
+  useEffect(() => {
+    const prev = previousJobRef.current;
+    if (prev.jobId !== jobId) {
+      pollCountRef.current = 0;
+    }
+    if (
+      status === "COMPLETED" &&
+      (prev.status === "PENDING" || prev.status === "PROCESSING")
+    ) {
+      queryClient.invalidateQueries({ queryKey: ["candidate-cv-parsed"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-skillgraph"] });
+    }
+    previousJobRef.current = { jobId, status };
+  }, [jobId, status, queryClient]);
+
+  return query;
 };
 
 export const useCandidateParsedCV = (enabled = false) => {

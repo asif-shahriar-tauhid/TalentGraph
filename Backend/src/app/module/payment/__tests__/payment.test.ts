@@ -15,6 +15,7 @@ import {
 import { PaymentService } from "../payment.service";
 
 const origTx = prisma.$transaction;
+const origQueryRaw = prisma.$queryRaw;
 const origTransaction = prisma.transaction;
 const origSubscription = prisma.subscription;
 const origCandidateProfile = prisma.candidateProfile;
@@ -24,6 +25,7 @@ const origNotification = prisma.notification;
 
 afterEach(() => {
   (prisma as any).$transaction = origTx;
+  (prisma as any).$queryRaw = origQueryRaw;
   (prisma as any).transaction = origTransaction;
   (prisma as any).subscription = origSubscription;
   (prisma as any).candidateProfile = origCandidateProfile;
@@ -245,6 +247,7 @@ describe("PaymentService workflows", () => {
       findUniqueOrThrow: async () => staleTx,
       update: async (args: any) => ({ ...staleTx, ...args.data }),
     };
+    (prisma as any).$queryRaw = async () => [{ id: "tx-stale" }];
     (prisma as any).$transaction = async (fn: any) => fn(prisma);
 
     const result = await PaymentService.initiatePayment(
@@ -337,6 +340,7 @@ describe("PaymentService workflows", () => {
       findFirst: async () => null,
       create: async (args: any) => ({ id: "n-1", ...args.data }),
     };
+    (prisma as any).$queryRaw = async () => [{ id: "tx-1" }];
     (prisma as any).$transaction = async (fn: any) => fn(prisma);
 
     const result = await PaymentService.handleBkashCallback("BK-1", "success", {
@@ -422,6 +426,7 @@ describe("PaymentService workflows", () => {
       findFirst: async () => null,
       create: async (args: any) => ({ id: "n-1", ...args.data }),
     };
+    (prisma as any).$queryRaw = async () => [{ id: "tx-spoof" }];
     (prisma as any).$transaction = async (fn: any) => fn(prisma);
 
     const result = await PaymentService.handleBkashCallback("BK-SP", "cancel", {
@@ -564,6 +569,7 @@ describe("PaymentService workflows", () => {
       findFirst: async () => null,
       create: async (args: any) => ({ id: "n-1", ...args.data }),
     };
+    (prisma as any).$queryRaw = async () => [{ id: "tx-ref" }];
     (prisma as any).$transaction = async (fn: any) => fn(prisma);
 
     const result = await PaymentService.adminRefundTransaction(
@@ -601,5 +607,262 @@ describe("PaymentService workflows", () => {
 
     assert.ok(buffer.length > 500);
     assert.equal(buffer.subarray(0, 5).toString("ascii"), "%PDF-");
+  });
+
+  it("locks Transaction row FOR UPDATE on callback and skips double-activation when already COMPLETED", async () => {
+    const now = new Date("2026-12-22T10:00:00.000Z");
+    const pendingTx = {
+      id: "tx-lock",
+      planCode: "CANDIDATE_PREMIUM",
+      targetTier: "PREMIUM",
+      amount: "299.00",
+      currency: "BDT",
+      gateway: "BKASH",
+      status: "PENDING",
+      merchantInvoiceNumber: "TG-lock-1",
+      gatewayPaymentId: "BK-LOCK",
+      gatewayTransactionId: null,
+      candidateId: "cand-1",
+      companyId: null,
+      subscriptionId: null,
+      initiatedByUserId: "u-1",
+      clientType: "WEB",
+      returnOrigin: null,
+      gatewayResponse: null,
+      checkoutUrl: null,
+      invoiceUrl: null,
+      refundTrxId: null,
+      refundAmount: null,
+      refundReason: null,
+      refundedAt: null,
+      expiresAt: null,
+      initiatedAt: now,
+      completedAt: null,
+      failedAt: null,
+      cancelledAt: null,
+      createdAt: now,
+      updatedAt: now,
+      payerReference: null,
+    };
+
+    let locked = false;
+    let activateCalled = false;
+    (prisma as any).$queryRaw = async (strings: TemplateStringsArray) => {
+      if (strings.join("").includes("FOR UPDATE")) locked = true;
+      return [{ id: "tx-lock" }];
+    };
+    (prisma as any).transaction = {
+      findFirst: async () => pendingTx,
+      findUnique: async () => pendingTx,
+      findUniqueOrThrow: async () => ({ ...pendingTx, status: "COMPLETED" }),
+      update: async () => {
+        activateCalled = true;
+        throw new Error("Should not update already-completed transaction");
+      },
+    };
+    (prisma as any).subscription = {
+      create: async () => {
+        activateCalled = true;
+        throw new Error("Should not create subscription twice");
+      },
+    };
+    (prisma as any).$transaction = async (fn: any) => fn(prisma);
+
+    const result = await PaymentService.handleBkashCallback("BK-LOCK", "success", {
+      bkash: makeNoopBkash({
+        executePayment: async () => ({
+          paymentID: "BK-LOCK",
+          trxID: "TRX-LOCK",
+          transactionStatus: "Completed",
+          amount: "299.00",
+          currency: "BDT",
+        }),
+      }),
+      clock: fixedClock(),
+      generateAndEmailInvoice: async () => {},
+    });
+
+    assert.equal(locked, true);
+    assert.equal(activateCalled, false);
+    assert.equal(result.status, "COMPLETED");
+  });
+
+  it("blocks concurrent refund requests for the same transaction with 409 without double-calling bKash", async () => {
+    const now = new Date("2026-12-22T10:00:00.000Z");
+    const completedTx = {
+      id: "tx-ref-race",
+      planCode: "CANDIDATE_PREMIUM",
+      targetTier: "PREMIUM",
+      amount: "299.00",
+      currency: "BDT",
+      gateway: "BKASH",
+      status: "COMPLETED",
+      merchantInvoiceNumber: "TG-race-ref",
+      gatewayPaymentId: "BK-REFRACE",
+      gatewayTransactionId: "TRX-REFRACE",
+      candidateId: "cand-1",
+      companyId: null,
+      subscriptionId: "sub-race",
+      initiatedByUserId: "u-1",
+      clientType: "WEB",
+      returnOrigin: null,
+      gatewayResponse: null,
+      checkoutUrl: null,
+      invoiceUrl: null,
+      refundTrxId: null,
+      refundAmount: null,
+      refundReason: null,
+      refundedAt: null,
+      expiresAt: null,
+      initiatedAt: now,
+      completedAt: now,
+      failedAt: null,
+      cancelledAt: null,
+      createdAt: now,
+      updatedAt: now,
+      payerReference: null,
+    };
+
+    let bkashRefundCalls = 0;
+    let releaseBkash!: () => void;
+    const bkashGate = new Promise<void>((resolve) => {
+      releaseBkash = resolve;
+    });
+
+    (prisma as any).transaction = {
+      findUnique: async () => completedTx,
+      findUniqueOrThrow: async () => completedTx,
+      update: async (args: any) => ({ ...completedTx, ...args.data }),
+    };
+    (prisma as any).subscription = {
+      findUnique: async () => null,
+      update: async () => ({}),
+      updateMany: async () => ({ count: 0 }),
+      findMany: async () => [],
+    };
+    (prisma as any).candidateProfile = { update: async () => ({}) };
+    (prisma as any).notification = {
+      findFirst: async () => null,
+      create: async (args: any) => ({ id: "n-1", ...args.data }),
+    };
+    (prisma as any).$queryRaw = async () => [{ id: "tx-ref-race" }];
+    (prisma as any).$transaction = async (fn: any) => fn(prisma);
+
+    const bkash = makeNoopBkash({
+      refundPayment: async () => {
+        bkashRefundCalls += 1;
+        await bkashGate;
+        return {
+          refundTrxID: "REF-RACE",
+          transactionStatus: "Completed",
+          amount: "299.00",
+          currency: "BDT",
+        };
+      },
+    });
+
+    const first = PaymentService.adminRefundTransaction("tx-ref-race", "admin-1", "Duplicate charge", {
+      bkash,
+      clock: fixedClock(),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    await assert.rejects(
+      () =>
+        PaymentService.adminRefundTransaction("tx-ref-race", "admin-1", "Second click", {
+          bkash,
+          clock: fixedClock(),
+        }),
+      (err: any) => err.statusCode === 409,
+    );
+
+    releaseBkash();
+    const res = await first;
+    assert.equal(res.status, "REFUNDED");
+    assert.equal(bkashRefundCalls, 1);
+  });
+
+  it("rolls back currentPeriodEnd by 30d instead of canceling when refunding a renewal", async () => {
+    const now = new Date("2026-12-22T10:00:00.000Z");
+    const extendedEnd = new Date(now.getTime() + 45 * 24 * 60 * 60 * 1000);
+    const completedTx = {
+      id: "tx-ren-ref",
+      planCode: "CANDIDATE_PREMIUM",
+      targetTier: "PREMIUM",
+      amount: "299.00",
+      currency: "BDT",
+      gateway: "BKASH",
+      status: "COMPLETED",
+      merchantInvoiceNumber: "TG-ren-1",
+      gatewayPaymentId: "BK-REN",
+      gatewayTransactionId: "TRX-REN",
+      candidateId: "cand-1",
+      companyId: null,
+      subscriptionId: "sub-ren",
+      initiatedByUserId: "u-1",
+      clientType: "WEB",
+      returnOrigin: null,
+      gatewayResponse: null,
+      checkoutUrl: null,
+      invoiceUrl: null,
+      refundTrxId: null,
+      refundAmount: null,
+      refundReason: null,
+      refundedAt: null,
+      expiresAt: null,
+      initiatedAt: now,
+      completedAt: now,
+      failedAt: null,
+      cancelledAt: null,
+      createdAt: now,
+      updatedAt: now,
+      payerReference: null,
+    };
+
+    let subUpdateData: any = null;
+    let finalTier: string | null = null;
+    (prisma as any).transaction = {
+      findUnique: async () => completedTx,
+      findUniqueOrThrow: async () => completedTx,
+      update: async (args: any) => ({ ...completedTx, ...args.data }),
+    };
+    (prisma as any).subscription = {
+      findUnique: async () => ({
+        id: "sub-ren",
+        tier: "PREMIUM",
+        status: "ACTIVE",
+        currentPeriodEnd: extendedEnd,
+      }),
+      update: async (args: any) => {
+        subUpdateData = args.data;
+        return args.data;
+      },
+      updateMany: async () => ({ count: 0 }),
+      findMany: async () => [{ tier: "PREMIUM" }],
+    };
+    (prisma as any).candidateProfile = {
+      update: async (args: any) => {
+        finalTier = args.data.subscriptionTier;
+        return args.data;
+      },
+    };
+    (prisma as any).notification = {
+      findFirst: async () => null,
+      create: async (args: any) => ({ id: "n-1", ...args.data }),
+    };
+    (prisma as any).$queryRaw = async () => [{ id: "tx-ren-ref" }];
+    (prisma as any).$transaction = async (fn: any) => fn(prisma);
+
+    await PaymentService.adminRefundTransaction("tx-ren-ref", "admin-1", "Accidental renewal", {
+      bkash: makeNoopBkash(),
+      clock: fixedClock(),
+    });
+
+    assert.equal(
+      subUpdateData.currentPeriodEnd.getTime(),
+      extendedEnd.getTime() - 30 * 24 * 60 * 60 * 1000,
+    );
+    assert.equal(subUpdateData.status, undefined);
+    assert.equal(finalTier, "PREMIUM");
   });
 });

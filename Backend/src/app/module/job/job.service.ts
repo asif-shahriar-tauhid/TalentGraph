@@ -9,6 +9,7 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
+import { syncExpiredSubscriptionsForCompany } from "../payment/payment.service";
 import {
   extractSkillsDeterministically,
   parseJDWithGemini,
@@ -215,6 +216,31 @@ const enforcePublishGate = (
   }
 };
 
+const consumePayPerJobCreditIfApplicable = async (
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  companyId: string,
+  now: Date,
+) => {
+  const creditSub = await tx.subscription.findFirst({
+    where: {
+      companyId,
+      tier: "PAY_PER_JOB",
+      status: "ACTIVE",
+      currentPeriodEnd: { gt: now },
+      jobSlotCreditsRemaining: { gt: 0 },
+    },
+    orderBy: { currentPeriodEnd: "asc" },
+    select: { id: true },
+  });
+  if (!creditSub) return;
+
+  await tx.subscription.updateMany({
+    where: { id: creditSub.id, jobSlotCreditsRemaining: { gt: 0 } },
+    data: { jobSlotCreditsRemaining: { decrement: 1 } },
+  });
+  await syncExpiredSubscriptionsForCompany(companyId, now, tx);
+};
+
 const createJob = async (userId: string, payload: ICreateJobPayload) => {
   const recruiter = await getRecruiterContext(userId);
   const targetStatus = payload.status ?? "DRAFT";
@@ -232,38 +258,46 @@ const createJob = async (userId: string, payload: ICreateJobPayload) => {
     await verifySkillsExist(requirements.map((r) => r.skillId));
   }
 
-  const job = await prisma.job.create({
-    data: {
-      companyId: recruiter.companyId,
-      recruiterId: recruiter.id,
-      title: payload.title,
-      description: payload.description,
-      status: targetStatus,
-      assessmentId: payload.assessmentId ?? null,
-      workArrangement: payload.workArrangement ?? null,
-      location: payload.location?.trim() || null,
-      jobType: payload.jobType ?? null,
-      experienceLevel: payload.experienceLevel ?? null,
-      responsibilities: payload.responsibilities ?? [],
-      eligibilityNotes: payload.eligibilityNotes?.trim() || null,
-      closesAt: payload.closesAt ? new Date(payload.closesAt) : null,
-      ...(requirements.length > 0
-        ? {
-            requirements: {
-              create: requirements.map((r) => ({
-                skillId: r.skillId,
-                weight: r.weight,
-                minThreshold: r.minThreshold,
-                isPreferred: r.isPreferred ?? false,
-              })),
-            },
-          }
-        : {}),
-    },
+  const jobData = {
+    companyId: recruiter.companyId,
+    recruiterId: recruiter.id,
+    title: payload.title,
+    description: payload.description,
+    status: targetStatus,
+    assessmentId: payload.assessmentId ?? null,
+    workArrangement: payload.workArrangement ?? null,
+    location: payload.location?.trim() || null,
+    jobType: payload.jobType ?? null,
+    experienceLevel: payload.experienceLevel ?? null,
+    responsibilities: payload.responsibilities ?? [],
+    eligibilityNotes: payload.eligibilityNotes?.trim() || null,
+    closesAt: payload.closesAt ? new Date(payload.closesAt) : null,
+    ...(requirements.length > 0
+      ? {
+          requirements: {
+            create: requirements.map((r) => ({
+              skillId: r.skillId,
+              weight: r.weight,
+              minThreshold: r.minThreshold,
+              isPreferred: r.isPreferred ?? false,
+            })),
+          },
+        }
+      : {}),
+  };
+
+  if (targetStatus === "ACTIVE" && recruiter.company.subscriptionTier === "PAY_PER_JOB") {
+    return prisma.$transaction(async (tx) => {
+      const created = await tx.job.create({ data: jobData, include: JOB_DETAIL_INCLUDE });
+      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, new Date());
+      return created;
+    });
+  }
+
+  return prisma.job.create({
+    data: jobData,
     include: JOB_DETAIL_INCLUDE,
   });
-
-  return job;
 };
 
 const parseJobDescription = async (payload: IParseJDPayload) => {
@@ -541,7 +575,7 @@ const updateJob = async (
       }
     }
 
-    return tx.job.update({
+    const updatedJob = await tx.job.update({
       where: { id: existing.id },
       data: {
         ...(payload.title !== undefined ? { title: payload.title } : {}),
@@ -572,6 +606,16 @@ const updateJob = async (
       },
       include: JOB_DETAIL_INCLUDE,
     });
+
+    if (
+      existing.status !== "ACTIVE" &&
+      payload.status === "ACTIVE" &&
+      recruiter.company.subscriptionTier === "PAY_PER_JOB"
+    ) {
+      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, new Date());
+    }
+
+    return updatedJob;
   });
 
   return updated;

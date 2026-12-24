@@ -1,20 +1,34 @@
 import { Router } from "express";
+import { rateLimit } from "../../lib/rateLimit";
 import { auth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { PaymentController } from "./payment.controller";
 import { PaymentValidation } from "./payment.validation";
 
 const router = Router();
+const bkashCallbackRateLimit = rateLimit({
+  name: "bkash-callback",
+  windowSeconds: 15 * 60,
+  max: 60,
+});
+const paymentInitiateRateLimit = rateLimit({
+  name: "payment-initiate",
+  windowSeconds: 15 * 60,
+  max: 15,
+  ipMax: 30,
+  identity: (req) => req.user?.userId,
+});
 
 // Public plan catalog and single static bKash callback route
 router.get("/plans", PaymentController.getPlans);
-router.get("/bkash/callback", PaymentController.bkashCallbackGet);
-router.post("/bkash/callback", PaymentController.bkashCallbackPost);
+router.get("/bkash/callback", bkashCallbackRateLimit, PaymentController.bkashCallbackGet);
+router.post("/bkash/callback", bkashCallbackRateLimit, PaymentController.bkashCallbackPost);
 
 // Authenticated customer endpoints
 router.post(
   "/initiate",
   auth("CANDIDATE", "RECRUITER"),
+  paymentInitiateRateLimit,
   validateRequest(PaymentValidation.initiatePaymentZodSchema),
   PaymentController.initiate,
 );

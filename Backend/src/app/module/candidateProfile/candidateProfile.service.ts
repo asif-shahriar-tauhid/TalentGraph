@@ -11,6 +11,7 @@ import {
   getMonthlySyncLimit,
 } from "../github/github.helpers";
 import { syncExpiredSubscriptionsForCandidate } from "../payment/payment.service";
+import { enqueueCvParsingJob } from "./cv.worker";
 import type {
   ICandidateProfileResponse,
   IUpdateCandidateProfilePayload,
@@ -370,7 +371,6 @@ const uploadCV = async (
         shouldDeletePrevious = refCount === 0;
       }
 
-      // shortcut: BackgroundJob stored in DB without queue worker trigger, upgrade when n8n/BullMQ consumer is hooked up
       const backgroundJob = await tx.backgroundJob.create({
         data: {
           type: "CV_PARSING",
@@ -404,6 +404,12 @@ const uploadCV = async (
   if (txResult.shouldDeletePrevious && txResult.previousCvPublicId) {
     await storage.deleteRaw(txResult.previousCvPublicId);
   }
+
+  enqueueCvParsingJob(txResult.backgroundJob.id, {
+    buffer: file.buffer,
+    mimeType: file.mimetype,
+    fileName: file.originalname,
+  });
 
   return {
     cvUrl: uploadResult.secure_url,
