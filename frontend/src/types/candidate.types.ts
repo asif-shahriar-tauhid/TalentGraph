@@ -7,6 +7,7 @@ export interface EducationItem {
   startDate?: string;
   endDate?: string;
   current?: boolean;
+  result?: string;
   description?: string;
   [key: string]: unknown;
 }
