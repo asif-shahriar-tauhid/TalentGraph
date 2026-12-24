@@ -119,6 +119,7 @@ class _AccountSheet extends ConsumerStatefulWidget {
 
 class _AccountSheetState extends ConsumerState<_AccountSheet> {
   bool _signingOut = false;
+  String? _failedImageUrl;
 
   Future<void> _handleSignOut() async {
     if (_signingOut) return;
@@ -130,9 +131,12 @@ class _AccountSheetState extends ConsumerState<_AccountSheet> {
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<TgColors>()!;
-    final name = (widget.user?.name ?? '').trim();
-    final email = (widget.user?.email ?? '').trim();
-    final imageUrl = (widget.user?.imageUrl ?? '').trim();
+    final authState = ref.watch(authControllerProvider);
+    final user = authState is AuthSignedIn ? authState.user : widget.user;
+    final name = (user?.name ?? '').trim();
+    final email = (user?.email ?? '').trim();
+    final imageUrl = (user?.imageUrl ?? '').trim();
+    final showImage = imageUrl.isNotEmpty && _failedImageUrl != imageUrl;
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'C';
 
     return SafeArea(
@@ -157,10 +161,17 @@ class _AccountSheetState extends ConsumerState<_AccountSheet> {
                 CircleAvatar(
                   radius: 24,
                   backgroundColor: tokens.surfaceContainer,
-                  backgroundImage:
-                      imageUrl.isNotEmpty ? NetworkImage(imageUrl) : null,
+                  backgroundImage: showImage ? NetworkImage(imageUrl) : null,
+                  onBackgroundImageError:
+                      showImage
+                          ? (_, __) {
+                            if (mounted && _failedImageUrl != imageUrl) {
+                              setState(() => _failedImageUrl = imageUrl);
+                            }
+                          }
+                          : null,
                   child:
-                      imageUrl.isEmpty
+                      !showImage
                           ? Text(
                             initial,
                             style: TextStyle(
@@ -225,11 +236,20 @@ class _AccountSheetState extends ConsumerState<_AccountSheet> {
             const SizedBox(height: 20),
 
             // Get Premium banner/card
-            _buildSubscriptionBanner(context, tokens),
+            _buildSubscriptionBanner(context, tokens, user),
 
             const SizedBox(height: 20),
             const Divider(height: 1),
             const SizedBox(height: 12),
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: const Text('Edit Profile'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/profile/edit');
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.work_outline),
               title: const Text('Applied Jobs'),
@@ -274,8 +294,11 @@ class _AccountSheetState extends ConsumerState<_AccountSheet> {
   );
   }
 
-  Widget _buildSubscriptionBanner(BuildContext context, TgColors tokens) {
-    final user = widget.user;
+  Widget _buildSubscriptionBanner(
+    BuildContext context,
+    TgColors tokens,
+    TalentGraphUser? user,
+  ) {
     final isPremium = user?.isPremium ?? false;
 
     return InkWell(

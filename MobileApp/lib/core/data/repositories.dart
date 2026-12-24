@@ -6,6 +6,8 @@ import 'package:talentgraph/features/applications/data/dio_applications_reposito
 import 'package:talentgraph/features/assessments/data/dio_assessments_repository.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
 import 'package:talentgraph/features/notifications/data/dio_notifications_repository.dart';
+import 'package:talentgraph/features/profile/data/dio_candidate_profile_repository.dart';
+import 'package:talentgraph/features/profile/domain/candidate_profile_models.dart';
 import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 
@@ -80,6 +82,21 @@ abstract class NotificationsRepository {
   Future<List<NotificationItemModel>> listNotifications();
   Future<void> markRead(String id);
   Future<void> markAllRead();
+}
+
+abstract class CandidateProfileRepository {
+  Future<CandidateProfileModel> getProfile();
+  Future<CandidateProfileModel> updateCandidateProfile({
+    String? headline,
+    List<CandidateEducationItem>? education,
+    Map<String, String>? links,
+  });
+  Future<String> updateUserName(String name);
+  Future<String> uploadProfileImage({
+    required String filePath,
+    String? fileName,
+  });
+  Future<void> deleteProfileImage();
 }
 
 final useMockApiProvider = Provider<bool>(
@@ -197,3 +214,13 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>((
   }
   return DioNotificationsRepository(ref.watch(dioClientProvider));
 });
+
+final candidateProfileRepositoryProvider = Provider<CandidateProfileRepository>(
+  (ref) {
+    ref.keepAlive();
+    if (ref.watch(useMockApiProvider)) {
+      return MockCandidateProfileRepository();
+    }
+    return DioCandidateProfileRepository(ref.watch(dioClientProvider));
+  },
+);

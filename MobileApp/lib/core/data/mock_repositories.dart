@@ -2,6 +2,7 @@ import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/domain/tg_enums.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
+import 'package:talentgraph/features/profile/domain/candidate_profile_models.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 
 class MockJobsRepository implements JobsRepository {
@@ -336,5 +337,82 @@ class MockNotificationsRepository implements NotificationsRepository {
     for (var i = 0; i < _items.length; i++) {
       _items[i] = _items[i].copyWith(isRead: true);
     }
+  }
+}
+
+class MockCandidateProfileRepository implements CandidateProfileRepository {
+  CandidateProfileModel _profile = CandidateProfileModel(
+    id: 'cand_mock_001',
+    userId: 'user_mock_001',
+    name: 'Alex Chen',
+    email: 'alex.chen.dev@example.com',
+    headline: 'Distributed systems engineer',
+    education: const [
+      CandidateEducationItem(
+        institution: 'University of Example',
+        degree: 'BSc',
+        fieldOfStudy: 'Computer Science',
+        endDate: '2022',
+      ),
+    ],
+    links: const {'github': 'https://github.com/alexchen-dev'},
+    cvUrl: 'https://mock.talentgraph.dev/cvs/resume.pdf',
+  );
+
+  @override
+  Future<CandidateProfileModel> getProfile() async => _profile;
+
+  @override
+  Future<CandidateProfileModel> updateCandidateProfile({
+    String? headline,
+    List<CandidateEducationItem>? education,
+    Map<String, String>? links,
+  }) async {
+    _profile = _profile.copyWith(
+      headline: headline?.trim() ?? _profile.headline,
+      education: education ?? _profile.education,
+      links: links ?? _profile.links,
+    );
+    return _profile;
+  }
+
+  @override
+  Future<String> updateUserName(String name) async {
+    final error = CandidateProfileValidator.validateName(name);
+    if (error != null) {
+      throw CandidateProfileException(
+        error,
+        statusCode: 400,
+        fieldErrors: {'name': error},
+      );
+    }
+    final trimmed = name.trim();
+    _profile = _profile.copyWith(name: trimmed);
+    return trimmed;
+  }
+
+  @override
+  Future<String> uploadProfileImage({
+    required String filePath,
+    String? fileName,
+  }) async {
+    final resolvedName =
+        (fileName?.trim().isNotEmpty ?? false) ? fileName!.trim() : filePath;
+    final error = CandidateProfileValidator.validateAvatarFile(
+      fileName: resolvedName,
+      filePath: filePath,
+    );
+    if (error != null) {
+      throw CandidateProfileException(error, statusCode: 400);
+    }
+    final url =
+        'https://mock.talentgraph.dev/avatars/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    _profile = _profile.copyWith(imageUrl: url);
+    return url;
+  }
+
+  @override
+  Future<void> deleteProfileImage() async {
+    _profile = _profile.copyWith(imageUrl: null);
   }
 }

@@ -12,6 +12,7 @@ import 'package:talentgraph/features/applications/presentation/applied_jobs_scre
 import 'package:talentgraph/features/applications/presentation/skill_percentiles_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_center_screen.dart';
 import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
+import 'package:talentgraph/features/profile/presentation/edit_candidate_profile_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
 import 'package:talentgraph/shared/widgets/primary_button.dart';
@@ -165,6 +166,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/subscription',
         builder: (context, state) => const SubscriptionComparisonScreen(),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (context, state) => const EditCandidateProfileScreen(),
       ),
     ],
   );

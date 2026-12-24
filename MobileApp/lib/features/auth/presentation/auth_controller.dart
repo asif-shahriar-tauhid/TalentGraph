@@ -108,6 +108,23 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
     state = AuthSignedOut(notice: notice);
   }
 
+  /// Syncs server-confirmed user fields (e.g. name or avatar) into the
+  /// active signed-in auth state without triggering a full bootstrap.
+  void updateSignedInUser({
+    String? name,
+    String? imageUrl,
+    bool clearImageUrl = false,
+  }) {
+    final current = state;
+    if (current is! AuthSignedIn) return;
+    state = AuthSignedIn(
+      current.user.copyWith(
+        name: name ?? current.user.name,
+        imageUrl: clearImageUrl ? null : (imageUrl ?? current.user.imageUrl),
+      ),
+    );
+  }
+
   @override
   Future<void> onUnauthorized() async {
     await ref.read(sessionControllerProvider.notifier).signOut(
