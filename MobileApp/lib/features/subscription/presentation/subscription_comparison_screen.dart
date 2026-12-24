@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/app/theme/tg_colors.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
+import 'package:talentgraph/features/subscription/data/payment_repository.dart';
 import 'package:talentgraph/features/subscription/presentation/bkash_checkout_sheet.dart';
 import 'package:talentgraph/features/subscription/subscription_controller.dart';
 
@@ -56,13 +57,87 @@ const List<(String title, String description)> _premiumFeatures = [
   ),
 ];
 
-class SubscriptionComparisonScreen extends ConsumerWidget {
+class SubscriptionComparisonScreen extends ConsumerStatefulWidget {
   const SubscriptionComparisonScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SubscriptionComparisonScreen> createState() =>
+      _SubscriptionComparisonScreenState();
+}
+
+class _SubscriptionComparisonScreenState
+    extends ConsumerState<SubscriptionComparisonScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(subscriptionControllerProvider.notifier).loadTransactions();
+    });
+  }
+
+  Future<void> _handleOpenReceipt(PaymentTransactionModel tx) async {
+    try {
+      await ref
+          .read(subscriptionControllerProvider.notifier)
+          .openReceiptPdf(tx.id);
+    } on PaymentException catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showErrorSnackBar('Could not open receipt PDF. Please try again.');
+    }
+  }
+
+  Future<void> _handleShareReceipt(PaymentTransactionModel tx) async {
+    try {
+      await ref
+          .read(subscriptionControllerProvider.notifier)
+          .shareReceiptPdf(tx.id, invoiceNumber: tx.invoiceNumber);
+    } on PaymentException catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showErrorSnackBar('Could not share receipt PDF. Please try again.');
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
     final tokens = Theme.of(context).extension<TgColors>()!;
-    final isPremium = ref.watch(subscriptionControllerProvider).isPremium;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: tokens.destructive,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  String _formatDate(DateTime dt) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<TgColors>()!;
+    final subState = ref.watch(subscriptionControllerProvider);
+    final isPremium = subState.isPremium;
 
     return PopScope(
       canPop: true,
@@ -79,15 +154,25 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
             onPressed: () => context.pop(),
           ),
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildFreePlanCard(context, tokens, isPremium),
-              const SizedBox(height: 24),
-              _buildPremiumPlanCard(context, tokens, isPremium, ref),
-            ],
+        body: RefreshIndicator(
+          onRefresh:
+              () =>
+                  ref
+                      .read(subscriptionControllerProvider.notifier)
+                      .refreshAll(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildFreePlanCard(context, tokens, isPremium),
+                const SizedBox(height: 24),
+                _buildPremiumPlanCard(context, tokens, subState),
+                const SizedBox(height: 28),
+                _buildPaymentHistorySection(context, tokens, subState),
+              ],
+            ),
           ),
         ),
       ),
@@ -100,9 +185,10 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
     bool isPremium,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final badgeBg = isPremium
-        ? tokens.neutralAccent.withValues(alpha: 0.14)
-        : tokens.success.withValues(alpha: isDark ? 0.16 : 0.12);
+    final badgeBg =
+        isPremium
+            ? tokens.neutralAccent.withValues(alpha: 0.14)
+            : tokens.success.withValues(alpha: isDark ? 0.16 : 0.12);
     final badgeFg = isPremium ? tokens.textSecondary : tokens.success;
 
     return Container(
@@ -179,7 +265,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
                             const SizedBox(width: 6),
                           ],
                           Text(
-                            isPremium ? 'Upgraded' : AuthStrings.currentPlan,
+                            isPremium ? 'Included' : AuthStrings.currentPlan,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -309,11 +395,12 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
   Widget _buildPremiumPlanCard(
     BuildContext context,
     TgColors tokens,
-    bool isPremium,
-    WidgetRef ref,
+    SubscriptionState subState,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accentColor = tokens.brand;
+    final isPremium = subState.isPremium;
+    final accentColor = isPremium ? tokens.success : tokens.brand;
+    final periodEnd = subState.subscription?.currentPeriodEnd;
 
     return Container(
       decoration: BoxDecoration(
@@ -362,7 +449,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.7,
-                            color: accentColor,
+                            color: tokens.brand,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -383,16 +470,24 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                        color: accentColor.withValues(
+                          alpha: isDark ? 0.2 : 0.12,
+                        ),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.bolt, size: 14, color: accentColor),
+                          Icon(
+                            isPremium ? Icons.check_circle : Icons.bolt,
+                            size: 14,
+                            color: accentColor,
+                          ),
                           const SizedBox(width: 4),
                           Text(
-                            AuthStrings.premiumTierBadge,
+                            isPremium
+                                ? AuthStrings.currentPlan
+                                : AuthStrings.premiumTierBadge,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -446,7 +541,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.7,
-                    color: accentColor,
+                    color: tokens.brand,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -454,7 +549,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
                   _buildFeatureItem(
                     title: _premiumFeatures[i].$1,
                     description: _premiumFeatures[i].$2,
-                    iconColor: accentColor,
+                    iconColor: tokens.brand,
                     tokens: tokens,
                   ),
                   if (i < _premiumFeatures.length - 1)
@@ -495,12 +590,14 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
                 const SizedBox(height: 18),
                 _BkashCtaButton(
                   isPremium: isPremium,
+                  periodEndLabel:
+                      periodEnd != null ? _formatDate(periodEnd) : null,
                   onTap: () => _showBkashCheckout(context),
                 ),
                 if (!isPremium) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Cancel anytime',
+                    'Official bKash hosted checkout · 30-day access',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11.5,
@@ -508,34 +605,274 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-                if (isPremium) ...[
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () => ref
-                        .read(subscriptionControllerProvider.notifier)
-                        .resetToFree(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: tokens.warning,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(
-                          color: tokens.warning.withValues(alpha: 0.5),
-                        ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentHistorySection(
+    BuildContext context,
+    TgColors tokens,
+    SubscriptionState subState,
+  ) {
+    final transactions = subState.transactions;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                AuthStrings.paymentHistory,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.text,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh payment history',
+              onPressed:
+                  subState.isLoadingTransactions
+                      ? null
+                      : () =>
+                          ref
+                              .read(subscriptionControllerProvider.notifier)
+                              .loadTransactions(),
+              icon: Icon(
+                Icons.refresh,
+                size: 20,
+                color: tokens.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (subState.isLoadingTransactions && transactions.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: tokens.brand,
+              ),
+            ),
+          )
+        else if (subState.transactionsError != null && transactions.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  subState.transactionsError!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: tokens.textSecondary),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed:
+                      () =>
+                          ref
+                              .read(subscriptionControllerProvider.notifier)
+                              .loadTransactions(),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          )
+        else if (transactions.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Text(
+              AuthStrings.noPaymentsYet,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.5, color: tokens.textSecondary),
+            ),
+          )
+        else
+          Column(
+            children: [
+              for (var i = 0; i < transactions.length; i++) ...[
+                _buildTransactionCard(tokens, transactions[i], subState),
+                if (i < transactions.length - 1) const SizedBox(height: 10),
+              ],
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTransactionCard(
+    TgColors tokens,
+    PaymentTransactionModel tx,
+    SubscriptionState subState,
+  ) {
+    final isDownloading = subState.downloadingReceiptTxId == tx.id;
+    final statusColor = switch (tx.status) {
+      'COMPLETED' || 'SUCCESS' => tokens.success,
+      'PENDING' || 'UNPAID' => tokens.warning,
+      'FAILED' || 'CANCELLED' => tokens.destructive,
+      _ => tokens.textSecondary,
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tx.planLabel,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.text,
                       ),
                     ),
-                    child: const Text(
-                      AuthStrings.resetToFree,
+                    const SizedBox(height: 2),
+                    Text(
+                      '${tx.invoiceNumber} · ${_formatDate(tx.createdAt)}',
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 11.5,
+                        color: tokens.textSecondary,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                    if (tx.gatewayTransactionId.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '${tx.displayGateway} TrxID: ${tx.gatewayTransactionId}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: tokens.textSecondary,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '৳${tx.amount.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      tx.status,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
                       ),
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+          if (tx.isSuccess) ...[
+            const SizedBox(height: 10),
+            Divider(height: 1, color: tokens.border),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  tooltip: AuthStrings.shareReceiptPdf,
+                  onPressed:
+                      isDownloading ? null : () => _handleShareReceipt(tx),
+                  icon: Icon(
+                    Icons.share_outlined,
+                    size: 18,
+                    color: tokens.textSecondary,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                const SizedBox(width: 4),
+                OutlinedButton.icon(
+                  onPressed:
+                      isDownloading ? null : () => _handleOpenReceipt(tx),
+                  icon:
+                      isDownloading
+                          ? SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: tokens.brand,
+                            ),
+                          )
+                          : const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                  label: Text(
+                    isDownloading ? 'Downloading…' : 'PDF',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: tokens.text,
+                    side: BorderSide(color: tokens.border),
+                    minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -552,11 +889,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(
-            Icons.check_circle_outline,
-            size: 18,
-            color: iconColor,
-          ),
+          child: Icon(Icons.check_circle_outline, size: 18, color: iconColor),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -596,9 +929,7 @@ class SubscriptionComparisonScreen extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => BkashCheckoutSheet(
-        onSuccess: () => Navigator.of(context).pop(),
-      ),
+      builder: (_) => const BkashCheckoutSheet(),
     );
   }
 }
@@ -607,10 +938,12 @@ class _BkashCtaButton extends StatelessWidget {
   const _BkashCtaButton({
     required this.isPremium,
     required this.onTap,
+    this.periodEndLabel,
   });
 
   final bool isPremium;
   final VoidCallback onTap;
+  final String? periodEndLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -625,25 +958,40 @@ class _BkashCtaButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF22C55E).withValues(alpha: 0.4),
+              color: const Color(0xFF22C55E).withValues(alpha: 0.35),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Column(
           children: [
-            Icon(Icons.check_circle, color: Colors.white, size: 20),
-            SizedBox(width: 8),
-            Text(
-              'Premium Active',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.check_circle, color: Colors.white, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Premium Active',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
+            if (periodEndLabel != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Active until $periodEndLabel',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ],
         ),
       );

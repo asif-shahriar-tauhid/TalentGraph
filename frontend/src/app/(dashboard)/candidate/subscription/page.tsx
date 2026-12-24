@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { CandidateSubscriptionView } from "@/components/candidate/CandidateSubscriptionView";
 
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function CandidateSubscriptionPage() {
-  return <CandidateSubscriptionView />;
+  return (
+    <Suspense fallback={null}>
+      <CandidateSubscriptionView />
+    </Suspense>
+  );
 }

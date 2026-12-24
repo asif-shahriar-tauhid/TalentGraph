@@ -125,6 +125,27 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
     );
   }
 
+  /// Re-fetches `/auth/me` from the server to synchronize authoritative user
+  /// fields (such as subscription tier after bKash checkout).
+  Future<TalentGraphUser?> refreshCurrentUser() async {
+    final epoch = ref.read(sessionControllerProvider);
+    try {
+      final api = _repoInitialized ? _repository.api : AuthApi(dioClient);
+      final userMap = await api.getMe();
+      if (!ref.mounted || ref.read(sessionControllerProvider) != epoch) {
+        return null;
+      }
+      final user = TalentGraphUser.fromMap(userMap);
+      if (state is AuthSignedIn) {
+        state = AuthSignedIn(user);
+      }
+      return user;
+    } catch (e) {
+      debugPrint('AuthController.refreshCurrentUser error: ${e.runtimeType}');
+      return null;
+    }
+  }
+
   @override
   Future<void> onUnauthorized() async {
     await ref.read(sessionControllerProvider.notifier).signOut(
