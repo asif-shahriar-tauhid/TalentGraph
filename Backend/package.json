@@ -32,12 +32,14 @@
     "express": "^5.2.1",
     "http-status": "^2.1.0",
     "jsonwebtoken": "^9.0.3",
+    "mammoth": "^1.13.1",
     "multer": "^2.2.0",
     "nodemailer": "^10.6.7",
     "pdfkit": "^0.21.0",
     "pg": "^8.22.0",
     "redis": "^6.4.0",
     "tsx": "^4.23.16",
+    "unpdf": "^3.1.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

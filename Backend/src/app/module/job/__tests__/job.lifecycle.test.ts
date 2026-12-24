@@ -196,4 +196,54 @@ describe("Finding 13 (items 1-2): JobService isJobOpen, assessmentId lock, and p
       (e: unknown) => e instanceof AppError && e.statusCode === 400,
     );
   });
+
+  it("consumes a PAY_PER_JOB credit when publishing DRAFT -> ACTIVE and skips when already ACTIVE", async () => {
+    let creditDecrements = 0;
+    let syncedTier: string | null = null;
+    let currentStatus = "DRAFT";
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp1",
+      companyId: "c-ppj",
+      company: {
+        id: "c-ppj",
+        verificationStatus: "VERIFIED",
+        subscriptionTier: "PAY_PER_JOB",
+      },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          { id: "job-ppj", status: currentStatus, assessmentId: null },
+        ],
+        jobSkillRequirement: { count: async () => 1 },
+        job: {
+          update: async ({ data }: any) => ({ id: "job-ppj", ...data }),
+        },
+        subscription: {
+          findFirst: async () => ({ id: "sub-ppj" }),
+          updateMany: async (args: any) => {
+            if (args.data?.jobSlotCreditsRemaining?.decrement === 1) {
+              creditDecrements += 1;
+            }
+            return { count: 1 };
+          },
+          findMany: async () => [],
+        },
+        company: {
+          update: async ({ data }: any) => {
+            syncedTier = data.subscriptionTier;
+            return data;
+          },
+        },
+      });
+
+    await JobService.updateJob("u1", "job-ppj", { status: "ACTIVE" });
+    assert.equal(creditDecrements, 1);
+    assert.equal(syncedTier, "FREE");
+
+    currentStatus = "ACTIVE";
+    await JobService.updateJob("u1", "job-ppj", { status: "ACTIVE", title: "Retitled" });
+    assert.equal(creditDecrements, 1);
+  });
 });

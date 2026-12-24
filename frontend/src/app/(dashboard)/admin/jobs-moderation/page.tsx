@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
 
 type ModerationTab = "all" | "reports" | "verification" | "suspended";
 type ViolationType = "all" | "weight" | "entity" | "spam" | "other";
@@ -111,17 +112,7 @@ export default function JobsModerationPage() {
         job.status,
       ]),
     ];
-    const csv = rows
-      .map((row) =>
-        row.map((value) => `"${value.replaceAll('"', '""')}"`).join(","),
-      )
-      .join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "talentgraph-moderation-queue.csv";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadCsv("talentgraph-moderation-queue.csv", rows);
   };
 
   const resetFilters = () => {

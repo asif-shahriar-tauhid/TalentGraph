@@ -5,6 +5,10 @@ import { transporter } from "./app/lib/nodemailer";
 import { prisma } from "./app/lib/prisma";
 import { redisClient } from "./app/lib/redis";
 import {
+  startCvParsingWorker,
+  stopCvParsingWorker,
+} from "./app/module/candidateProfile/cv.worker";
+import {
   startGithubSyncWorker,
   stopGithubSyncWorker,
 } from "./app/module/github/github.worker";
@@ -21,6 +25,7 @@ const shutdown = async (signal: string, exitCode = 0) => {
   shuttingDown = true;
   console.log(`${signal} received: shutting down gracefully...`);
   stopGithubSyncWorker();
+  stopCvParsingWorker();
 
   // Hard stop if something hangs (open keep-alive connections, stuck queries, ...).
   const forceExit = setTimeout(() => {
@@ -59,6 +64,7 @@ const main = async () => {
     server = app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
       startGithubSyncWorker();
+      startCvParsingWorker();
       if (config.smtp_user && config.smtp_password) {
         void transporter
           .verify()

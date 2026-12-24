@@ -119,16 +119,24 @@ describe("AdminService", () => {
       status: "FAILED",
       retryCount: 1,
     });
-    (prisma.backgroundJob as any).update = async ({ data }: any) => ({
-      id: "j2",
-      status: data.status,
-      retryCount: 2,
-      errorSummary: data.errorSummary,
-    });
+    let updateData: any = null;
+    (prisma.backgroundJob as any).update = async ({ data }: any) => {
+      updateData = data;
+      return {
+        id: "j2",
+        status: data.status,
+        retryCount: 2,
+        errorSummary: data.errorSummary,
+      };
+    };
 
     const retried = await AdminService.retryBackgroundJob("j2");
     assert.equal(retried.status, "PENDING");
     assert.equal(retried.retryCount, 2);
     assert.equal(retried.errorSummary, null);
+    assert.equal(updateData.leaseOwner, null);
+    assert.equal(updateData.attemptToken, null);
+    assert.equal(updateData.leaseExpiresAt, null);
+    assert.equal(updateData.heartbeatAt, null);
   });
 });

@@ -1,8 +1,6 @@
 import type { Request, Response } from "express";
 import httpStatus from "http-status";
-import config from "../../config";
 import { catchAsync } from "../../utils/catchAsync";
-import { jwtUtils } from "../../utils/jwt";
 import { sendResponse } from "../../utils/sendResponse";
 import type { IPublicJobFilter } from "./job.interface";
 import { JobService } from "./job.service";
@@ -14,18 +12,6 @@ const normalizeQueryString = (value: unknown): string | undefined => {
     return parts.length > 0 ? parts.join(",") : undefined;
   }
   return undefined;
-};
-
-const extractOptionalUserId = (req: Request): string | undefined => {
-  const token =
-    req.cookies?.accessToken ||
-    (req.headers.authorization?.startsWith("Bearer ")
-      ? req.headers.authorization.split(" ")[1]
-      : undefined);
-  if (!token) return undefined;
-  const verified = jwtUtils.verifyToken(token, config.jwt_access_secret);
-  if (!verified.success || !verified.data) return undefined;
-  return typeof verified.data.userId === "string" ? verified.data.userId : undefined;
 };
 
 const createJob = catchAsync(async (req: Request, res: Response) => {
@@ -59,7 +45,7 @@ const getPublicJobs = catchAsync(async (req: Request, res: Response) => {
     sortBy: normalizeQueryString(req.query.sortBy),
     timeRange: normalizeQueryString(req.query.timeRange),
   };
-  // RAG hook-in: pass `viewerUserId: extractOptionalUserId(req)` here when `sortBy === "best"` personalization is ready.
+  // RAG hook-in: pass `viewerUserId: req.user?.userId` here when `sortBy === "best"` personalization is ready.
   const result = await JobService.getPublicJobs(filters);
 
   sendResponse(res, {
@@ -155,7 +141,7 @@ const setJobRequirements = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getJobRequirements = catchAsync(async (req: Request, res: Response) => {
-  const viewerUserId = extractOptionalUserId(req);
+  const viewerUserId = req.user?.userId;
   const result = await JobService.getJobRequirements(
     req.params.id as string,
     viewerUserId,
