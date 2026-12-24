@@ -47,6 +47,7 @@ const educationItemSchema = z.object({
   startDate: z.string().trim().max(50).optional(),
   endDate: z.string().trim().max(50).optional(),
   current: z.boolean().optional(),
+  result: z.string().trim().max(100).optional(),
   description: z.string().trim().max(1000).optional(),
 });
 

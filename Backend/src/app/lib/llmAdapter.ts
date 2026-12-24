@@ -31,9 +31,13 @@ export const GROQ_COMPACT_PROMPT_THRESHOLD_CHARS = 20_000;
 export const DEFAULT_PER_CALL_TIMEOUT_MS = 20_000;
 export const DEFAULT_COMPARISON_PER_CALL_TIMEOUT_MS = 12_000;
 export const DEFAULT_CHAT_PER_CALL_TIMEOUT_MS = 12_000;
+export const DEFAULT_LITE_JSON_TEMPERATURE = 0.3;
+export const DEFAULT_LITE_JSON_MAX_OUTPUT_TOKENS = 4096;
+export const DEFAULT_LITE_JSON_PER_CALL_TIMEOUT_MS = 15_000;
 export const DEFAULT_OVERALL_EXTRACTION_TIMEOUT_MS = 120_000;
 export const DEFAULT_OVERALL_COMPARISON_TIMEOUT_MS = 45_000;
 export const DEFAULT_OVERALL_CHAT_TIMEOUT_MS = 25_000;
+export const DEFAULT_OVERALL_LITE_JSON_TIMEOUT_MS = 35_000;
 export const DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2 MiB
 export const MAX_ERROR_BODY_BYTES = 8 * 1024; // 8 KiB
 export const MAX_REPAIR_ERROR_CHARS = 600;
@@ -130,6 +134,8 @@ export interface LlmJsonCallResult<T> {
   isFallbackScored: boolean;
   keyTier?: LlmKeyTier;
 }
+
+export type LlmLiteJsonCallOptions<T> = Omit<LlmJsonCallOptions<T>, "task">;
 
 export class LlmDeadlineExceededError extends Error {
   constructor(overallTimeoutMs: number) {
@@ -423,24 +429,29 @@ const getModelsForProvider = (
   }
 };
 
+export const resolveGeminiChatModels = (
+  adapterConfig: Pick<LlmAdapterConfig, "geminiChatModels">,
+): string[] => {
+  const seen = new Set<string>();
+  const filtered: string[] = [];
+  for (const raw of adapterConfig.geminiChatModels ?? []) {
+    const model = raw.trim();
+    if (!model || PROTECTED_EXTRACTION_GEMINI_MODELS.has(model) || seen.has(model)) {
+      continue;
+    }
+    seen.add(model);
+    filtered.push(model);
+  }
+  return filtered.length > 0 ? filtered : [...GEMINI_CHAT_FALLBACK_MODELS];
+};
+
 const getChatModelsForProvider = (
   provider: LlmProviderName,
   adapterConfig: LlmAdapterConfig,
 ): string[] => {
   switch (provider) {
-    case "gemini": {
-      const seen = new Set<string>();
-      const filtered: string[] = [];
-      for (const raw of adapterConfig.geminiChatModels ?? []) {
-        const model = raw.trim();
-        if (!model || PROTECTED_EXTRACTION_GEMINI_MODELS.has(model) || seen.has(model)) {
-          continue;
-        }
-        seen.add(model);
-        filtered.push(model);
-      }
-      return filtered.length > 0 ? filtered : [...GEMINI_CHAT_FALLBACK_MODELS];
-    }
+    case "gemini":
+      return resolveGeminiChatModels(adapterConfig);
     case "groq":
       return [adapterConfig.groqModel];
     case "openrouter":
@@ -1207,9 +1218,195 @@ export const generateChatText = async (
   throw new Error(`All configured LLM providers failed:\n - ${errors.join("\n - ")}`);
 };
 
+export const generateLiteStructuredJson = async <T>(
+  options: LlmLiteJsonCallOptions<T>,
+): Promise<LlmJsonCallResult<T>> => {
+  const adapterConfig = resolveAdapterConfig(options.adapterConfig);
+  const attempts = buildProviderAttemptOrder(["gemini", "groq", "openrouter"], adapterConfig);
+  if (attempts.length === 0) {
+    throw new Error(
+      "No LLM provider API keys are configured. Set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY (or their *_1 backup keys) in Backend/.env.",
+    );
+  }
+
+  const clock = options.clock ?? systemClock;
+  const fetchFn = options.fetchFn ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
+  const randomFn = options.randomFn ?? Math.random;
+  const retryJitterRatio = options.retryJitterRatio ?? DEFAULT_RETRY_JITTER_RATIO;
+  const maxResponseBytes = options.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
+  const compactPrompt = options.compactUserPrompt ?? options.fallbackUserPrompt;
+  const sleepFn = options.sleepFn ?? sleep;
+  const temperature = options.temperature ?? DEFAULT_LITE_JSON_TEMPERATURE;
+  const maxOutputTokens = options.maxOutputTokens ?? DEFAULT_LITE_JSON_MAX_OUTPUT_TOKENS;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_LITE_JSON_PER_CALL_TIMEOUT_MS;
+  const overallTimeoutMs = options.overallTimeoutMs ?? DEFAULT_OVERALL_LITE_JSON_TIMEOUT_MS;
+  const deadlineAtMs = clock.nowMs() + overallTimeoutMs;
+
+  const primaryProvider = attempts[0]!.provider;
+  const hasPrimaryAttempts = attempts.some((a) => a.keyTier === "primary");
+  let loggedBackupTierEntry = false;
+  const errors: string[] = [];
+
+  for (const attempt of attempts) {
+    getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
+
+    const { provider, apiKey, keyTier } = attempt;
+    if (keyTier === "backup" && hasPrimaryAttempts && !loggedBackupTierEntry) {
+      loggedBackupTierEntry = true;
+      console.warn(
+        "[LlmAdapter] Primary LLM keys exhausted for lite structured JSON; routing to backup key tier.",
+      );
+    }
+
+    const isFallbackProvider = provider !== primaryProvider;
+    const errorLabel = keyTier === "backup" ? `${provider}:backup` : provider;
+    const models = getChatModelsForProvider(provider, adapterConfig);
+    const providerMaxPromptChars =
+      options.maxRepairPromptChars ?? PROVIDER_MAX_PROMPT_CHARS[provider];
+
+    let useCompactForProvider =
+      provider === "groq" &&
+      Boolean(compactPrompt) &&
+      options.userPrompt.length > GROQ_COMPACT_PROMPT_THRESHOLD_CHARS;
+    let triedCompactForProvider = useCompactForProvider;
+
+    for (let modelIndex = 0; modelIndex < models.length; modelIndex += 1) {
+      getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
+
+      const model = models[modelIndex]!;
+      const retryOn429 = false;
+      const retryDelays =
+        options.retryDelaysMs ??
+        (provider === "gemini" ? GEMINI_TRANSIENT_RETRY_DELAYS : DEFAULT_COMPARISON_RETRY_DELAYS);
+
+      let advanceToNextAttempt = false;
+
+      while (true) {
+        getRemainingDeadlineMs(deadlineAtMs, overallTimeoutMs, clock);
+
+        const promptForCall =
+          useCompactForProvider && compactPrompt ? compactPrompt : options.userPrompt;
+
+        try {
+          const firstRaw = await invokeWithBackoff({
+            provider,
+            apiKey,
+            frontendUrl: adapterConfig.frontendUrl,
+            model,
+            systemPrompt: options.systemPrompt,
+            userPrompt: promptForCall,
+            temperature,
+            maxOutputTokens,
+            timeoutMs,
+            deadlineAtMs,
+            overallTimeoutMs,
+            clock,
+            maxResponseBytes,
+            fetchFn,
+            retryDelaysMs: retryDelays,
+            retryOn429,
+            retryJitterRatio,
+            randomFn,
+            sleepFn,
+          });
+
+          const firstCheck = parseAndValidate(firstRaw, options.schema);
+          if (firstCheck.ok) {
+            return {
+              data: firstCheck.data,
+              provider,
+              model,
+              isFallbackScored: isFallbackProvider,
+              keyTier,
+            };
+          }
+
+          // Single auto-repair retry on malformed/schema-invalid JSON, bounded within provider limits.
+          const repairPrompt = buildBoundedRepairPrompt({
+            basePrompt: promptForCall,
+            compactPrompt,
+            errorMessage: firstCheck.errorMessage,
+            maxChars: providerMaxPromptChars,
+          });
+
+          const repairedRaw = await invokeWithBackoff({
+            provider,
+            apiKey,
+            frontendUrl: adapterConfig.frontendUrl,
+            model,
+            systemPrompt: options.systemPrompt,
+            userPrompt: repairPrompt,
+            temperature: 0,
+            maxOutputTokens,
+            timeoutMs,
+            deadlineAtMs,
+            overallTimeoutMs,
+            clock,
+            maxResponseBytes,
+            fetchFn,
+            retryDelaysMs: options.retryDelaysMs ? options.retryDelaysMs.slice(0, 1) : [1_000],
+            retryOn429,
+            retryJitterRatio,
+            randomFn,
+            sleepFn,
+          });
+
+          const secondCheck = parseAndValidate(repairedRaw, options.schema);
+          if (secondCheck.ok) {
+            return {
+              data: secondCheck.data,
+              provider,
+              model,
+              isFallbackScored: isFallbackProvider,
+              keyTier,
+            };
+          }
+
+          errors.push(`${errorLabel}(${model}): ${secondCheck.errorMessage}`);
+          break;
+        } catch (err) {
+          if (err instanceof LlmDeadlineExceededError) {
+            throw err;
+          }
+
+          if (
+            err instanceof LlmProviderHttpError &&
+            err.status === 413 &&
+            compactPrompt &&
+            !triedCompactForProvider &&
+            compactPrompt !== promptForCall
+          ) {
+            triedCompactForProvider = true;
+            useCompactForProvider = true;
+            continue;
+          }
+
+          errors.push(
+            `${errorLabel}(${model}): ${err instanceof Error ? err.message : String(err)}`,
+          );
+
+          if (
+            err instanceof LlmProviderHttpError &&
+            (err.isAuthError || err.status === 413)
+          ) {
+            advanceToNextAttempt = true;
+          }
+          break;
+        }
+      }
+
+      if (advanceToNextAttempt) break;
+    }
+  }
+
+  throw new Error(`All configured LLM providers failed:\n - ${errors.join("\n - ")}`);
+};
+
 export const LlmAdapter = {
   generateStructuredJson,
+  generateLiteStructuredJson,
   generateChatText,
+  resolveGeminiChatModels,
   extractJsonText,
   buildBoundedRepairPrompt,
   computeJitteredDelayMs,
