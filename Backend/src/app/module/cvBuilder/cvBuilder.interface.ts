@@ -169,6 +169,26 @@ export interface CvQuotaStatus {
   resetAt: string | null;
 }
 
+export type CvProfileMissingField = "name" | "email" | "headline" | "education";
+
+export interface CvProfileReadiness {
+  isComplete: boolean;
+  missingFields: CvProfileMissingField[];
+}
+
+export interface CvBootstrapRepoItem {
+  id: string;
+  repoName: string;
+  repoUrl: string;
+  isSelected: boolean;
+  hasSyncedAnalysis: boolean;
+  lastSyncedAt: string | null;
+  languages: string[];
+  dependencies: string[];
+  stargazers: number;
+  summaryPreview: string | null;
+}
+
 export interface CvBootstrapData {
   profile: {
     fullName: string;
@@ -177,17 +197,17 @@ export interface CvBootstrapData {
     education: CvEducationItem[];
     links: Record<string, string>;
   };
-  skills: CvSyncedSkillItem[];
-  repos: CvSyncedRepoFact[];
+  profileReadiness: CvProfileReadiness;
+  syncedSkills: CvSyncedSkillItem[];
+  repos: CvBootstrapRepoItem[];
   quota: CvQuotaStatus;
+  latestDraft: CvDraft | null;
 }
 
 export interface CvGenerateResponseData {
   draft: CvDraft;
+  usedFallback: boolean;
+  provider: string | null;
+  model: string | null;
   quota: CvQuotaStatus;
-  generatedBy: {
-    mode: "llm" | "deterministic";
-    provider?: string;
-    model?: string;
-  };
 }
