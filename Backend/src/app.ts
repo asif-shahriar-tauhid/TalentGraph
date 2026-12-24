@@ -23,6 +23,7 @@ import { CompanyRoutes } from "./app/module/company/company.route";
 import { GithubRoutes } from "./app/module/github/github.route";
 import { JobRoutes, RecruiterJobRoutes } from "./app/module/job/job.route";
 import { NotificationRoutes } from "./app/module/notification/notification.route";
+import { PaymentRoutes } from "./app/module/payment/payment.route";
 import {
   CandidateSkillRoutes,
   SkillRoutes,
@@ -92,6 +93,7 @@ app.use("/api/v1/recruiter/assessments", RecruiterAssessmentRoutes);
 app.use("/api/v1/recruiter", RecruiterApplicationRoutes);
 app.use("/api/v1/jobs", JobRoutes);
 app.use("/api/v1/notifications", NotificationRoutes);
+app.use("/api/v1/payments", PaymentRoutes);
 app.use("/api/v1/admin", AdminRoutes);
 
 // Error Handling Middlewares

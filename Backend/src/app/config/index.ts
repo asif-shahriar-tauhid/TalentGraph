@@ -228,6 +228,24 @@ export default {
   google_client_secret: googleClientSecret,
   google_callback_url: googleCallbackUrl,
   mobile_callback_url: process.env.MOBILE_CALLBACK_URL || "talentgraph://auth/callback",
+  mobile_payment_callback_url: (
+    process.env.MOBILE_PAYMENT_CALLBACK_URL || "talentgraph://payment/callback"
+  ).trim(),
+  bkash_base_url: (
+    process.env.BKASH_BASE_URL || "https://tokenized.sandbox.bka.sh/v1.2.0-beta"
+  )
+    .trim()
+    .replace(/\/+$/, ""),
+  bkash_app_key: (process.env.BKASH_APP_KEY || "").trim(),
+  bkash_app_secret: (process.env.BKASH_APP_SECRET || "").trim(),
+  bkash_username: (process.env.BKASH_USERNAME || "").trim(),
+  bkash_password: (process.env.BKASH_PASSWORD || "").trim(),
+  bkash_callback_url: (
+    process.env.BKASH_CALLBACK_URL ||
+    (isProduction
+      ? `${primaryFrontendUrl}/api/v1/payments/bkash/callback`
+      : `${backendUrl.replace(/\/+$/, "")}/api/v1/payments/bkash/callback`)
+  ).trim(),
   cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   cloudinary_api_key: process.env.CLOUDINARY_API_KEY,
   cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET,

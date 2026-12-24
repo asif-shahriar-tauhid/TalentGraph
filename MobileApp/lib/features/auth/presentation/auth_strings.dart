@@ -81,17 +81,20 @@ class AuthStrings {
   static const String fairnessNote =
       'Payment never boosts your candidate SkillGraph, match score, percentile rank, or recruiter visibility. Upgrading to Candidate Premium unlocks personalized deep-dive katas, advanced AST diagnostics, and architectural roadmaps.';
   static const String payWithBkash = 'Pay ৳299 with bKash';
+  static const String continueToBkash = 'Continue to bKash';
   static const String bkashMerchant = 'TalentGraph BD';
   static const String bkashAmount = '299.00 BDT';
-  static const String bkashWalletLabel = 'bKash wallet number';
-  static const String bkashPinLabel = '5-digit bKash PIN';
-  static const String confirmBkashPayment = 'Confirm bKash Payment';
-  static const String paymentProcessing = 'Processing payment…';
+  static const String bkashCheckoutNotice =
+      'You will be redirected to bKash\'s official hosted checkout page. TalentGraph never asks for or stores your bKash PIN.';
+  static const String paymentProcessing = 'Waiting for bKash checkout…';
   static const String paymentSuccess = 'Payment Successful!';
+  static const String paymentCancelled = 'Payment Cancelled';
   static const String paymentFailed = 'Payment Failed';
-  static const String transactionIdPrefix = 'TrxID: BKH';
   static const String receiptTitle = 'Receipt';
-  static const String resetToFree = 'Reset to Free (Demo)';
+  static const String openReceiptPdf = 'Download / Open Receipt PDF';
+  static const String shareReceiptPdf = 'Share Receipt PDF';
+  static const String paymentHistory = 'Payment History';
+  static const String noPaymentsYet = 'No payment transactions yet.';
 
   static const String cancelledDescription =
       'Your GitHub connection was not completed. You can try again whenever you\'re ready.';

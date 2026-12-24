@@ -7,5 +7,6 @@ export * from "./company.types";
 export * from "./dashboard.types";
 export * from "./job.types";
 export * from "./notification.types";
+export * from "./payment.types";
 export * from "./skill.types";
 export * from "./user.types";

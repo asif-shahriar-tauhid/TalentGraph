@@ -47,6 +47,8 @@ dependencies:
   camera: ^0.12.2
   record: ^7.2.0
   path_provider: ^2.1.6
+  open_filex: ^4.7.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

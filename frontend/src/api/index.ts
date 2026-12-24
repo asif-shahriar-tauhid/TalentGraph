@@ -6,5 +6,6 @@ export * from "./candidate.api";
 export * from "./company.api";
 export * from "./job.api";
 export * from "./notification.api";
+export * from "./payment.api";
 export * from "./skill.api";
 export * from "./user.api";
