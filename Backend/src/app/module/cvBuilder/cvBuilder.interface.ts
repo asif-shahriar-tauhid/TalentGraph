@@ -64,6 +64,11 @@ export interface CvExtraLinkInput {
   url: string;
 }
 
+export interface CvLanguageItem {
+  language: string;
+  proficiency?: string;
+}
+
 export interface CvRepoOverrideInput {
   liveDemoUrl?: string;
   customNote?: string;
@@ -81,6 +86,7 @@ export interface CvGenerateRequestInput {
   educationOverride?: CvEducationItem[];
   extraSkills: string[];
   achievements: CvAchievementInput[];
+  languages?: CvLanguageItem[];
   extraLinks: CvExtraLinkInput[];
 }
 
@@ -105,6 +111,7 @@ export interface CvSkillGroup {
 
 export interface CvDraftProject {
   name: string;
+  description?: string;
   repoUrl?: string;
   liveDemoUrl?: string;
   techStack: string[];
@@ -128,6 +135,7 @@ export interface CvDraft {
   projects: CvDraftProject[];
   education: CvEducationItem[];
   achievements: CvDraftAchievement[];
+  languages?: CvLanguageItem[];
   extraLinks: CvExtraLinkInput[];
 }
 

@@ -799,4 +799,405 @@ describe("cvBuilder.service", () => {
     assert.equal(mock.createdJobs[0]?.status, "COMPLETED");
     assert.equal(mock.createdJobs[0]?.type, CV_GENERATION_JOB_TYPE);
   });
+
+  it("preserves ALL user-supplied sections, fixes blank headline and 1-word summary, and curates techStack even when LLM drops them", async () => {
+    const mock = createMockPrisma({
+      headline: "",
+      education: [
+        {
+          institution: "BUET",
+          degree: "B.Sc.",
+          fieldOfStudy: "Computer Science and Engineering",
+          startDate: "2020-01",
+          endDate: "2024-05",
+          result: "CGPA 3.88 / 4.00",
+          description: "Dean's List honoree in algorithms and databases.",
+        },
+        {
+          institution: "Notre Dame College",
+          degree: "HSC",
+          fieldOfStudy: "Science",
+          result: "GPA 5.00 / 5.00",
+        },
+      ],
+      repos: [
+        {
+          id: "repo-1",
+          repoName: "talentgraph-api",
+          repoUrl: "https://github.com/ada/talentgraph-api",
+          isSelected: true,
+          lastSyncedAt: new Date("2026-12-10T00:00:00.000Z"),
+          languages: ["TypeScript", "EJS", "PLpgSQL", "Shell", "HTML", "CSS"],
+          dependencies: ["express", "prisma", "postgresql", "redis", "zod"],
+          stargazers: 25,
+          repoDigest: {
+            repoSummary: "AI-backed hiring platform backend with strict validation.",
+            skills: [
+              {
+                skillName: "TypeScript",
+                qualitySummary: "Modular service layers with strict typing.",
+                demonstratedConcepts: ["Generics", "Zod"],
+                evidences: [{ title: "Transactional quota lock" }],
+              },
+            ],
+          },
+        },
+        {
+          id: "repo-2",
+          repoName: "mobile-tracker",
+          repoUrl: "https://github.com/ada/mobile-tracker",
+          isSelected: true,
+          lastSyncedAt: null,
+          languages: ["Dart", "Shell"],
+          dependencies: ["flutter", "dio"],
+          stargazers: 6,
+          repoDigest: null,
+        },
+      ],
+      skills: [
+        { skill: { name: "TypeScript", category: "Languages" } },
+        { skill: { name: "Flutter", category: "Mobile" } },
+      ],
+    });
+
+    const service = createCvBuilderService({
+      prisma: mock.client,
+      clock: fixedClock,
+      generateLiteStructuredJson: async <T>() => {
+        // Worst-case misbehaving LLM: blank headline, 1-word summary, dropped sections & project, noisy tech stack
+        const strippedDraft: CvDraft = {
+          header: {
+            fullName: "Ada Lovelace",
+            headline: "",
+            email: "ada@example.com",
+            links: [],
+          },
+          summary: "Philosopher",
+          skillGroups: [{ category: "Languages & Core", skills: ["TypeScript", "Dart"] }],
+          experience: [],
+          projects: [
+            {
+              name: "talentgraph-api",
+              repoUrl: "https://github.com/ada/talentgraph-api",
+              techStack: [
+                "TypeScript",
+                "Node.js",
+                "Express",
+                "Prisma",
+                "PostgreSQL",
+                "Redis",
+                "Zod",
+                "EJS",
+                "PLpgSQL",
+                "Shell",
+                "Batchfile",
+                "Dockerfile",
+              ],
+              highlights: ["Engineered modular REST APIs with transactional state."],
+            },
+          ],
+          education: [],
+          achievements: [],
+          languages: [],
+          extraLinks: [],
+        };
+
+        return {
+          data: strippedDraft as T,
+          provider: "gemini" as const,
+          model: "gemini-3.5-flash-lite",
+          isFallbackScored: false,
+        };
+      },
+    });
+
+    const result = await service.generateCvDraft(
+      "user-1",
+      baseRequest({
+        targetRole: "Full-Stack Developer",
+        customSummaryNote: "Philosopher",
+        selectedRepoUrls: [
+          "https://github.com/ada/talentgraph-api",
+          "https://github.com/ada/mobile-tracker",
+        ],
+        repoOverrides: {
+          "https://github.com/ada/talentgraph-api": {
+            liveDemoUrl: "https://talentgraph.example.com",
+          },
+          "https://github.com/ada/mobile-tracker": {
+            liveDemoUrl: "https://mobile-tracker.example.com",
+            customNote: "Cross-platform habit tracking client.",
+          },
+        },
+        extraProjects: [
+          {
+            repoName: "cli-formatter",
+            repoUrl: "https://github.com/ada/cli-formatter",
+            liveDemoUrl: "https://cli.example.com",
+            techStack: ["Rust", "Shell", "Makefile"],
+            customNote: "Zero-config code formatting CLI tool.",
+          },
+        ],
+        experience: [
+          {
+            company: "Acme Corp",
+            role: "Software Engineer",
+            location: "Dhaka",
+            startDate: "2024-01",
+            current: true,
+            bullets: [
+              "Built event-driven backend APIs handling high concurrency.",
+              "Improved query latency across critical reporting endpoints.",
+            ],
+          },
+        ],
+        achievements: [
+          {
+            title: "ICPC Regionalist",
+            issuer: "ICPC Foundation",
+            date: "2023",
+            description: "Placed top 15 among regional university teams.",
+            proofUrl: "https://drive.google.com/file/d/icpc/view",
+          },
+        ],
+        languages: [
+          { language: "Bangla", proficiency: "Native" },
+          { language: "English", proficiency: "Professional Working Proficiency" },
+        ],
+        extraLinks: [
+          { label: "Portfolio", url: "https://ada.dev" },
+        ],
+      }),
+    );
+
+    // Headline fallback from targetRole
+    assert.equal(result.draft.header.headline, "Full-Stack Developer");
+
+    // Degenerate 1-word summary replaced with proper multi-sentence summary
+    assert.equal(result.draft.summary.length >= 40, true);
+    assert.equal(result.draft.summary.includes("Philosopher"), false);
+    assert.match(result.draft.summary, /Full-Stack Developer/);
+
+    // Experience preserved verbatim
+    assert.equal(result.draft.experience.length, 1);
+    assert.equal(result.draft.experience[0]?.company, "Acme Corp");
+    assert.equal(result.draft.experience[0]?.role, "Software Engineer");
+    assert.equal(result.draft.experience[0]?.location, "Dhaka");
+    assert.equal(result.draft.experience[0]?.startDate, "2024-01");
+    assert.equal(result.draft.experience[0]?.current, true);
+    assert.deepEqual(result.draft.experience[0]?.bullets, [
+      "Built event-driven backend APIs handling high concurrency.",
+      "Improved query latency across critical reporting endpoints.",
+    ]);
+
+    // Education preserved with result & description
+    assert.equal(result.draft.education.length, 2);
+    assert.equal(result.draft.education[0]?.result, "CGPA 3.88 / 4.00");
+    assert.equal(
+      result.draft.education[0]?.description,
+      "Dean's List honoree in algorithms and databases.",
+    );
+    assert.equal(result.draft.education[1]?.institution, "Notre Dame College");
+    assert.equal(result.draft.education[1]?.result, "GPA 5.00 / 5.00");
+
+    // Achievements preserved with issuer, date, description, proofUrl
+    assert.equal(result.draft.achievements.length, 1);
+    assert.deepEqual(result.draft.achievements[0], {
+      title: "ICPC Regionalist",
+      issuer: "ICPC Foundation",
+      date: "2023",
+      description: "Placed top 15 among regional university teams.",
+      proofUrl: "https://drive.google.com/file/d/icpc/view",
+    });
+
+    // Languages & extraLinks preserved
+    assert.deepEqual(result.draft.languages, [
+      { language: "Bangla", proficiency: "Native" },
+      { language: "English", proficiency: "Professional Working Proficiency" },
+    ]);
+    assert.deepEqual(result.draft.extraLinks, [
+      { label: "Portfolio", url: "https://ada.dev" },
+    ]);
+
+    // All 3 projects present with repoUrl, liveDemoUrl, description, and curated techStack
+    assert.equal(result.draft.projects.length, 3);
+    const tg = result.draft.projects.find((p) => p.name === "talentgraph-api")!;
+    assert.equal(tg.repoUrl, "https://github.com/ada/talentgraph-api");
+    assert.equal(tg.liveDemoUrl, "https://talentgraph.example.com");
+    assert.equal(
+      tg.description,
+      "AI-backed hiring platform backend with strict validation.",
+    );
+    assert.equal(tg.techStack.length <= 7, true);
+    for (const noisy of ["EJS", "PLpgSQL", "Shell", "Batchfile", "Dockerfile"]) {
+      assert.equal(tg.techStack.includes(noisy), false, `Must filter ${noisy}`);
+    }
+
+    const mobile = result.draft.projects.find((p) => p.name === "mobile-tracker")!;
+    assert.equal(mobile.repoUrl, "https://github.com/ada/mobile-tracker");
+    assert.equal(mobile.liveDemoUrl, "https://mobile-tracker.example.com");
+    assert.equal(mobile.description, "Cross-platform habit tracking client.");
+    assert.equal(mobile.techStack.includes("Shell"), false);
+
+    const cli = result.draft.projects.find((p) => p.name === "cli-formatter")!;
+    assert.equal(cli.repoUrl, "https://github.com/ada/cli-formatter");
+    assert.equal(cli.liveDemoUrl, "https://cli.example.com");
+    assert.equal(cli.description, "Zero-config code formatting CLI tool.");
+    assert.deepEqual(cli.techStack, ["Rust"]);
+  });
+
+  it("keeps AI-polished experience bullets and matches 'ProjectName - Tagline' without duplication", async () => {
+    const mock = createMockPrisma({
+      repos: [
+        {
+          id: "repo-1",
+          repoName: "TalentGraph",
+          repoUrl: "https://github.com/ada/talentgraph",
+          isSelected: true,
+          lastSyncedAt: new Date("2026-12-10T00:00:00.000Z"),
+          languages: ["TypeScript"],
+          dependencies: ["express", "prisma"],
+          stargazers: 10,
+          repoDigest: {
+            repoSummary: "Evidence-backed hiring platform.",
+            skills: [],
+          },
+        },
+      ],
+      skills: [{ skill: { name: "TypeScript", category: "Languages" } }],
+    });
+
+    const service = createCvBuilderService({
+      prisma: mock.client,
+      clock: fixedClock,
+      generateLiteStructuredJson: async <T>() => {
+        const polishedDraft: CvDraft = {
+          header: {
+            fullName: "Ada Lovelace",
+            headline: "Backend Software Engineer",
+            email: "ada@example.com",
+            links: [],
+          },
+          summary:
+            "Backend Software Engineer specializing in TypeScript, Express, and PostgreSQL for reliable production APIs.",
+          skillGroups: [{ category: "Languages", skills: ["TypeScript"] }],
+          experience: [
+            {
+              company: "  acme corp ",
+              role: "software engineer",
+              bullets: [
+                "Architected idempotent event ingestion pipelines with row-level database locking.",
+              ],
+            },
+          ],
+          projects: [
+            {
+              // Omit repoUrl and append tagline to test base-name matching without duplication
+              name: "TalentGraph - Evidence-Backed Hiring Platform",
+              description: "Platform that evaluates engineering skills from code repositories.",
+              techStack: ["TypeScript", "Express", "Prisma"],
+              highlights: ["Built deterministic CV export pipelines in PDF and DOCX."],
+            },
+          ],
+          education: [{ institution: "BUET", degree: "B.Sc.", result: "CGPA 3.90 / 4.00" }],
+          achievements: [],
+          extraLinks: [],
+        };
+        return {
+          data: polishedDraft as T,
+          provider: "groq" as const,
+          model: "llama-3.3-70b-versatile",
+          isFallbackScored: false,
+        };
+      },
+    });
+
+    const result = await service.generateCvDraft(
+      "user-1",
+      baseRequest({
+        selectedRepoUrls: ["https://github.com/ada/talentgraph"],
+        repoOverrides: {
+          "https://github.com/ada/talentgraph": {
+            liveDemoUrl: "https://talentgraph.dev",
+          },
+        },
+        experience: [
+          {
+            company: "Acme Corp",
+            role: "Software Engineer",
+            location: "Dhaka",
+            startDate: "2024-01",
+            current: true,
+            bullets: ["Worked on backend events."],
+          },
+        ],
+      }),
+    );
+
+    assert.equal(result.draft.experience.length, 1);
+    assert.equal(result.draft.experience[0]?.company, "Acme Corp");
+    assert.equal(result.draft.experience[0]?.role, "Software Engineer");
+    assert.equal(result.draft.experience[0]?.location, "Dhaka");
+    assert.deepEqual(result.draft.experience[0]?.bullets, [
+      "Architected idempotent event ingestion pipelines with row-level database locking.",
+    ]);
+
+    assert.equal(result.draft.projects.length, 1);
+    assert.equal(
+      result.draft.projects[0]?.name,
+      "TalentGraph - Evidence-Backed Hiring Platform",
+    );
+    assert.equal(result.draft.projects[0]?.repoUrl, "https://github.com/ada/talentgraph");
+    assert.equal(result.draft.projects[0]?.liveDemoUrl, "https://talentgraph.dev");
+  });
+
+  it("getBootstrapData loads legacy saved drafts omitting languages and project.description cleanly", async () => {
+    const legacyDraftWithoutNewFields = {
+      header: {
+        fullName: "Ada Lovelace",
+        headline: "Backend Engineer",
+        email: "ada@example.com",
+        links: [{ label: "Github", url: "https://github.com/ada" }],
+      },
+      summary: "Experienced backend engineer focused on reliable TypeScript APIs.",
+      skillGroups: [{ category: "Languages", skills: ["TypeScript"] }],
+      experience: [],
+      projects: [
+        {
+          name: "legacy-api",
+          repoUrl: "https://github.com/ada/legacy-api",
+          techStack: ["TypeScript"],
+          highlights: ["Built REST service."],
+        },
+      ],
+      education: [{ institution: "BUET", degree: "B.Sc.", result: "CGPA 3.90 / 4.00" }],
+      achievements: [],
+      extraLinks: [],
+    };
+
+    const mock = createMockPrisma({
+      jobs: [
+        {
+          id: "job-legacy",
+          type: CV_GENERATION_JOB_TYPE,
+          status: "COMPLETED",
+          correlationId: "cand-1",
+          quotaChargedAt: new Date("2026-12-01T10:00:00.000Z"),
+          payload: { draft: legacyDraftWithoutNewFields },
+          createdAt: new Date("2026-12-01T10:00:00.000Z"),
+        },
+      ],
+    });
+
+    const service = createCvBuilderService({
+      prisma: mock.client,
+      clock: fixedClock,
+    });
+
+    const data = await service.getBootstrapData("user-1");
+    assert.ok(data.latestDraft);
+    assert.deepEqual(data.latestDraft.languages, []);
+    assert.equal(data.latestDraft.projects[0]?.description, undefined);
+    assert.equal(data.latestDraft.projects[0]?.name, "legacy-api");
+  });
 });

@@ -7,6 +7,7 @@ import type {
   CvExtraLinkInput,
   CvGenerateRequestInput,
   CvHeaderLink,
+  CvLanguageItem,
   CvSkillGroup,
   CvSyncedRepoFact,
   CvSyncedRepoSkillFact,
@@ -17,6 +18,91 @@ import { isSafeHttpUrl } from "./cvBuilder.validation";
 const MAX_SUMMARY_CHARS = 1200;
 const MAX_BULLET_CHARS = 320;
 const MAX_PROJECT_HIGHLIGHTS = 6;
+const MAX_PROJECT_DESCRIPTION_CHARS = 300;
+const MAX_LANGUAGES = 15;
+const DEFAULT_MAX_TECH_STACK = 7;
+
+const NOISY_TECH_SET = new Set([
+  "ejs",
+  "plpgsql",
+  "shell",
+  "batchfile",
+  "makefile",
+  "powershell",
+  "procfile",
+  "cmake",
+  "nix",
+  "hcl",
+  "mustache",
+  "handlebars",
+  "pug",
+  "jade",
+  "twig",
+  "jinja",
+  "blade",
+  "vbscript",
+  "applescript",
+  "roff",
+  "m4",
+  "sed",
+  "awk",
+  "xml",
+  "yaml",
+  "yml",
+  "json",
+  "toml",
+  "ini",
+  "markdown",
+  "mdx",
+  "csv",
+  "tsv",
+]);
+
+const STYLE_MARKUP_TECH_SET = new Set([
+  "html",
+  "html5",
+  "css",
+  "css3",
+  "scss",
+  "sass",
+  "less",
+  "stylus",
+  "postcss",
+]);
+
+const CONTAINER_CONFIG_TECH_SET = new Set(["dockerfile", "docker-compose"]);
+
+const RICHER_FRONTEND_TECH_SET = new Set([
+  "react",
+  "react.js",
+  "reactjs",
+  "next.js",
+  "nextjs",
+  "vue",
+  "vue.js",
+  "vuejs",
+  "nuxt",
+  "nuxt.js",
+  "nuxtjs",
+  "angular",
+  "svelte",
+  "sveltekit",
+  "solidjs",
+  "astro",
+  "remix",
+  "tailwind",
+  "tailwindcss",
+  "tailwind css",
+  "flutter",
+  "react native",
+  "expo",
+  "bootstrap",
+  "mui",
+  "material ui",
+  "chakra ui",
+  "shadcn/ui",
+  "styled-components",
+]);
 
 const PARENTHESIZED_SCORE_RE =
   /\(\s*(?:(?:talentgraph|rubric|overall|final|extracted|repo\s+skill|match|verification|skill)\s+)?(?:score\s*[:=-]?\s*)?\d+(?:\.\d+)?\s*(?:%|\/\s*(?:100|75|25|10))(?:\s*(?:pts?|points?))?\s*\)/gi;
@@ -159,6 +245,188 @@ const deduplicateStrings = (values: string[], transform: (s: string) => string):
   return result;
 };
 
+/**
+ * Curates a project's technology stack to a crisp set of core technologies:
+ * deduplicates case-insensitively, strips TalentGraph scores, and filters/deprioritizes
+ * noisy file/config languages so projects present 4-7 high-signal technologies.
+ */
+export const curateProjectTechStack = (
+  items: string[],
+  maxItems = DEFAULT_MAX_TECH_STACK,
+): string[] => {
+  const limit = Math.max(1, Math.floor(maxItems));
+  const cleaned = deduplicateStrings(items, cleanSkillName);
+  if (cleaned.length === 0) return [];
+
+  const core: string[] = [];
+  const container: string[] = [];
+  const styleMarkup: string[] = [];
+  const noisy: string[] = [];
+
+  for (const item of cleaned) {
+    const key = item.toLowerCase();
+    if (NOISY_TECH_SET.has(key)) {
+      noisy.push(item);
+    } else if (CONTAINER_CONFIG_TECH_SET.has(key)) {
+      container.push(item);
+    } else if (STYLE_MARKUP_TECH_SET.has(key)) {
+      styleMarkup.push(item);
+    } else {
+      core.push(item);
+    }
+  }
+
+  const hasRicherFrontend = core.some((item) =>
+    RICHER_FRONTEND_TECH_SET.has(item.toLowerCase()),
+  );
+  const result: string[] = [...core];
+
+  if (core.length < 5) {
+    const fillTarget = Math.min(limit, 5);
+    for (const item of container) {
+      if (result.length >= fillTarget) break;
+      result.push(item);
+    }
+  }
+
+  if (core.length < 3 && !hasRicherFrontend) {
+    const fillTarget = Math.min(limit, 5);
+    for (const item of styleMarkup) {
+      if (result.length >= fillTarget) break;
+      result.push(item);
+    }
+  }
+
+  if (result.length === 0) {
+    result.push(...styleMarkup, ...noisy);
+  }
+
+  return result.slice(0, limit);
+};
+
+const extractFirstSentence = (
+  text: string | undefined,
+  maxChars = MAX_PROJECT_DESCRIPTION_CHARS,
+): string | undefined => {
+  if (typeof text !== "string") return undefined;
+  const cleaned = stripTalentGraphScores(text);
+  if (!cleaned) return undefined;
+  const first = cleaned.split(/(?<=[.!?])\s+(?=[A-Z0-9])/)[0] ?? cleaned;
+  return capText(first, maxChars);
+};
+
+const ensureTerminalPunctuation = (text: string): string =>
+  /[.!?]$/.test(text) ? text : `${text}.`;
+
+export interface BuildDeterministicSummaryParams {
+  headline?: string;
+  targetRole?: string;
+  skills: string[];
+  projects: Array<{ name: string; description?: string; techStack?: string[] }>;
+  experience: Array<{ company: string; role: string }>;
+  customSummaryNote?: string;
+}
+
+/**
+ * Produces a polished 2-3 sentence ATS-ready professional summary grounded in the
+ * candidate's role, skills, experience, and projects. Never echoes a bare 1-word note.
+ */
+export const buildDeterministicSummary = (
+  params: BuildDeterministicSummaryParams,
+): string => {
+  const role =
+    stripTalentGraphScores(params.targetRole?.trim() || params.headline?.trim() || "") ||
+    "Software Engineer";
+  const curatedSkills = curateProjectTechStack(params.skills, 6);
+  const topSkills =
+    curatedSkills.length > 0
+      ? curatedSkills
+      : deduplicateStrings(params.skills, cleanSkillName).slice(0, 6);
+
+  const sentences: string[] = [];
+
+  if (topSkills.length > 0) {
+    sentences.push(
+      `${role} with hands-on experience building scalable software using ${topSkills.join(", ")}.`,
+    );
+  } else {
+    sentences.push(
+      `${role} focused on designing and delivering reliable, maintainable, production-ready software systems.`,
+    );
+  }
+
+  const primaryExp = params.experience[0];
+  const projectNames = params.projects
+    .map((p) => stripTalentGraphScores(p.name).trim())
+    .filter(Boolean)
+    .slice(0, 3);
+
+  if (primaryExp && projectNames.length > 0) {
+    sentences.push(
+      `Experienced as ${stripTalentGraphScores(primaryExp.role)} at ${primaryExp.company.trim()}, with showcased projects including ${projectNames.join(", ")}.`,
+    );
+  } else if (primaryExp) {
+    sentences.push(
+      `Experienced as ${stripTalentGraphScores(primaryExp.role)} at ${primaryExp.company.trim()}, delivering clean, well-structured engineering solutions.`,
+    );
+  } else if (projectNames.length > 0) {
+    sentences.push(
+      `Demonstrated engineering depth across projects including ${projectNames.join(", ")}, emphasizing clean architecture and maintainable code.`,
+    );
+  } else {
+    sentences.push(
+      "Committed to clean architecture, strong engineering fundamentals, and shipping dependable user-focused applications.",
+    );
+  }
+
+  const cleanedNote = params.customSummaryNote
+    ? stripTalentGraphScores(params.customSummaryNote)
+    : "";
+  const noteWordCount = cleanedNote
+    ? cleanedNote.split(/\s+/).filter(Boolean).length
+    : 0;
+  if (cleanedNote.length >= 25 && noteWordCount >= 5) {
+    sentences.push(ensureTerminalPunctuation(cleanedNote));
+  }
+
+  return capText(stripTalentGraphScores(sentences.join(" ")), MAX_SUMMARY_CHARS);
+};
+
+const cleanLanguageName = (raw: string): string =>
+  stripTalentGraphScores(raw)
+    .replace(INLINE_PERCENT_RE, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s,;:\-–—]+/, "")
+    .replace(/[\s,;:\-–—]+$/, "")
+    .trim()
+    .slice(0, 60);
+
+const sanitizeLanguages = (
+  languages: CvLanguageItem[] | undefined,
+): CvLanguageItem[] => {
+  if (!Array.isArray(languages)) return [];
+  const seen = new Set<string>();
+  const result: CvLanguageItem[] = [];
+
+  for (const item of languages) {
+    if (!item || typeof item.language !== "string") continue;
+    const language = cleanLanguageName(item.language);
+    if (!language) continue;
+    const key = language.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const entry: CvLanguageItem = { language };
+    const proficiency = sanitizeOptionalCleanedText(item.proficiency, 80);
+    if (proficiency) entry.proficiency = proficiency;
+    result.push(entry);
+
+    if (result.length >= MAX_LANGUAGES) break;
+  }
+
+  return result;
+};
+
 const sanitizeSkillGroups = (groups: CvSkillGroup[]): CvSkillGroup[] => {
   const seenSkills = new Set<string>();
   const groupOrder: string[] = [];
@@ -239,6 +507,10 @@ const sanitizeProject = (project: CvDraftProject): CvDraftProject | null => {
   const name = project.name.trim().slice(0, 150);
   if (!name) return null;
 
+  const description = sanitizeOptionalCleanedText(
+    project.description,
+    MAX_PROJECT_DESCRIPTION_CHARS,
+  );
   const repoUrl = sanitizeOptionalSafeUrl(project.repoUrl);
   const liveDemoUrl = sanitizeOptionalSafeUrl(project.liveDemoUrl);
   const techStack = deduplicateStrings(project.techStack, cleanSkillName).slice(0, 30);
@@ -247,6 +519,7 @@ const sanitizeProject = (project: CvDraftProject): CvDraftProject | null => {
   ).slice(0, MAX_PROJECT_HIGHLIGHTS);
 
   const sanitized: CvDraftProject = { name, techStack, highlights };
+  if (description) sanitized.description = description;
   if (repoUrl) sanitized.repoUrl = repoUrl;
   if (liveDemoUrl) sanitized.liveDemoUrl = liveDemoUrl;
   return sanitized;
@@ -297,6 +570,7 @@ export const sanitizeCvDraft = (draft: CvDraft): CvDraft => {
   const achievements = draft.achievements
     .map(sanitizeAchievement)
     .filter((item): item is CvDraftAchievement => item !== null);
+  const languages = sanitizeLanguages(draft.languages);
   const extraLinks = deduplicateLinks(draft.extraLinks);
 
   return {
@@ -307,6 +581,7 @@ export const sanitizeCvDraft = (draft: CvDraft): CvDraft => {
     projects,
     education,
     achievements,
+    languages,
     extraLinks,
   };
 };
@@ -571,14 +846,33 @@ const buildRepoHighlights = (
 };
 
 const buildRepoTechStack = (repo: CvSyncedRepoFact): string[] =>
-  deduplicateStrings(
+  curateProjectTechStack(
     [
       ...repo.languages,
       ...repo.skills.map((s) => s.skillName),
-      ...repo.dependencies.slice(0, 6),
+      ...repo.dependencies.slice(0, 8),
     ],
-    cleanSkillName,
-  ).slice(0, 12);
+    DEFAULT_MAX_TECH_STACK,
+  );
+
+const buildDeterministicProjectDescription = (params: {
+  name: string;
+  hasSyncedAnalysis: boolean;
+  repoSummary?: string;
+  customNote?: string;
+  techStack: string[];
+}): string | undefined => {
+  if (params.hasSyncedAnalysis && params.repoSummary) {
+    return extractFirstSentence(params.repoSummary, MAX_PROJECT_DESCRIPTION_CHARS);
+  }
+  if (params.customNote?.trim()) {
+    return extractFirstSentence(params.customNote, MAX_PROJECT_DESCRIPTION_CHARS);
+  }
+  if (params.techStack.length > 0) {
+    return `Software project built with ${params.techStack.slice(0, 4).join(", ")}.`;
+  }
+  return undefined;
+};
 
 /**
  * Builds a clean, complete, ATS-ready CvDraft strictly from synced facts and user inputs
@@ -598,7 +892,9 @@ export const buildDeterministicCvDraft = (
     }
   }
 
-  const headline = request.targetRole?.trim() || profile.headline?.trim() || undefined;
+  const headline =
+    sanitizeOptionalCleanedText(request.targetRole, 250) ??
+    sanitizeOptionalCleanedText(profile.headline, 250);
 
   const skillGroupMap = new Map<string, string[]>();
   for (const skill of syncedSkills) {
@@ -651,12 +947,21 @@ export const buildDeterministicCvDraft = (
     const override = overrideByNormalizedUrl.get(key);
     if (!repo) continue;
 
+    const techStack = buildRepoTechStack(repo);
+    const description = buildDeterministicProjectDescription({
+      name: repo.repoName,
+      hasSyncedAnalysis: repo.hasSyncedAnalysis,
+      repoSummary: repo.repoSummary,
+      customNote: override?.customNote,
+      techStack,
+    });
     const project: CvDraftProject = {
       name: repo.repoName,
       repoUrl: repo.repoUrl,
-      techStack: buildRepoTechStack(repo),
+      techStack,
       highlights: buildRepoHighlights(repo, override?.customNote),
     };
+    if (description) project.description = description;
     if (override?.liveDemoUrl) {
       project.liveDemoUrl = override.liveDemoUrl;
     }
@@ -664,47 +969,41 @@ export const buildDeterministicCvDraft = (
   }
 
   for (const extra of request.extraProjects) {
+    const techStack = curateProjectTechStack(
+      extra.techStack ?? [],
+      DEFAULT_MAX_TECH_STACK,
+    );
+    const description = buildDeterministicProjectDescription({
+      name: extra.repoName,
+      hasSyncedAnalysis: false,
+      customNote: extra.customNote,
+      techStack,
+    });
+    const highlights: string[] = [];
+    if (extra.customNote?.trim()) {
+      highlights.push(extra.customNote.trim());
+    } else if (techStack.length > 0) {
+      highlights.push(`Built with ${techStack.slice(0, 5).join(", ")}.`);
+    }
     const project: CvDraftProject = {
       name: extra.repoName,
-      techStack: extra.techStack ? [...extra.techStack] : [],
-      highlights: extra.customNote?.trim() ? [extra.customNote.trim()] : [],
+      techStack,
+      highlights,
     };
+    if (description) project.description = description;
     if (extra.repoUrl) project.repoUrl = extra.repoUrl;
     if (extra.liveDemoUrl) project.liveDemoUrl = extra.liveDemoUrl;
     projects.push(project);
   }
 
-  const summaryParts: string[] = [];
-  const topSkillNames = deduplicateStrings(
-    skillGroups.flatMap((g) => g.skills),
-    cleanSkillName,
-  ).slice(0, 6);
-
-  if (headline) {
-    summaryParts.push(
-      topSkillNames.length > 0
-        ? `${headline} with hands-on experience in ${topSkillNames.join(", ")}.`
-        : `${headline} focused on building reliable, maintainable software.`,
-    );
-  } else if (topSkillNames.length > 0) {
-    summaryParts.push(
-      `Software developer with hands-on experience in ${topSkillNames.join(", ")}.`,
-    );
-  }
-
-  if (request.customSummaryNote?.trim()) {
-    summaryParts.push(request.customSummaryNote.trim());
-  }
-
-  if (request.experience.length > 0 && projects.length > 0) {
-    summaryParts.push(
-      `Brings ${request.experience.length} professional role(s) and ${projects.length} showcased project(s).`,
-    );
-  } else if (projects.length > 0) {
-    summaryParts.push(`Showcases ${projects.length} technical project(s).`);
-  } else if (request.experience.length > 0) {
-    summaryParts.push(`Brings ${request.experience.length} professional role(s).`);
-  }
+  const summary = buildDeterministicSummary({
+    headline: profile.headline,
+    targetRole: request.targetRole,
+    skills: skillGroups.flatMap((g) => g.skills),
+    projects,
+    experience: request.experience,
+    customSummaryNote: request.customSummaryNote,
+  });
 
   const education =
     request.educationOverride !== undefined
@@ -729,12 +1028,13 @@ export const buildDeterministicCvDraft = (
       ...(request.phone?.trim() ? { phone: request.phone.trim() } : {}),
       ...(request.location?.trim() ? { location: request.location.trim() } : {}),
     },
-    summary: summaryParts.join(" "),
+    summary,
     skillGroups,
     experience: request.experience.map((exp) => ({ ...exp, bullets: [...exp.bullets] })),
     projects,
     education,
     achievements,
+    languages: (request.languages ?? []).map((item) => ({ ...item })),
     extraLinks: request.extraLinks.map((link) => ({ ...link })),
   };
 

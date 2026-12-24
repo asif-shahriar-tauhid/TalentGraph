@@ -10,6 +10,7 @@ import {
 } from "../cvBuilder.interface";
 import {
   buildDeterministicCvDraft,
+  curateProjectTechStack,
   extractSyncedRepoFacts,
   extractSyncedSkillsForCv,
   sanitizeCvDraft,
@@ -435,5 +436,207 @@ describe("cvBuilder foundation (limits, validation, score-free mapper)", () => {
       }).success,
       false,
     );
+  });
+
+  it("curateProjectTechStack filters noisy items, strips scores, deduplicates, and caps cleanly", () => {
+    const noisyRaw = [
+      "TypeScript (92%)",
+      "typescript",
+      "Next.js",
+      "Node.js",
+      "PostgreSQL",
+      "Prisma",
+      "Redis",
+      "Express",
+      "EJS",
+      "PLpgSQL",
+      "Shell",
+      "Batchfile",
+      "Makefile",
+      "PowerShell",
+      "SCSS",
+      "HTML",
+      "CSS",
+      "Dockerfile",
+    ];
+    const curated = curateProjectTechStack(noisyRaw, 7);
+    assert.deepEqual(curated, [
+      "TypeScript",
+      "Next.js",
+      "Node.js",
+      "PostgreSQL",
+      "Prisma",
+      "Redis",
+      "Express",
+    ]);
+    assert.equal(curated.length, 7);
+
+    // Custom maxItems respected
+    assert.deepEqual(curateProjectTechStack(noisyRaw, 4), [
+      "TypeScript",
+      "Next.js",
+      "Node.js",
+      "PostgreSQL",
+    ]);
+
+    // Keeps Dockerfile when fewer than 5 core items exist
+    assert.deepEqual(
+      curateProjectTechStack(["Go", "PostgreSQL", "Dockerfile", "Shell", "Makefile"], 7),
+      ["Go", "PostgreSQL", "Dockerfile"],
+    );
+
+    // Keeps HTML/CSS when no richer frontend framework and fewer than 3 core items exist
+    assert.deepEqual(
+      curateProjectTechStack(["JavaScript", "HTML", "CSS", "EJS"], 7),
+      ["JavaScript", "HTML", "CSS"],
+    );
+
+    // Drops HTML/CSS when richer frontend framework exists
+    assert.deepEqual(
+      curateProjectTechStack(["React", "HTML", "CSS", "SCSS"], 7),
+      ["React"],
+    );
+
+    // Infra-only fallback never returns empty array
+    assert.deepEqual(curateProjectTechStack(["Shell", "Makefile"], 7), [
+      "Shell",
+      "Makefile",
+    ]);
+  });
+
+  it("builds polished headline, multi-sentence summary, project descriptions, curated stack, and languages", () => {
+    const draft = buildDeterministicCvDraft({
+      profile: {
+        fullName: "Alan Turing",
+        headline: "",
+        email: "alan@example.com",
+        education: [
+          {
+            institution: "University of Cambridge",
+            degree: "B.A.",
+            fieldOfStudy: "Mathematics",
+            result: "First-Class Honours (95%)",
+          },
+        ],
+      },
+      syncedSkills: [
+        { name: "TypeScript", category: "Languages" },
+        { name: "Node.js", category: "Backend" },
+        { name: "PostgreSQL", category: "Databases" },
+      ],
+      syncedRepos: [
+        extractSyncedRepoFacts({
+          repoName: "enigma-api",
+          repoUrl: "https://github.com/alan/enigma-api",
+          languages: ["TypeScript", "EJS", "PLpgSQL", "Shell", "HTML", "CSS"],
+          dependencies: ["express", "prisma", "zod", "redis", "bullmq", "winston"],
+          stargazers: 40,
+          lastSyncedAt: "2026-12-01T00:00:00.000Z",
+          repoDigest: {
+            repoSummary:
+              "Cipher processing backend built for deterministic throughput (Score: 90/100). Includes queue retries and auditing.",
+            skills: [
+              {
+                skillName: "TypeScript",
+                qualitySummary: "Strict typing across services.",
+                demonstratedConcepts: ["Generics"],
+                evidences: [],
+              },
+            ],
+          },
+        }),
+      ],
+      request: {
+        targetRole: "Full-Stack Software Engineer",
+        customSummaryNote: "Philosopher",
+        selectedRepoUrls: ["https://github.com/alan/enigma-api"],
+        repoOverrides: {},
+        extraProjects: [],
+        experience: [],
+        extraSkills: [],
+        achievements: [],
+        languages: [
+          { language: "Bangla (100%)", proficiency: "Native" },
+          { language: "bangla", proficiency: "Duplicate" },
+          { language: "English", proficiency: "Professional Working Proficiency (90%)" },
+        ],
+        extraLinks: [],
+      },
+    });
+
+    assert.equal(draft.header.headline, "Full-Stack Software Engineer");
+    assert.equal(draft.summary.length >= 40, true);
+    assert.equal(draft.summary.includes("Philosopher"), false);
+    assert.match(draft.summary, /Full-Stack Software Engineer/);
+    assert.match(draft.summary, /enigma-api/);
+
+    const proj = draft.projects[0]!;
+    assert.equal(
+      proj.description,
+      "Cipher processing backend built for deterministic throughput.",
+    );
+    assert.equal(proj.techStack.length <= 7, true);
+    for (const noisy of ["EJS", "PLpgSQL", "Shell", "HTML", "CSS"]) {
+      assert.equal(proj.techStack.includes(noisy), false, `Must filter ${noisy}`);
+    }
+
+    assert.deepEqual(draft.languages, [
+      { language: "Bangla", proficiency: "Native" },
+      { language: "English", proficiency: "Professional Working Proficiency" },
+    ]);
+
+    // education.result kept verbatim even with parentheses/percent
+    assert.equal(draft.education[0]?.result, "First-Class Honours (95%)");
+
+    // sanitizeCvDraft caps project.description at 300 chars and strips scores
+    const sanitized = sanitizeCvDraft({
+      ...draft,
+      projects: [
+        {
+          ...proj,
+          description: `Score: 95/100 — ${"A".repeat(340)}`,
+        },
+      ],
+    });
+    assert.equal(sanitized.projects[0]?.description?.length, 300);
+    assert.equal(sanitized.projects[0]?.description?.includes("95/100"), false);
+  });
+
+  it("stays backward compatible with legacy payloads and saved drafts omitting languages and project.description", () => {
+    const legacyRequest = cvGenerateRequestSchema.safeParse({
+      targetRole: "Backend Engineer",
+      selectedRepoUrls: [],
+    });
+    assert.equal(legacyRequest.success, true);
+    if (legacyRequest.success) {
+      assert.deepEqual(legacyRequest.data.languages, []);
+    }
+
+    const legacyDraft = cvDraftSchema.safeParse({
+      header: {
+        fullName: "Ada Lovelace",
+        email: "ada@example.com",
+        links: [],
+      },
+      summary: "Legacy saved draft without languages or project description.",
+      skillGroups: [{ category: "Languages", skills: ["TypeScript"] }],
+      experience: [],
+      projects: [
+        {
+          name: "legacy-repo",
+          repoUrl: "https://github.com/ada/legacy-repo",
+          techStack: ["TypeScript"],
+          highlights: ["Maintained API."],
+        },
+      ],
+      education: [{ institution: "BUET", result: "CGPA 3.90 / 4.00" }],
+      achievements: [],
+      extraLinks: [],
+    });
+    assert.equal(legacyDraft.success, true);
+    if (legacyDraft.success) {
+      assert.deepEqual(legacyDraft.data.languages, []);
+      assert.equal(legacyDraft.data.projects[0]?.description, undefined);
+    }
   });
 });

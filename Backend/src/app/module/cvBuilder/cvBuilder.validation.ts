@@ -79,6 +79,16 @@ export const cvExtraLinkSchema = z.object({
   url: safeUrlSchema,
 });
 
+export const cvLanguageItemSchema = z.object({
+  language: z.string().trim().min(1, "Language name is required").max(60),
+  proficiency: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : undefined)),
+});
+
 const cvRepoOverrideSchema = z.object({
   liveDemoUrl: optionalSafeUrlSchema,
   customNote: z.string().trim().max(500).optional(),
@@ -101,6 +111,7 @@ export const cvGenerateRequestSchema = z.object({
   educationOverride: z.array(cvEducationItemSchema).max(30).optional(),
   extraSkills: z.array(z.string().trim().min(1).max(60)).max(50).default([]),
   achievements: z.array(cvAchievementSchema).max(20).default([]),
+  languages: z.array(cvLanguageItemSchema).max(15).default([]),
   extraLinks: z.array(cvExtraLinkSchema).max(15).default([]),
 });
 
@@ -120,6 +131,12 @@ const cvDraftSkillGroupSchema = z.object({
 
 const cvDraftProjectSchema = z.object({
   name: z.string().trim().min(1).max(150),
+  description: z
+    .string()
+    .trim()
+    .max(300)
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : undefined)),
   repoUrl: optionalSafeUrlSchema,
   liveDemoUrl: optionalSafeUrlSchema,
   techStack: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
@@ -134,6 +151,7 @@ export const cvDraftSchema = z.object({
   projects: z.array(cvDraftProjectSchema).max(MAX_CV_REPOS + 20).default([]),
   education: z.array(cvEducationItemSchema).max(30).default([]),
   achievements: z.array(cvAchievementSchema).max(20).default([]),
+  languages: z.array(cvLanguageItemSchema).max(15).default([]),
   extraLinks: z.array(cvExtraLinkSchema).max(15).default([]),
 });
 
