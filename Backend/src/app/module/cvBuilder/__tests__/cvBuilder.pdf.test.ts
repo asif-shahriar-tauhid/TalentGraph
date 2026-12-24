@@ -80,6 +80,7 @@ const buildFullDraft = (): CvDraft => ({
   projects: [
     {
       name: "talentgraph-api",
+      description: "Evidence-backed hiring platform backend with strict validation and audit trails.",
       repoUrl: "https://github.com/asifshahriar/talentgraph-api",
       liveDemoUrl: "https://talentgraph.example.com",
       techStack: ["TypeScript", "Express", "PostgreSQL", "Prisma"],
@@ -122,6 +123,10 @@ const buildFullDraft = (): CvDraft => ({
       description: "Ranked among top university teams in the Dhaka regional contest.",
       proofUrl: "https://drive.google.com/file/d/icpc-certificate-2023/view",
     },
+  ],
+  languages: [
+    { language: "Bangla", proficiency: "Native" },
+    { language: "English", proficiency: "Professional Working Proficiency" },
   ],
   extraLinks: [
     { label: "Portfolio", url: "https://asifshahriar.dev" },
@@ -187,15 +192,31 @@ describe("cvBuilder.pdf", () => {
     assert.equal(raw.includes("https://asifshahriar.dev"), true);
 
     const renderedText = extractPdfRenderedText(pdf);
-    assert.equal(renderedText.includes("Asif Shahriar"), true);
+    assert.equal(renderedText.includes("ASIF SHAHRIAR"), true);
     assert.equal(renderedText.includes("CGPA 3.88 / 4.00"), true);
     assert.equal(renderedText.includes("GPA 5.00 / 5.00"), true);
     assert.equal(renderedText.includes("PROFESSIONAL SUMMARY"), true);
-    assert.equal(renderedText.includes("TECHNICAL SKILLS"), true);
+    assert.equal(renderedText.includes("SKILLS"), true);
     assert.equal(renderedText.includes("WORK EXPERIENCE"), true);
     assert.equal(renderedText.includes("PROJECTS"), true);
+    assert.equal(renderedText.includes("Live Demo"), true);
+    assert.equal(renderedText.includes("GitHub"), true);
+    assert.equal(
+      renderedText.includes(
+        "Evidence-backed hiring platform backend with strict validation and audit trails.",
+      ),
+      true,
+    );
     assert.equal(renderedText.includes("EDUCATION"), true);
     assert.equal(renderedText.includes("ACHIEVEMENTS & CERTIFICATIONS"), true);
+    assert.equal(renderedText.includes("View Proof"), true);
+    assert.equal(renderedText.includes("LANGUAGES"), true);
+    assert.equal(
+      renderedText.includes(
+        "Bangla: Native | English: Professional Working Proficiency",
+      ),
+      true,
+    );
     assert.equal(renderedText.includes("ADDITIONAL LINKS"), true);
   });
 
@@ -271,10 +292,12 @@ describe("cvBuilder.pdf", () => {
     assert.equal(countPdfPages(pdf), 1);
 
     const renderedText = extractPdfRenderedText(pdf);
-    assert.equal(renderedText.includes("Grace Hopper"), true);
+    assert.equal(renderedText.includes("GRACE HOPPER"), true);
+    assert.equal(renderedText.includes("SKILLS"), false);
     assert.equal(renderedText.includes("WORK EXPERIENCE"), false);
     assert.equal(renderedText.includes("PROJECTS"), false);
     assert.equal(renderedText.includes("ACHIEVEMENTS"), false);
+    assert.equal(renderedText.includes("LANGUAGES"), false);
     assert.equal(renderedText.includes("ADDITIONAL LINKS"), false);
   });
 

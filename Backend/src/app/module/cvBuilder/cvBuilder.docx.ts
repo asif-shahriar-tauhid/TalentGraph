@@ -10,6 +10,7 @@ const CONTENT_WIDTH_TWIPS = PAGE_WIDTH_TWIPS - PAGE_MARGIN_TWIPS * 2; // 10466
 
 const COLORS = {
   primary: "0F172A",
+  subtitle: "334155",
   body: "1E293B",
   muted: "475569",
   divider: "CBD5E1",
@@ -162,6 +163,7 @@ interface RunOptions {
   italic?: boolean;
   color?: string;
   size?: number; // half-points
+  letterSpacing?: number; // twips
 }
 
 const renderRun = (text: string, opts: RunOptions = {}): string => {
@@ -169,6 +171,9 @@ const renderRun = (text: string, opts: RunOptions = {}): string => {
   if (opts.bold) props.push("<w:b/>");
   if (opts.italic) props.push("<w:i/>");
   if (opts.color) props.push(`<w:color w:val="${opts.color}"/>`);
+  if (opts.letterSpacing !== undefined) {
+    props.push(`<w:spacing w:val="${opts.letterSpacing}"/>`);
+  }
   if (opts.size !== undefined) {
     props.push(`<w:sz w:val="${opts.size}"/><w:szCs w:val="${opts.size}"/>`);
   }
@@ -361,47 +366,52 @@ export const generateCvDocx = async (rawDraft: CvDraft): Promise<Buffer> => {
     return true;
   };
 
-  // 1. Header
-  const headerParagraphStartIndex = bodyParagraphs.length;
-  const headerHasLinks = draft.header.links.some((l) => isSafeHttpUrl(l.url));
+  // 1. Header (clean, compact, ATS-safe — no box or heavy border)
   const contactParts = [
-    normalizeText(draft.header.email),
     normalizeText(draft.header.phone),
+    normalizeText(draft.header.email),
     normalizeText(draft.header.location),
   ].filter(Boolean);
 
-  const nameIsLast = !headline && contactParts.length === 0 && !headerHasLinks;
-  const headlineIsLast = Boolean(headline) && contactParts.length === 0 && !headerHasLinks;
-  const contactIsLast = contactParts.length > 0 && !headerHasLinks;
+  const headerLinkEntries = draft.header.links
+    .filter((l) => isSafeHttpUrl(l.url))
+    .map((l) => ({
+      label: normalizeText(l.label) || l.url.trim(),
+      url: l.url.trim(),
+    }))
+    .filter((l) => l.label.length > 0 && l.url.length > 0);
 
-  const headerRuleXml = `<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="6" w:color="${COLORS.primary}"/></w:pBdr>`;
+  const hasHeaderBar = contactParts.length > 0 || headerLinkEntries.length > 0;
 
   bodyParagraphs.push(
-    `<w:p><w:pPr><w:spacing w:before="0" w:after="${nameIsLast ? 80 : 30}"/>${nameIsLast ? headerRuleXml : ""}</w:pPr>${renderRun(fullName, { bold: true, color: COLORS.primary, size: 36 })}</w:p>`,
+    `<w:p><w:pPr><w:spacing w:before="0" w:after="${headline || hasHeaderBar ? 20 : 60}"/></w:pPr>${renderRun(fullName.toUpperCase(), { bold: true, color: COLORS.primary, size: 36, letterSpacing: 12 })}</w:p>`,
   );
 
   if (headline) {
     bodyParagraphs.push(
-      `<w:p><w:pPr><w:spacing w:before="0" w:after="${headlineIsLast ? 80 : 40}"/>${headlineIsLast ? headerRuleXml : ""}</w:pPr>${renderRun(headline, { color: COLORS.muted, size: 21 })}</w:p>`,
+      `<w:p><w:pPr><w:spacing w:before="0" w:after="${hasHeaderBar ? 30 : 60}"/></w:pPr>${renderRun(headline, { bold: true, color: COLORS.subtitle, size: 20 })}</w:p>`,
     );
   }
 
-  if (contactParts.length > 0) {
-    bodyParagraphs.push(
-      `<w:p><w:pPr><w:spacing w:before="0" w:after="${contactIsLast ? 80 : 30}"/>${contactIsLast ? headerRuleXml : ""}</w:pPr>${renderRun(contactParts.join(" | "), { color: COLORS.body, size: 18 })}</w:p>`,
-    );
-  }
-
-  if (headerHasLinks) {
-    const rendered = renderInlineLinks(draft.header.links, 18, {
-      bottomRule: true,
-      spaceAfter: 80,
+  if (hasHeaderBar) {
+    const barRuns: string[] = [];
+    contactParts.forEach((part) => {
+      if (barRuns.length > 0) {
+        barRuns.push(renderRun(" | ", { color: COLORS.muted, size: 18 }));
+      }
+      barRuns.push(renderRun(part, { color: COLORS.body, size: 18 }));
     });
-    if (!rendered && bodyParagraphs.length > headerParagraphStartIndex) {
-      const lastIdx = bodyParagraphs.length - 1;
-      bodyParagraphs[lastIdx] = bodyParagraphs[lastIdx].replace(
-        "</w:pPr>",
-        `${headerRuleXml}</w:pPr>`,
+    headerLinkEntries.forEach((item) => {
+      const hyperlinkXml = renderHyperlink(item.label, item.url, 18);
+      if (!hyperlinkXml) return;
+      if (barRuns.length > 0) {
+        barRuns.push(renderRun(" | ", { color: COLORS.muted, size: 18 }));
+      }
+      barRuns.push(hyperlinkXml);
+    });
+    if (barRuns.length > 0) {
+      bodyParagraphs.push(
+        `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${barRuns.join("")}</w:p>`,
       );
     }
   }
@@ -411,23 +421,23 @@ export const generateCvDocx = async (rawDraft: CvDraft): Promise<Buffer> => {
   if (summary) {
     renderSectionHeading("Professional Summary");
     bodyParagraphs.push(
-      `<w:p><w:pPr><w:spacing w:before="0" w:after="60" w:line="250" w:lineRule="auto"/></w:pPr>${renderRun(summary, { color: COLORS.body, size: 19 })}</w:p>`,
+      `<w:p><w:pPr><w:spacing w:before="0" w:after="50" w:line="245" w:lineRule="auto"/></w:pPr>${renderRun(summary, { color: COLORS.body, size: 19 })}</w:p>`,
     );
   }
 
-  // 3. Technical Skills (strictly score-free)
+  // 3. Skills (strictly score-free)
   const skillGroups = draft.skillGroups
     .map((group) => ({
-      category: normalizeText(group.category) || "Technical Skills",
+      category: normalizeText(group.category) || "Skills",
       skills: group.skills.map(normalizeText).filter(Boolean),
     }))
     .filter((group) => group.skills.length > 0);
 
   if (skillGroups.length > 0) {
-    renderSectionHeading("Technical Skills");
+    renderSectionHeading("Skills");
     for (const group of skillGroups) {
       bodyParagraphs.push(
-        `<w:p><w:pPr><w:spacing w:before="0" w:after="40" w:line="240" w:lineRule="auto"/></w:pPr>${renderRun(`${group.category}: `, { bold: true, color: COLORS.primary, size: 19 })}${renderRun(group.skills.join(", "), { color: COLORS.body, size: 19 })}</w:p>`,
+        `<w:p><w:pPr><w:spacing w:before="0" w:after="35" w:line="240" w:lineRule="auto"/></w:pPr>${renderRun(`${group.category}: `, { bold: true, color: COLORS.primary, size: 19 })}${renderRun(group.skills.join(", "), { color: COLORS.body, size: 19 })}</w:p>`,
       );
     }
   }
@@ -440,12 +450,12 @@ export const generateCvDocx = async (rawDraft: CvDraft): Promise<Buffer> => {
       const company = normalizeText(exp.company);
       const location = normalizeText(exp.location);
       const title = location
-        ? `${role} - ${company}, ${location}`
-        : `${role} - ${company}`;
+        ? `${role} — ${company}, ${location}`
+        : `${role} — ${company}`;
       const dateRange = formatDateRange(exp.startDate, exp.endDate, exp.current);
 
       renderTitleWithDate(title, dateRange, {
-        spaceBefore: index > 0 ? 100 : 0,
+        spaceBefore: index > 0 ? 90 : 0,
         keepNext: exp.bullets.length > 0,
         size: 20,
       });
@@ -462,34 +472,63 @@ export const generateCvDocx = async (rawDraft: CvDraft): Promise<Buffer> => {
     draft.projects.forEach((project, index) => {
       const projectName = normalizeText(project.name) || "Project";
       const projectLinks: Array<{ label: string; url: string }> = [];
-      if (project.repoUrl && isSafeHttpUrl(project.repoUrl)) {
-        projectLinks.push({ label: "[GitHub]", url: project.repoUrl.trim() });
-      }
       if (project.liveDemoUrl && isSafeHttpUrl(project.liveDemoUrl)) {
-        projectLinks.push({ label: "[Live Demo]", url: project.liveDemoUrl.trim() });
+        projectLinks.push({ label: "Live Demo", url: project.liveDemoUrl.trim() });
+      }
+      if (project.repoUrl && isSafeHttpUrl(project.repoUrl)) {
+        projectLinks.push({ label: "GitHub", url: project.repoUrl.trim() });
       }
 
       const techStack = project.techStack.map(normalizeText).filter(Boolean);
-      const hasFollowingContent = techStack.length > 0 || project.highlights.length > 0;
+      const techText = techStack.length > 0 ? `Tech Stack: ${techStack.join(", ")}` : "";
+      const description = normalizeText(project.description);
+      const hasMeta = projectLinks.length > 0 || techText.length > 0;
+      const hasFollowingAfterTitle =
+        hasMeta || description.length > 0 || project.highlights.length > 0;
 
-      const titleRuns: string[] = [
-        renderRun(projectName, { bold: true, color: COLORS.primary, size: 20 }),
-      ];
-      for (const item of projectLinks) {
-        const linkXml = renderHyperlink(item.label, item.url, 18);
-        if (linkXml) {
-          titleRuns.push(renderRun("  ", { color: COLORS.muted, size: 18 }));
-          titleRuns.push(linkXml);
+      // Line 1: Bold project name
+      bodyParagraphs.push(
+        `<w:p><w:pPr>${hasFollowingAfterTitle ? "<w:keepNext/>" : ""}<w:spacing w:before="${index > 0 ? 95 : 0}" w:after="15"/></w:pPr>${renderRun(projectName, { bold: true, color: COLORS.primary, size: 20 })}</w:p>`,
+      );
+
+      // Line 2: Compact links + Tech Stack row
+      if (hasMeta) {
+        const linksLabelLen = projectLinks.map((l) => l.label).join(" | ").length;
+        const fitsOneLine =
+          projectLinks.length > 0 &&
+          techText.length > 0 &&
+          linksLabelLen + techText.length + 3 <= 95;
+        const keepAfterMeta = description.length > 0 || project.highlights.length > 0;
+
+        if (projectLinks.length > 0) {
+          const metaRuns: string[] = [];
+          projectLinks.forEach((item, linkIdx) => {
+            if (linkIdx > 0) {
+              metaRuns.push(renderRun(" | ", { color: COLORS.muted, size: 18 }));
+            }
+            const linkXml = renderHyperlink(item.label, item.url, 18);
+            if (linkXml) metaRuns.push(linkXml);
+          });
+          if (fitsOneLine) {
+            metaRuns.push(renderRun(" · ", { color: COLORS.muted, size: 18 }));
+            metaRuns.push(renderRun(techText, { italic: true, color: COLORS.muted, size: 18 }));
+          }
+          bodyParagraphs.push(
+            `<w:p><w:pPr>${(!fitsOneLine && techText) || keepAfterMeta ? "<w:keepNext/>" : ""}<w:spacing w:before="0" w:after="${description || project.highlights.length > 0 ? 20 : 30}"/></w:pPr>${metaRuns.join("")}</w:p>`,
+          );
+        }
+
+        if (techText && !fitsOneLine) {
+          bodyParagraphs.push(
+            `<w:p><w:pPr>${keepAfterMeta ? "<w:keepNext/>" : ""}<w:spacing w:before="0" w:after="25"/></w:pPr>${renderRun(techText, { italic: true, color: COLORS.muted, size: 18 })}</w:p>`,
+          );
         }
       }
 
-      bodyParagraphs.push(
-        `<w:p><w:pPr>${hasFollowingContent ? "<w:keepNext/>" : ""}<w:spacing w:before="${index > 0 ? 100 : 0}" w:after="20"/></w:pPr>${titleRuns.join("")}</w:p>`,
-      );
-
-      if (techStack.length > 0) {
+      // Line 3: Concise 1-sentence project description (optional)
+      if (description) {
         bodyParagraphs.push(
-          `<w:p><w:pPr>${project.highlights.length > 0 ? "<w:keepNext/>" : ""}<w:spacing w:before="0" w:after="30"/></w:pPr>${renderRun(`Tech Stack: ${techStack.join(", ")}`, { italic: true, color: COLORS.muted, size: 18 })}</w:p>`,
+          `<w:p><w:pPr>${project.highlights.length > 0 ? "<w:keepNext/>" : ""}<w:spacing w:before="0" w:after="25" w:line="240" w:lineRule="auto"/></w:pPr>${renderRun(description, { color: COLORS.body, size: 19 })}</w:p>`,
         );
       }
 
@@ -509,30 +548,36 @@ export const generateCvDocx = async (rawDraft: CvDraft): Promise<Buffer> => {
         normalizeText(edu.degree),
         normalizeText(edu.fieldOfStudy),
       ].filter(Boolean);
+      const degreeLine = degreeParts.join(" in ");
       const resultText = normalizeText(edu.result);
       const description = normalizeText(edu.description);
 
       renderTitleWithDate(institution, dateRange, {
-        spaceBefore: index > 0 ? 100 : 0,
-        keepNext: degreeParts.length > 0 || Boolean(resultText) || Boolean(description),
+        spaceBefore: index > 0 ? 90 : 0,
+        keepNext: degreeLine.length > 0 || resultText.length > 0 || description.length > 0,
         size: 20,
       });
 
-      if (degreeParts.length > 0) {
+      if (degreeLine || resultText) {
+        const eduRuns: string[] = [];
+        if (degreeLine) {
+          eduRuns.push(renderRun(degreeLine, { color: COLORS.body, size: 19 }));
+        }
+        if (degreeLine && resultText) {
+          eduRuns.push(renderRun(" | ", { color: COLORS.muted, size: 19 }));
+        }
+        if (resultText) {
+          eduRuns.push(renderRun("Result: ", { bold: true, color: COLORS.primary, size: 19 }));
+          eduRuns.push(renderRun(resultText, { color: COLORS.body, size: 19 }));
+        }
         bodyParagraphs.push(
-          `<w:p><w:pPr><w:spacing w:before="0" w:after="20"/></w:pPr>${renderRun(degreeParts.join(" in "), { color: COLORS.body, size: 19 })}</w:p>`,
-        );
-      }
-
-      if (resultText) {
-        bodyParagraphs.push(
-          `<w:p><w:pPr><w:spacing w:before="0" w:after="20"/></w:pPr>${renderRun("Result: ", { bold: true, color: COLORS.primary, size: 18 })}${renderRun(resultText, { color: COLORS.body, size: 18 })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="${description ? 15 : 25}"/></w:pPr>${eduRuns.join("")}</w:p>`,
         );
       }
 
       if (description) {
         bodyParagraphs.push(
-          `<w:p><w:pPr><w:spacing w:before="0" w:after="30" w:line="240" w:lineRule="auto"/></w:pPr>${renderRun(description, { color: COLORS.muted, size: 18 })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="25" w:line="240" w:lineRule="auto"/></w:pPr>${renderRun(description, { color: COLORS.muted, size: 18 })}</w:p>`,
         );
       }
     });
@@ -551,32 +596,59 @@ export const generateCvDocx = async (rawDraft: CvDraft): Promise<Buffer> => {
         renderRun(title, { bold: true, color: COLORS.primary, size: 20 }),
       ];
       if (hasProof && ach.proofUrl) {
-        const proofXml = renderHyperlink("[View Proof]", ach.proofUrl, 18);
+        const proofXml = renderHyperlink("View Proof", ach.proofUrl, 18);
         if (proofXml) {
-          titleRuns.push(renderRun("  ", { color: COLORS.muted, size: 18 }));
+          titleRuns.push(renderRun(" | ", { color: COLORS.muted, size: 18 }));
           titleRuns.push(proofXml);
         }
       }
 
       bodyParagraphs.push(
-        `<w:p><w:pPr>${metaParts.length > 0 || description ? "<w:keepNext/>" : ""}<w:spacing w:before="${index > 0 ? 80 : 0}" w:after="20"/></w:pPr>${titleRuns.join("")}</w:p>`,
+        `<w:p><w:pPr>${metaParts.length > 0 || description ? "<w:keepNext/>" : ""}<w:spacing w:before="${index > 0 ? 75 : 0}" w:after="15"/></w:pPr>${titleRuns.join("")}</w:p>`,
       );
 
       if (metaParts.length > 0) {
         bodyParagraphs.push(
-          `<w:p><w:pPr><w:spacing w:before="0" w:after="20"/></w:pPr>${renderRun(metaParts.join(" | "), { color: COLORS.muted, size: 18 })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="15"/></w:pPr>${renderRun(metaParts.join(" | "), { color: COLORS.muted, size: 18 })}</w:p>`,
         );
       }
 
       if (description) {
         bodyParagraphs.push(
-          `<w:p><w:pPr><w:spacing w:before="0" w:after="30" w:line="240" w:lineRule="auto"/></w:pPr>${renderRun(description, { color: COLORS.body, size: 18 })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="25" w:line="240" w:lineRule="auto"/></w:pPr>${renderRun(description, { color: COLORS.body, size: 18 })}</w:p>`,
         );
       }
     });
   }
 
-  // 8. Additional Links
+  // 8. Languages
+  const languages = (draft.languages ?? [])
+    .map((item) => ({
+      language: normalizeText(item.language),
+      proficiency: normalizeText(item.proficiency),
+    }))
+    .filter((item) => item.language.length > 0);
+
+  if (languages.length > 0) {
+    renderSectionHeading("Languages");
+    const langRuns: string[] = [];
+    languages.forEach((item, index) => {
+      if (index > 0) {
+        langRuns.push(renderRun(" | ", { color: COLORS.muted, size: 19 }));
+      }
+      if (item.proficiency) {
+        langRuns.push(renderRun(`${item.language}: `, { bold: true, color: COLORS.primary, size: 19 }));
+        langRuns.push(renderRun(item.proficiency, { color: COLORS.body, size: 19 }));
+      } else {
+        langRuns.push(renderRun(item.language, { bold: true, color: COLORS.primary, size: 19 }));
+      }
+    });
+    bodyParagraphs.push(
+      `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${langRuns.join("")}</w:p>`,
+    );
+  }
+
+  // 9. Additional Links
   if (draft.extraLinks.length > 0) {
     const safeExtraLinks = draft.extraLinks.filter((l) => isSafeHttpUrl(l.url));
     if (safeExtraLinks.length > 0) {

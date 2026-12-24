@@ -9,6 +9,7 @@ const MAX_FILENAME_BASE_LENGTH = 80;
 
 const COLORS = {
   primary: "#0F172A",
+  subtitle: "#334155",
   body: "#1E293B",
   muted: "#475569",
   divider: "#CBD5E1",
@@ -136,10 +137,10 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
       }
     };
 
-    const renderSectionHeader = (title: string, minFollowingHeight = 46) => {
-      ensureSpace(26 + minFollowingHeight);
+    const renderSectionHeader = (title: string, minFollowingHeight = 44) => {
+      ensureSpace(24 + minFollowingHeight);
       if (doc.y > MARGIN + 2) {
-        doc.moveDown(0.75);
+        doc.moveDown(0.6);
       }
 
       const startY = doc.y;
@@ -151,17 +152,17 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
           width: contentWidth(),
         });
 
-      const lineY = doc.y + 2;
+      const lineY = doc.y + 1.5;
       doc
         .save()
         .strokeColor(COLORS.divider)
-        .lineWidth(0.75)
+        .lineWidth(0.6)
         .moveTo(MARGIN, lineY)
         .lineTo(MARGIN + contentWidth(), lineY)
         .stroke()
         .restore();
 
-      doc.y = lineY + 7;
+      doc.y = lineY + 6;
       doc.x = MARGIN;
     };
 
@@ -280,54 +281,81 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
       doc.x = MARGIN;
     };
 
-    // 1. Header
+    // 1. Header (clean, compact, ATS-safe — no heavy border or box)
     doc
       .font("Helvetica-Bold")
       .fontSize(18)
       .fillColor(COLORS.primary)
-      .text(fullName, MARGIN, MARGIN, { width: contentWidth() });
+      .text(fullName.toUpperCase(), MARGIN, MARGIN, {
+        width: contentWidth(),
+        characterSpacing: 0.6,
+      });
 
     if (headline) {
-      doc.moveDown(0.15);
+      doc.moveDown(0.12);
       doc
-        .font("Helvetica")
-        .fontSize(10.5)
-        .fillColor(COLORS.muted)
-        .text(headline, MARGIN, doc.y, { width: contentWidth() });
-    }
-
-    const contactParts = [
-      sanitizePdfText(draft.header.email),
-      sanitizePdfText(draft.header.phone ?? ""),
-      sanitizePdfText(draft.header.location ?? ""),
-    ].filter(Boolean);
-
-    if (contactParts.length > 0) {
-      doc.moveDown(0.25);
-      doc
-        .font("Helvetica")
-        .fontSize(9)
-        .fillColor(COLORS.body)
-        .text(contactParts.join(" | "), MARGIN, doc.y, {
+        .font("Helvetica-Bold")
+        .fontSize(10)
+        .fillColor(COLORS.subtitle)
+        .text(headline, MARGIN, doc.y, {
           width: contentWidth(),
+          characterSpacing: 0,
         });
     }
 
-    if (draft.header.links.length > 0) {
-      doc.moveDown(0.15);
-      renderInlineLinks(draft.header.links, 9);
+    const contactItems: Array<{ text: string; url?: string }> = [
+      sanitizePdfText(draft.header.phone ?? ""),
+      sanitizePdfText(draft.header.email),
+      sanitizePdfText(draft.header.location ?? ""),
+    ]
+      .filter(Boolean)
+      .map((text) => ({ text }));
+
+    const safeHeaderLinks = draft.header.links
+      .filter((l) => isSafeHttpUrl(l.url))
+      .map((l) => ({
+        text: sanitizePdfText(l.label) || sanitizePdfText(l.url),
+        url: l.url.trim(),
+      }))
+      .filter((l) => l.text.length > 0 && l.url.length > 0);
+
+    const headerBarItems = [...contactItems, ...safeHeaderLinks];
+    if (headerBarItems.length > 0) {
+      doc.moveDown(0.18);
+      doc.font("Helvetica").fontSize(9);
+      doc.x = MARGIN;
+
+      headerBarItems.forEach((item, index) => {
+        const isLast = index === headerBarItems.length - 1;
+        if (item.url) {
+          doc.fillColor(COLORS.link).text(item.text, {
+            link: item.url,
+            underline: true,
+            continued: !isLast,
+            width: contentWidth(),
+            characterSpacing: 0,
+          });
+        } else {
+          doc.fillColor(COLORS.body).text(item.text, {
+            underline: false,
+            continued: !isLast,
+            width: contentWidth(),
+            characterSpacing: 0,
+          });
+        }
+
+        if (!isLast) {
+          doc.fillColor(COLORS.muted).text(" | ", {
+            underline: false,
+            continued: true,
+            characterSpacing: 0,
+          });
+        }
+      });
+      doc.x = MARGIN;
     }
 
-    doc.moveDown(0.45);
-    doc
-      .save()
-      .strokeColor(COLORS.primary)
-      .lineWidth(1)
-      .moveTo(MARGIN, doc.y)
-      .lineTo(MARGIN + contentWidth(), doc.y)
-      .stroke()
-      .restore();
-    doc.y += 4;
+    doc.moveDown(0.35);
     doc.x = MARGIN;
 
     // 2. Professional Summary
@@ -340,21 +368,21 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
         .fillColor(COLORS.body)
         .text(summary, MARGIN, doc.y, {
           width: contentWidth(),
-          lineGap: 2,
+          lineGap: 1.8,
         });
       doc.x = MARGIN;
     }
 
-    // 3. Technical Skills (strictly score-free)
+    // 3. Skills (strictly score-free)
     const skillGroups = draft.skillGroups
       .map((group) => ({
-        category: sanitizePdfText(group.category) || "Technical Skills",
+        category: sanitizePdfText(group.category) || "Skills",
         skills: group.skills.map(sanitizePdfText).filter(Boolean),
       }))
       .filter((group) => group.skills.length > 0);
 
     if (skillGroups.length > 0) {
-      renderSectionHeader("Technical Skills", 28);
+      renderSectionHeader("Skills", 28);
       for (const group of skillGroups) {
         const lineText = `${group.category}: ${group.skills.join(", ")}`;
         doc.font("Helvetica").fontSize(9.5);
@@ -381,7 +409,7 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
             continued: false,
             lineGap: 1.5,
           });
-        doc.y += 2;
+        doc.y += 1.5;
         doc.x = MARGIN;
       }
     }
@@ -419,56 +447,101 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
       draft.projects.forEach((project, index) => {
         ensureSpace(48);
         if (index > 0) {
-          doc.moveDown(0.55);
+          doc.moveDown(0.5);
         }
 
         const projectName = sanitizePdfText(project.name) || "Project";
         const projectLinks: Array<{ label: string; url: string }> = [];
-        if (project.repoUrl && isSafeHttpUrl(project.repoUrl)) {
-          projectLinks.push({ label: "[GitHub]", url: project.repoUrl.trim() });
-        }
         if (project.liveDemoUrl && isSafeHttpUrl(project.liveDemoUrl)) {
-          projectLinks.push({ label: "[Live Demo]", url: project.liveDemoUrl.trim() });
+          projectLinks.push({ label: "Live Demo", url: project.liveDemoUrl.trim() });
+        }
+        if (project.repoUrl && isSafeHttpUrl(project.repoUrl)) {
+          projectLinks.push({ label: "GitHub", url: project.repoUrl.trim() });
         }
 
-        doc.x = MARGIN;
+        const techStack = project.techStack.map(sanitizePdfText).filter(Boolean);
+        const techText = techStack.length > 0 ? `Tech Stack: ${techStack.join(", ")}` : "";
+        const description = sanitizePdfText(project.description ?? "");
+
+        // Line 1: Bold project name
         doc
           .font("Helvetica-Bold")
           .fontSize(10)
           .fillColor(COLORS.primary)
-          .text(projectName, MARGIN, doc.y, {
-            width: contentWidth(),
-            continued: projectLinks.length > 0,
-          });
-
-        projectLinks.forEach((item, linkIdx) => {
-          const isLast = linkIdx === projectLinks.length - 1;
-          doc
-            .font("Helvetica")
-            .fontSize(9)
-            .fillColor(COLORS.muted)
-            .text("  ", { continued: true, underline: false });
-          doc
-            .font("Helvetica")
-            .fontSize(9)
-            .fillColor(COLORS.link)
-            .text(item.label, {
-              link: item.url,
-              underline: true,
-              continued: !isLast,
-            });
-        });
-
+          .text(projectName, MARGIN, doc.y, { width: contentWidth() });
         doc.x = MARGIN;
-        const techStack = project.techStack.map(sanitizePdfText).filter(Boolean);
-        if (techStack.length > 0) {
+
+        // Line 2: Compact links + Tech Stack row
+        if (projectLinks.length > 0 || techText) {
+          const metaFontSize = 8.8;
+          const linksLabel = projectLinks.map((l) => l.label).join(" | ");
+          doc.font("Helvetica").fontSize(metaFontSize);
+          const linksWidth = linksLabel ? doc.widthOfString(linksLabel) : 0;
+          const sepWidth = projectLinks.length > 0 && techText ? doc.widthOfString(" - ") : 0;
+          doc.font("Helvetica-Oblique").fontSize(metaFontSize);
+          const techWidth = techText ? doc.widthOfString(techText) : 0;
+          const fitsOneLine =
+            projectLinks.length > 0 &&
+            techText.length > 0 &&
+            linksWidth + sepWidth + techWidth <= contentWidth();
+
           doc.y += 1;
+          doc.x = MARGIN;
+
+          if (projectLinks.length > 0) {
+            doc.font("Helvetica").fontSize(metaFontSize);
+            projectLinks.forEach((item, linkIdx) => {
+              const isLastLink = linkIdx === projectLinks.length - 1;
+              doc.fillColor(COLORS.link).text(item.label, {
+                link: item.url,
+                underline: true,
+                continued: !isLastLink || fitsOneLine,
+                width: contentWidth(),
+              });
+              if (!isLastLink) {
+                doc.fillColor(COLORS.muted).text(" | ", {
+                  underline: false,
+                  continued: true,
+                });
+              }
+            });
+
+            if (fitsOneLine) {
+              doc
+                .font("Helvetica")
+                .fontSize(metaFontSize)
+                .fillColor(COLORS.muted)
+                .text(" - ", { underline: false, continued: true });
+              doc
+                .font("Helvetica-Oblique")
+                .fontSize(metaFontSize)
+                .fillColor(COLORS.muted)
+                .text(techText, { underline: false, continued: false });
+            }
+            doc.x = MARGIN;
+          }
+
+          if (techText && !fitsOneLine) {
+            if (projectLinks.length > 0) doc.y += 0.5;
+            doc
+              .font("Helvetica-Oblique")
+              .fontSize(metaFontSize)
+              .fillColor(COLORS.muted)
+              .text(techText, MARGIN, doc.y, { width: contentWidth() });
+            doc.x = MARGIN;
+          }
+        }
+
+        // Line 3: Concise 1-sentence project description (optional)
+        if (description) {
+          doc.y += 1.5;
           doc
-            .font("Helvetica-Oblique")
-            .fontSize(8.8)
-            .fillColor(COLORS.muted)
-            .text(`Tech Stack: ${techStack.join(", ")}`, MARGIN, doc.y, {
+            .font("Helvetica")
+            .fontSize(9.2)
+            .fillColor(COLORS.body)
+            .text(description, MARGIN, doc.y, {
               width: contentWidth(),
+              lineGap: 1.5,
             });
           doc.x = MARGIN;
         }
@@ -486,9 +559,9 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
     if (draft.education.length > 0) {
       renderSectionHeader("Education", 44);
       draft.education.forEach((edu, index) => {
-        ensureSpace(42);
+        ensureSpace(40);
         if (index > 0) {
-          doc.moveDown(0.5);
+          doc.moveDown(0.45);
         }
 
         const institution = sanitizePdfText(edu.institution);
@@ -499,22 +572,47 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
           sanitizePdfText(edu.degree ?? ""),
           sanitizePdfText(edu.fieldOfStudy ?? ""),
         ].filter(Boolean);
-        if (degreeParts.length > 0) {
+        const degreeLine = degreeParts.join(" in ");
+        const resultText = sanitizePdfText(edu.result ?? "");
+
+        if (degreeLine && resultText) {
           doc
             .font("Helvetica")
-            .fontSize(9.5)
+            .fontSize(9.3)
             .fillColor(COLORS.body)
-            .text(degreeParts.join(" in "), MARGIN, doc.y, {
+            .text(degreeLine, MARGIN, doc.y, {
+              width: contentWidth(),
+              continued: true,
+            });
+          doc
+            .font("Helvetica")
+            .fontSize(9.3)
+            .fillColor(COLORS.muted)
+            .text(" | ", { continued: true });
+          doc
+            .font("Helvetica-Bold")
+            .fontSize(9.3)
+            .fillColor(COLORS.primary)
+            .text("Result: ", { continued: true });
+          doc
+            .font("Helvetica")
+            .fontSize(9.3)
+            .fillColor(COLORS.body)
+            .text(resultText, { continued: false });
+          doc.x = MARGIN;
+        } else if (degreeLine) {
+          doc
+            .font("Helvetica")
+            .fontSize(9.3)
+            .fillColor(COLORS.body)
+            .text(degreeLine, MARGIN, doc.y, {
               width: contentWidth(),
             });
           doc.x = MARGIN;
-        }
-
-        const resultText = sanitizePdfText(edu.result ?? "");
-        if (resultText) {
+        } else if (resultText) {
           doc
             .font("Helvetica-Bold")
-            .fontSize(9.2)
+            .fontSize(9.3)
             .fillColor(COLORS.primary)
             .text("Result: ", MARGIN, doc.y, {
               width: contentWidth(),
@@ -522,7 +620,7 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
             });
           doc
             .font("Helvetica")
-            .fontSize(9.2)
+            .fontSize(9.3)
             .fillColor(COLORS.body)
             .text(resultText, { continued: false });
           doc.x = MARGIN;
@@ -533,11 +631,11 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
           doc.y += 1;
           doc
             .font("Helvetica")
-            .fontSize(9)
+            .fontSize(8.8)
             .fillColor(COLORS.muted)
             .text(description, MARGIN, doc.y, {
               width: contentWidth(),
-              lineGap: 1.5,
+              lineGap: 1.4,
             });
           doc.x = MARGIN;
         }
@@ -570,12 +668,12 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
             .font("Helvetica")
             .fontSize(9)
             .fillColor(COLORS.muted)
-            .text("  ", { continued: true, underline: false });
+            .text(" | ", { continued: true, underline: false });
           doc
             .font("Helvetica")
             .fontSize(9)
             .fillColor(COLORS.link)
-            .text("[View Proof]", {
+            .text("View Proof", {
               link: ach.proofUrl.trim(),
               underline: true,
               continued: false,
@@ -590,7 +688,7 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
         if (metaParts.length > 0) {
           doc
             .font("Helvetica")
-            .fontSize(9)
+            .fontSize(8.8)
             .fillColor(COLORS.muted)
             .text(metaParts.join(" | "), MARGIN, doc.y, {
               width: contentWidth(),
@@ -603,18 +701,60 @@ export const generateCvPdf = (rawDraft: CvDraft): Promise<Buffer> => {
           doc.y += 1;
           doc
             .font("Helvetica")
-            .fontSize(9.2)
+            .fontSize(9)
             .fillColor(COLORS.body)
             .text(description, MARGIN, doc.y, {
               width: contentWidth(),
-              lineGap: 1.5,
+              lineGap: 1.4,
             });
           doc.x = MARGIN;
         }
       });
     }
 
-    // 8. Additional Links
+    // 8. Languages
+    const languages = (draft.languages ?? [])
+      .map((item) => ({
+        language: sanitizePdfText(item.language),
+        proficiency: sanitizePdfText(item.proficiency ?? ""),
+      }))
+      .filter((item) => item.language.length > 0);
+
+    if (languages.length > 0) {
+      renderSectionHeader("Languages", 24);
+      doc.x = MARGIN;
+      languages.forEach((item, index) => {
+        const isLast = index === languages.length - 1;
+        const hasProficiency = item.proficiency.length > 0;
+        doc
+          .font("Helvetica-Bold")
+          .fontSize(9.3)
+          .fillColor(COLORS.primary)
+          .text(hasProficiency ? `${item.language}: ` : item.language, {
+            width: contentWidth(),
+            continued: hasProficiency || !isLast,
+          });
+        if (hasProficiency) {
+          doc
+            .font("Helvetica")
+            .fontSize(9.3)
+            .fillColor(COLORS.body)
+            .text(item.proficiency, {
+              continued: !isLast,
+            });
+        }
+        if (!isLast) {
+          doc
+            .font("Helvetica")
+            .fontSize(9.3)
+            .fillColor(COLORS.muted)
+            .text(" | ", { continued: true });
+        }
+      });
+      doc.x = MARGIN;
+    }
+
+    // 9. Additional Links
     if (draft.extraLinks.length > 0) {
       const safeExtraLinks = draft.extraLinks.filter((l) => isSafeHttpUrl(l.url));
       if (safeExtraLinks.length > 0) {

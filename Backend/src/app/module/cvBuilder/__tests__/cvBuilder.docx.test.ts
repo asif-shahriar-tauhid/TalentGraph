@@ -253,6 +253,7 @@ const buildFullDraft = (): CvDraft => ({
   projects: [
     {
       name: "talentgraph-api",
+      description: "Evidence-backed hiring platform backend with strict validation and audit trails.",
       repoUrl: "https://github.com/asifshahriar/talentgraph-api",
       liveDemoUrl: "https://talentgraph.example.com",
       techStack: ["TypeScript", "Express", "PostgreSQL", "Prisma"],
@@ -295,6 +296,10 @@ const buildFullDraft = (): CvDraft => ({
       description: "Ranked among top university teams in the Dhaka regional contest.",
       proofUrl: "https://drive.google.com/file/d/icpc-certificate-2023/view",
     },
+  ],
+  languages: [
+    { language: "Bangla", proficiency: "Native" },
+    { language: "English", proficiency: "Professional Working Proficiency" },
   ],
   extraLinks: [{ label: "Portfolio", url: "https://asifshahriar.dev" }],
 });
@@ -368,14 +373,15 @@ describe("cvBuilder.docx", () => {
     // Content & section ordering
     const text = extractPlainText(documentXml);
     const expectedOrder = [
-      "Asif Shahriar",
+      "ASIF SHAHRIAR",
       "PROFESSIONAL SUMMARY",
-      "TECHNICAL SKILLS",
+      "SKILLS",
       "WORK EXPERIENCE",
       "PROJECTS",
       "talentgraph-api",
-      "[GitHub]",
-      "[Live Demo]",
+      "Live Demo",
+      "GitHub",
+      "Evidence-backed hiring platform backend with strict validation and audit trails.",
       "notes-cli",
       "EDUCATION",
       "Bangladesh University of Engineering and Technology",
@@ -384,7 +390,9 @@ describe("cvBuilder.docx", () => {
       "GPA 5.00 / 5.00",
       "ACHIEVEMENTS & CERTIFICATIONS",
       "ICPC Regional Finalist",
-      "[View Proof]",
+      "View Proof",
+      "LANGUAGES",
+      "Bangla: Native | English: Professional Working Proficiency",
       "ADDITIONAL LINKS",
       "Portfolio",
     ];
@@ -539,13 +547,14 @@ describe("cvBuilder.docx", () => {
     const documentXml = unpacked.entries.get("word/document.xml")!;
     const text = extractPlainText(documentXml);
 
-    assert.equal(text.includes("Grace Hopper"), true);
+    assert.equal(text.includes("GRACE HOPPER"), true);
     assert.equal(text.includes("Yale University"), true);
     assert.equal(text.includes("PROFESSIONAL SUMMARY"), false);
-    assert.equal(text.includes("TECHNICAL SKILLS"), false);
+    assert.equal(text.includes("SKILLS"), false);
     assert.equal(text.includes("WORK EXPERIENCE"), false);
     assert.equal(text.includes("PROJECTS"), false);
     assert.equal(text.includes("ACHIEVEMENTS"), false);
+    assert.equal(text.includes("LANGUAGES"), false);
     assert.equal(text.includes("ADDITIONAL LINKS"), false);
     assert.equal(extractHyperlinkIds(documentXml).length, 0);
   });
