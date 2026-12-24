@@ -3,6 +3,7 @@ export * from "./application.types";
 export * from "./assessment.types";
 export * from "./auth.types";
 export * from "./candidate.types";
+export * from "./chat.types";
 export * from "./company.types";
 export * from "./dashboard.types";
 export * from "./job.types";

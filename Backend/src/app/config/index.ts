@@ -98,6 +98,24 @@ export const validateProductionGoogleCallbackUrl = (opts: {
   };
 };
 
+export const DEFAULT_GEMINI_CHAT_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+] as const;
+
+const parseChatbotEnabled = (raw?: string): boolean => {
+  const normalized = (raw ?? "").trim().toLowerCase();
+  return normalized !== "false" && normalized !== "0" && normalized !== "no";
+};
+
+const parseCsvList = (raw: string | undefined, fallback: readonly string[]): string[] => {
+  const entries = (raw ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return entries.length > 0 ? entries : [...fallback];
+};
+
 export const parseDurationToMs = (raw: string | undefined, fallbackMs: number): number => {
   const trimmed = (raw ?? "").trim();
   if (!trimmed) return fallbackMs;
@@ -272,5 +290,7 @@ export default {
   openrouter_api_key_fallback: process.env.OPENROUTER_API_KEY_1 || "",
   openrouter_model:
     process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
+  chatbot_enabled: parseChatbotEnabled(process.env.CHATBOT_ENABLED),
+  gemini_chat_models: parseCsvList(process.env.GEMINI_CHAT_MODELS, DEFAULT_GEMINI_CHAT_MODELS),
   token_encryption_key: tokenEncryptionKey,
 };

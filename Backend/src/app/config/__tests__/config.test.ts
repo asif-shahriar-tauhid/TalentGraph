@@ -24,6 +24,8 @@ const loadConfig = async (env: Record<string, string | undefined>) => {
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "GOOGLE_CALLBACK_URL",
+    "CHATBOT_ENABLED",
+    "GEMINI_CHAT_MODELS",
   ]) {
     delete process.env[k];
   }
@@ -228,5 +230,43 @@ describe("config env validation", () => {
       GOOGLE_CALLBACK_URL: "http://localhost:5000/api/v1/auth/google/callback",
     });
     assert.equal(config.google_callback_url, "http://localhost:5000/api/v1/auth/google/callback");
+  });
+
+  it("parses CHATBOT_ENABLED kill switch defaulting to true", async () => {
+    for (const enabledValue of [undefined, "", "   ", "true", "TRUE", "1", "yes", "on", "maybe"]) {
+      const cfg = await loadConfig({ CHATBOT_ENABLED: enabledValue });
+      assert.equal(
+        cfg.chatbot_enabled,
+        true,
+        `Expected chatbot_enabled=true for CHATBOT_ENABLED=${JSON.stringify(enabledValue)}`,
+      );
+    }
+
+    for (const disabledValue of ["false", "FALSE", "  False  ", "0", " 0 ", "no", "NO"]) {
+      const cfg = await loadConfig({ CHATBOT_ENABLED: disabledValue });
+      assert.equal(
+        cfg.chatbot_enabled,
+        false,
+        `Expected chatbot_enabled=false for CHATBOT_ENABLED=${JSON.stringify(disabledValue)}`,
+      );
+    }
+  });
+
+  it("parses GEMINI_CHAT_MODELS CSV with trimming and default fallback", async () => {
+    for (const unsetValue of [undefined, "", "  ,  , "]) {
+      const cfg = await loadConfig({ GEMINI_CHAT_MODELS: unsetValue });
+      assert.deepEqual(cfg.gemini_chat_models, [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+      ]);
+    }
+
+    const custom = await loadConfig({
+      GEMINI_CHAT_MODELS: "  gemini-3.1-flash-lite , , gemini-3.5-flash-lite  ",
+    });
+    assert.deepEqual(custom.gemini_chat_models, [
+      "gemini-3.1-flash-lite",
+      "gemini-3.5-flash-lite",
+    ]);
   });
 });
