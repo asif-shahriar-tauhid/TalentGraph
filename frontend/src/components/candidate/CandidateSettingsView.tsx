@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  Copy,
   Download,
   FileText,
   GitBranch,
@@ -328,7 +327,6 @@ export function CandidateSettingsView() {
   const [hardwareMessage, setHardwareMessage] = useState("");
   const [exportMessage, setExportMessage] = useState("");
   const [credentialMessage, setCredentialMessage] = useState("");
-  const [prooflineMessage, setProoflineMessage] = useState("");
   const [isAnonymizedIndexingEnabled, setIsAnonymizedIndexingEnabled] =
     useState(false);
 
@@ -370,12 +368,6 @@ export function CandidateSettingsView() {
   const githubUsername = getGithubUsername(
     candidateProfileResponse?.data?.links?.github,
   );
-  const appBaseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://talentgraph.dev"
-  ).replace(/\/+$/, "");
-  const prooflineUri = githubUsername
-    ? `${appBaseUrl}/c/${encodeURIComponent(githubUsername)}`
-    : "";
   const syncedRepositoryCount = repositories.filter(
     (repository) => Boolean(repository.lastSyncCommitSha),
   ).length;
@@ -457,19 +449,6 @@ export function CandidateSettingsView() {
     downloadLink.click();
     window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
     setExportMessage("Your personal data export has been downloaded.");
-  };
-
-  const handleCopyProofline = async () => {
-    if (!prooflineUri) return;
-
-    try {
-      await navigator.clipboard.writeText(prooflineUri);
-      setProoflineMessage("Proofline URL copied.");
-    } catch {
-      setProoflineMessage(
-        "Proofline URL could not be copied. Check browser clipboard permissions.",
-      );
-    }
   };
 
   const handleConfirmDeletion = () => {
@@ -630,46 +609,6 @@ export function CandidateSettingsView() {
                       : "Pending verification"}
                   </p>
                 </div>
-              </div>
-
-              <div className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/10 dark:bg-[#0B0C0E] sm:p-4">
-                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
-                      Public Candidate Proofline URI
-                    </p>
-                    <p className="mt-1 break-all font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
-                      {prooflineUri || "Not published · Link a GitHub identity first"}
-                    </p>
-                  </div>
-                  <button
-                    aria-label="Copy public candidate Proofline URL"
-                    className={`${secondaryButtonClassName} shrink-0`}
-                    disabled={!prooflineUri}
-                    onClick={handleCopyProofline}
-                    type="button"
-                  >
-                    <Copy aria-hidden="true" className="size-4" />
-                    Copy URL
-                  </button>
-                </div>
-                {prooflineMessage && (
-                  <p
-                    aria-live="polite"
-                    className={`mt-2 text-xs ${
-                      prooflineMessage.includes("could not")
-                        ? "text-red-700 dark:text-red-400"
-                        : "text-emerald-700 dark:text-emerald-400"
-                    }`}
-                    role={
-                      prooflineMessage.includes("could not")
-                        ? "alert"
-                        : "status"
-                    }
-                  >
-                    {prooflineMessage}
-                  </p>
-                )}
               </div>
 
               <PreferenceSwitch

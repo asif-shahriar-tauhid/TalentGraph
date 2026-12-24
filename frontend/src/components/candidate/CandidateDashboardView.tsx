@@ -2,14 +2,12 @@
 
 import {
   ArrowRight,
-  BookOpen,
   Briefcase,
   CheckCircle2,
   FileCheck2,
   GitBranch,
   Info,
   LoaderCircle,
-  QrCode,
   RefreshCw,
   ShieldCheck,
   Smartphone,
@@ -314,28 +312,6 @@ export function CandidateDashboardView() {
               </span>
             </div>
           </div>
-        </div>
-        <div className="flex min-w-0 flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:flex-wrap sm:justify-end dark:border-white/[0.08]">
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href="/candidate/assessments" />}
-            nativeButton={false}
-            className="w-full gap-1.5 border-slate-200 bg-white text-xs text-[#090D16] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white sm:w-auto"
-          >
-            <BookOpen aria-hidden="true" className="size-3.5" />
-            <span>View Rubric &amp; Rules</span>
-          </Button>
-          <Button
-            size="sm"
-            render={<Link href="/candidate/assessments" />}
-            nativeButton={false}
-            className="w-full gap-1.5 bg-[#D4621A] text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735] sm:w-auto"
-          >
-            <QrCode aria-hidden="true" className="size-3.5" />
-            <span>Scan to Launch Mobile Exam</span>
-            <ArrowRight aria-hidden="true" className="size-3.5" />
-          </Button>
         </div>
       </section>
 
