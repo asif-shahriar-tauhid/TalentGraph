@@ -99,7 +99,7 @@ void main() {
     (WidgetTester tester) async {
       final paidTx = _tx(
         id: 'tx-paid-1',
-        status: 'SUCCESS',
+        status: 'COMPLETED',
         invoice: 'TG-INV-101',
         trxId: 'BKH101',
       );
@@ -170,7 +170,7 @@ void main() {
     (WidgetTester tester) async {
       final paidTx = _tx(
         id: 'tx-paid-1',
-        status: 'SUCCESS',
+        status: 'COMPLETED',
         invoice: 'TG-INV-999',
         trxId: 'BKH999REAL',
       );
@@ -195,7 +195,7 @@ void main() {
           authControllerProvider.overrideWith(() => authCtrl),
           bkashWebAuthLauncherProvider.overrideWithValue(
             (_, _) async =>
-                'talentgraph://payment/callback?status=success&tx=tx-paid-1',
+                'talentgraph://payment/callback?paymentId=tx-paid-1&status=COMPLETED&plan=CANDIDATE_PREMIUM',
           ),
           receiptFileOpenerProvider.overrideWithValue((path) async {
             openedPaths.add(path);

@@ -1,53 +1,91 @@
 import type { SubscriptionTier } from "./auth.types";
 
-export type PaymentGateway = "BKASH" | "SSLCOMMERZ" | "STRIPE";
+export type PaymentPlanCode =
+  | "CANDIDATE_PREMIUM"
+  | "RECRUITER_STARTER"
+  | "RECRUITER_GROWTH"
+  | "RECRUITER_PAY_PER_JOB";
 
-export type PaymentStatus = "PENDING" | "SUCCESS" | "FAILED" | "REFUNDED";
-
-export type CheckoutPlatform = "web" | "mobile";
-
-export type CheckoutPlan = "CANDIDATE_PREMIUM";
-
-export type SubscriptionStatus =
-  | "ACTIVE"
-  | "PAST_DUE"
+export type PaymentStatus =
+  | "UNPAID"
+  | "PENDING"
+  | "COMPLETED"
+  | "FAILED"
   | "CANCELLED"
-  | "EXPIRED";
+  | "REFUNDED";
 
-export interface CreateBkashCheckoutPayload {
-  plan: CheckoutPlan;
-  platform?: CheckoutPlatform;
-}
+export type PaymentGateway = "BKASH" | "STRIPE" | "SSLCOMMERZ";
 
-export interface CreateBkashCheckoutResponse {
-  paymentID: string;
-  bkashURL: string;
-  transactionId: string;
-}
+export type PaymentClientType = "WEB" | "MOBILE";
 
-export interface PaymentTransaction {
-  id: string;
-  amount: number;
-  currency: string;
-  companyId: string | null;
-  candidateId: string | null;
-  gateway: PaymentGateway;
-  gatewayTransactionId: string;
-  status: PaymentStatus;
+export interface PaymentPlanDefinition {
+  planCode: PaymentPlanCode;
+  name: string;
   description: string;
-  createdAt: string;
-  invoiceNumber: string;
-  payerAccount: string | null;
+  targetTier: SubscriptionTier;
+  ownerRole: "CANDIDATE" | "RECRUITER";
+  amountBdt: number;
+  currency: "BDT";
+  durationDays: number;
+  isOneTimeCredit: boolean;
+  jobSlotCredits: number;
+  softActiveJobLimit: number | null;
+  monthlySyncLimit: number | null;
+  allowedClients: PaymentClientType[];
 }
 
-export interface SubscriptionRecord {
+export interface PaymentView {
+  paymentId: string;
+  planCode: PaymentPlanCode | string;
+  targetTier: SubscriptionTier;
+  amount: string;
+  currency: string;
+  gateway: PaymentGateway | string;
+  status: PaymentStatus;
+  merchantInvoiceNumber: string;
+  gatewayPaymentId: string | null;
+  gatewayTransactionId: string | null;
+  checkoutUrl: string | null;
+  clientType: PaymentClientType;
+  returnOrigin: string | null;
+  invoiceUrl: string | null;
+  refundTrxId: string | null;
+  refundAmount: string | null;
+  refundReason: string | null;
+  refundedAt: string | null;
+  expiresAt: string | null;
+  initiatedAt: string | null;
+  completedAt: string | null;
+  failedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  candidateId: string | null;
+  companyId: string | null;
+  subscriptionId: string | null;
+}
+
+export interface AdminPaymentView extends PaymentView {
+  candidate: {
+    id: string;
+    name: string;
+    user: { name: string; email: string };
+  } | null;
+  company: {
+    id: string;
+    name: string;
+  } | null;
+}
+
+export interface SubscriptionSummary {
   id: string;
   tier: SubscriptionTier;
-  status: SubscriptionStatus;
+  status: "ACTIVE" | "CANCELED" | "PAST_DUE" | "INCOMPLETE";
   companyId: string | null;
   candidateId: string | null;
-  gateway: PaymentGateway;
-  gatewaySubscriptionId: string;
+  gateway: PaymentGateway | string;
+  gatewaySubscriptionId: string | null;
+  jobSlotCreditsRemaining: number;
   currentPeriodStart: string;
   currentPeriodEnd: string;
   cancelAtPeriodEnd: boolean;
@@ -55,21 +93,62 @@ export interface SubscriptionRecord {
   updatedAt: string;
 }
 
-export interface PaymentTransactionsData {
-  transactions: PaymentTransaction[];
-  subscription: SubscriptionRecord | null;
+export interface CandidateEntitlements {
+  ownerType: "CANDIDATE";
+  tier: SubscriptionTier;
+  activeSubscription: SubscriptionSummary | null;
+  payPerJobCreditsRemaining: number;
+  syncQuota: {
+    total: number;
+    used: number;
+    remaining: number;
+    resetAt: string | null;
+  };
 }
 
-export interface PaymentTransactionsFilter {
+export interface CompanyEntitlements {
+  ownerType: "COMPANY";
+  tier: SubscriptionTier;
+  activeSubscription: SubscriptionSummary | null;
+  payPerJobCreditsRemaining: number;
+  jobSlots: {
+    activeJobsCount: number;
+    softLimit: number | null;
+    payPerJobCreditsRemaining: number;
+    isSoftLimitOnly: boolean;
+  };
+}
+
+export type PaymentEntitlements = CandidateEntitlements | CompanyEntitlements;
+
+export interface PaymentInvoiceResult {
+  paymentId: string;
+  invoiceUrl: string;
+  invoicePublicId: string | null;
+}
+
+export interface AdminPaymentSummary {
+  currency: string;
+  monthlyVerifiedRevenue: string;
+  activePaidSubscriptions: number;
+  completedTransactions: number;
+  exceptions: number;
+  periodStartUtc: string;
+}
+
+export interface PaymentListFilter {
   page?: number;
   limit?: number;
   status?: PaymentStatus;
   gateway?: PaymentGateway;
-  candidateId?: string;
-  companyId?: string;
+  planCode?: PaymentPlanCode;
+  search?: string;
+  sortBy?: "createdAt" | "amount" | "status" | "completedAt";
+  sortOrder?: "asc" | "desc";
 }
 
-export function parseTransactionPlanLabel(description: string): string {
-  const firstSegment = description.split("|")[0]?.trim();
-  return firstSegment || "Candidate Premium — Monthly";
+export interface InitiatePaymentPayload {
+  planCode: PaymentPlanCode;
+  clientType?: "WEB";
+  returnOrigin?: string;
 }

@@ -182,38 +182,50 @@ class SubscriptionController extends Notifier<SubscriptionState> {
         return const BkashCheckoutOutcome(status: BkashCheckoutStatus.cancelled);
       }
 
-      String callbackUrl;
-      try {
-        callbackUrl = await launchAuth(session.bkashUrl, _callbackScheme);
-      } catch (e) {
+      String rawStatus;
+      String callbackTxId;
+      if (session.alreadyCompleted) {
+        rawStatus = 'completed';
+        callbackTxId = session.transactionId;
+      } else {
+        String callbackUrl;
+        try {
+          callbackUrl = await launchAuth(session.bkashUrl, _callbackScheme);
+        } catch (e) {
+          if (!ref.mounted || ref.read(sessionControllerProvider) != epoch) {
+            return const BkashCheckoutOutcome(
+              status: BkashCheckoutStatus.cancelled,
+            );
+          }
+          if (_isUserCancellation(e)) {
+            await loadTransactions();
+            return BkashCheckoutOutcome(
+              status: BkashCheckoutStatus.cancelled,
+              transactionId: session.transactionId,
+              message: 'bKash checkout was cancelled. No charge was made.',
+            );
+          }
+          await loadTransactions();
+          return BkashCheckoutOutcome(
+            status: BkashCheckoutStatus.failed,
+            transactionId: session.transactionId,
+            message: 'Could not complete bKash checkout. Please try again.',
+          );
+        }
+
         if (!ref.mounted || ref.read(sessionControllerProvider) != epoch) {
           return const BkashCheckoutOutcome(
             status: BkashCheckoutStatus.cancelled,
           );
         }
-        if (_isUserCancellation(e)) {
-          await loadTransactions();
-          return BkashCheckoutOutcome(
-            status: BkashCheckoutStatus.cancelled,
-            transactionId: session.transactionId,
-            message: 'bKash checkout was cancelled. No charge was made.',
-          );
-        }
-        await loadTransactions();
-        return BkashCheckoutOutcome(
-          status: BkashCheckoutStatus.failed,
-          transactionId: session.transactionId,
-          message: 'Could not complete bKash checkout. Please try again.',
-        );
-      }
 
-      if (!ref.mounted || ref.read(sessionControllerProvider) != epoch) {
-        return const BkashCheckoutOutcome(status: BkashCheckoutStatus.cancelled);
+        final uri = Uri.tryParse(callbackUrl);
+        rawStatus = (uri?.queryParameters['status'] ?? '').toLowerCase();
+        callbackTxId =
+            uri?.queryParameters['paymentId'] ??
+            uri?.queryParameters['tx'] ??
+            session.transactionId;
       }
-
-      final uri = Uri.tryParse(callbackUrl);
-      final rawStatus = (uri?.queryParameters['status'] ?? '').toLowerCase();
-      final callbackTxId = uri?.queryParameters['tx'] ?? session.transactionId;
 
       final refreshedUser =
           await ref.read(authControllerProvider.notifier).refreshCurrentUser();
@@ -260,8 +272,10 @@ class SubscriptionController extends Notifier<SubscriptionState> {
 
       final serverConfirmedSuccess =
           serverIsPremium || (matchedTx?.isSuccess ?? false);
+      final isSuccessCallback =
+          rawStatus == 'completed' || rawStatus == 'success';
 
-      if (rawStatus == 'success' && serverConfirmedSuccess) {
+      if (isSuccessCallback && serverConfirmedSuccess) {
         return BkashCheckoutOutcome(
           status: BkashCheckoutStatus.success,
           transactionId: matchedTx?.id ?? callbackTxId,
@@ -269,7 +283,9 @@ class SubscriptionController extends Notifier<SubscriptionState> {
         );
       }
 
-      if (rawStatus == 'cancelled' || rawStatus == 'cancel') {
+      if (rawStatus == 'cancelled' ||
+          rawStatus == 'canceled' ||
+          rawStatus == 'cancel') {
         return BkashCheckoutOutcome(
           status: BkashCheckoutStatus.cancelled,
           transactionId: callbackTxId,
@@ -281,7 +297,7 @@ class SubscriptionController extends Notifier<SubscriptionState> {
         status: BkashCheckoutStatus.failed,
         transactionId: callbackTxId,
         message:
-            rawStatus == 'success'
+            isSuccessCallback
                 ? 'We could not verify this payment with the server yet. Please check your payment history.'
                 : 'bKash payment failed. No charge was completed.',
       );

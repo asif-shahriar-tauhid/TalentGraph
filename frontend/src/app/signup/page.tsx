@@ -6,30 +6,21 @@ import {
   Building2,
   CheckCircle2,
   Code2,
-  Eye,
-  EyeOff,
   GitBranch,
-  Globe,
   Info,
-  KeyRound,
-  LockKeyhole,
-  Mail,
   ShieldCheck,
-  UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { getGithubAuthUrl, getGoogleAuthUrl } from "@/api/auth.api";
 import { GoogleIcon } from "@/asset/svg/GoogleIcon";
 import { gooeyToast } from "@/components/ui/goey-toaster";
-import { useRegister } from "@/hooks/auth.hooks";
 import {
   getOAuthErrorMessage,
   resolvePostAuthUrl,
   resolveRecruiterOAuthState,
 } from "@/lib/authUtils";
-import { RegisterZodSchema } from "@/validation";
 
 type SignupRole = "CANDIDATE" | "RECRUITER";
 
@@ -40,25 +31,13 @@ const getServerErrorSnapshot = () => null;
 
 export default function SignupPage() {
   const pathname = usePathname();
-  const router = useRouter();
   const originPath = pathname === "/signup" ? "/signup" : "/register";
-  const { mutate: register, isPending: isRegistering } = useRegister();
   const [role, setRole] = useState<SignupRole>("CANDIDATE");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [consentError, setConsentError] = useState("");
   const [dismissedOAuthError, setDismissedOAuthError] = useState(false);
   const [isGithubLoading, setIsGithubLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [nameError, setNameError] = useState("");
-  const [emailError, setEmailError] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-  const [confirmPasswordError, setConfirmPasswordError] = useState("");
 
   const urlErrorCode = useSyncExternalStore(
     subscribeNoop,
@@ -74,41 +53,7 @@ export default function SignupPage() {
     return new URLSearchParams(window.location.search).get("redirect") ?? undefined;
   };
 
-  const isPending = isRegistering || isGithubLoading || isGoogleLoading;
-  const inputClassName =
-    "h-11 w-full rounded-lg border border-[#E4E4E7] bg-white pl-10 pr-3 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#D4621A] dark:border-[#3F3F46] dark:bg-[#0D0D0F] dark:text-[#F5F5F5] dark:placeholder:text-[#A1A1AA]";
-  const iconClassName =
-    "pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-[#71717A] dark:text-[#A1A1AA]";
-
-  const validateRegistration = () => {
-    const result = RegisterZodSchema.safeParse({
-      name: name.trim(),
-      email: email.trim(),
-      password,
-      role,
-    });
-
-    setNameError("");
-    setEmailError("");
-    setPasswordError("");
-    setConfirmPasswordError("");
-
-    if (!result.success) {
-      for (const issue of result.error.issues) {
-        if (issue.path[0] === "name") setNameError(issue.message);
-        if (issue.path[0] === "email") setEmailError(issue.message);
-        if (issue.path[0] === "password") setPasswordError(issue.message);
-      }
-      return null;
-    }
-
-    if (password !== confirmPassword) {
-      setConfirmPasswordError("Passwords do not match.");
-      return null;
-    }
-
-    return result.data;
-  };
+  const isPending = isGithubLoading || isGoogleLoading;
 
   const handleGithubSignup = async () => {
     if (!acceptedTerms) {
@@ -182,37 +127,10 @@ export default function SignupPage() {
     }
   };
 
-  const handleRecruiterSignup = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!acceptedTerms) {
-      setConsentError("Please agree to the Terms of Service and Privacy Policy.");
-      return;
-    }
-
-    setConsentError("");
-    setDismissedOAuthError(true);
-    const values = validateRegistration();
-    if (!values) return;
-
-    register(
-      {
-        name: values.name,
-        email: values.email,
-        password: values.password,
-        role: "RECRUITER",
-      },
-      {
-        onSuccess: () => {
-          router.push(`/account-verify?email=${encodeURIComponent(values.email)}`);
-        },
-      },
-    );
-  };
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-x-clip bg-white text-[#18181B] antialiased selection:bg-[#D4621A]/30 dark:bg-[#0D0D0F] dark:text-[#F5F5F5]">
       <main
-        className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 md:py-12 lg:px-8"
+        className="mx-auto w-full max-w-360 flex-1 px-4 py-8 sm:px-6 md:py-12 lg:px-8"
         id="register-core"
       >
         <div className="mb-8 flex flex-col gap-5 border-b border-[#E4E4E7] pb-7 sm:mb-10 sm:pb-8 md:flex-row md:items-end md:justify-between dark:border-[#3F3F46]">
@@ -226,7 +144,7 @@ export default function SignupPage() {
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#71717A] sm:text-base dark:text-[#A1A1AA]">
               {role === "CANDIDATE"
                 ? "Authenticate once with your primary GitHub profile. No passwords required, zero noise."
-                : "Register with Google or a business email to verify your company workspace and hire on verifiable evidence."}
+                : "Sign in with Google to verify your company workspace and hire on verifiable evidence."}
             </p>
           </div>
           <div className="w-fit max-w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#121215] px-3 py-2.5 text-xs font-medium leading-relaxed text-zinc-800 dark:text-zinc-200 sm:px-4 sm:text-sm">
@@ -307,7 +225,7 @@ export default function SignupPage() {
 
                 <div className="space-y-3">
                   <button
-                    className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#30363D] bg-[#24292F] px-4 py-3 text-sm font-semibold text-[#F8FAFC] dark:text-white transition-colors hover:bg-[#1B1F23] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-lg border border-[#30363D] bg-[#24292F] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1B1F23] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-65 dark:border-[#3F3F46] dark:bg-[#24292F] dark:hover:bg-[#30363D]"
                     disabled={isPending}
                     onClick={handleGithubSignup}
                     type="button"
@@ -369,16 +287,16 @@ export default function SignupPage() {
                 role="tabpanel"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-md border border-[#D4621A]/30 bg-[#D4621A]/10 px-2.5 py-1.5 text-xs font-medium text-[#9A4514] dark:text-[#F0A374]">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-[#D4621A]/30 bg-[#D4621A]/10 px-2.5 py-1.5 text-xs font-medium text-[#9A4514] dark:text-[#F0A374]">
                     <Building2 aria-hidden="true" className="size-4" />
-                      Employer Onboarding
+                    Employer Onboarding
                   </span>
                   <span className="text-xs text-[#71717A] dark:text-[#A1A1AA]">
-                      Google OAuth or Business Email
+                    Sign in with Google
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <button
                     className="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-[#D4D4D8] bg-[#F8FAFC] px-4 py-3 text-sm font-semibold text-[#090D16] transition-colors hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#3F3F46] dark:bg-[#0D0D0F] dark:text-[#F5F5F5] dark:hover:bg-[#1E1E24]"
                     disabled={isPending}
@@ -401,322 +319,26 @@ export default function SignupPage() {
                     )}
                   </button>
                   <p className="text-center text-xs leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
-                    Recruiters can register on the web app using Google or a
-                    business email and password.
+                    Recruiters register and sign in on the web app using Google.
+                    Company legitimacy and recruiter affiliation are verified
+                    after sign-in.
                   </p>
                 </div>
 
-                <div className="relative flex items-center justify-center">
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-x-0 border-t border-[#E4E4E7] dark:border-[#3F3F46]"
-                  />
-                  <span className="relative bg-white px-3 text-xs font-medium uppercase tracking-wider text-[#71717A] dark:bg-[#19191C] dark:text-[#A1A1AA]">
-                    or register with email
-                  </span>
+                <div className="rounded-lg border border-zinc-200 dark:border-[#3F3F46] bg-white dark:bg-[#121215] p-3.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                  <div className="flex items-start gap-2.5">
+                    <Info
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0 text-[#D4621A]"
+                    />
+                    <p>
+                      Mandatory policy note: Creating an account does not
+                      automatically verify your company or authorize job
+                      publishing. Company legitimacy and recruiter affiliation
+                      must be verified prior to posting jobs.
+                    </p>
+                  </div>
                 </div>
-
-                <form className="space-y-4" onSubmit={handleRecruiterSignup}>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="min-w-0">
-                      <label
-                        className="mb-1.5 block text-sm font-medium"
-                        htmlFor="signup-name"
-                      >
-                        Full Name
-                    </label>
-                    <div className="relative">
-                      <UserRound aria-hidden="true" className={iconClassName} />
-                      <input
-                        aria-describedby={nameError ? "signup-name-error" : undefined}
-                        aria-invalid={Boolean(nameError)}
-                        autoComplete="name"
-                        className={inputClassName}
-                        id="signup-name"
-                        maxLength={60}
-                        onChange={(event) => {
-                          setName(event.target.value);
-                          setNameError("");
-                        }}
-                        placeholder="Dr. Sarah Connor"
-                        required
-                        value={name}
-                      />
-                    </div>
-                    {nameError && (
-                      <p
-                        className="mt-1.5 text-xs text-[#DC2626] dark:text-[#E5484D]"
-                        id="signup-name-error"
-                      >
-                        {nameError}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <label
-                      className="mb-1.5 block text-sm font-medium"
-                      htmlFor="signup-email"
-                    >
-                      Work Email
-                    </label>
-                    <div className="relative">
-                      <Mail aria-hidden="true" className={iconClassName} />
-                      <input
-                        aria-describedby={
-                          emailError ? "signup-email-error" : undefined
-                        }
-                        aria-invalid={Boolean(emailError)}
-                        autoComplete="email"
-                        className={inputClassName}
-                        id="signup-email"
-                        onChange={(event) => {
-                          setEmail(event.target.value);
-                          setEmailError("");
-                        }}
-                        placeholder="name@company.com"
-                        required
-                        type="email"
-                        value={email}
-                      />
-                    </div>
-                    {emailError ? (
-                      <p
-                        className="mt-1.5 text-xs text-[#DC2626] dark:text-[#E5484D]"
-                        id="signup-email-error"
-                      >
-                        {emailError}
-                      </p>
-                    ) : (
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
-                        Company domain required for verified team workspaces.
-                      </p>
-                    )}
-                  </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="min-w-0">
-                      <label
-                        className="mb-1.5 block text-sm font-medium"
-                        htmlFor="signup-password"
-                      >
-                        Password
-                      </label>
-                      <div className="relative">
-                        <KeyRound aria-hidden="true" className={iconClassName} />
-                        <input
-                          aria-describedby={
-                            passwordError ? "signup-password-error" : undefined
-                          }
-                          aria-invalid={Boolean(passwordError)}
-                          autoComplete="new-password"
-                          className={`${inputClassName} pr-11`}
-                          id="signup-password"
-                          onChange={(event) => {
-                            setPassword(event.target.value);
-                            setPasswordError("");
-                          }}
-                          placeholder="Create a password"
-                          required
-                          type={showPassword ? "text" : "password"}
-                          value={password}
-                        />
-                        <button
-                          aria-label={
-                            showPassword ? "Hide password" : "Show password"
-                          }
-                          className="absolute inset-y-0 right-0 flex items-center px-3 text-[#71717A] hover:text-[#18181B] focus-visible:outline-2 focus-visible:outline-[#E47735] dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
-                          onClick={() =>
-                            setShowPassword((isVisible) => !isVisible)
-                          }
-                          type="button"
-                        >
-                          {showPassword ? (
-                            <EyeOff aria-hidden="true" className="size-4" />
-                          ) : (
-                            <Eye aria-hidden="true" className="size-4" />
-                          )}
-                        </button>
-                      </div>
-                      {passwordError ? (
-                        <p
-                          className="mt-1.5 text-xs text-[#DC2626] dark:text-[#E5484D]"
-                          id="signup-password-error"
-                        >
-                          {passwordError}
-                        </p>
-                      ) : (
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
-                          At least 8 characters, including upper- and lowercase,
-                          a number, and a symbol.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="min-w-0">
-                      <label
-                        className="mb-1.5 block text-sm font-medium"
-                        htmlFor="signup-confirm-password"
-                      >
-                        Confirm Password
-                      </label>
-                      <div className="relative">
-                        <LockKeyhole
-                          aria-hidden="true"
-                          className={iconClassName}
-                        />
-                        <input
-                          aria-describedby={
-                            confirmPasswordError
-                              ? "signup-confirm-password-error"
-                              : undefined
-                          }
-                          aria-invalid={Boolean(confirmPasswordError)}
-                          autoComplete="new-password"
-                          className={`${inputClassName} pr-11`}
-                          id="signup-confirm-password"
-                          onChange={(event) => {
-                            setConfirmPassword(event.target.value);
-                            setConfirmPasswordError("");
-                          }}
-                          placeholder="Re-enter password"
-                          required
-                          type={showConfirmPassword ? "text" : "password"}
-                          value={confirmPassword}
-                        />
-                        <button
-                          aria-label={
-                            showConfirmPassword
-                              ? "Hide confirmation password"
-                              : "Show confirmation password"
-                          }
-                          className="absolute inset-y-0 right-0 flex items-center px-3 text-[#71717A] hover:text-[#18181B] focus-visible:outline-2 focus-visible:outline-[#E47735] dark:text-[#A1A1AA] dark:hover:text-[#F5F5F5]"
-                          onClick={() =>
-                            setShowConfirmPassword((isVisible) => !isVisible)
-                          }
-                          type="button"
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff aria-hidden="true" className="size-4" />
-                          ) : (
-                            <Eye aria-hidden="true" className="size-4" />
-                          )}
-                        </button>
-                      </div>
-                      {confirmPasswordError && (
-                        <p
-                          className="mt-1.5 text-xs text-[#DC2626] dark:text-[#E5484D]"
-                          id="signup-confirm-password-error"
-                        >
-                          {confirmPasswordError}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="min-w-0">
-                      <label
-                        className="mb-1.5 block text-sm font-medium"
-                        htmlFor="signup-company"
-                      >
-                        Company Name
-                      </label>
-                      <div className="relative">
-                        <Building2 aria-hidden="true" className={iconClassName} />
-                        <input
-                          autoComplete="organization"
-                          className={inputClassName}
-                          id="signup-company"
-                          name="companyName"
-                          placeholder="Acme Systems Corp"
-                          type="text"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="min-w-0">
-                      <label
-                        className="mb-1.5 block text-sm font-medium"
-                        htmlFor="signup-website"
-                      >
-                        Official Website
-                      </label>
-                      <div className="relative">
-                        <Globe aria-hidden="true" className={iconClassName} />
-                        <input
-                          autoComplete="url"
-                          className={inputClassName}
-                          id="signup-website"
-                          name="website"
-                          placeholder="https://acmesystems.io"
-                          type="url"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      className="mb-1.5 block text-sm font-medium"
-                      htmlFor="signup-recruiter-title"
-                    >
-                      Recruiter Title / Role
-                    </label>
-                    <div className="relative">
-                      <UserRound aria-hidden="true" className={iconClassName} />
-                      <input
-                        autoComplete="organization-title"
-                        className={inputClassName}
-                        id="signup-recruiter-title"
-                        name="recruiterTitle"
-                        placeholder="VP of Talent & Engineering Systems"
-                        type="text"
-                      />
-                    </div>
-                  </div>
-
-                  <p className="text-xs leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
-                    Company name, website, and recruiter title are collected for
-                    the interface but are not submitted by the current
-                    registration API.
-                  </p>
-
-                  <div className="rounded-lg border border-zinc-200 dark:border-[#3F3F46] bg-white dark:bg-[#121215] p-3.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-                    <div className="flex items-start gap-2.5">
-                      <Info
-                        aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0 text-[#D4621A]"
-                      />
-                      <p>
-                        Mandatory policy note: Creating an account does not
-                        automatically verify your company or authorize job
-                        publishing. Company legitimacy and recruiter
-                        affiliation must be verified prior to posting jobs.
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E47735] disabled:cursor-not-allowed disabled:opacity-60"
-                    disabled={isPending}
-                    type="submit"
-                  >
-                    {isRegistering ? (
-                      <span
-                        aria-hidden="true"
-                        className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-                      />
-                    ) : null}
-                    {isRegistering
-                      ? "Creating account…"
-                      : "Continue to Company Verification"}
-                    {!isRegistering && (
-                      <ArrowRight aria-hidden="true" className="size-4" />
-                    )}
-                  </button>
-                </form>
               </div>
             )}
 

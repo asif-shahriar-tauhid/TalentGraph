@@ -88,8 +88,8 @@ PaymentTransactionModel _makeSuccessTx() => PaymentTransactionModel(
   currency: 'BDT',
   gateway: 'BKASH',
   gatewayTransactionId: 'BKH777TRX',
-  status: 'SUCCESS',
-  description: 'Candidate Premium — Monthly | inv:TG-INV-001',
+  status: 'COMPLETED',
+  description: 'Candidate Premium — Monthly',
   createdAt: DateTime(2026, 12, 24, 12, 30),
   invoiceNumber: 'TG-INV-001',
   payerAccount: '016****7282',
@@ -123,7 +123,7 @@ void main() {
           bkashWebAuthLauncherProvider.overrideWithValue((url, scheme) async {
             launchedUrl = url;
             launchedScheme = scheme;
-            return 'talentgraph://payment/callback?status=success&tx=tx-001';
+            return 'talentgraph://payment/callback?paymentId=tx-001&status=COMPLETED&plan=CANDIDATE_PREMIUM';
           }),
         ],
       );
@@ -189,7 +189,7 @@ void main() {
           authControllerProvider.overrideWith(() => authCtrl),
           bkashWebAuthLauncherProvider.overrideWithValue(
             (_, _) async =>
-                'talentgraph://payment/callback?status=success&tx=tx-001',
+                'talentgraph://payment/callback?paymentId=tx-001&status=COMPLETED&plan=CANDIDATE_PREMIUM',
           ),
         ],
       );

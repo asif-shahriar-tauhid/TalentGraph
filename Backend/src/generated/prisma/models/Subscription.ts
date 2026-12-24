@@ -20,8 +20,18 @@ export type SubscriptionModel = runtime.Types.Result.DefaultSelection<Prisma.$Su
 
 export type AggregateSubscription = {
   _count: SubscriptionCountAggregateOutputType | null
+  _avg: SubscriptionAvgAggregateOutputType | null
+  _sum: SubscriptionSumAggregateOutputType | null
   _min: SubscriptionMinAggregateOutputType | null
   _max: SubscriptionMaxAggregateOutputType | null
+}
+
+export type SubscriptionAvgAggregateOutputType = {
+  jobSlotCreditsRemaining: number | null
+}
+
+export type SubscriptionSumAggregateOutputType = {
+  jobSlotCreditsRemaining: number | null
 }
 
 export type SubscriptionMinAggregateOutputType = {
@@ -32,6 +42,7 @@ export type SubscriptionMinAggregateOutputType = {
   candidateId: string | null
   gateway: $Enums.PaymentGateway | null
   gatewaySubscriptionId: string | null
+  jobSlotCreditsRemaining: number | null
   currentPeriodStart: Date | null
   currentPeriodEnd: Date | null
   cancelAtPeriodEnd: boolean | null
@@ -47,6 +58,7 @@ export type SubscriptionMaxAggregateOutputType = {
   candidateId: string | null
   gateway: $Enums.PaymentGateway | null
   gatewaySubscriptionId: string | null
+  jobSlotCreditsRemaining: number | null
   currentPeriodStart: Date | null
   currentPeriodEnd: Date | null
   cancelAtPeriodEnd: boolean | null
@@ -62,6 +74,7 @@ export type SubscriptionCountAggregateOutputType = {
   candidateId: number
   gateway: number
   gatewaySubscriptionId: number
+  jobSlotCreditsRemaining: number
   currentPeriodStart: number
   currentPeriodEnd: number
   cancelAtPeriodEnd: number
@@ -71,6 +84,14 @@ export type SubscriptionCountAggregateOutputType = {
 }
 
 
+export type SubscriptionAvgAggregateInputType = {
+  jobSlotCreditsRemaining?: true
+}
+
+export type SubscriptionSumAggregateInputType = {
+  jobSlotCreditsRemaining?: true
+}
+
 export type SubscriptionMinAggregateInputType = {
   id?: true
   tier?: true
@@ -79,6 +100,7 @@ export type SubscriptionMinAggregateInputType = {
   candidateId?: true
   gateway?: true
   gatewaySubscriptionId?: true
+  jobSlotCreditsRemaining?: true
   currentPeriodStart?: true
   currentPeriodEnd?: true
   cancelAtPeriodEnd?: true
@@ -94,6 +116,7 @@ export type SubscriptionMaxAggregateInputType = {
   candidateId?: true
   gateway?: true
   gatewaySubscriptionId?: true
+  jobSlotCreditsRemaining?: true
   currentPeriodStart?: true
   currentPeriodEnd?: true
   cancelAtPeriodEnd?: true
@@ -109,6 +132,7 @@ export type SubscriptionCountAggregateInputType = {
   candidateId?: true
   gateway?: true
   gatewaySubscriptionId?: true
+  jobSlotCreditsRemaining?: true
   currentPeriodStart?: true
   currentPeriodEnd?: true
   cancelAtPeriodEnd?: true
@@ -155,6 +179,18 @@ export type SubscriptionAggregateArgs<ExtArgs extends runtime.Types.Extensions.I
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: SubscriptionAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: SubscriptionSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: SubscriptionMinAggregateInputType
@@ -185,6 +221,8 @@ export type SubscriptionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   _count?: SubscriptionCountAggregateInputType | true
+  _avg?: SubscriptionAvgAggregateInputType
+  _sum?: SubscriptionSumAggregateInputType
   _min?: SubscriptionMinAggregateInputType
   _max?: SubscriptionMaxAggregateInputType
 }
@@ -196,13 +234,16 @@ export type SubscriptionGroupByOutputType = {
   companyId: string | null
   candidateId: string | null
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId: string | null
+  jobSlotCreditsRemaining: number
   currentPeriodStart: Date
   currentPeriodEnd: Date
   cancelAtPeriodEnd: boolean
   createdAt: Date
   updatedAt: Date
   _count: SubscriptionCountAggregateOutputType | null
+  _avg: SubscriptionAvgAggregateOutputType | null
+  _sum: SubscriptionSumAggregateOutputType | null
   _min: SubscriptionMinAggregateOutputType | null
   _max: SubscriptionMaxAggregateOutputType | null
 }
@@ -232,7 +273,8 @@ export type SubscriptionWhereInput = {
   companyId?: Prisma.StringNullableFilter<"Subscription"> | string | null
   candidateId?: Prisma.StringNullableFilter<"Subscription"> | string | null
   gateway?: Prisma.EnumPaymentGatewayFilter<"Subscription"> | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFilter<"Subscription"> | string
+  gatewaySubscriptionId?: Prisma.StringNullableFilter<"Subscription"> | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFilter<"Subscription"> | number
   currentPeriodStart?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   currentPeriodEnd?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFilter<"Subscription"> | boolean
@@ -240,6 +282,7 @@ export type SubscriptionWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyNullableScalarRelationFilter, Prisma.CompanyWhereInput> | null
   candidate?: Prisma.XOR<Prisma.CandidateProfileNullableScalarRelationFilter, Prisma.CandidateProfileWhereInput> | null
+  transactions?: Prisma.TransactionListRelationFilter
 }
 
 export type SubscriptionOrderByWithRelationInput = {
@@ -249,7 +292,8 @@ export type SubscriptionOrderByWithRelationInput = {
   companyId?: Prisma.SortOrderInput | Prisma.SortOrder
   candidateId?: Prisma.SortOrderInput | Prisma.SortOrder
   gateway?: Prisma.SortOrder
-  gatewaySubscriptionId?: Prisma.SortOrder
+  gatewaySubscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  jobSlotCreditsRemaining?: Prisma.SortOrder
   currentPeriodStart?: Prisma.SortOrder
   currentPeriodEnd?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
@@ -257,6 +301,7 @@ export type SubscriptionOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   company?: Prisma.CompanyOrderByWithRelationInput
   candidate?: Prisma.CandidateProfileOrderByWithRelationInput
+  transactions?: Prisma.TransactionOrderByRelationAggregateInput
 }
 
 export type SubscriptionWhereUniqueInput = Prisma.AtLeast<{
@@ -269,7 +314,8 @@ export type SubscriptionWhereUniqueInput = Prisma.AtLeast<{
   companyId?: Prisma.StringNullableFilter<"Subscription"> | string | null
   candidateId?: Prisma.StringNullableFilter<"Subscription"> | string | null
   gateway?: Prisma.EnumPaymentGatewayFilter<"Subscription"> | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFilter<"Subscription"> | string
+  gatewaySubscriptionId?: Prisma.StringNullableFilter<"Subscription"> | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFilter<"Subscription"> | number
   currentPeriodStart?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   currentPeriodEnd?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFilter<"Subscription"> | boolean
@@ -277,6 +323,7 @@ export type SubscriptionWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   company?: Prisma.XOR<Prisma.CompanyNullableScalarRelationFilter, Prisma.CompanyWhereInput> | null
   candidate?: Prisma.XOR<Prisma.CandidateProfileNullableScalarRelationFilter, Prisma.CandidateProfileWhereInput> | null
+  transactions?: Prisma.TransactionListRelationFilter
 }, "id">
 
 export type SubscriptionOrderByWithAggregationInput = {
@@ -286,15 +333,18 @@ export type SubscriptionOrderByWithAggregationInput = {
   companyId?: Prisma.SortOrderInput | Prisma.SortOrder
   candidateId?: Prisma.SortOrderInput | Prisma.SortOrder
   gateway?: Prisma.SortOrder
-  gatewaySubscriptionId?: Prisma.SortOrder
+  gatewaySubscriptionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  jobSlotCreditsRemaining?: Prisma.SortOrder
   currentPeriodStart?: Prisma.SortOrder
   currentPeriodEnd?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.SubscriptionCountOrderByAggregateInput
+  _avg?: Prisma.SubscriptionAvgOrderByAggregateInput
   _max?: Prisma.SubscriptionMaxOrderByAggregateInput
   _min?: Prisma.SubscriptionMinOrderByAggregateInput
+  _sum?: Prisma.SubscriptionSumOrderByAggregateInput
 }
 
 export type SubscriptionScalarWhereWithAggregatesInput = {
@@ -307,7 +357,8 @@ export type SubscriptionScalarWhereWithAggregatesInput = {
   companyId?: Prisma.StringNullableWithAggregatesFilter<"Subscription"> | string | null
   candidateId?: Prisma.StringNullableWithAggregatesFilter<"Subscription"> | string | null
   gateway?: Prisma.EnumPaymentGatewayWithAggregatesFilter<"Subscription"> | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringWithAggregatesFilter<"Subscription"> | string
+  gatewaySubscriptionId?: Prisma.StringNullableWithAggregatesFilter<"Subscription"> | string | null
+  jobSlotCreditsRemaining?: Prisma.IntWithAggregatesFilter<"Subscription"> | number
   currentPeriodStart?: Prisma.DateTimeWithAggregatesFilter<"Subscription"> | Date | string
   currentPeriodEnd?: Prisma.DateTimeWithAggregatesFilter<"Subscription"> | Date | string
   cancelAtPeriodEnd?: Prisma.BoolWithAggregatesFilter<"Subscription"> | boolean
@@ -320,7 +371,8 @@ export type SubscriptionCreateInput = {
   tier: $Enums.SubscriptionTier
   status: $Enums.SubscriptionStatus
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
@@ -328,6 +380,7 @@ export type SubscriptionCreateInput = {
   updatedAt?: Date | string
   company?: Prisma.CompanyCreateNestedOneWithoutSubscriptionsInput
   candidate?: Prisma.CandidateProfileCreateNestedOneWithoutSubscriptionsInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutSubscriptionInput
 }
 
 export type SubscriptionUncheckedCreateInput = {
@@ -337,12 +390,14 @@ export type SubscriptionUncheckedCreateInput = {
   companyId?: string | null
   candidateId?: string | null
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutSubscriptionInput
 }
 
 export type SubscriptionUpdateInput = {
@@ -350,7 +405,8 @@ export type SubscriptionUpdateInput = {
   tier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -358,6 +414,7 @@ export type SubscriptionUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneWithoutSubscriptionsNestedInput
   candidate?: Prisma.CandidateProfileUpdateOneWithoutSubscriptionsNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutSubscriptionNestedInput
 }
 
 export type SubscriptionUncheckedUpdateInput = {
@@ -367,12 +424,14 @@ export type SubscriptionUncheckedUpdateInput = {
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutSubscriptionNestedInput
 }
 
 export type SubscriptionCreateManyInput = {
@@ -382,7 +441,8 @@ export type SubscriptionCreateManyInput = {
   companyId?: string | null
   candidateId?: string | null
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
@@ -395,7 +455,8 @@ export type SubscriptionUpdateManyMutationInput = {
   tier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -410,7 +471,8 @@ export type SubscriptionUncheckedUpdateManyInput = {
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -436,11 +498,16 @@ export type SubscriptionCountOrderByAggregateInput = {
   candidateId?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
   gatewaySubscriptionId?: Prisma.SortOrder
+  jobSlotCreditsRemaining?: Prisma.SortOrder
   currentPeriodStart?: Prisma.SortOrder
   currentPeriodEnd?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type SubscriptionAvgOrderByAggregateInput = {
+  jobSlotCreditsRemaining?: Prisma.SortOrder
 }
 
 export type SubscriptionMaxOrderByAggregateInput = {
@@ -451,6 +518,7 @@ export type SubscriptionMaxOrderByAggregateInput = {
   candidateId?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
   gatewaySubscriptionId?: Prisma.SortOrder
+  jobSlotCreditsRemaining?: Prisma.SortOrder
   currentPeriodStart?: Prisma.SortOrder
   currentPeriodEnd?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
@@ -466,11 +534,21 @@ export type SubscriptionMinOrderByAggregateInput = {
   candidateId?: Prisma.SortOrder
   gateway?: Prisma.SortOrder
   gatewaySubscriptionId?: Prisma.SortOrder
+  jobSlotCreditsRemaining?: Prisma.SortOrder
   currentPeriodStart?: Prisma.SortOrder
   currentPeriodEnd?: Prisma.SortOrder
   cancelAtPeriodEnd?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type SubscriptionSumOrderByAggregateInput = {
+  jobSlotCreditsRemaining?: Prisma.SortOrder
+}
+
+export type SubscriptionNullableScalarRelationFilter = {
+  is?: Prisma.SubscriptionWhereInput | null
+  isNot?: Prisma.SubscriptionWhereInput | null
 }
 
 export type SubscriptionCreateNestedManyWithoutCandidateInput = {
@@ -565,18 +643,36 @@ export type EnumPaymentGatewayFieldUpdateOperationsInput = {
   set?: $Enums.PaymentGateway
 }
 
+export type SubscriptionCreateNestedOneWithoutTransactionsInput = {
+  create?: Prisma.XOR<Prisma.SubscriptionCreateWithoutTransactionsInput, Prisma.SubscriptionUncheckedCreateWithoutTransactionsInput>
+  connectOrCreate?: Prisma.SubscriptionCreateOrConnectWithoutTransactionsInput
+  connect?: Prisma.SubscriptionWhereUniqueInput
+}
+
+export type SubscriptionUpdateOneWithoutTransactionsNestedInput = {
+  create?: Prisma.XOR<Prisma.SubscriptionCreateWithoutTransactionsInput, Prisma.SubscriptionUncheckedCreateWithoutTransactionsInput>
+  connectOrCreate?: Prisma.SubscriptionCreateOrConnectWithoutTransactionsInput
+  upsert?: Prisma.SubscriptionUpsertWithoutTransactionsInput
+  disconnect?: Prisma.SubscriptionWhereInput | boolean
+  delete?: Prisma.SubscriptionWhereInput | boolean
+  connect?: Prisma.SubscriptionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SubscriptionUpdateToOneWithWhereWithoutTransactionsInput, Prisma.SubscriptionUpdateWithoutTransactionsInput>, Prisma.SubscriptionUncheckedUpdateWithoutTransactionsInput>
+}
+
 export type SubscriptionCreateWithoutCandidateInput = {
   id?: string
   tier: $Enums.SubscriptionTier
   status: $Enums.SubscriptionStatus
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   company?: Prisma.CompanyCreateNestedOneWithoutSubscriptionsInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutSubscriptionInput
 }
 
 export type SubscriptionUncheckedCreateWithoutCandidateInput = {
@@ -585,12 +681,14 @@ export type SubscriptionUncheckedCreateWithoutCandidateInput = {
   status: $Enums.SubscriptionStatus
   companyId?: string | null
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutSubscriptionInput
 }
 
 export type SubscriptionCreateOrConnectWithoutCandidateInput = {
@@ -629,7 +727,8 @@ export type SubscriptionScalarWhereInput = {
   companyId?: Prisma.StringNullableFilter<"Subscription"> | string | null
   candidateId?: Prisma.StringNullableFilter<"Subscription"> | string | null
   gateway?: Prisma.EnumPaymentGatewayFilter<"Subscription"> | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFilter<"Subscription"> | string
+  gatewaySubscriptionId?: Prisma.StringNullableFilter<"Subscription"> | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFilter<"Subscription"> | number
   currentPeriodStart?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   currentPeriodEnd?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFilter<"Subscription"> | boolean
@@ -642,13 +741,15 @@ export type SubscriptionCreateWithoutCompanyInput = {
   tier: $Enums.SubscriptionTier
   status: $Enums.SubscriptionStatus
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   candidate?: Prisma.CandidateProfileCreateNestedOneWithoutSubscriptionsInput
+  transactions?: Prisma.TransactionCreateNestedManyWithoutSubscriptionInput
 }
 
 export type SubscriptionUncheckedCreateWithoutCompanyInput = {
@@ -657,12 +758,14 @@ export type SubscriptionUncheckedCreateWithoutCompanyInput = {
   status: $Enums.SubscriptionStatus
   candidateId?: string | null
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  transactions?: Prisma.TransactionUncheckedCreateNestedManyWithoutSubscriptionInput
 }
 
 export type SubscriptionCreateOrConnectWithoutCompanyInput = {
@@ -691,13 +794,94 @@ export type SubscriptionUpdateManyWithWhereWithoutCompanyInput = {
   data: Prisma.XOR<Prisma.SubscriptionUpdateManyMutationInput, Prisma.SubscriptionUncheckedUpdateManyWithoutCompanyInput>
 }
 
+export type SubscriptionCreateWithoutTransactionsInput = {
+  id?: string
+  tier: $Enums.SubscriptionTier
+  status: $Enums.SubscriptionStatus
+  gateway: $Enums.PaymentGateway
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
+  currentPeriodStart: Date | string
+  currentPeriodEnd: Date | string
+  cancelAtPeriodEnd: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  company?: Prisma.CompanyCreateNestedOneWithoutSubscriptionsInput
+  candidate?: Prisma.CandidateProfileCreateNestedOneWithoutSubscriptionsInput
+}
+
+export type SubscriptionUncheckedCreateWithoutTransactionsInput = {
+  id?: string
+  tier: $Enums.SubscriptionTier
+  status: $Enums.SubscriptionStatus
+  companyId?: string | null
+  candidateId?: string | null
+  gateway: $Enums.PaymentGateway
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
+  currentPeriodStart: Date | string
+  currentPeriodEnd: Date | string
+  cancelAtPeriodEnd: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type SubscriptionCreateOrConnectWithoutTransactionsInput = {
+  where: Prisma.SubscriptionWhereUniqueInput
+  create: Prisma.XOR<Prisma.SubscriptionCreateWithoutTransactionsInput, Prisma.SubscriptionUncheckedCreateWithoutTransactionsInput>
+}
+
+export type SubscriptionUpsertWithoutTransactionsInput = {
+  update: Prisma.XOR<Prisma.SubscriptionUpdateWithoutTransactionsInput, Prisma.SubscriptionUncheckedUpdateWithoutTransactionsInput>
+  create: Prisma.XOR<Prisma.SubscriptionCreateWithoutTransactionsInput, Prisma.SubscriptionUncheckedCreateWithoutTransactionsInput>
+  where?: Prisma.SubscriptionWhereInput
+}
+
+export type SubscriptionUpdateToOneWithWhereWithoutTransactionsInput = {
+  where?: Prisma.SubscriptionWhereInput
+  data: Prisma.XOR<Prisma.SubscriptionUpdateWithoutTransactionsInput, Prisma.SubscriptionUncheckedUpdateWithoutTransactionsInput>
+}
+
+export type SubscriptionUpdateWithoutTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+  gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
+  currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  company?: Prisma.CompanyUpdateOneWithoutSubscriptionsNestedInput
+  candidate?: Prisma.CandidateProfileUpdateOneWithoutSubscriptionsNestedInput
+}
+
+export type SubscriptionUncheckedUpdateWithoutTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
+  status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
+  companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
+  currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type SubscriptionCreateManyCandidateInput = {
   id?: string
   tier: $Enums.SubscriptionTier
   status: $Enums.SubscriptionStatus
   companyId?: string | null
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
@@ -710,13 +894,15 @@ export type SubscriptionUpdateWithoutCandidateInput = {
   tier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   company?: Prisma.CompanyUpdateOneWithoutSubscriptionsNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutSubscriptionNestedInput
 }
 
 export type SubscriptionUncheckedUpdateWithoutCandidateInput = {
@@ -725,12 +911,14 @@ export type SubscriptionUncheckedUpdateWithoutCandidateInput = {
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutSubscriptionNestedInput
 }
 
 export type SubscriptionUncheckedUpdateManyWithoutCandidateInput = {
@@ -739,7 +927,8 @@ export type SubscriptionUncheckedUpdateManyWithoutCandidateInput = {
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   companyId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -753,7 +942,8 @@ export type SubscriptionCreateManyCompanyInput = {
   status: $Enums.SubscriptionStatus
   candidateId?: string | null
   gateway: $Enums.PaymentGateway
-  gatewaySubscriptionId: string
+  gatewaySubscriptionId?: string | null
+  jobSlotCreditsRemaining?: number
   currentPeriodStart: Date | string
   currentPeriodEnd: Date | string
   cancelAtPeriodEnd: boolean
@@ -766,13 +956,15 @@ export type SubscriptionUpdateWithoutCompanyInput = {
   tier?: Prisma.EnumSubscriptionTierFieldUpdateOperationsInput | $Enums.SubscriptionTier
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidate?: Prisma.CandidateProfileUpdateOneWithoutSubscriptionsNestedInput
+  transactions?: Prisma.TransactionUpdateManyWithoutSubscriptionNestedInput
 }
 
 export type SubscriptionUncheckedUpdateWithoutCompanyInput = {
@@ -781,12 +973,14 @@ export type SubscriptionUncheckedUpdateWithoutCompanyInput = {
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  transactions?: Prisma.TransactionUncheckedUpdateManyWithoutSubscriptionNestedInput
 }
 
 export type SubscriptionUncheckedUpdateManyWithoutCompanyInput = {
@@ -795,7 +989,8 @@ export type SubscriptionUncheckedUpdateManyWithoutCompanyInput = {
   status?: Prisma.EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
   candidateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gateway?: Prisma.EnumPaymentGatewayFieldUpdateOperationsInput | $Enums.PaymentGateway
-  gatewaySubscriptionId?: Prisma.StringFieldUpdateOperationsInput | string
+  gatewaySubscriptionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobSlotCreditsRemaining?: Prisma.IntFieldUpdateOperationsInput | number
   currentPeriodStart?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentPeriodEnd?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cancelAtPeriodEnd?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -803,6 +998,35 @@ export type SubscriptionUncheckedUpdateManyWithoutCompanyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type SubscriptionCountOutputType
+ */
+
+export type SubscriptionCountOutputType = {
+  transactions: number
+}
+
+export type SubscriptionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  transactions?: boolean | SubscriptionCountOutputTypeCountTransactionsArgs
+}
+
+/**
+ * SubscriptionCountOutputType without action
+ */
+export type SubscriptionCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubscriptionCountOutputType
+   */
+  select?: Prisma.SubscriptionCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * SubscriptionCountOutputType without action
+ */
+export type SubscriptionCountOutputTypeCountTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TransactionWhereInput
+}
 
 
 export type SubscriptionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -813,6 +1037,7 @@ export type SubscriptionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   candidateId?: boolean
   gateway?: boolean
   gatewaySubscriptionId?: boolean
+  jobSlotCreditsRemaining?: boolean
   currentPeriodStart?: boolean
   currentPeriodEnd?: boolean
   cancelAtPeriodEnd?: boolean
@@ -820,6 +1045,8 @@ export type SubscriptionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   updatedAt?: boolean
   company?: boolean | Prisma.Subscription$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Subscription$candidateArgs<ExtArgs>
+  transactions?: boolean | Prisma.Subscription$transactionsArgs<ExtArgs>
+  _count?: boolean | Prisma.SubscriptionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["subscription"]>
 
 export type SubscriptionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -830,6 +1057,7 @@ export type SubscriptionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   candidateId?: boolean
   gateway?: boolean
   gatewaySubscriptionId?: boolean
+  jobSlotCreditsRemaining?: boolean
   currentPeriodStart?: boolean
   currentPeriodEnd?: boolean
   cancelAtPeriodEnd?: boolean
@@ -847,6 +1075,7 @@ export type SubscriptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   candidateId?: boolean
   gateway?: boolean
   gatewaySubscriptionId?: boolean
+  jobSlotCreditsRemaining?: boolean
   currentPeriodStart?: boolean
   currentPeriodEnd?: boolean
   cancelAtPeriodEnd?: boolean
@@ -864,6 +1093,7 @@ export type SubscriptionSelectScalar = {
   candidateId?: boolean
   gateway?: boolean
   gatewaySubscriptionId?: boolean
+  jobSlotCreditsRemaining?: boolean
   currentPeriodStart?: boolean
   currentPeriodEnd?: boolean
   cancelAtPeriodEnd?: boolean
@@ -871,10 +1101,12 @@ export type SubscriptionSelectScalar = {
   updatedAt?: boolean
 }
 
-export type SubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tier" | "status" | "companyId" | "candidateId" | "gateway" | "gatewaySubscriptionId" | "currentPeriodStart" | "currentPeriodEnd" | "cancelAtPeriodEnd" | "createdAt" | "updatedAt", ExtArgs["result"]["subscription"]>
+export type SubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "tier" | "status" | "companyId" | "candidateId" | "gateway" | "gatewaySubscriptionId" | "jobSlotCreditsRemaining" | "currentPeriodStart" | "currentPeriodEnd" | "cancelAtPeriodEnd" | "createdAt" | "updatedAt", ExtArgs["result"]["subscription"]>
 export type SubscriptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.Subscription$companyArgs<ExtArgs>
   candidate?: boolean | Prisma.Subscription$candidateArgs<ExtArgs>
+  transactions?: boolean | Prisma.Subscription$transactionsArgs<ExtArgs>
+  _count?: boolean | Prisma.SubscriptionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SubscriptionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   company?: boolean | Prisma.Subscription$companyArgs<ExtArgs>
@@ -890,6 +1122,7 @@ export type $SubscriptionPayload<ExtArgs extends runtime.Types.Extensions.Intern
   objects: {
     company: Prisma.$CompanyPayload<ExtArgs> | null
     candidate: Prisma.$CandidateProfilePayload<ExtArgs> | null
+    transactions: Prisma.$TransactionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -898,7 +1131,8 @@ export type $SubscriptionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     companyId: string | null
     candidateId: string | null
     gateway: $Enums.PaymentGateway
-    gatewaySubscriptionId: string
+    gatewaySubscriptionId: string | null
+    jobSlotCreditsRemaining: number
     currentPeriodStart: Date
     currentPeriodEnd: Date
     cancelAtPeriodEnd: boolean
@@ -1300,6 +1534,7 @@ export interface Prisma__SubscriptionClient<T, Null = never, ExtArgs extends run
   readonly [Symbol.toStringTag]: "PrismaPromise"
   company<T extends Prisma.Subscription$companyArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subscription$companyArgs<ExtArgs>>): Prisma.Prisma__CompanyClient<runtime.Types.Result.GetResult<Prisma.$CompanyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   candidate<T extends Prisma.Subscription$candidateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subscription$candidateArgs<ExtArgs>>): Prisma.Prisma__CandidateProfileClient<runtime.Types.Result.GetResult<Prisma.$CandidateProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  transactions<T extends Prisma.Subscription$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subscription$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1336,6 +1571,7 @@ export interface SubscriptionFieldRefs {
   readonly candidateId: Prisma.FieldRef<"Subscription", 'String'>
   readonly gateway: Prisma.FieldRef<"Subscription", 'PaymentGateway'>
   readonly gatewaySubscriptionId: Prisma.FieldRef<"Subscription", 'String'>
+  readonly jobSlotCreditsRemaining: Prisma.FieldRef<"Subscription", 'Int'>
   readonly currentPeriodStart: Prisma.FieldRef<"Subscription", 'DateTime'>
   readonly currentPeriodEnd: Prisma.FieldRef<"Subscription", 'DateTime'>
   readonly cancelAtPeriodEnd: Prisma.FieldRef<"Subscription", 'Boolean'>
@@ -1777,6 +2013,30 @@ export type Subscription$candidateArgs<ExtArgs extends runtime.Types.Extensions.
    */
   include?: Prisma.CandidateProfileInclude<ExtArgs> | null
   where?: Prisma.CandidateProfileWhereInput
+}
+
+/**
+ * Subscription.transactions
+ */
+export type Subscription$transactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Transaction
+   */
+  select?: Prisma.TransactionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Transaction
+   */
+  omit?: Prisma.TransactionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TransactionInclude<ExtArgs> | null
+  where?: Prisma.TransactionWhereInput
+  orderBy?: Prisma.TransactionOrderByWithRelationInput | Prisma.TransactionOrderByWithRelationInput[]
+  cursor?: Prisma.TransactionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TransactionScalarFieldEnum | Prisma.TransactionScalarFieldEnum[]
 }
 
 /**

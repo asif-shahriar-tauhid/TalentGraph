@@ -9,10 +9,10 @@ import {
 } from "./github.evidence";
 import {
   MAX_GITHUB_PAGES,
-  MONTHLY_SYNC_LIMIT,
   computeQuotaWindow,
   extractGithubUsername,
   getDhakaMonthDetails,
+  getMonthlySyncLimit,
   parseNextLinkHeader,
   parseRepoUrl,
 } from "./github.helpers";
@@ -434,10 +434,10 @@ const selectRepositories = async (
   );
 };
 
-const quotaDetails = (used: number, resetAt: Date | null) => ({
-  total: MONTHLY_SYNC_LIMIT,
+const quotaDetails = (used: number, resetAt: Date | null, limit: number) => ({
+  total: limit,
   used,
-  remaining: Math.max(0, MONTHLY_SYNC_LIMIT - used),
+  remaining: Math.max(0, limit - used),
   resetAt,
 });
 
@@ -472,6 +472,7 @@ const syncRepositories = async (userId: string) => {
     });
 
     const now = new Date();
+    const syncLimit = getMonthlySyncLimit(locked.subscriptionTier);
     const { nextResetDate } = getDhakaMonthDetails(now);
     const window = computeQuotaWindow(
       locked.githubSyncCount,
@@ -531,15 +532,15 @@ const syncRepositories = async (userId: string) => {
         message: "A repository sync job is already in progress.",
         jobId: existingActiveJob.id,
         status: existingActiveJob.status,
-        quota: `${window.used}/${MONTHLY_SYNC_LIMIT}`,
-        quotaDetails: quotaDetails(window.used, window.resetAt),
+        quota: `${window.used}/${syncLimit}`,
+        quotaDetails: quotaDetails(window.used, window.resetAt, syncLimit),
       };
     }
 
-    if (window.used >= MONTHLY_SYNC_LIMIT) {
+    if (window.used >= syncLimit) {
       throw new AppError(
         httpStatus.TOO_MANY_REQUESTS,
-        `Monthly GitHub repository sync quota exceeded (${MONTHLY_SYNC_LIMIT}/${MONTHLY_SYNC_LIMIT}). Limit resets on ${window.resetAt.toISOString()}.`,
+        `Monthly GitHub repository sync quota exceeded (${syncLimit}/${syncLimit}). Limit resets on ${window.resetAt.toISOString()}.`,
       );
     }
 
@@ -574,8 +575,8 @@ const syncRepositories = async (userId: string) => {
       message: "GitHub repository sync initiated successfully.",
       jobId: backgroundJob.id,
       status: backgroundJob.status,
-      quota: `${window.used}/${MONTHLY_SYNC_LIMIT}`,
-      quotaDetails: quotaDetails(window.used, window.resetAt),
+      quota: `${window.used}/${syncLimit}`,
+      quotaDetails: quotaDetails(window.used, window.resetAt, syncLimit),
     };
   });
 
@@ -597,6 +598,7 @@ const getSyncStatus = async (userId: string): Promise<ISyncStatusResponse> => {
   }
 
   const now = new Date();
+  const syncLimit = getMonthlySyncLimit(profile.subscriptionTier);
   const { nextResetDate } = getDhakaMonthDetails(now);
   const window = computeQuotaWindow(
     profile.githubSyncCount,
@@ -635,8 +637,8 @@ const getSyncStatus = async (userId: string): Promise<ISyncStatusResponse> => {
       : null;
 
   return {
-    quota: `${window.used}/${MONTHLY_SYNC_LIMIT}`,
-    quotaDetails: quotaDetails(window.used, window.resetAt),
+    quota: `${window.used}/${syncLimit}`,
+    quotaDetails: quotaDetails(window.used, window.resetAt, syncLimit),
     nextMonthlyResetAt: window.resetAt,
     activeJob: latestJob
       ? {

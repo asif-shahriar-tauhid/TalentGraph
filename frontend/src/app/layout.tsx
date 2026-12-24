@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { GooeyToaster } from "@/components/ui/goey-toaster";
+import { TalentGraphChatbot } from "@/components/chat/TalentGraphChatbot";
 import { GlobalHeader } from "@/components/layout/GlobalHeader";
 import Providers from "@/providers";
 
@@ -30,6 +31,9 @@ export const metadata: Metadata = {
     template: "%s | TalentGraph",
   },
   description: APP_DESCRIPTION,
+  icons: {
+    icon: "/dark.svg",
+  },
   openGraph: {
     title: "TalentGraph | Evidence-Based Technical Recruitment",
     description: APP_DESCRIPTION,
@@ -63,6 +67,7 @@ export default function RootLayout({
             {children}
           </div>
           <GooeyToaster />
+          <TalentGraphChatbot />
         </Providers>
       </body>
     </html>

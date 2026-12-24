@@ -40,7 +40,11 @@ describe("Finding 15: Atomic OTP Consumption & Rate Limit Order / Dual-Keying", 
     // Valid 6-digit OTPs including leading zeros
     for (const valid of ["000000", "000123", "099999", "123456", "999999"]) {
       assert.equal(
-        AuthValidation.VerifyEmailZodSchema.safeParse({ email: "a@b.com", otp: valid }).success,
+        AuthValidation.ResetPasswordZodSchema.safeParse({
+          email: "a@b.com",
+          newPassword: "StrongPassword@1",
+          otp: valid,
+        }).success,
         true,
         `Should accept valid 6-digit OTP "${valid}"`,
       );
@@ -48,11 +52,6 @@ describe("Finding 15: Atomic OTP Consumption & Rate Limit Order / Dual-Keying", 
 
     // Invalid: min-1 (5), max+1 (7), empty, non-digits, null, number, unicode digits
     for (const bad of ["", "12345", "1234567", "12345a", "abcdef", "12 456", null, 123456, "١٢٣٤٥٦"]) {
-      assert.equal(
-        AuthValidation.VerifyEmailZodSchema.safeParse({ email: "a@b.com", otp: bad }).success,
-        false,
-        `Should reject invalid OTP ${JSON.stringify(bad)}`,
-      );
       assert.equal(
         AuthValidation.ResetPasswordZodSchema.safeParse({
           email: "a@b.com",
@@ -112,14 +111,20 @@ describe("Finding 15: Atomic OTP Consumption & Rate Limit Order / Dual-Keying", 
     }>;
 
     const expectedRateLimitIndex: Record<string, number> = {
-      "/register": 1, // [validateRequest, rateLimit, controller]
-      "/verify-email": 1,
-      "/login": 1,
+      "/login": 1, // [validateRequest, rateLimit, controller]
       "/github": 1,
       "/forgot-password": 1,
       "/reset-password": 1,
       "/change-password": 2, // [auth, validateRequest, rateLimit, controller]
     };
+
+    for (const removedPath of ["/register", "/verify-email"]) {
+      assert.equal(
+        stack.find((l) => l.route?.path === removedPath),
+        undefined,
+        `Removed route ${removedPath} must not exist`,
+      );
+    }
 
     for (const [path, expectedIdx] of Object.entries(expectedRateLimitIndex)) {
       const layer = stack.find((l) => l.route?.path === path);

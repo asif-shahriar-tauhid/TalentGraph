@@ -20,10 +20,8 @@ import type {
   IGithubAuthPayload,
   IGoogleAuthPayload,
   ILoginUserPayload,
-  IRegisterUserPayload,
   IRequestUser,
   IResetPasswordPayload,
-  IVerifyEmailPayload,
 } from "./auth.interface";
 
 const getPasswordlessAccountMessage = (user: {
@@ -38,113 +36,6 @@ const getPasswordlessAccountMessage = (user: {
     return "This account uses GitHub sign-in and does not use a password.";
   }
   return "This account does not use a password.";
-};
-
-const registerUser = async (payload: IRegisterUserPayload) => {
-  const email = payload.email.trim().toLowerCase();
-  const existingUser = await prisma.user.findUnique({ where: { email } });
-
-  if (existingUser) {
-    throw new AppError(httpStatus.CONFLICT, "User with this email already exists");
-  }
-
-  const hashedPassword = await bcrypt.hash(payload.password, config.bcrypt_salt_rounds);
-  const otp = generateOtp();
-
-  const otpKey = `registration-otp:${email}`;
-  const dataKey = `registration-data:${email}`;
-  const attemptsKey = `registration-otp-attempts:${email}`;
-
-  await storeOtp({ otpKey, attemptsKey, otp, ttlSeconds: OTP_EXPIRY_SECONDS });
-  await redisClient.set(
-    dataKey,
-    JSON.stringify({
-      name: payload.name,
-      email,
-      password: hashedPassword,
-      role: payload.role ?? "CANDIDATE",
-    }),
-    { EX: OTP_EXPIRY_SECONDS },
-  );
-
-  try {
-    const templatePath = path.join(process.cwd(), "src/app/templates/registrationOTP.ejs");
-    const html = await ejs.renderFile(templatePath, {
-      otpValue: otp,
-      APP_NAME: "TalentGraph",
-      USER_NAME: payload.name,
-      EXPIRY_MINUTES: OTP_EXPIRY_SECONDS / 60,
-      CURRENT_YEAR: new Date().getFullYear(),
-    });
-
-    await transporter.sendMail({
-      from: config.email_sender,
-      to: email,
-      subject: "Verify Your Email - TalentGraph",
-      html,
-    });
-  } catch (error) {
-    console.error("Failed to send verification email:", error);
-    await redisClient.del([otpKey, dataKey, attemptsKey]);
-    throw new AppError(
-      httpStatus.BAD_GATEWAY,
-      "We could not send the verification email. Please try again shortly.",
-    );
-  }
-};
-
-const verifyEmail = async (payload: IVerifyEmailPayload) => {
-  const email = payload.email.trim().toLowerCase();
-  const otpKey = `registration-otp:${email}`;
-  const dataKey = `registration-data:${email}`;
-
-  await verifyOtp({
-    otpKey,
-    provided: payload.otp,
-    attemptsKey: `registration-otp-attempts:${email}`,
-    relatedKeys: [dataKey],
-    invalidMessage: "Invalid or expired verification OTP.",
-  });
-
-  const pendingDataStr = await redisClient.get(dataKey);
-  if (!pendingDataStr) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "Registration session expired. Please register again.",
-    );
-  }
-
-  const pendingData = JSON.parse(pendingDataStr);
-
-  const newUser = await prisma.user.create({
-    data: {
-      name: pendingData.name,
-      email: pendingData.email,
-      password: pendingData.password,
-      role: pendingData.role === "RECRUITER" ? "RECRUITER" : "CANDIDATE",
-      emailVerified: true,
-      authProvider: "CREDENTIAL",
-      ...(pendingData.role !== "RECRUITER"
-        ? {
-            candidateProfile: {
-              create: {
-                name: pendingData.name,
-              },
-            },
-          }
-        : {}),
-    },
-    include: {
-      candidateProfile: true,
-    },
-  });
-
-  await redisClient.del(dataKey);
-
-  const { accessToken, refreshToken } = await SessionService.issueTokens(newUser);
-
-  const { password, githubToken: _gh, ...userData } = newUser;
-  return { user: { ...userData, hasPassword: Boolean(password) }, accessToken, refreshToken };
 };
 
 const loginUser = async (payload: ILoginUserPayload) => {
@@ -592,7 +483,7 @@ const forgotPassword = async (payload: IForgotPasswordPayload) => {
     });
   } catch (error) {
     console.error("Failed to send password reset email:", error);
-    await redisClient.del([otpKey, attemptsKey]);
+    await redisClient.del([otpKey, `${otpKey}:exp`, attemptsKey]);
     throw new AppError(
       httpStatus.BAD_GATEWAY,
       "We could not send the reset email. Please try again shortly.",
@@ -680,8 +571,6 @@ const getMe = async (requestUser: IRequestUser) => {
 };
 
 export const AuthService = {
-  registerUser,
-  verifyEmail,
   loginUser,
   githubAuthCallback,
   googleAuthCallback,

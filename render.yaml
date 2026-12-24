@@ -28,6 +28,10 @@ services:
         value: talentgraph://payment/callback
       - key: GEMINI_MODEL
         value: gemini-4-hydrogen
+      - key: CHATBOT_ENABLED
+        value: "true"
+      - key: GEMINI_CHAT_MODELS
+        value: "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
       - key: OPENROUTER_MODEL
@@ -86,17 +90,15 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
-      # bKash Tokenized Checkout (sandbox URL: https://tokenized.sandbox.bka.sh/v1.2.0-beta)
       - key: BKASH_BASE_URL
-        sync: false
-      - key: BKASH_APP_KEY
-        sync: false
-      - key: BKASH_APP_SECRET
         sync: false
       - key: BKASH_USERNAME
         sync: false
       - key: BKASH_PASSWORD
         sync: false
-      # e.g. https://talentgraph-frontend-ten.vercel.app/api/v1/payments/bkash/callback
+      - key: BKASH_APP_KEY
+        sync: false
+      - key: BKASH_APP_SECRET
+        sync: false
       - key: BKASH_CALLBACK_URL
         sync: false

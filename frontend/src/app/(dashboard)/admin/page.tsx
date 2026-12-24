@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { downloadCsv } from "@/lib/csv";
 import {
   Activity,
   ArrowDownToLine,
@@ -262,19 +263,7 @@ export default function AdminOverviewPage() {
         entry.time,
       ]),
     ];
-    const csv = rows
-      .map((row) =>
-        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","),
-      )
-      .join("\n");
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "talentgraph-admin-governance-overview.csv";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadCsv("talentgraph-admin-governance-overview.csv", rows);
   };
 
   const healthBadge = overallHealthBadge(health?.status);

@@ -10,6 +10,8 @@ import { transporter } from "../../lib/nodemailer";
 import { prisma } from "../../lib/prisma";
 import { redisClient } from "../../lib/redis";
 import { AppError } from "../../utils/AppError";
+import { enqueueCvParsingJob } from "../candidateProfile/cv.worker";
+import { enqueueGithubSyncJob } from "../github/github.worker";
 import type {
   IBackgroundJobFilter,
   ICompanyVerificationFilter,
@@ -448,8 +450,18 @@ const retryBackgroundJob = async (jobId: string) => {
       status: "PENDING",
       retryCount: { increment: 1 },
       errorSummary: null,
+      leaseOwner: null,
+      attemptToken: null,
+      leaseExpiresAt: null,
+      heartbeatAt: null,
     },
   });
+
+  if (updated.type === "GITHUB_SYNC") {
+    enqueueGithubSyncJob(updated.id);
+  } else if (updated.type === "CV_PARSING") {
+    enqueueCvParsingJob(updated.id);
+  }
 
   return updated;
 };

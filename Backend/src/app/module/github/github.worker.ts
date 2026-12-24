@@ -38,9 +38,9 @@ import {
   validateAndScoreRepoExtraction,
 } from "./github.evidence";
 import {
-  MONTHLY_SYNC_LIMIT,
   computeQuotaWindow,
   getDhakaMonthDetails,
+  getMonthlySyncLimit,
   parseRepoUrl,
 } from "./github.helpers";
 import {
@@ -132,6 +132,10 @@ const DIFF_SIGNAL_PATTERN =
 
 const inFlightWorkerJobs = new Set<string>();
 let pollTimer: NodeJS.Timeout | null = null;
+let workerStarted = false;
+let pollInFlight = false;
+let wakeRequested = false;
+let activeWorkerDeps: GithubWorkerDependencies = {};
 
 export class GithubReauthError extends Error {
   constructor(message: string) {
@@ -1863,6 +1867,7 @@ const commitGithubSyncResult = async (params: {
       const lockedProfile = await tx.candidateProfile.findUniqueOrThrow({
         where: { id: params.profileId },
       });
+      const syncLimit = getMonthlySyncLimit(lockedProfile.subscriptionTier);
 
       const window = computeQuotaWindow(
         lockedProfile.githubSyncCount,
@@ -1872,9 +1877,9 @@ const commitGithubSyncResult = async (params: {
       );
 
       const alreadyCharged = lockedJob.quotaChargedAt !== null;
-      if (!alreadyCharged && window.used >= MONTHLY_SYNC_LIMIT) {
+      if (!alreadyCharged && window.used >= syncLimit) {
         throw new QuotaExceededError(
-          `Monthly GitHub repository sync quota exceeded (${MONTHLY_SYNC_LIMIT}/${MONTHLY_SYNC_LIMIT}). Limit resets on ${window.resetAt.toISOString()}.`,
+          `Monthly GitHub repository sync quota exceeded (${syncLimit}/${syncLimit}). Limit resets on ${window.resetAt.toISOString()}.`,
         );
       }
 
@@ -2124,7 +2129,7 @@ const commitGithubSyncResult = async (params: {
 
       // 8. Charge monthly quota AT MOST ONCE per BackgroundJob id
       if (!alreadyCharged) {
-        const nextCount = Math.min(MONTHLY_SYNC_LIMIT, window.used + 1);
+        const nextCount = Math.min(syncLimit, window.used + 1);
         await tx.candidateProfile.update({
           where: { id: params.profileId },
           data: {
@@ -2427,6 +2432,7 @@ export const processGithubSyncJob = async (
     // Fail fast on 0 remaining monthly quota (unless this job already charged quota)
     if (job.quotaChargedAt === null) {
       const now = clock.now();
+      const syncLimit = getMonthlySyncLimit(profile.subscriptionTier);
       const { nextResetDate } = getDhakaMonthDetails(now);
       const quotaWindow = computeQuotaWindow(
         profile.githubSyncCount,
@@ -2434,9 +2440,9 @@ export const processGithubSyncJob = async (
         now,
         nextResetDate,
       );
-      if (quotaWindow.used >= MONTHLY_SYNC_LIMIT) {
+      if (quotaWindow.used >= syncLimit) {
         throw new QuotaExceededError(
-          `Monthly GitHub repository sync quota exceeded (${MONTHLY_SYNC_LIMIT}/${MONTHLY_SYNC_LIMIT}). Limit resets on ${quotaWindow.resetAt.toISOString()}.`,
+          `Monthly GitHub repository sync quota exceeded (${syncLimit}/${syncLimit}). Limit resets on ${quotaWindow.resetAt.toISOString()}.`,
         );
       }
     }
@@ -2646,6 +2652,36 @@ export const processGithubSyncJob = async (
   }
 };
 
+// shortcut: poll loop sleeps when idle and wakes on local enqueue; add a slow fallback sweep or shared queue (Redis/BullMQ) if running multiple worker instances
+const schedulePollTimer = (): void => {
+  if (!workerStarted) return;
+  if (pollInFlight) {
+    wakeRequested = true;
+    return;
+  }
+  if (pollTimer) return;
+  const workerConfig = resolveWorkerConfig(activeWorkerDeps.config);
+  pollTimer = setTimeout(() => {
+    void runPollCycle();
+  }, workerConfig.pollIntervalMs);
+  pollTimer.unref();
+};
+
+const runPollCycle = async (): Promise<void> => {
+  pollTimer = null;
+  pollInFlight = true;
+  wakeRequested = false;
+  let hasActiveWork = false;
+  try {
+    hasActiveWork = await pollPendingGithubSyncJobs(activeWorkerDeps);
+  } finally {
+    pollInFlight = false;
+  }
+  if (workerStarted && (hasActiveWork || wakeRequested || inFlightWorkerJobs.size > 0)) {
+    schedulePollTimer();
+  }
+};
+
 export const enqueueGithubSyncJob = (
   jobId: string,
   deps?: GithubWorkerDependencies,
@@ -2653,45 +2689,65 @@ export const enqueueGithubSyncJob = (
   setImmediate(() => {
     void processGithubSyncJob(jobId, deps);
   });
+  if (workerStarted) {
+    schedulePollTimer();
+  }
 };
 
 export const pollPendingGithubSyncJobs = async (
   deps: GithubWorkerDependencies = {},
-): Promise<void> => {
+): Promise<boolean> => {
   try {
     const workerConfig = resolveWorkerConfig(deps.config);
-    await recoverStuckGithubSyncJobs({ clock: deps.clock, config: workerConfig });
+    const activeJobs = await prisma.backgroundJob.findMany({
+      where: { type: "GITHUB_SYNC", status: { in: ["PENDING", "PROCESSING"] } },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, status: true },
+    });
+    if (activeJobs.length === 0) {
+      return inFlightWorkerJobs.size > 0;
+    }
+
+    const recovered = activeJobs.some((j) => j.status === "PROCESSING")
+      ? await recoverStuckGithubSyncJobs({ clock: deps.clock, config: workerConfig })
+      : 0;
 
     const availableSlots = Math.max(0, workerConfig.maxConcurrentJobs - inFlightWorkerJobs.size);
-    if (availableSlots === 0) return;
-
-    const pendingJobs = await prisma.backgroundJob.findMany({
-      where: { type: "GITHUB_SYNC", status: "PENDING" },
-      orderBy: { createdAt: "asc" },
-      take: availableSlots,
-      select: { id: true },
-    });
-    for (const job of pendingJobs) {
-      enqueueGithubSyncJob(job.id, deps);
+    if (availableSlots > 0) {
+      const pendingJobs =
+        recovered > 0
+          ? await prisma.backgroundJob.findMany({
+              where: { type: "GITHUB_SYNC", status: "PENDING" },
+              orderBy: { createdAt: "asc" },
+              take: availableSlots,
+              select: { id: true },
+            })
+          : activeJobs.filter((j) => j.status === "PENDING").slice(0, availableSlots);
+      for (const job of pendingJobs) {
+        enqueueGithubSyncJob(job.id, deps);
+      }
     }
+    return true;
   } catch (err) {
     console.error("[github.worker] Poll error:", err);
+    return inFlightWorkerJobs.size > 0;
   }
 };
 
 export const startGithubSyncWorker = (deps: GithubWorkerDependencies = {}): void => {
-  if (pollTimer) return;
-  const workerConfig = resolveWorkerConfig(deps.config);
-  void pollPendingGithubSyncJobs(deps);
-  pollTimer = setInterval(() => {
-    void pollPendingGithubSyncJobs(deps);
-  }, workerConfig.pollIntervalMs);
-  pollTimer.unref();
+  if (workerStarted) return;
+  workerStarted = true;
+  activeWorkerDeps = deps;
+  wakeRequested = false;
+  void runPollCycle();
 };
 
 export const stopGithubSyncWorker = (): void => {
+  workerStarted = false;
+  wakeRequested = false;
+  activeWorkerDeps = {};
   if (pollTimer) {
-    clearInterval(pollTimer);
+    clearTimeout(pollTimer);
     pollTimer = null;
   }
 };

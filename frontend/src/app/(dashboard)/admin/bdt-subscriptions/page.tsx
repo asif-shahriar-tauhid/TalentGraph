@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertTriangle,
@@ -7,200 +7,91 @@ import {
   CheckCircle2,
   CircleDollarSign,
   Database,
+  Download,
   FileSearch,
   Loader2,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Webhook,
   X,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
 import {
-  useAdminTransactions,
-  useDownloadTransactionReceipt,
+  useAdminPaymentSummary,
+  useAdminPaymentTransactions,
+  useAdminReconcilePayment,
+  useAdminRefundPayment,
+  useOpenPaymentInvoice,
 } from "@/hooks";
-import {
-  parseTransactionPlanLabel,
-  type PaymentGateway,
-  type PaymentStatus,
-  type PaymentTransaction as ApiPaymentTransaction,
+import type {
+  AdminPaymentView,
+  PaymentGateway,
+  PaymentPlanCode,
+  PaymentStatus,
 } from "@/types";
 
-type GatewayFilter = "all" | "bKash" | "SSLCommerz" | "Stripe";
-type PlanFilter =
-  | "all"
-  | "Recruiter Starter"
-  | "Recruiter Growth"
-  | "Pay Per Job"
-  | "Candidate Premium";
+type GatewayFilter = "all" | PaymentGateway;
+type PlanFilter = "all" | PaymentPlanCode;
 
-interface AdminTransactionRow {
-  id: string;
-  invoiceNumber: string;
-  rawStatus: PaymentStatus;
-  gateway: Exclude<GatewayFilter, "all">;
-  subscriber: string;
-  entity: string;
-  plan: string;
-  cadence: string;
-  amount: number;
-  currency: string;
-  signature: "valid" | "invalid" | "pending";
-  timestamp: string;
-  entitlement: "active" | "pending" | "cancelled";
-  gatewayRef: string;
-  payerAccount: string | null;
-  provenance: string;
-  subscriberKey: string;
-}
+const PLAN_LABELS: Record<string, string> = {
+  CANDIDATE_PREMIUM: "Candidate Premium",
+  RECRUITER_STARTER: "Recruiter Starter",
+  RECRUITER_GROWTH: "Recruiter Growth",
+  RECRUITER_PAY_PER_JOB: "Pay Per Job Campaign",
+};
 
 const tableHeaders = [
-  "Transaction ID & Attempt",
+  "Invoice & Gateway",
   "Subscriber & Entity",
-  "Plan & Cadence",
+  "Plan & Tier",
   "BDT Amount",
-  "Verification & Timestamp",
-  "Entitlement State",
+  "TrxID & Timestamp",
+  "Status",
   "Actions",
 ];
 
-function mapGateway(gateway: PaymentGateway): Exclude<GatewayFilter, "all"> {
-  switch (gateway) {
-    case "BKASH":
-      return "bKash";
-    case "SSLCOMMERZ":
-      return "SSLCommerz";
-    case "STRIPE":
-      return "Stripe";
-  }
-}
-
-function normalizePlan(description: string): string {
-  const rawLabel = parseTransactionPlanLabel(description);
-  const lower = rawLabel.toLowerCase();
-  if (lower.includes("candidate premium")) return "Candidate Premium";
-  if (lower.includes("recruiter starter")) return "Recruiter Starter";
-  if (lower.includes("recruiter growth")) return "Recruiter Growth";
-  if (lower.includes("pay per job")) return "Pay Per Job";
-  return rawLabel;
-}
-
-function formatTimestamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function mapTransaction(tx: ApiPaymentTransaction): AdminTransactionRow {
-  const gateway = mapGateway(tx.gateway);
-  const plan = normalizePlan(tx.description);
-  const subscriber = tx.candidateId
-    ? `Candidate #${tx.candidateId.slice(0, 8)}`
-    : tx.companyId
-      ? `Company #${tx.companyId.slice(0, 8)}`
-      : "Unknown Subscriber";
-  const entity = tx.candidateId
-    ? tx.payerAccount
-      ? `Wallet ${tx.payerAccount}`
-      : "Individual Candidate"
-    : tx.companyId
-      ? "Company Account"
-      : "—";
-
-  const signature: AdminTransactionRow["signature"] =
-    tx.status === "SUCCESS"
-      ? "valid"
-      : tx.status === "PENDING"
-        ? "pending"
-        : "invalid";
-
-  const entitlement: AdminTransactionRow["entitlement"] =
-    tx.status === "SUCCESS"
-      ? "active"
-      : tx.status === "PENDING"
-        ? "pending"
-        : "cancelled";
-
-  return {
-    id: tx.id,
-    invoiceNumber: tx.invoiceNumber,
-    rawStatus: tx.status,
-    gateway,
-    subscriber,
-    entity,
-    plan,
-    cadence: plan === "Pay Per Job" ? "One-time (2 months)" : "Monthly (30 days)",
-    amount: tx.amount,
-    currency: tx.currency,
-    signature,
-    timestamp: formatTimestamp(tx.createdAt),
-    entitlement,
-    gatewayRef: tx.gatewayTransactionId,
-    payerAccount: tx.payerAccount,
-    provenance: tx.description,
-    subscriberKey: tx.candidateId ?? tx.companyId ?? tx.id,
-  };
-}
-
-function signatureLabel(row: AdminTransactionRow) {
-  switch (row.rawStatus) {
-    case "SUCCESS":
-      return "Server Verified";
-    case "PENDING":
-      return "Verification Pending";
-    case "FAILED":
-      return "Payment Failed";
-    case "REFUNDED":
-      return "Refunded";
-  }
-}
-
-function entitlementLabel(row: AdminTransactionRow) {
-  switch (row.rawStatus) {
-    case "SUCCESS":
-      return "Active Entitlement";
-    case "PENDING":
-      return "Pending Settlement";
-    case "FAILED":
-      return "Not Activated";
-    case "REFUNDED":
-      return "Refunded";
-  }
-}
-
-function entitlementBadgeClass(status: PaymentStatus) {
+function statusBadgeClasses(status: PaymentStatus) {
   switch (status) {
-    case "SUCCESS":
-      return "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]";
+    case "COMPLETED":
+      return "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]";
     case "PENDING":
-      return "border-amber-300 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-[#E5933A]";
-    case "FAILED":
-      return "border-rose-300 bg-rose-50 text-rose-800 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]";
+    case "UNPAID":
     case "REFUNDED":
-      return "border-slate-300 bg-slate-100 text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-300";
+      return "border-amber-300 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-[#FBBF24]";
+    default:
+      return "border-rose-300 bg-rose-50 text-rose-800 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171]";
   }
+}
+
+function formatBdt(amount: string | number) {
+  const num = Number(amount);
+  if (!Number.isFinite(num)) return `৳${amount}`;
+  return `৳${num.toLocaleString("en-BD", {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function subscriberLabel(tx: AdminPaymentView) {
+  if (tx.candidate) {
+    return {
+      name: tx.candidate.user.name || tx.candidate.name,
+      sub: tx.candidate.user.email,
+    };
+  }
+  if (tx.company) {
+    return {
+      name: tx.company.name,
+      sub: "Company account",
+    };
+  }
+  return { name: "Unknown", sub: "Unlinked payer" };
 }
 
 export default function BdtSubscriptionsPage() {
-  const {
-    data: transactionsRes,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useAdminTransactions({ limit: 100 });
-  const downloadReceipt = useDownloadTransactionReceipt();
-
-  const [selectedTransactionId, setSelectedTransactionId] = useState<
-    string | null
-  >(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [planFilter, setPlanFilter] = useState<PlanFilter>("all");
   const [gateway, setGateway] = useState<GatewayFilter>("all");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -208,102 +99,73 @@ export default function BdtSubscriptionsPage() {
   const [justification, setJustification] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const transactions = useMemo(
-    () => (transactionsRes?.data?.transactions ?? []).map(mapTransaction),
-    [transactionsRes],
+  const queryFilters = useMemo(
+    () => ({
+      limit: 50,
+      ...(planFilter !== "all" ? { planCode: planFilter } : {}),
+      ...(gateway !== "all" ? { gateway } : {}),
+      ...(searchTerm.trim() ? { search: searchTerm.trim() } : {}),
+    }),
+    [gateway, planFilter, searchTerm],
   );
 
+  const { data: summaryRes, refetch: refetchSummary } = useAdminPaymentSummary();
+  const {
+    data: txRes,
+    isLoading,
+    isFetching,
+    refetch: refetchTx,
+  } = useAdminPaymentTransactions(queryFilters);
+
+  const reconcileMutation = useAdminReconcilePayment();
+  const refundMutation = useAdminRefundPayment();
+  const invoiceMutation = useOpenPaymentInvoice();
+
+  const summary = summaryRes?.data;
+  const transactions = useMemo(() => txRes?.data ?? [], [txRes?.data]);
   const selectedTransaction = useMemo(
-    () =>
-      selectedTransactionId
-        ? (transactions.find((tx) => tx.id === selectedTransactionId) ?? null)
-        : null,
-    [transactions, selectedTransactionId],
+    () => transactions.find((tx) => tx.paymentId === selectedId) ?? null,
+    [selectedId, transactions],
   );
 
-  const kpis = useMemo(() => {
-    const succeeded = transactions.filter((tx) => tx.rawStatus === "SUCCESS");
-    const pending = transactions.filter((tx) => tx.rawStatus === "PENDING");
-    const failed = transactions.filter((tx) => tx.rawStatus === "FAILED");
-    const refunded = transactions.filter((tx) => tx.rawStatus === "REFUNDED");
-    const totalRevenue = succeeded.reduce((sum, tx) => sum + tx.amount, 0);
-    const activePaidSubscribers = new Set(
-      succeeded.map((tx) => tx.subscriberKey),
-    ).size;
-    const bkashSuccessCount = succeeded.filter(
-      (tx) => tx.gateway === "bKash",
-    ).length;
-
-    return {
-      totalRevenue,
-      settledCount: succeeded.length,
-      activePaidSubscribers,
-      bkashSuccessCount,
-      pendingCount: pending.length,
-      failedCount: failed.length,
-      refundedCount: refunded.length,
-    };
-  }, [transactions]);
-
-  const filteredTransactions = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-    return transactions.filter((transaction) => {
-      const matchesPlan =
-        planFilter === "all" || transaction.plan === planFilter;
-      const matchesGateway =
-        gateway === "all" || transaction.gateway === gateway;
-      const matchesSearch =
-        query.length === 0 ||
-        `${transaction.id} ${transaction.invoiceNumber} ${transaction.gatewayRef} ${transaction.subscriber} ${transaction.entity} ${transaction.plan} ${transaction.gateway}`
-          .toLowerCase()
-          .includes(query);
-      return matchesPlan && matchesGateway && matchesSearch;
-    });
-  }, [transactions, gateway, planFilter, searchTerm]);
+  const hasValidJustification = justification.trim().length >= 5;
 
   const exportTransactions = () => {
     const csvHeaders = [
-      "Transaction ID",
       "Invoice Number",
-      "Gateway Ref",
+      "Payment ID",
+      "Gateway",
+      "bKash Payment ID",
+      "bKash TrxID",
       "Subscriber",
       "Entity",
       "Plan",
-      "Cadence",
       "Amount (BDT)",
-      "Gateway",
       "Status",
-      "Timestamp",
-      "Entitlement",
+      "Created At (BST)",
     ];
     const rows = [
       csvHeaders,
-      ...filteredTransactions.map((transaction) => [
-        transaction.id,
-        transaction.invoiceNumber,
-        transaction.gatewayRef,
-        transaction.subscriber,
-        transaction.entity,
-        transaction.plan,
-        transaction.cadence,
-        String(transaction.amount),
-        transaction.gateway,
-        signatureLabel(transaction),
-        transaction.timestamp,
-        entitlementLabel(transaction),
-      ]),
+      ...transactions.map((tx) => {
+        const who = subscriberLabel(tx);
+        return [
+          tx.merchantInvoiceNumber,
+          tx.paymentId,
+          tx.gateway,
+          tx.gatewayPaymentId ?? "",
+          tx.gatewayTransactionId ?? "",
+          who.name,
+          who.sub,
+          PLAN_LABELS[tx.planCode] ?? tx.planCode,
+          tx.amount,
+          tx.status,
+          new Date(tx.createdAt).toLocaleString("en-BD", {
+            timeZone: "Asia/Dhaka",
+          }),
+        ];
+      }),
     ];
-    const csv = rows
-      .map((row) =>
-        row.map((value) => `"${value.replaceAll('"', '""')}"`).join(","),
-      )
-      .join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "talentgraph-payment-transactions.csv";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadCsv("talentgraph-payment-transactions.csv", rows);
   };
 
   const focusSearch = () => {
@@ -311,8 +173,46 @@ export default function BdtSubscriptionsPage() {
     window.requestAnimationFrame(() => searchInputRef.current?.focus());
   };
 
-  const hasJustification = justification.trim().length > 0;
-  const totalCount = transactionsRes?.meta?.total ?? transactions.length;
+  const handleRefresh = () => {
+    void refetchSummary();
+    void refetchTx();
+  };
+
+  const handleReconcile = () => {
+    if (!selectedTransaction || !hasValidJustification) return;
+    reconcileMutation.mutate(
+      {
+        paymentId: selectedTransaction.paymentId,
+        justification: justification.trim(),
+      },
+      { onSuccess: () => setJustification("") },
+    );
+  };
+
+  const handleRefund = () => {
+    if (!selectedTransaction || !hasValidJustification) return;
+    const confirmed = window.confirm(
+      `Issue a FULL bKash refund of ${formatBdt(selectedTransaction.amount)} for ${selectedTransaction.merchantInvoiceNumber}? This will immediately revoke the linked subscription or job credit.`,
+    );
+    if (!confirmed) return;
+    refundMutation.mutate(
+      {
+        paymentId: selectedTransaction.paymentId,
+        reason: justification.trim(),
+      },
+      { onSuccess: () => setJustification("") },
+    );
+  };
+
+  const canReconcile =
+    Boolean(selectedTransaction?.gatewayPaymentId) &&
+    selectedTransaction?.status !== "COMPLETED" &&
+    selectedTransaction?.status !== "REFUNDED";
+
+  const canRefund =
+    selectedTransaction?.status === "COMPLETED" &&
+    Boolean(selectedTransaction?.gatewayPaymentId) &&
+    Boolean(selectedTransaction?.gatewayTransactionId);
 
   return (
     <div className="min-w-0 w-full space-y-6 overflow-x-clip text-[#090D16] dark:text-[#D4D4D8]">
@@ -325,17 +225,17 @@ export default function BdtSubscriptionsPage() {
               Subscriptions &amp; Payments
             </span>
             <span
-              aria-label="Governance policy enforced"
+              aria-label="bKash reconciliation active"
               className="text-emerald-700 dark:text-[#4ADE80]"
             >
               ●
             </span>
             <span className="rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium tracking-normal text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-[#4ADE80]">
-              Policy enforced
+              Server-verified
             </span>
           </div>
           <h1 className="text-lg font-bold tracking-tight text-[#090D16] dark:text-white sm:text-2xl">
-            Subscriptions &amp; Payment Webhooks
+            Subscriptions &amp; bKash Ledger
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -349,7 +249,7 @@ export default function BdtSubscriptionsPage() {
               <input
                 className="h-9 w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-8 text-xs text-[#090D16] outline-none placeholder:text-slate-500 focus:border-[#D4621A] dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:placeholder:text-[#71717A]"
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search transactions"
+                placeholder="Search invoice, trxID..."
                 ref={searchInputRef}
                 type="search"
                 value={searchTerm}
@@ -378,8 +278,8 @@ export default function BdtSubscriptionsPage() {
           </button>
           <button
             aria-label="Export payment audit report"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
-            disabled={filteredTransactions.length === 0}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#090D16] disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:bg-[#202024] dark:hover:text-white"
+            disabled={transactions.length === 0}
             onClick={exportTransactions}
             title="Export payment audit report"
             type="button"
@@ -389,7 +289,7 @@ export default function BdtSubscriptionsPage() {
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-5">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1600px] flex-1 flex-col gap-5">
         <section
           aria-label="Subscription and payment metrics"
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -397,84 +297,72 @@ export default function BdtSubscriptionsPage() {
           <article className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417]">
             <div className="flex items-start justify-between gap-3">
               <p className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
-                Total Verified BDT Revenue
+                Monthly Verified Revenue
               </p>
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-[#D4621A] dark:border-[#2B2B32] dark:bg-[#1F1F24]">
                 <CircleDollarSign aria-hidden="true" className="size-4" />
               </span>
             </div>
             <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-              {isLoading ? "…" : `৳${kpis.totalRevenue.toLocaleString("en-BD")}`}
+              {formatBdt(summary?.monthlyVerifiedRevenue ?? "0")}
             </p>
-            <p className="flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-[#71717A] dark:border-[#222227]">
-              <span>
-                {kpis.settledCount > 0
-                  ? `${kpis.settledCount} settled payment${kpis.settledCount === 1 ? "" : "s"}`
-                  : "No verified revenue recorded"}
-              </span>
-              <span className="font-mono">BDT</span>
+            <p className="flex items-center justify-between border-t border-zinc-200 pt-3 text-xs text-slate-600 dark:border-[#222227] dark:text-[#71717A]">
+              <span>Current Dhaka month</span>
+              <span className="font-mono">{summary?.currency ?? "BDT"}</span>
             </p>
           </article>
           <article className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417]">
             <div className="flex items-start justify-between gap-3">
               <p className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
-                Active Paid Subscribers
+                Active Paid Entitlements
               </p>
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-[#D4621A] dark:border-[#2B2B32] dark:bg-[#1F1F24]">
                 <BadgeCheck aria-hidden="true" className="size-4" />
               </span>
             </div>
             <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-              {isLoading ? "…" : kpis.activePaidSubscribers}
+              {summary?.activePaidSubscriptions ?? 0}
             </p>
-            <p className="border-t border-zinc-200 pt-3 text-xs text-[#71717A] dark:border-[#222227]">
-              {kpis.bkashSuccessCount > 0
-                ? `${kpis.bkashSuccessCount} via bKash`
-                : "No paid entitlements recorded"}
+            <p className="border-t border-zinc-200 pt-3 text-xs text-slate-600 dark:border-[#222227] dark:text-[#71717A]">
+              Unexpired active subscriptions
             </p>
           </article>
           <article className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417]">
             <div className="flex items-start justify-between gap-3">
               <p className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
-                Verified Settlements
+                Completed Transactions
               </p>
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-[#D4621A] dark:border-[#2B2B32] dark:bg-[#1F1F24]">
                 <Webhook aria-hidden="true" className="size-4" />
               </span>
             </div>
             <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-              {isLoading ? "…" : kpis.settledCount}
+              {summary?.completedTransactions ?? 0}
             </p>
-            <p className="border-t border-zinc-200 pt-3 text-xs text-[#71717A] dark:border-[#222227]">
-              {kpis.pendingCount > 0
-                ? `${kpis.pendingCount} pending verification`
-                : "0 pending verification"}
+            <p className="border-t border-zinc-200 pt-3 text-xs text-slate-600 dark:border-[#222227] dark:text-[#71717A]">
+              Server-reconciled settlements
             </p>
           </article>
           <article className="flex min-h-32 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417]">
             <div className="flex items-start justify-between gap-3">
               <p className="text-xs font-medium text-zinc-600 dark:text-[#A1A1AA]">
-                Failed / Exceptions
+                Exceptions (Failed / Cancelled)
               </p>
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-[#D4621A] dark:border-[#2B2B32] dark:bg-[#1F1F24]">
                 <AlertTriangle aria-hidden="true" className="size-4" />
               </span>
             </div>
             <p className="my-2 font-mono text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-              {isLoading ? "…" : kpis.failedCount}
+              {summary?.exceptions ?? 0}
             </p>
-            <p className="border-t border-zinc-200 pt-3 text-xs text-[#71717A] dark:border-[#222227]">
-              {kpis.refundedCount > 0
-                ? `${kpis.refundedCount} refunded`
-                : kpis.failedCount > 0
-                  ? `${kpis.failedCount} failed checkout${kpis.failedCount === 1 ? "" : "s"}`
-                  : "No exceptions recorded"}
+            <p className="border-t border-zinc-200 pt-3 text-xs text-slate-600 dark:border-[#222227] dark:text-[#71717A]">
+              Failed or cancelled attempts
             </p>
           </article>
         </section>
 
         <section
-          aria-label="Active audit and webhook reconciliation dossier"
+          aria-label="Active audit and reconciliation dossier"
           className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#121417] sm:p-5"
         >
           <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
@@ -483,12 +371,12 @@ export default function BdtSubscriptionsPage() {
                 <FileSearch aria-hidden="true" className="size-4" />
               </span>
               <h2 className="text-sm font-semibold text-zinc-950 dark:text-white sm:text-base">
-                Active Audit &amp; Payment Reconciliation Dossier
+                Active Audit &amp; Forensic Operations
               </h2>
             </div>
             {selectedTransaction && (
               <span className="w-fit rounded border border-slate-200 bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-600 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-[#A1A1AA]">
-                Ref: {selectedTransaction.invoiceNumber}
+                {selectedTransaction.merchantInvoiceNumber}
               </span>
             )}
           </div>
@@ -498,162 +386,115 @@ export default function BdtSubscriptionsPage() {
               <article className="flex min-w-0 flex-col justify-between rounded-lg border border-slate-200 bg-zinc-100 p-4 dark:border-white/[0.08] dark:bg-[#17171B]">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
+                    <h3 className="text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-zinc-400">
                       Target Subscriber
                     </h3>
-                    <span className="font-mono text-xs text-[#D4621A]">
-                      {selectedTransaction.subscriber}
+                    <span className="text-xs font-mono text-[#D4621A]">
+                      {selectedTransaction.clientType}
                     </span>
                   </div>
                   <dl className="space-y-2 rounded border border-zinc-200 bg-white p-3 font-mono text-xs dark:border-[#222226] dark:bg-[#121215]">
                     <div className="flex justify-between gap-3">
                       <dt className="text-zinc-600 dark:text-[#A1A1AA]">
-                        Gateway Ref:
+                        Subscriber:
                       </dt>
-                      <dd className="break-all text-right text-zinc-950 dark:text-white">
-                        {selectedTransaction.gatewayRef}
+                      <dd className="text-right text-zinc-950 dark:text-white">
+                        {subscriberLabel(selectedTransaction).name}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
                       <dt className="text-zinc-600 dark:text-[#A1A1AA]">
-                        Verification:
+                        Plan:
                       </dt>
-                      <dd
-                        className={
-                          selectedTransaction.rawStatus === "SUCCESS"
-                            ? "text-right text-emerald-700 dark:text-[#4ADE80]"
-                            : selectedTransaction.rawStatus === "FAILED"
-                              ? "text-right text-rose-700 dark:text-[#F87171]"
-                              : "text-right text-amber-800 dark:text-[#E5933A]"
-                        }
-                      >
-                        {signatureLabel(selectedTransaction)}
+                      <dd className="text-right text-zinc-950 dark:text-white">
+                        {PLAN_LABELS[selectedTransaction.planCode] ??
+                          selectedTransaction.planCode}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
                       <dt className="text-zinc-600 dark:text-[#A1A1AA]">
-                        Payer Account:
+                        bKash PID:
                       </dt>
                       <dd className="max-w-[60%] truncate text-right text-zinc-700 dark:text-[#D4D4D8]">
-                        {selectedTransaction.payerAccount ?? "—"}
+                        {selectedTransaction.gatewayPaymentId ?? "—"}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-zinc-600 dark:text-[#A1A1AA]">
+                        bKash TrxID:
+                      </dt>
+                      <dd className="max-w-[60%] truncate text-right text-emerald-700 dark:text-[#4ADE80]">
+                        {selectedTransaction.gatewayTransactionId ?? "—"}
                       </dd>
                     </div>
                   </dl>
-                  <div className="space-y-2 border-l border-zinc-200 pl-4 text-xs dark:border-[#3F3F46]">
-                    <p>
-                      <span className="font-medium text-zinc-700 dark:text-[#D4D4D8]">
-                        Plan:
-                      </span>
-                      <span className="text-zinc-600 dark:text-[#A1A1AA]">
-                        {" "}
-                        {selectedTransaction.plan}
-                      </span>
-                    </p>
-                    <p className="break-words">
-                      <span className="font-medium text-zinc-700 dark:text-[#D4D4D8]">
-                        Record Metadata:
-                      </span>
-                      <span className="text-zinc-600 dark:text-[#A1A1AA]">
-                        {" "}
-                        {selectedTransaction.provenance}
-                      </span>
-                    </p>
-                  </div>
-                  <p className="rounded border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-zinc-600 dark:border-white/[0.08] dark:bg-[#121417] dark:text-[#A1A1AA]">
-                    <span className="font-semibold text-[#D4621A]">
-                      Payment authenticity mandate:
-                    </span>{" "}
-                    Entitlements are activated exclusively after server-side
-                    gateway verification.
-                  </p>
                 </div>
-                <div className="mt-3 flex items-center justify-between border-t border-zinc-200 pt-2 text-xs text-[#71717A] dark:border-[#222226]">
-                  <span>Audit state: Server Record</span>
+                <div className="mt-3 flex items-center justify-between border-t border-zinc-200 pt-2 text-xs text-slate-600 dark:border-[#222226] dark:text-[#71717A]">
+                  <span>Amount: {formatBdt(selectedTransaction.amount)}</span>
                   <ShieldCheck
-                    aria-label="Audited"
+                    aria-label="Server verified"
                     className="size-4 text-emerald-700 dark:text-[#4ADE80]"
                   />
                 </div>
               </article>
 
               <article className="flex min-w-0 flex-col justify-between rounded-lg border border-slate-200 bg-zinc-100 p-4 dark:border-white/[0.08] dark:bg-[#17171B]">
-                <div>
+                <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2 border-b border-zinc-200 pb-2 dark:border-[#222226]">
-                    <h3 className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
-                      Entitlement Allocation Matrix
+                    <h3 className="text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-zinc-400">
+                      State &amp; Receipt
                     </h3>
                     <span
-                      className={`rounded border px-1.5 py-0.5 font-mono text-xs ${entitlementBadgeClass(selectedTransaction.rawStatus)}`}
+                      className={`rounded border px-1.5 py-0.5 font-mono text-xs ${statusBadgeClasses(selectedTransaction.status)}`}
                     >
-                      {entitlementLabel(selectedTransaction)}
+                      {selectedTransaction.status}
                     </span>
                   </div>
-                  <dl className="mt-3 space-y-2 text-xs">
+                  <dl className="space-y-2 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-zinc-200 bg-white p-2 dark:border-[#222226] dark:bg-[#121215]">
                       <dt className="text-zinc-600 dark:text-[#A1A1AA]">
-                        Gateway
+                        Target Tier
                       </dt>
                       <dd className="font-mono text-zinc-950 dark:text-white">
-                        {selectedTransaction.gateway}
+                        {selectedTransaction.targetTier}
                       </dd>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-zinc-200 bg-white p-2 dark:border-[#222226] dark:bg-[#121215]">
-                      <dt className="text-zinc-600 dark:text-[#A1A1AA]">
-                        Amount
-                      </dt>
-                      <dd className="font-mono text-zinc-950 dark:text-white">
-                        ৳{selectedTransaction.amount.toLocaleString("en-BD")}
-                      </dd>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-zinc-200 bg-white p-2 dark:border-[#222226] dark:bg-[#121215]">
-                      <dt className="text-zinc-600 dark:text-[#A1A1AA]">
-                        Transaction UUID
-                      </dt>
-                      <dd className="max-w-[60%] truncate font-mono text-zinc-600 dark:text-[#A1A1AA]">
-                        {selectedTransaction.id}
-                      </dd>
-                    </div>
+                    {selectedTransaction.refundTrxId && (
+                      <div className="rounded border border-amber-300 bg-amber-50 p-2 text-amber-950 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
+                        <p className="font-mono font-semibold">
+                          Refund TrxID: {selectedTransaction.refundTrxId}
+                        </p>
+                        {selectedTransaction.refundReason && (
+                          <p className="mt-1">
+                            Reason: {selectedTransaction.refundReason}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </dl>
-                  <div className="mt-3">
-                    <p className="font-mono text-xs uppercase text-[#71717A]">
-                      Payment Lifecycle Summary
-                    </p>
-                    <div className="mt-1 rounded border border-zinc-200 bg-white p-2 font-mono text-xs text-zinc-600 dark:border-[#222226] dark:bg-[#121215] dark:text-[#A1A1AA]">
-                      <p className="text-emerald-700 dark:text-[#4ADE80]">
-                        [PAYMENT:{selectedTransaction.gateway}:recorded]
-                      </p>
-                      <p>[STATUS] {selectedTransaction.rawStatus}</p>
-                      <p>[ENTITLEMENT] {entitlementLabel(selectedTransaction)}</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center justify-between border-t border-zinc-200 pt-2 text-xs text-[#71717A] dark:border-[#222226]">
-                  <span>{selectedTransaction.timestamp}</span>
-                  {selectedTransaction.rawStatus === "SUCCESS" && (
+                  {selectedTransaction.status === "COMPLETED" && (
                     <button
-                      className="font-semibold text-[#D4621A] hover:underline disabled:opacity-50"
-                      disabled={
-                        downloadReceipt.isPending &&
-                        downloadReceipt.variables === selectedTransaction.id
-                      }
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-[#121215] dark:text-white dark:hover:bg-[#1F242D]"
+                      disabled={invoiceMutation.isPending}
                       onClick={() =>
-                        downloadReceipt.mutate(selectedTransaction.id)
+                        invoiceMutation.mutate(selectedTransaction.paymentId)
                       }
                       type="button"
                     >
-                      {downloadReceipt.isPending &&
-                      downloadReceipt.variables === selectedTransaction.id
-                        ? "Downloading…"
-                        : "Download PDF"}
+                      <Download aria-hidden="true" className="size-3.5" />
+                      Open Invoice PDF
                     </button>
                   )}
+                </div>
+                <div className="mt-3 border-t border-zinc-200 pt-2 text-xs text-slate-600 dark:border-[#222226] dark:text-[#71717A]">
+                  Subscription ID: {selectedTransaction.subscriptionId ?? "—"}
                 </div>
               </article>
 
               <article className="flex min-w-0 flex-col justify-between rounded-lg border border-slate-200 bg-zinc-100 p-4 dark:border-white/[0.08] dark:bg-[#17171B]">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-medium uppercase tracking-wider text-[#71717A]">
+                    <h3 className="text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-zinc-400">
                       Forensic Operations
                     </h3>
                     <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[9px] text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-[#E5933A]">
@@ -665,66 +506,79 @@ export default function BdtSubscriptionsPage() {
                       className="text-xs text-zinc-600 dark:text-[#A1A1AA]"
                       htmlFor="audit-justification"
                     >
-                      Mandatory Audit Justification Log
+                      Mandatory Justification (min 5 chars)
                     </label>
                     <textarea
-                      className="w-full rounded-md border border-slate-200 bg-zinc-50 p-2.5 font-mono text-xs text-zinc-950 outline-none placeholder:text-[#71717A] focus:border-[#D4621A] dark:border-white/[0.08] dark:bg-[#161619] dark:text-white"
+                      className="w-full rounded-md border border-slate-200 bg-white p-2.5 font-mono text-xs text-zinc-950 outline-none placeholder:text-slate-500 focus:border-[#D4621A] dark:border-white/[0.08] dark:bg-[#161619] dark:text-white dark:placeholder:text-[#71717A]"
                       id="audit-justification"
                       onChange={(event) => setJustification(event.target.value)}
-                      placeholder="Input administrative justification for entitlement mutation..."
+                      placeholder="Reason for manual bKash reconcile or full refund..."
                       rows={3}
                       value={justification}
                     />
-                    <p className="text-xs text-[#71717A]">
-                      Required for manual override, refund, or IPN redelivery.
-                    </p>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                     <button
-                      className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-zinc-50 px-2.5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:border-zinc-200 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-white"
-                      disabled={!hasJustification}
-                      title="Manual webhook override endpoint is not enabled yet"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#D4621A] px-2.5 py-2 text-xs font-semibold text-[#090D16] transition-colors hover:bg-[#B94F0B] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#E47735]"
+                      disabled={
+                        !canReconcile ||
+                        !hasValidJustification ||
+                        reconcileMutation.isPending
+                      }
+                      onClick={handleReconcile}
                       type="button"
                     >
-                      <RefreshCw aria-hidden="true" className="size-3.5" />
-                      Resend IPN Webhook
+                      {reconcileMutation.isPending ? (
+                        <Loader2
+                          aria-hidden="true"
+                          className="size-3.5 animate-spin"
+                        />
+                      ) : (
+                        <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                      )}
+                      Reconcile with bKash
                     </button>
                     <button
-                      className="inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-2 text-xs font-medium text-rose-800 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171] dark:hover:bg-[#3D1E25]"
-                      disabled={!hasJustification}
-                      title="Manual entitlement cancellation endpoint is not enabled yet"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#482026] dark:bg-[#2E181D] dark:text-[#F87171] dark:hover:bg-[#3D1E25]"
+                      disabled={
+                        !canRefund ||
+                        !hasValidJustification ||
+                        refundMutation.isPending
+                      }
+                      onClick={handleRefund}
                       type="button"
                     >
-                      <X aria-hidden="true" className="size-3.5" />
-                      Cancel Entitlement
+                      {refundMutation.isPending ? (
+                        <Loader2
+                          aria-hidden="true"
+                          className="size-3.5 animate-spin"
+                        />
+                      ) : (
+                        <RotateCcw aria-hidden="true" className="size-3.5" />
+                      )}
+                      Issue Full Refund
                     </button>
                   </div>
                 </div>
-                <div className="mt-4 border-t border-zinc-200 pt-3 dark:border-[#222226]">
-                  <button
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#D4621A] px-3 py-2.5 text-xs font-semibold tracking-wide text-[#18181B] shadow-sm transition-colors hover:bg-[#B94F0B] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-[#E47735]"
-                    disabled={!hasJustification}
-                    title="Manual reconciliation endpoint is not enabled yet"
-                    type="button"
-                  >
-                    <CheckCircle2 aria-hidden="true" className="size-4" />
-                    Commit Entitlement &amp; Reconcile Webhook
-                  </button>
-                </div>
+                <p className="mt-3 border-t border-zinc-200 pt-2 text-[11px] text-slate-600 dark:border-[#222226] dark:text-[#71717A]">
+                  Full refunds revoke linked subscriptions and downgrade to FREE
+                  if no other active plan covers the account.
+                </p>
               </article>
             </div>
           ) : (
-            <div className="mt-4 flex min-h-28 items-center justify-center rounded-lg border border-dashed border-zinc-200 bg-white/60 px-4 py-6 text-center dark:border-[#2B2B32] dark:bg-[#121215]/60">
+            <div className="mt-4 flex min-h-24 items-center justify-center rounded-lg border border-dashed border-zinc-200 bg-white/60 px-4 py-6 text-center dark:border-[#2B2B32] dark:bg-[#121215]/60">
               <p className="max-w-2xl text-sm leading-6 text-zinc-600 dark:text-[#A1A1AA]">
-                Select a payment transaction from the log below to inspect
-                gateway details, entitlement status, or download its receipt PDF
+                Select a payment transaction from the ledger below to inspect
+                details, open its PDF receipt, reconcile with bKash, or issue a
+                full refund.
               </p>
             </div>
           )}
         </section>
 
         <section
-          aria-label="Transaction and webhook audit log"
+          aria-label="Transaction audit log"
           className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#121417]"
         >
           <div className="flex flex-col gap-4 border-b border-slate-200 p-3 dark:border-white/[0.08] sm:p-4 xl:flex-row xl:items-center xl:justify-between">
@@ -736,17 +590,17 @@ export default function BdtSubscriptionsPage() {
               {(
                 [
                   ["all", "All Transactions"],
-                  ["Recruiter Starter", "Recruiter Starter"],
-                  ["Recruiter Growth", "Recruiter Growth"],
-                  ["Pay Per Job", "Pay Per Job"],
-                  ["Candidate Premium", "Candidate Premium"],
+                  ["RECRUITER_STARTER", "Recruiter Starter"],
+                  ["RECRUITER_GROWTH", "Recruiter Growth"],
+                  ["RECRUITER_PAY_PER_JOB", "Pay Per Job"],
+                  ["CANDIDATE_PREMIUM", "Candidate Premium"],
                 ] as const
               ).map(([id, label]) => (
                 <button
                   aria-selected={planFilter === id}
                   className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     planFilter === id
-                      ? "bg-[#D4621A] font-semibold text-[#18181B] shadow-sm"
+                      ? "bg-[#D4621A] font-semibold text-[#090D16] shadow-sm"
                       : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-white"
                   }`}
                   key={id}
@@ -755,14 +609,6 @@ export default function BdtSubscriptionsPage() {
                   type="button"
                 >
                   {label}
-                  <span className="ml-1.5 font-mono text-xs opacity-75">
-                    {
-                      transactions.filter(
-                        (transaction) =>
-                          id === "all" || transaction.plan === id,
-                      ).length
-                    }
-                  </span>
                 </button>
               ))}
             </div>
@@ -779,15 +625,14 @@ export default function BdtSubscriptionsPage() {
                 value={gateway}
               >
                 <option value="all">All Gateways</option>
-                <option value="bKash">bKash</option>
-                <option value="SSLCommerz">SSLCommerz</option>
-                <option value="Stripe">Stripe</option>
+                <option value="BKASH">bKash</option>
+                <option value="SSLCOMMERZ">SSLCommerz</option>
+                <option value="STRIPE">Stripe</option>
               </select>
               <button
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-zinc-50 px-3 text-xs text-zinc-600 transition-colors hover:border-zinc-200 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-white"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-zinc-50 px-3 text-xs text-zinc-700 transition-colors hover:text-zinc-950 disabled:opacity-60 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-white"
                 disabled={isFetching}
-                onClick={() => void refetch()}
-                title="Refresh payment transactions"
+                onClick={handleRefresh}
                 type="button"
               >
                 <RefreshCw
@@ -800,8 +645,8 @@ export default function BdtSubscriptionsPage() {
           </div>
 
           <div className="w-full overflow-x-auto">
-            <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
-              <thead className="bg-white/80 font-mono text-xs uppercase tracking-wider text-[#71717A] dark:bg-[#121215]/80">
+            <table className="w-full min-w-[1040px] border-collapse text-left text-xs">
+              <thead className="bg-white/80 font-mono text-xs uppercase tracking-wider text-slate-600 dark:bg-[#121215]/80 dark:text-[#71717A]">
                 <tr className="border-b border-slate-200 dark:border-white/[0.08]">
                   {tableHeaders.map((header, index) => (
                     <th
@@ -819,30 +664,14 @@ export default function BdtSubscriptionsPage() {
               <tbody className="divide-y divide-slate-200 dark:divide-[#222226]">
                 {isLoading ? (
                   <tr>
-                    <td className="px-4 py-16 text-center" colSpan={7}>
-                      <span className="inline-flex items-center gap-2 text-sm text-zinc-600 dark:text-[#A1A1AA]">
-                        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                        Loading payment transactions…
-                      </span>
+                    <td className="px-4 py-12 text-center" colSpan={7}>
+                      <Loader2
+                        aria-hidden="true"
+                        className="mx-auto size-6 animate-spin text-[#F97316]"
+                      />
                     </td>
                   </tr>
-                ) : isError ? (
-                  <tr>
-                    <td className="px-4 py-16 text-center" colSpan={7}>
-                      <p className="text-sm font-semibold text-rose-700 dark:text-[#F87171]">
-                        Failed to load payment transactions
-                      </p>
-                      <button
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#D4D4D8] dark:hover:bg-[#202024]"
-                        onClick={() => void refetch()}
-                        type="button"
-                      >
-                        <RefreshCw aria-hidden="true" className="size-3.5" />
-                        Retry
-                      </button>
-                    </td>
-                  </tr>
-                ) : filteredTransactions.length === 0 ? (
+                ) : transactions.length === 0 ? (
                   <tr>
                     <td className="px-4 py-16 text-center" colSpan={7}>
                       <div className="mx-auto flex max-w-md flex-col items-center">
@@ -850,137 +679,85 @@ export default function BdtSubscriptionsPage() {
                           <Database aria-hidden="true" className="size-5" />
                         </span>
                         <h3 className="text-sm font-semibold text-zinc-950 dark:text-white">
-                          No payment transactions match this view
+                          No matching payment transactions
                         </h3>
                         <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-[#71717A]">
-                          Verified bKash and gateway transactions will appear
-                          here as candidates and companies subscribe.
+                          Transactions initiated through bKash will appear here
+                          automatically.
                         </p>
                       </div>
                     </td>
                   </tr>
                 ) : (
-                  filteredTransactions.map((transaction) => {
-                    const isDownloading =
-                      downloadReceipt.isPending &&
-                      downloadReceipt.variables === transaction.id;
+                  transactions.map((tx) => {
+                    const who = subscriberLabel(tx);
+                    const isSelected = selectedTransaction?.paymentId === tx.paymentId;
                     return (
                       <tr
-                        aria-selected={
-                          selectedTransaction?.id === transaction.id
-                        }
+                        aria-selected={isSelected}
                         className={`cursor-pointer transition-colors hover:bg-slate-100 dark:hover:bg-[#1A1A1E] ${
-                          selectedTransaction?.id === transaction.id
+                          isSelected
                             ? "border-l-2 border-l-[#D4621A] bg-orange-50/50 dark:bg-[#1A1A1E]"
                             : ""
                         }`}
-                        key={transaction.id}
-                        onClick={() => setSelectedTransactionId(transaction.id)}
+                        key={tx.paymentId}
+                        onClick={() => setSelectedId(tx.paymentId)}
                       >
                         <td className="whitespace-nowrap px-4 py-3.5 font-mono">
                           <span className="block font-semibold text-zinc-950 dark:text-white">
-                            {transaction.invoiceNumber}
+                            {tx.merchantInvoiceNumber}
                           </span>
-                          <span className="text-xs text-[#71717A]">
-                            {transaction.gatewayRef} · {transaction.gateway}
+                          <span className="text-xs text-slate-600 dark:text-[#71717A]">
+                            {tx.gateway} · {tx.clientType}
                           </span>
                         </td>
                         <td className="px-4 py-3.5">
                           <span className="block font-medium text-zinc-950 dark:text-white">
-                            {transaction.subscriber}
+                            {who.name}
                           </span>
                           <span className="text-xs text-zinc-600 dark:text-[#A1A1AA]">
-                            {transaction.entity}
+                            {who.sub}
                           </span>
                         </td>
                         <td className="px-4 py-3.5">
-                          <span className="block font-medium text-zinc-700 dark:text-[#D4D4D8]">
-                            {transaction.plan}
+                          <span className="block font-medium text-zinc-800 dark:text-[#D4D4D8]">
+                            {PLAN_LABELS[tx.planCode] ?? tx.planCode}
                           </span>
-                          <span className="text-xs text-[#71717A]">
-                            {transaction.cadence}
+                          <span className="text-xs font-mono text-slate-600 dark:text-[#71717A]">
+                            {tx.targetTier}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono font-semibold text-zinc-950 dark:text-white">
-                          ৳{transaction.amount.toLocaleString("en-BD")}
+                          {formatBdt(tx.amount)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3.5">
-                          <span
-                            className={`flex items-center gap-1.5 font-mono text-xs ${
-                              transaction.rawStatus === "SUCCESS"
-                                ? "text-emerald-700 dark:text-[#4ADE80]"
-                                : transaction.rawStatus === "FAILED"
-                                  ? "text-rose-700 dark:text-[#F87171]"
-                                  : "text-amber-800 dark:text-[#E5933A]"
-                            }`}
-                          >
-                            {transaction.rawStatus === "SUCCESS" ? (
-                              <CheckCircle2
-                                aria-hidden="true"
-                                className="size-3.5"
-                              />
-                            ) : (
-                              <AlertTriangle
-                                aria-hidden="true"
-                                className="size-3.5"
-                              />
-                            )}
-                            {signatureLabel(transaction)}
+                        <td className="whitespace-nowrap px-4 py-3.5 font-mono">
+                          <span className="block text-xs text-zinc-800 dark:text-zinc-200">
+                            {tx.gatewayTransactionId ?? tx.gatewayPaymentId ?? "—"}
                           </span>
-                          <span className="font-mono text-xs text-[#71717A]">
-                            {transaction.timestamp}
+                          <span className="text-xs text-slate-600 dark:text-[#71717A]">
+                            {new Date(tx.createdAt).toLocaleString("en-BD", {
+                              timeZone: "Asia/Dhaka",
+                            })}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5 text-center">
                           <span
-                            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 font-mono text-xs ${entitlementBadgeClass(transaction.rawStatus)}`}
+                            className={`inline-flex items-center rounded border px-2.5 py-1 font-mono text-xs ${statusBadgeClasses(tx.status)}`}
                           >
-                            {entitlementLabel(transaction)}
+                            {tx.status}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                          <div className="flex justify-end gap-1">
-                            <button
-                              className="rounded border border-slate-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-600 hover:text-zinc-950 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:text-white"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setSelectedTransactionId(transaction.id);
-                              }}
-                              type="button"
-                            >
-                              Inspect
-                            </button>
-                            <button
-                              className="rounded border border-slate-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-600 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:text-white"
-                              disabled={
-                                transaction.rawStatus !== "SUCCESS" ||
-                                isDownloading
-                              }
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                downloadReceipt.mutate(transaction.id);
-                              }}
-                              title={
-                                transaction.rawStatus === "SUCCESS"
-                                  ? "Download receipt PDF"
-                                  : "Receipts are only available for completed transactions"
-                              }
-                              type="button"
-                            >
-                              {isDownloading ? "Downloading…" : "Receipt"}
-                            </button>
-                            <button
-                              className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-800 hover:bg-amber-100 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-[#E5933A] dark:hover:bg-[#382B1C]"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setSelectedTransactionId(transaction.id);
-                              }}
-                              type="button"
-                            >
-                              <RefreshCw aria-hidden="true" className="size-3" />
-                              Re-check
-                            </button>
-                          </div>
+                          <button
+                            className="rounded border border-slate-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:text-zinc-950 dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:text-white"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectedId(tx.paymentId);
+                            }}
+                            type="button"
+                          >
+                            Inspect
+                          </button>
                         </td>
                       </tr>
                     );
@@ -989,26 +766,13 @@ export default function BdtSubscriptionsPage() {
               </tbody>
             </table>
           </div>
-          <div className="flex flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 font-mono text-xs text-[#71717A] dark:border-white/[0.08] dark:bg-[#121215] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-t border-slate-200 bg-white px-4 py-3 font-mono text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#121215] dark:text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
             <span>
-              Showing {filteredTransactions.length} of {totalCount} recorded
-              transactions
+              Showing {transactions.length} recorded transaction(s)
             </span>
             <span className="flex items-center gap-1.5">
-              <span
-                className={`size-1.5 rounded-full ${
-                  isError
-                    ? "bg-rose-500"
-                    : transactions.length > 0
-                      ? "bg-emerald-500"
-                      : "bg-[#71717A]"
-                }`}
-              />
-              {isError
-                ? "Failed to sync payment ledger"
-                : transactions.length > 0
-                  ? "Live payment ledger connected"
-                  : "No transactions recorded yet"}
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              Live bKash payment ledger
             </span>
           </div>
         </section>
@@ -1018,12 +782,14 @@ export default function BdtSubscriptionsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="size-1.5 rounded-full bg-[#D4621A]" />
           <span>TalentGraph governance shell</span>
-          <span aria-hidden="true" className="text-slate-400 dark:text-[#3F3F46]">
+          <span
+            aria-hidden="true"
+            className="text-slate-400 dark:text-[#3F3F46]"
+          >
             •
           </span>
           <span>
-            Financial reconciliations are audited with cryptographic SHA-256
-            integrity
+            Financial reconciliations verified directly with bKash APIs
           </span>
         </div>
         <div>

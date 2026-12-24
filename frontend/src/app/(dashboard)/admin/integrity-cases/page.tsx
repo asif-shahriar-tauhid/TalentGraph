@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -166,19 +167,10 @@ export default function IntegrityCasesPage() {
         String(item.application.candidate.user.isAssessmentBanned),
       ]),
     ];
-    const csv = rows
-      .map((row) =>
-        row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","),
-      )
-      .join("\n");
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" }),
+    downloadCsv(
+      `talentgraph-integrity-audits-${verdictTab.toLowerCase()}.csv`,
+      rows,
     );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `talentgraph-integrity-audits-${verdictTab.toLowerCase()}.csv`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   const metrics = [

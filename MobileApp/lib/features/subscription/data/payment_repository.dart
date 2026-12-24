@@ -33,13 +33,24 @@ class BkashCheckoutSession {
     required this.paymentId,
     required this.bkashUrl,
     required this.transactionId,
+    this.alreadyCompleted = false,
   });
 
   factory BkashCheckoutSession.fromMap(Map<String, dynamic> map) {
-    final paymentId = (map['paymentID'] ?? '').toString().trim();
-    final bkashUrl = (map['bkashURL'] ?? '').toString().trim();
-    final transactionId = (map['transactionId'] ?? '').toString().trim();
-    if (paymentId.isEmpty || bkashUrl.isEmpty || transactionId.isEmpty) {
+    final transactionId =
+        (map['paymentId'] ?? map['transactionId'] ?? map['id'] ?? '')
+            .toString()
+            .trim();
+    final paymentId =
+        (map['gatewayPaymentId'] ?? map['paymentID'] ?? transactionId)
+            .toString()
+            .trim();
+    final bkashUrl =
+        (map['checkoutUrl'] ?? map['bkashURL'] ?? '').toString().trim();
+    final alreadyCompleted =
+        (map['status'] ?? '').toString().trim().toUpperCase() == 'COMPLETED';
+
+    if (transactionId.isEmpty || (!alreadyCompleted && bkashUrl.isEmpty)) {
       throw const PaymentException(
         'Server returned an incomplete bKash checkout session.',
       );
@@ -48,12 +59,14 @@ class BkashCheckoutSession {
       paymentId: paymentId,
       bkashUrl: bkashUrl,
       transactionId: transactionId,
+      alreadyCompleted: alreadyCompleted,
     );
   }
 
   final String paymentId;
   final String bkashUrl;
   final String transactionId;
+  final bool alreadyCompleted;
 }
 
 class PaymentTransactionModel {
@@ -68,6 +81,7 @@ class PaymentTransactionModel {
     required this.createdAt,
     required this.invoiceNumber,
     this.payerAccount,
+    this.invoiceUrl,
   });
 
   factory PaymentTransactionModel.fromMap(Map<String, dynamic> map) {
@@ -76,25 +90,49 @@ class PaymentTransactionModel {
         rawAmount is num
             ? rawAmount.toDouble()
             : double.tryParse(rawAmount?.toString() ?? '') ?? 0.0;
-    final rawCreatedAt = map['createdAt']?.toString();
+    final rawCreatedAt =
+        (map['completedAt'] ?? map['createdAt'])?.toString();
     final createdAt =
         rawCreatedAt != null
             ? (DateTime.tryParse(rawCreatedAt) ?? DateTime.now())
             : DateTime.now();
     final rawPayer = map['payerAccount']?.toString().trim();
+    final rawInvoiceUrl = map['invoiceUrl']?.toString().trim();
+    final rawDescription = map['description']?.toString().trim() ?? '';
+    final description =
+        rawDescription.isNotEmpty
+            ? rawDescription
+            : _planNameFromCode(map['planCode']?.toString());
+
     return PaymentTransactionModel(
-      id: (map['id'] ?? '').toString(),
+      id: (map['paymentId'] ?? map['id'] ?? '').toString(),
       amount: amount,
       currency: (map['currency'] ?? 'BDT').toString(),
       gateway: (map['gateway'] ?? 'BKASH').toString().toUpperCase(),
-      gatewayTransactionId: (map['gatewayTransactionId'] ?? '').toString(),
+      gatewayTransactionId:
+          (map['gatewayTransactionId'] ?? map['gatewayPaymentId'] ?? '')
+              .toString(),
       status: (map['status'] ?? 'PENDING').toString().toUpperCase(),
-      description: (map['description'] ?? '').toString(),
+      description: description,
       createdAt: createdAt,
-      invoiceNumber: (map['invoiceNumber'] ?? '').toString(),
+      invoiceNumber:
+          (map['merchantInvoiceNumber'] ?? map['invoiceNumber'] ?? '')
+              .toString(),
       payerAccount: (rawPayer != null && rawPayer.isNotEmpty) ? rawPayer : null,
+      invoiceUrl:
+          (rawInvoiceUrl != null && rawInvoiceUrl.isNotEmpty)
+              ? rawInvoiceUrl
+              : null,
     );
   }
+
+  static String _planNameFromCode(String? code) => switch (code?.toUpperCase()) {
+    'CANDIDATE_PREMIUM' => 'Candidate Premium — Monthly',
+    'RECRUITER_STARTER' => 'Recruiter Starter — Monthly',
+    'RECRUITER_GROWTH' => 'Recruiter Growth — Monthly',
+    'RECRUITER_PAY_PER_JOB' => 'Pay Per Job Campaign',
+    _ => (code != null && code.isNotEmpty) ? code : 'Candidate Premium — Monthly',
+  };
 
   final String id;
   final double amount;
@@ -106,8 +144,9 @@ class PaymentTransactionModel {
   final DateTime createdAt;
   final String invoiceNumber;
   final String? payerAccount;
+  final String? invoiceUrl;
 
-  bool get isSuccess => status == 'SUCCESS';
+  bool get isSuccess => status == 'COMPLETED' || status == 'SUCCESS';
 
   String get planLabel {
     final first = description.split('|').first.trim();
@@ -206,8 +245,11 @@ class DioPaymentRepository implements PaymentRepository {
   Future<BkashCheckoutSession> createBkashCheckout() async {
     try {
       final response = await _dioClient.authed.post<dynamic>(
-        '/payments/bkash/create',
-        data: const {'plan': 'CANDIDATE_PREMIUM', 'platform': 'mobile'},
+        '/payments/initiate',
+        data: const {
+          'planCode': 'CANDIDATE_PREMIUM',
+          'clientType': 'MOBILE',
+        },
       );
       final map = _unwrapDataMap(response.data);
       if (map == null) {
@@ -233,31 +275,28 @@ class DioPaymentRepository implements PaymentRepository {
   }) async {
     try {
       final response = await _dioClient.authed.get<dynamic>(
-        '/payments/transactions',
+        '/payments/my-payments',
         queryParameters: {'page': page, 'limit': limit},
       );
-      final map = _unwrapDataMap(response.data);
-      if (map == null) {
-        return const PaymentTransactionsResult(transactions: []);
-      }
 
-      final rawTxList = map['transactions'];
-      final transactions = <PaymentTransactionModel>[];
-      if (rawTxList is List) {
-        for (final item in rawTxList) {
-          if (item is Map) {
-            transactions.add(
-              PaymentTransactionModel.fromMap(Map<String, dynamic>.from(item)),
-            );
-          }
+      final transactions = _unwrapTransactionList(response.data);
+
+      SubscriptionInfoModel? subscription;
+      try {
+        final entResponse = await _dioClient.authed.get<dynamic>(
+          '/payments/entitlements',
+        );
+        final entMap = _unwrapDataMap(entResponse.data);
+        final rawSub = entMap?['activeSubscription'];
+        if (rawSub is Map) {
+          subscription = SubscriptionInfoModel.fromMap(
+            Map<String, dynamic>.from(rawSub),
+          );
         }
+      } on DioException catch (e) {
+        if (e.error is StaleSessionException) rethrow;
+        // Best-effort: keep payment history even if entitlements lookup fails.
       }
-
-      final rawSub = map['subscription'];
-      final subscription =
-          rawSub is Map
-              ? SubscriptionInfoModel.fromMap(Map<String, dynamic>.from(rawSub))
-              : null;
 
       return PaymentTransactionsResult(
         transactions: transactions,
@@ -280,6 +319,27 @@ class DioPaymentRepository implements PaymentRepository {
       throw const PaymentException('Invalid transaction ID.');
     }
 
+    String invoiceUrl;
+    try {
+      final invoiceRes = await _dioClient.authed.get<dynamic>(
+        '/payments/${Uri.encodeComponent(trimmedId)}/invoice',
+      );
+      final map = _unwrapDataMap(invoiceRes.data);
+      invoiceUrl = (map?['invoiceUrl'] ?? '').toString().trim();
+      if (invoiceUrl.isEmpty) {
+        throw const PaymentException(
+          'Invoice PDF URL is unavailable for this transaction.',
+        );
+      }
+    } on PaymentException {
+      rethrow;
+    } on DioException catch (e) {
+      throw _toPaymentException(
+        e,
+        fallbackMessage: 'Could not retrieve receipt PDF. Please try again.',
+      );
+    }
+
     final safeId = trimmedId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
     final baseDir = await _directoryProvider();
     final receiptsDir = Directory('${baseDir.path}/receipts');
@@ -291,8 +351,9 @@ class DioPaymentRepository implements PaymentRepository {
     final file = File(filePath);
 
     try {
-      await _dioClient.authed.download(
-        '/payments/transactions/${Uri.encodeComponent(trimmedId)}/receipt.pdf',
+      // Use plain client so backend Bearer tokens are never sent to external storage URLs.
+      await _dioClient.plain.download(
+        invoiceUrl,
         filePath,
         options: Options(
           headers: const {'Accept': 'application/pdf'},
@@ -328,6 +389,30 @@ class DioPaymentRepository implements PaymentRepository {
     } catch (_) {
       // Ignore cleanup failure
     }
+  }
+
+  List<PaymentTransactionModel> _unwrapTransactionList(dynamic raw) {
+    final List<dynamic>? items;
+    if (raw is List) {
+      items = raw;
+    } else if (raw is Map && raw['data'] is List) {
+      items = raw['data'] as List<dynamic>;
+    } else if (raw is Map && raw['transactions'] is List) {
+      items = raw['transactions'] as List<dynamic>;
+    } else if (raw is Map &&
+        raw['data'] is Map &&
+        (raw['data'] as Map)['transactions'] is List) {
+      items = (raw['data'] as Map)['transactions'] as List<dynamic>;
+    } else {
+      items = null;
+    }
+
+    if (items == null) return const [];
+    return [
+      for (final item in items)
+        if (item is Map)
+          PaymentTransactionModel.fromMap(Map<String, dynamic>.from(item)),
+    ];
   }
 
   Map<String, dynamic>? _unwrapDataMap(dynamic raw) {

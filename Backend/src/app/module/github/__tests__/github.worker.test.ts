@@ -8,11 +8,14 @@ import { FakeClock, FakeGitHub, FakeLlm } from "../../../../test/fakes";
 import { STUCK_SYNC_TIMEOUT_MS } from "../github.evidence";
 import {
   claimGithubSyncJob,
+  enqueueGithubSyncJob,
   isLeaseExpired,
   parseGithubRateLimitWait,
   processGithubSyncJob,
   recoverStuckGithubSyncJobs,
   resolveOverallSkillScore,
+  startGithubSyncWorker,
+  stopGithubSyncWorker,
 } from "../github.worker";
 
 interface InMemoryJob {
@@ -77,6 +80,7 @@ const SAMPLE_TS_SOURCE = [
 describe("Finding 10: github.worker lease fencing, failure caching, rate limits, non-GitHub score preservation, and quota/BVA", () => {
   const origBgUpdateMany = prisma.backgroundJob.updateMany;
   const origBgFindUnique = prisma.backgroundJob.findUnique;
+  const origBgFindMany = prisma.backgroundJob.findMany;
   const origBgUpdate = prisma.backgroundJob.update;
   const origProfileFindUnique = prisma.candidateProfile.findUnique;
   const origSkillFindMany = prisma.skill.findMany;
@@ -108,7 +112,9 @@ describe("Finding 10: github.worker lease fencing, failure caching, rate limits,
   afterEach(() => {
     (prisma.backgroundJob as any).updateMany = origBgUpdateMany;
     (prisma.backgroundJob as any).findUnique = origBgFindUnique;
+    (prisma.backgroundJob as any).findMany = origBgFindMany;
     (prisma.backgroundJob as any).update = origBgUpdate;
+    stopGithubSyncWorker();
     (prisma.candidateProfile as any).findUnique = origProfileFindUnique;
     (prisma.skill as any).findMany = origSkillFindMany;
     (prisma.gitHubRepo as any).update = origRepoUpdate;
@@ -1424,5 +1430,58 @@ describe("Finding 10: github.worker lease fencing, failure caching, rate limits,
     });
     assert.equal(jobAllGone.status, "FAILED");
     assert.ok(jobAllGone.errorSummary?.includes("gone-repo"));
+  });
+});
+
+describe("github.worker idle sleep and wake-on-enqueue", () => {
+  const origBgFindMany = prisma.backgroundJob.findMany;
+  const origBgUpdateMany = prisma.backgroundJob.updateMany;
+
+  afterEach(() => {
+    stopGithubSyncWorker();
+    (prisma.backgroundJob as any).findMany = origBgFindMany;
+    (prisma.backgroundJob as any).updateMany = origBgUpdateMany;
+  });
+
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it("stops polling immediately when idle, wakes on enqueue, and returns to idle", async () => {
+    let findManyCalls = 0;
+    let updateManyCalls = 0;
+    (prisma.backgroundJob as any).findMany = async () => {
+      findManyCalls += 1;
+      return [];
+    };
+    (prisma.backgroundJob as any).updateMany = async () => {
+      updateManyCalls += 1;
+      return { count: 0 };
+    };
+
+    startGithubSyncWorker({ config: { pollIntervalMs: 25 } });
+    await wait(90);
+    assert.equal(findManyCalls, 1);
+    assert.equal(updateManyCalls, 0);
+
+    enqueueGithubSyncJob("j-wake", { config: { pollIntervalMs: 25 } });
+    await wait(120);
+    assert.equal(findManyCalls, 2);
+  });
+
+  it("keeps polling while PROCESSING jobs exist and stops once cleared", async () => {
+    let findManyCalls = 0;
+    let updateManyCalls = 0;
+    (prisma.backgroundJob as any).findMany = async () => {
+      findManyCalls += 1;
+      return findManyCalls <= 2 ? [{ id: "j-proc", status: "PROCESSING" }] : [];
+    };
+    (prisma.backgroundJob as any).updateMany = async () => {
+      updateManyCalls += 1;
+      return { count: 0 };
+    };
+
+    startGithubSyncWorker({ config: { pollIntervalMs: 20 } });
+    await wait(130);
+    assert.equal(findManyCalls, 3);
+    assert.equal(updateManyCalls, 4);
   });
 });

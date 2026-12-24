@@ -48,3 +48,5 @@ MobileApp/**/google-services.json
 MobileApp/**/GoogleService-Info.plist
 
 _temp/
+
+BKASH_PAYMENT_README.md

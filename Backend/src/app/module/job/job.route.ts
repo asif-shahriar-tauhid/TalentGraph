@@ -1,15 +1,24 @@
 import { Router } from "express";
-import { auth } from "../../middleware/checkAuth";
+import { rateLimit } from "../../lib/rateLimit";
+import { auth, optionalAuth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { JobController } from "./job.controller";
 import { JobValidation } from "./job.validation";
 
 const jobRouter = Router();
+const parseJdRateLimit = rateLimit({
+  name: "job-parse-jd",
+  windowSeconds: 15 * 60,
+  max: 20,
+  ipMax: 40,
+  identity: (req) => req.user?.userId,
+});
 
 // Static routes MUST come before /:id
 jobRouter.post(
   "/parse-jd",
   auth("RECRUITER", "SUB_RECRUITER"),
+  parseJdRateLimit,
   validateRequest(JobValidation.parseJDZodSchema),
   JobController.parseJobDescription,
 );
@@ -23,7 +32,7 @@ jobRouter.post(
 
 jobRouter.get("/", JobController.getPublicJobs);
 
-jobRouter.get("/:id/requirements", JobController.getJobRequirements);
+jobRouter.get("/:id/requirements", optionalAuth(), JobController.getJobRequirements);
 
 jobRouter.post(
   "/:id/requirements",

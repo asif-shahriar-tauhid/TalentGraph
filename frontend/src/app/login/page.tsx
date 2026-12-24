@@ -4,11 +4,12 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowUpRight,
-  Building2,
+  ChevronDown,
   Eye,
   EyeOff,
   KeyRound,
   LockKeyhole,
+  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,6 +29,8 @@ import { LoginZodSchema } from "@/validation";
 const subscribeNoop = () => () => {};
 const getUrlErrorSnapshot = () =>
   new URLSearchParams(window.location.search).get("error");
+const getUrlRedirectSnapshot = () =>
+  new URLSearchParams(window.location.search).get("redirect");
 const getServerErrorSnapshot = () => null;
 
 export default function LoginPage() {
@@ -47,6 +50,16 @@ export default function LoginPage() {
     getUrlErrorSnapshot,
     getServerErrorSnapshot,
   );
+  const urlRedirect = useSyncExternalStore(
+    subscribeNoop,
+    getUrlRedirectSnapshot,
+    getServerErrorSnapshot,
+  );
+  const [adminOpenOverride, setAdminOpenOverride] = useState<boolean | null>(
+    null,
+  );
+  const isAdminOpen =
+    adminOpenOverride ?? Boolean(urlRedirect?.trim().startsWith("/admin"));
   const oauthError = dismissedOAuthError
     ? null
     : getOAuthErrorMessage(urlErrorCode);
@@ -116,7 +129,7 @@ export default function LoginPage() {
     }
   };
 
-  const handleRecruiterSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleAdminSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setDismissedOAuthError(true);
     setEmailError("");
@@ -259,144 +272,153 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <div className="relative my-4 flex items-center justify-center">
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 border-t border-zinc-200 dark:border-zinc-800"
-              />
-              <span className="relative bg-white dark:bg-[#121215] px-3 text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                or with workspace email
-              </span>
-            </div>
+            <div className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+              <button
+                aria-controls="admin-login-panel"
+                aria-expanded={isAdminOpen}
+                className="flex min-h-10 w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-orange-400 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+                onClick={() => setAdminOpenOverride(!isAdminOpen)}
+                type="button"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className="size-4 text-[#D4621A]"
+                  />
+                  <span>Admin sign-in</span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`size-4 transition-transform ${isAdminOpen ? "rotate-180" : ""}`}
+                />
+              </button>
 
-            <form className="space-y-4" onSubmit={handleRecruiterSubmit}>
-              <div className="min-w-0">
-                <label
-                  className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
-                  htmlFor="workspaceEmail"
+              {isAdminOpen && (
+                <form
+                  className="mt-4 space-y-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-[#0D0D0F]/70"
+                  id="admin-login-panel"
+                  onSubmit={handleAdminSubmit}
                 >
-                  Workspace Email
-                </label>
-                <div className="relative">
-                  <Building2
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500"
-                  />
-                  <input
-                    aria-describedby={
-                      emailError ? "workspaceEmailError" : "emailHelperText"
-                    }
-                    aria-invalid={Boolean(emailError)}
-                    autoComplete="username"
-                    className="h-11 w-full min-w-0 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#0D0D0F] pl-10 pr-3 text-sm text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
-                    id="workspaceEmail"
-                    name="email"
-                    onChange={(event) => {
-                      setEmail(event.target.value);
-                      setEmailError("");
-                    }}
-                    placeholder="name@company.com"
-                    required
-                    type="email"
-                    value={email}
-                  />
-                </div>
-                {emailError ? (
-                  <p
-                    className="mt-1.5 text-xs text-red-700 dark:text-red-400"
-                    id="workspaceEmailError"
-                  >
-                    {emailError}
-                  </p>
-                ) : (
-                  <p
-                    className="mt-1.5 text-xs leading-relaxed text-zinc-500"
-                    id="emailHelperText"
-                  >
-                    Company domain required for verified team workspaces.
-                    Personal webmails rejected.
-                  </p>
-                )}
-              </div>
-
-              <div className="min-w-0">
-                <div className="mb-1.5 flex items-center justify-between gap-3">
-                  <label
-                    className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
-                    htmlFor="workspacePassword"
-                  >
-                    Password
-                  </label>
-                  <Link
-                    className="shrink-0 text-xs font-medium text-orange-700 dark:text-orange-400 transition-colors hover:text-orange-700 dark:hover:text-orange-300 hover:underline"
-                    href="/forgot-password"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <KeyRound
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500"
-                  />
-                  <input
-                    aria-describedby={
-                      passwordError ? "workspacePasswordError" : undefined
-                    }
-                    aria-invalid={Boolean(passwordError)}
-                    autoComplete="current-password"
-                    className="h-11 w-full min-w-0 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#0D0D0F] pl-10 pr-11 text-sm text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
-                    id="workspacePassword"
-                    name="password"
-                    onChange={(event) => {
-                      setPassword(event.target.value);
-                      setPasswordError("");
-                    }}
-                    placeholder="••••••••"
-                    required
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                  />
-                  <button
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 flex items-center px-3.5 text-zinc-500 transition-colors hover:text-zinc-950 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-orange-400"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    type="button"
-                  >
-                    {showPassword ? (
-                      <EyeOff aria-hidden="true" className="size-[18px]" />
+                  <div className="min-w-0">
+                    <label
+                      className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+                      htmlFor="adminEmail"
+                    >
+                      Admin Email
+                    </label>
+                    <div className="relative">
+                      <ShieldCheck
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500"
+                      />
+                      <input
+                        aria-describedby={
+                          emailError ? "adminEmailError" : "adminEmailHelperText"
+                        }
+                        aria-invalid={Boolean(emailError)}
+                        autoComplete="username"
+                        className="h-11 w-full min-w-0 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0D0D0F] pl-10 pr-3 text-sm text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
+                        id="adminEmail"
+                        name="email"
+                        onChange={(event) => {
+                          setEmail(event.target.value);
+                          setEmailError("");
+                        }}
+                        placeholder="admin@talentgraph.com"
+                        required
+                        type="email"
+                        value={email}
+                      />
+                    </div>
+                    {emailError ? (
+                      <p
+                        className="mt-1.5 text-xs text-red-700 dark:text-red-400"
+                        id="adminEmailError"
+                      >
+                        {emailError}
+                      </p>
                     ) : (
-                      <Eye aria-hidden="true" className="size-[18px]" />
+                      <p
+                        className="mt-1.5 text-xs leading-relaxed text-zinc-500"
+                        id="adminEmailHelperText"
+                      >
+                        Restricted to System Administrators.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="min-w-0">
+                    <label
+                      className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+                      htmlFor="adminPassword"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <KeyRound
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-zinc-500"
+                      />
+                      <input
+                        aria-describedby={
+                          passwordError ? "adminPasswordError" : undefined
+                        }
+                        aria-invalid={Boolean(passwordError)}
+                        autoComplete="current-password"
+                        className="h-11 w-full min-w-0 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0D0D0F] pl-10 pr-11 text-sm text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-500 focus:border-[#D4621A] focus:outline-none focus:ring-1 focus:ring-[#D4621A]"
+                        id="adminPassword"
+                        name="password"
+                        onChange={(event) => {
+                          setPassword(event.target.value);
+                          setPasswordError("");
+                        }}
+                        placeholder="••••••••"
+                        required
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                      />
+                      <button
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute inset-y-0 right-0 flex items-center px-3.5 text-zinc-500 transition-colors hover:text-zinc-950 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-orange-400"
+                        onClick={() => setShowPassword((visible) => !visible)}
+                        type="button"
+                      >
+                        {showPassword ? (
+                          <EyeOff aria-hidden="true" className="size-[18px]" />
+                        ) : (
+                          <Eye aria-hidden="true" className="size-[18px]" />
+                        )}
+                      </button>
+                    </div>
+                    {passwordError && (
+                      <p
+                        className="mt-1.5 text-xs text-red-700 dark:text-red-400"
+                        id="adminPasswordError"
+                      >
+                        {passwordError}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={isPending}
+                    type="submit"
+                  >
+                    {isLoginPending ? (
+                      <span
+                        aria-hidden="true"
+                        className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      />
+                    ) : null}
+                    {isLoginPending ? "Signing in…" : "Sign In as Admin"}
+                    {!isLoginPending && (
+                      <ArrowRight aria-hidden="true" className="size-4" />
                     )}
                   </button>
-                </div>
-                {passwordError && (
-                  <p
-                    className="mt-1.5 text-xs text-red-700 dark:text-red-400"
-                    id="workspacePasswordError"
-                  >
-                    {passwordError}
-                  </p>
-                )}
-              </div>
-
-              <button
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D4621A] px-4 py-3 text-sm font-semibold text-[#18181B] transition-colors hover:bg-[#b85215] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={isPending}
-                type="submit"
-              >
-                {isLoginPending ? (
-                  <span
-                    aria-hidden="true"
-                    className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-                  />
-                ) : null}
-                {isLoginPending ? "Signing in…" : "Sign In as Recruiter"}
-                {!isLoginPending && (
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                )}
-              </button>
-            </form>
+                </form>
+              )}
+            </div>
 
             <div className="mt-6 border-t border-zinc-200 dark:border-zinc-800 pt-5 text-center">
               <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-sm">

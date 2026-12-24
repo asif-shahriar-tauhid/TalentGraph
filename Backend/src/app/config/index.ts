@@ -98,6 +98,24 @@ export const validateProductionGoogleCallbackUrl = (opts: {
   };
 };
 
+export const DEFAULT_GEMINI_CHAT_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+] as const;
+
+const parseChatbotEnabled = (raw?: string): boolean => {
+  const normalized = (raw ?? "").trim().toLowerCase();
+  return normalized !== "false" && normalized !== "0" && normalized !== "no";
+};
+
+const parseCsvList = (raw: string | undefined, fallback: readonly string[]): string[] => {
+  const entries = (raw ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return entries.length > 0 ? entries : [...fallback];
+};
+
 export const parseDurationToMs = (raw: string | undefined, fallbackMs: number): number => {
   const trimmed = (raw ?? "").trim();
   if (!trimmed) return fallbackMs;
@@ -144,6 +162,17 @@ const backendUrl = rawBackendUrl || "http://localhost:5000";
 const googleClientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
 const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || "").trim();
 const googleCallbackUrl = (process.env.GOOGLE_CALLBACK_URL || "").trim();
+const bkashBaseUrl = (process.env.BKASH_BASE_URL || "").trim().replace(/\/+$/, "");
+const bkashUsername = (process.env.BKASH_USERNAME || "").trim();
+const bkashPassword = (process.env.BKASH_PASSWORD || "").trim();
+const bkashAppKey = (process.env.BKASH_APP_KEY || "").trim();
+const bkashAppSecret = (process.env.BKASH_APP_SECRET || "").trim();
+const bkashCallbackUrl =
+  (process.env.BKASH_CALLBACK_URL || "").trim() ||
+  `${backendUrl.replace(/\/+$/, "")}/api/v1/payments/bkash/callback`;
+const mobilePaymentCallbackUrl =
+  (process.env.MOBILE_PAYMENT_CALLBACK_URL || "").trim() ||
+  "talentgraph://payment/callback";
 
 if (isProduction) {
   const problems: string[] = [];
@@ -168,6 +197,18 @@ if (isProduction) {
   }
   if (googleClientSecret && PLACEHOLDER.test(googleClientSecret)) {
     problems.push("GOOGLE_CLIENT_SECRET must not be a placeholder value");
+  }
+  const bkashEntries: Array<[string, string]> = [
+    ["BKASH_BASE_URL", bkashBaseUrl],
+    ["BKASH_USERNAME", bkashUsername],
+    ["BKASH_PASSWORD", bkashPassword],
+    ["BKASH_APP_KEY", bkashAppKey],
+    ["BKASH_APP_SECRET", bkashAppSecret],
+  ];
+  for (const [key, value] of bkashEntries) {
+    if (value && PLACEHOLDER.test(value)) {
+      problems.push(`${key} must not be a placeholder value`);
+    }
   }
   const googleCallbackCheck = validateProductionGoogleCallbackUrl({
     googleCallbackUrl,
@@ -228,24 +269,13 @@ export default {
   google_client_secret: googleClientSecret,
   google_callback_url: googleCallbackUrl,
   mobile_callback_url: process.env.MOBILE_CALLBACK_URL || "talentgraph://auth/callback",
-  mobile_payment_callback_url: (
-    process.env.MOBILE_PAYMENT_CALLBACK_URL || "talentgraph://payment/callback"
-  ).trim(),
-  bkash_base_url: (
-    process.env.BKASH_BASE_URL || "https://tokenized.sandbox.bka.sh/v1.2.0-beta"
-  )
-    .trim()
-    .replace(/\/+$/, ""),
-  bkash_app_key: (process.env.BKASH_APP_KEY || "").trim(),
-  bkash_app_secret: (process.env.BKASH_APP_SECRET || "").trim(),
-  bkash_username: (process.env.BKASH_USERNAME || "").trim(),
-  bkash_password: (process.env.BKASH_PASSWORD || "").trim(),
-  bkash_callback_url: (
-    process.env.BKASH_CALLBACK_URL ||
-    (isProduction
-      ? `${primaryFrontendUrl}/api/v1/payments/bkash/callback`
-      : `${backendUrl.replace(/\/+$/, "")}/api/v1/payments/bkash/callback`)
-  ).trim(),
+  mobile_payment_callback_url: mobilePaymentCallbackUrl,
+  bkash_base_url: bkashBaseUrl,
+  bkash_username: bkashUsername,
+  bkash_password: bkashPassword,
+  bkash_app_key: bkashAppKey,
+  bkash_app_secret: bkashAppSecret,
+  bkash_callback_url: bkashCallbackUrl,
   cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   cloudinary_api_key: process.env.CLOUDINARY_API_KEY,
   cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET,
@@ -260,5 +290,7 @@ export default {
   openrouter_api_key_fallback: process.env.OPENROUTER_API_KEY_1 || "",
   openrouter_model:
     process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
+  chatbot_enabled: parseChatbotEnabled(process.env.CHATBOT_ENABLED),
+  gemini_chat_models: parseCsvList(process.env.GEMINI_CHAT_MODELS, DEFAULT_GEMINI_CHAT_MODELS),
   token_encryption_key: tokenEncryptionKey,
 };

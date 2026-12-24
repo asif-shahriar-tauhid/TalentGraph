@@ -19,11 +19,14 @@ import {
 } from "./app/module/assessment/assessment.route";
 import { AuthRoutes } from "./app/module/auth/auth.route";
 import { CandidateProfileRoutes } from "./app/module/candidateProfile/candidateProfile.route";
+import { ChatRoutes } from "./app/module/chat/chat.route";
 import { CompanyRoutes } from "./app/module/company/company.route";
+import { CvBuilderRoutes } from "./app/module/cvBuilder/cvBuilder.route";
 import { GithubRoutes } from "./app/module/github/github.route";
 import { JobRoutes, RecruiterJobRoutes } from "./app/module/job/job.route";
 import { NotificationRoutes } from "./app/module/notification/notification.route";
 import { PaymentRoutes } from "./app/module/payment/payment.route";
+import { normalizeCallbackHint } from "./app/module/payment/payment.plans";
 import {
   CandidateSkillRoutes,
   SkillRoutes,
@@ -62,6 +65,7 @@ app.use(
       callback(new AppError(httpStatus.FORBIDDEN, `Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
+    exposedHeaders: ["Content-Disposition"],
   }),
 );
 
@@ -69,8 +73,15 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
-// Health Check
-app.get("/", (_req, res) => {
+// Health Check (also catches misconfigured bKash callbacks landing on root with ?paymentID=...)
+app.get("/", (req, res) => {
+  const paymentID = typeof req.query.paymentID === "string" ? req.query.paymentID.trim() : "";
+  if (paymentID) {
+    const status = normalizeCallbackHint(req.query.status);
+    const params = new URLSearchParams({ paymentID, status });
+    res.redirect(302, `/api/v1/payments/bkash/callback?${params.toString()}`);
+    return;
+  }
   res.status(httpStatus.OK).json({
     success: true,
     message: "TalentGraph Backend is healthy and running.",
@@ -84,6 +95,7 @@ app.use("/api/v1/skills", SkillRoutes);
 app.use("/api/v1/candidate/applications", CandidateApplicationRoutes);
 app.use("/api/v1/candidate/assessments", CandidateAssessmentRoutes);
 app.use("/api/v1/candidate/github", GithubRoutes);
+app.use("/api/v1/candidate/cv-builder", CvBuilderRoutes);
 app.use("/api/v1/candidate", CandidateProfileRoutes);
 app.use("/api/v1/candidate", CandidateSkillRoutes);
 app.use("/api/v1/applications", ApplicationRoutes);
@@ -95,6 +107,7 @@ app.use("/api/v1/jobs", JobRoutes);
 app.use("/api/v1/notifications", NotificationRoutes);
 app.use("/api/v1/payments", PaymentRoutes);
 app.use("/api/v1/admin", AdminRoutes);
+app.use("/api/v1/chat", ChatRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);

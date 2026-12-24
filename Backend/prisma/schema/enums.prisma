@@ -82,10 +82,17 @@ enum PaymentGateway {
 }
 
 enum PaymentStatus {
+  UNPAID
   PENDING
-  SUCCESS
+  COMPLETED
   FAILED
+  CANCELLED
   REFUNDED
+}
+
+enum PaymentClientType {
+  WEB
+  MOBILE
 }
 
 enum SubscriptionStatus {

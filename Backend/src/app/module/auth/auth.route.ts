@@ -9,8 +9,6 @@ const router = Router();
 
 const MIN = 60;
 const limits = {
-  register: rateLimit({ name: "register", windowSeconds: 60 * MIN, max: 5, ipMax: 15, identity: emailIdentity }),
-  verifyEmail: rateLimit({ name: "verify-email", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   login: rateLimit({ name: "login", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   github: rateLimit({ name: "github", windowSeconds: 15 * MIN, max: 20 }),
   githubUrl: rateLimit({ name: "github-url", windowSeconds: 15 * MIN, max: 30 }),
@@ -22,20 +20,6 @@ const limits = {
   resetPassword: rateLimit({ name: "reset-password", windowSeconds: 15 * MIN, max: 10, ipMax: 25, identity: emailIdentity }),
   changePassword: rateLimit({ name: "change-password", windowSeconds: 15 * MIN, max: 10 }),
 };
-
-router.post(
-  "/register",
-  validateRequest(AuthValidation.RegisterZodSchema),
-  limits.register,
-  AuthController.registerUser,
-);
-
-router.post(
-  "/verify-email",
-  validateRequest(AuthValidation.VerifyEmailZodSchema),
-  limits.verifyEmail,
-  AuthController.verifyEmail,
-);
 
 router.post(
   "/login",

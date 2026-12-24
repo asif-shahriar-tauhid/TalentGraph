@@ -729,9 +729,9 @@ class _SubscriptionComparisonScreenState
   ) {
     final isDownloading = subState.downloadingReceiptTxId == tx.id;
     final statusColor = switch (tx.status) {
-      'SUCCESS' => tokens.success,
-      'PENDING' => tokens.warning,
-      'FAILED' => tokens.destructive,
+      'COMPLETED' || 'SUCCESS' => tokens.success,
+      'PENDING' || 'UNPAID' => tokens.warning,
+      'FAILED' || 'CANCELLED' => tokens.destructive,
       _ => tokens.textSecondary,
     };
 

@@ -102,6 +102,10 @@ export function ThemeProvider({
     root.classList.toggle("dark", resolvedTheme === "dark");
     root.classList.toggle("light", resolvedTheme === "light");
     root.style.colorScheme = resolvedTheme;
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+    if (favicon) {
+      favicon.href = resolvedTheme === "dark" ? "/dark.svg" : "/light.svg";
+    }
   }, [resolvedTheme]);
 
   const setTheme = useCallback((nextTheme: Theme) => {

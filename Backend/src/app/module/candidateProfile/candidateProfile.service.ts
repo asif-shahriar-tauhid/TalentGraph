@@ -6,10 +6,12 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
 import {
-  MONTHLY_SYNC_LIMIT,
   computeQuotaWindow,
   getDhakaMonthDetails,
+  getMonthlySyncLimit,
 } from "../github/github.helpers";
+import { syncExpiredSubscriptionsForCandidate } from "../payment/payment.service";
+import { enqueueCvParsingJob } from "./cv.worker";
 import type {
   ICandidateProfileResponse,
   IUpdateCandidateProfilePayload,
@@ -76,6 +78,7 @@ const formatCandidateProfile = (
       evidenceCount: s.evidence.length,
     }));
 
+  const syncLimit = getMonthlySyncLimit(profile.subscriptionTier);
   return {
     id: profile.id,
     userId: user.id,
@@ -88,9 +91,9 @@ const formatCandidateProfile = (
     cvUrl: profile.cvUrl,
     subscriptionTier: profile.subscriptionTier,
     syncQuota: {
-      total: MONTHLY_SYNC_LIMIT,
+      total: syncLimit,
       used: quotaWindow.used,
-      remaining: Math.max(0, MONTHLY_SYNC_LIMIT - quotaWindow.used),
+      remaining: Math.max(0, syncLimit - quotaWindow.used),
       resetAt: quotaWindow.resetAt,
     },
     verifiedSkills,
@@ -140,6 +143,13 @@ const getCandidateProfile = async (
         },
       },
     });
+  }
+
+  if (
+    profile.subscriptionTier !== "FREE" &&
+    typeof prisma.subscription?.findMany === "function"
+  ) {
+    profile.subscriptionTier = await syncExpiredSubscriptionsForCandidate(profile.id, now);
   }
 
   return formatCandidateProfile(user, profile, now);
@@ -361,7 +371,6 @@ const uploadCV = async (
         shouldDeletePrevious = refCount === 0;
       }
 
-      // shortcut: BackgroundJob stored in DB without queue worker trigger, upgrade when n8n/BullMQ consumer is hooked up
       const backgroundJob = await tx.backgroundJob.create({
         data: {
           type: "CV_PARSING",
@@ -395,6 +404,12 @@ const uploadCV = async (
   if (txResult.shouldDeletePrevious && txResult.previousCvPublicId) {
     await storage.deleteRaw(txResult.previousCvPublicId);
   }
+
+  enqueueCvParsingJob(txResult.backgroundJob.id, {
+    buffer: file.buffer,
+    mimeType: file.mimetype,
+    fileName: file.originalname,
+  });
 
   return {
     cvUrl: uploadResult.secure_url,

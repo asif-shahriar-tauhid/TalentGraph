@@ -1,152 +1,109 @@
-import apiClient, { attemptTokenRefresh, getBaseUrl } from "@/lib/apiClient";
-import { getClientAuthToken } from "@/lib/authUtils";
+import apiClient from "@/lib/apiClient";
 import type {
+  AdminPaymentSummary,
+  AdminPaymentView,
   ApiResponse,
-  CreateBkashCheckoutPayload,
-  CreateBkashCheckoutResponse,
-  PaymentTransactionsData,
-  PaymentTransactionsFilter,
+  InitiatePaymentPayload,
+  PaymentEntitlements,
+  PaymentInvoiceResult,
+  PaymentListFilter,
+  PaymentPlanDefinition,
+  PaymentView,
 } from "@/types";
 import { buildQueryParams } from "./queryUtils";
 
-export interface PaymentReceiptBlobResult {
-  blob: Blob;
-  filename: string;
-  contentType: string;
-}
+export const getPaymentPlans = async (): Promise<
+  ApiResponse<PaymentPlanDefinition[]>
+> => {
+  return apiClient("/payments/plans", {
+    method: "GET",
+  });
+};
 
-function extractReceiptFilename(
-  header: string | null,
-  transactionId: string,
-): string {
-  const sanitizedFallbackId = transactionId.replace(/[^a-zA-Z0-9_-]/g, "");
-  const defaultFilename = `TalentGraph-Receipt-${sanitizedFallbackId || "payment"}.pdf`;
-
-  if (!header) return defaultFilename;
-
-  const utf8Match = header.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;]+)/i);
-  let rawName = "";
-
-  if (utf8Match?.[1]) {
-    const candidate = utf8Match[1].trim().replace(/^["']|["']$/g, "");
-    try {
-      rawName = decodeURIComponent(candidate);
-    } catch {
-      rawName = candidate;
-    }
-  } else {
-    const quotedMatch = header.match(/filename\s*=\s*"([^"]+)"/i);
-    const plainMatch = header.match(/filename\s*=\s*([^;]+)/i);
-    rawName = (quotedMatch?.[1] ?? plainMatch?.[1] ?? "")
-      .trim()
-      .replace(/^["']|["']$/g, "");
-  }
-
-  const sanitized = rawName.replace(/[/\\]/g, "").trim();
-  return sanitized || defaultFilename;
-}
-
-export const createBkashCheckout = async (
-  payload: CreateBkashCheckoutPayload = {
-    plan: "CANDIDATE_PREMIUM",
-    platform: "web",
-  },
-): Promise<ApiResponse<CreateBkashCheckoutResponse>> => {
-  return apiClient("/payments/bkash/create", {
+export const initiatePayment = async (
+  payload: InitiatePaymentPayload,
+): Promise<ApiResponse<PaymentView>> => {
+  return apiClient("/payments/initiate", {
     method: "POST",
     body: {
-      plan: payload.plan,
-      platform: payload.platform ?? "web",
+      ...payload,
+      clientType: "WEB",
     },
   });
 };
 
-export const getMyTransactions = async (
-  filters?: PaymentTransactionsFilter,
-): Promise<ApiResponse<PaymentTransactionsData>> => {
-  return apiClient("/payments/transactions", {
+export const getPaymentStatus = async (
+  paymentId: string,
+): Promise<ApiResponse<PaymentView>> => {
+  return apiClient(`/payments/${encodeURIComponent(paymentId)}/status`, {
+    method: "GET",
+  });
+};
+
+export const getMyPayments = async (
+  filters?: PaymentListFilter,
+): Promise<ApiResponse<PaymentView[]>> => {
+  return apiClient("/payments/my-payments", {
     method: "GET",
     query: buildQueryParams(filters),
   });
 };
 
-export const getAdminTransactions = async (
-  filters?: PaymentTransactionsFilter,
-): Promise<ApiResponse<PaymentTransactionsData>> => {
-  return apiClient("/payments/transactions", {
+export const getPaymentEntitlements = async (): Promise<
+  ApiResponse<PaymentEntitlements>
+> => {
+  return apiClient("/payments/entitlements", {
+    method: "GET",
+  });
+};
+
+export const getPaymentInvoice = async (
+  paymentId: string,
+): Promise<ApiResponse<PaymentInvoiceResult>> => {
+  return apiClient(`/payments/${encodeURIComponent(paymentId)}/invoice`, {
+    method: "GET",
+  });
+};
+
+export const adminListPaymentTransactions = async (
+  filters?: PaymentListFilter,
+): Promise<ApiResponse<AdminPaymentView[]>> => {
+  return apiClient("/payments/admin/transactions", {
     method: "GET",
     query: buildQueryParams(filters),
   });
 };
 
-export const fetchTransactionReceiptPdfBlob = async (
-  transactionId: string,
-): Promise<PaymentReceiptBlobResult> => {
-  const baseUrl = getBaseUrl();
-  const encodedId = encodeURIComponent(transactionId);
-  const url = `${baseUrl}/payments/transactions/${encodedId}/receipt.pdf`;
+export const adminGetPaymentSummary = async (): Promise<
+  ApiResponse<AdminPaymentSummary>
+> => {
+  return apiClient("/payments/admin/summary", {
+    method: "GET",
+  });
+};
 
-  const doFetch = async (tokenOverride?: string | null) => {
-    const headers = new Headers();
-    const token = tokenOverride ?? getClientAuthToken();
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    return fetch(url, {
-      method: "GET",
-      credentials: "include",
-      headers,
-    });
-  };
-
-  let response = await doFetch();
-
-  if (response.status === 401 && typeof window !== "undefined") {
-    const newAccessToken = await attemptTokenRefresh();
-    if (newAccessToken) {
-      response = await doFetch(newAccessToken);
-    }
-  }
-
-  if (!response.ok) {
-    let message = "";
-    try {
-      const parsed = (await response.json()) as { message?: string };
-      if (parsed?.message) message = parsed.message;
-    } catch {
-      // Ignore non-JSON error responses
-    }
-    throw new Error(
-      message || `Failed to download receipt (HTTP ${response.status})`,
-    );
-  }
-
-  const contentType =
-    response.headers.get("content-type") || "application/pdf";
-  const filename = extractReceiptFilename(
-    response.headers.get("content-disposition"),
-    transactionId,
+export const adminReconcilePayment = async (
+  paymentId: string,
+  justification: string,
+): Promise<ApiResponse<PaymentView>> => {
+  return apiClient(
+    `/payments/admin/transactions/${encodeURIComponent(paymentId)}/reconcile`,
+    {
+      method: "POST",
+      body: { justification },
+    },
   );
-  const blob = await response.blob();
-
-  return { blob, filename, contentType };
 };
 
-export const downloadTransactionReceiptPdf = async (
-  transactionId: string,
-): Promise<void> => {
-  const { blob, filename } = await fetchTransactionReceiptPdfBlob(transactionId);
-  const objectUrl = URL.createObjectURL(blob);
-
-  try {
-    const anchor = document.createElement("a");
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    anchor.rel = "noopener noreferrer";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  } finally {
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
-  }
+export const adminRefundPayment = async (
+  paymentId: string,
+  reason: string,
+): Promise<ApiResponse<PaymentView>> => {
+  return apiClient(
+    `/payments/admin/transactions/${encodeURIComponent(paymentId)}/refund`,
+    {
+      method: "POST",
+      body: { reason },
+    },
+  );
 };
