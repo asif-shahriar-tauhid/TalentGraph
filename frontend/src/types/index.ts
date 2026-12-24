@@ -5,6 +5,7 @@ export * from "./auth.types";
 export * from "./candidate.types";
 export * from "./chat.types";
 export * from "./company.types";
+export * from "./cvBuilder.types";
 export * from "./dashboard.types";
 export * from "./job.types";
 export * from "./notification.types";

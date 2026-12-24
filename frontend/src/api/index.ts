@@ -5,6 +5,7 @@ export * from "./auth.api";
 export * from "./candidate.api";
 export * from "./chat.api";
 export * from "./company.api";
+export * from "./cvBuilder.api";
 export * from "./job.api";
 export * from "./notification.api";
 export * from "./payment.api";

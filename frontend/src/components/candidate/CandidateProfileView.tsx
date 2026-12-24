@@ -19,6 +19,7 @@ import {
   Save,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -142,6 +143,7 @@ export function CandidateProfileView() {
     degree: "",
     fieldOfStudy: "",
     endDate: "",
+    result: "",
     description: "",
   });
   const [educationError, setEducationError] = useState("");
@@ -288,6 +290,9 @@ export function CandidateProfileView() {
         ...(educationDraft.endDate.trim()
           ? { endDate: educationDraft.endDate.trim() }
           : {}),
+        ...(educationDraft.result.trim()
+          ? { result: educationDraft.result.trim() }
+          : {}),
         ...(educationDraft.description.trim()
           ? { description: educationDraft.description.trim() }
           : {}),
@@ -298,6 +303,7 @@ export function CandidateProfileView() {
       degree: "",
       fieldOfStudy: "",
       endDate: "",
+      result: "",
       description: "",
     });
     setEducationError("");
@@ -713,18 +719,31 @@ export function CandidateProfileView() {
                       placeholder="Field of study"
                       value={educationDraft.fieldOfStudy}
                     />
-                    <div className="flex min-w-0 gap-2">
+                    <input
+                      aria-label="Graduation year or end date"
+                      className={inputClass}
+                      onChange={(e) =>
+                        setEducationDraft((d) => ({
+                          ...d,
+                          endDate: e.target.value,
+                        }))
+                      }
+                      placeholder="Year / End date"
+                      value={educationDraft.endDate}
+                    />
+                    <div className="flex min-w-0 gap-2 sm:col-span-2">
                       <input
-                        aria-label="Graduation year or end date"
+                        aria-label="Academic result or CGPA"
                         className={inputClass}
+                        maxLength={100}
                         onChange={(e) =>
                           setEducationDraft((d) => ({
                             ...d,
-                            endDate: e.target.value,
+                            result: e.target.value,
                           }))
                         }
-                        placeholder="Year / End date"
-                        value={educationDraft.endDate}
+                        placeholder="Result / CGPA (e.g. CGPA 3.85 / 4.00)"
+                        value={educationDraft.result}
                       />
                       <button
                         aria-label="Add academic entry"
@@ -757,9 +776,17 @@ export function CandidateProfileView() {
                           key={`${entry.institution}-${idx}`}
                         >
                           <div className="min-w-0">
-                            <p className="break-words text-sm font-semibold">
-                              {entry.institution}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="break-words text-sm font-semibold">
+                                {entry.institution}
+                              </p>
+                              {typeof entry.result === "string" &&
+                                entry.result.trim() && (
+                                  <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                                    {entry.result.trim()}
+                                  </span>
+                                )}
+                            </div>
                             <p className={quietTextClass}>
                               {[
                                 entry.degree,
@@ -858,29 +885,41 @@ export function CandidateProfileView() {
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                    cvStatusValue === "COMPLETED"
-                      ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-                      : cvStatusValue === "FAILED"
-                        ? "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200"
-                        : cvStatusValue === "PENDING" ||
-                            cvStatusValue === "PROCESSING"
-                          ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
-                          : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-                  }`}
-                >
-                  {cvStatusValue === "COMPLETED"
-                    ? "Parsed"
-                    : cvStatusValue === "PENDING" ||
-                        cvStatusValue === "PROCESSING"
-                      ? `Parsing (${cvStatusValue})`
-                      : cvStatusValue === "FAILED"
-                        ? "Parse failed"
-                        : cvUrl
-                          ? "Uploaded"
-                          : "No CV uploaded"}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/candidate/cv-builder"
+                    className={secondaryButtonClass}
+                  >
+                    <Sparkles
+                      aria-hidden="true"
+                      className="size-4 text-[#E85D04] dark:text-[#F97316]"
+                    />
+                    Open ATS CV Builder
+                  </Link>
+                  <span
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                      cvStatusValue === "COMPLETED"
+                        ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                        : cvStatusValue === "FAILED"
+                          ? "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200"
+                          : cvStatusValue === "PENDING" ||
+                              cvStatusValue === "PROCESSING"
+                            ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                            : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                    }`}
+                  >
+                    {cvStatusValue === "COMPLETED"
+                      ? "Parsed"
+                      : cvStatusValue === "PENDING" ||
+                          cvStatusValue === "PROCESSING"
+                        ? `Parsing (${cvStatusValue})`
+                        : cvStatusValue === "FAILED"
+                          ? "Parse failed"
+                          : cvUrl
+                            ? "Uploaded"
+                            : "No CV uploaded"}
+                  </span>
+                </div>
               </div>
 
               {cvUrl ? (
@@ -1423,10 +1462,21 @@ export function CandidateProfileView() {
                   <h3 className="font-semibold">Academic background</h3>
                   <ul className="mt-2 space-y-2">
                     {education.map((entry, idx) => (
-                      <li key={`${entry.institution}-${idx}`}>
-                        {entry.degree && <span>{entry.degree} · </span>}
-                        {entry.institution}
-                        {entry.endDate && ` · ${entry.endDate}`}
+                      <li
+                        className="flex flex-wrap items-center gap-2"
+                        key={`${entry.institution}-${idx}`}
+                      >
+                        <span>
+                          {entry.degree && <span>{entry.degree} · </span>}
+                          {entry.institution}
+                          {entry.endDate && ` · ${entry.endDate}`}
+                        </span>
+                        {typeof entry.result === "string" &&
+                          entry.result.trim() && (
+                            <span className="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                              {entry.result.trim()}
+                            </span>
+                          )}
                       </li>
                     ))}
                   </ul>
