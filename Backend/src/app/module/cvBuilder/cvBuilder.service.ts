@@ -1,6 +1,11 @@
 import httpStatus from "http-status";
 import type { Prisma, SubscriptionTier } from "../../../generated/prisma/client";
 import {
+  deleteFromCloudinary,
+  uploadToCloudinary,
+} from "../../lib/cloudinary";
+import { hasValidSignature } from "../../lib/fileSignature";
+import {
   type LlmJsonCallResult,
   type LlmLiteJsonCallOptions,
   generateLiteStructuredJson as defaultGenerateLiteStructuredJson,
@@ -8,18 +13,25 @@ import {
 import { prisma as defaultPrisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
+import type { ICvStorage } from "../candidateProfile/candidateProfile.service";
 import { getDhakaMonthDetails } from "../github/github.helpers";
 import { syncExpiredSubscriptionsForCandidate } from "../payment/payment.service";
+import { generateCvDocx } from "./cvBuilder.docx";
 import {
   type CvBootstrapData,
   type CvBootstrapRepoItem,
   type CvDraft,
   type CvEducationItem,
+  type CvExportBufferResult,
+  type CvExportFormat,
+  type CvExportRequestInput,
   type CvGenerateRequestInput,
   type CvGenerateResponseData,
   type CvProfileMissingField,
   type CvProfileReadiness,
   type CvQuotaStatus,
+  type CvSaveToProfileInput,
+  type CvSaveToProfileResponseData,
   type CvSyncedRepoFact,
   type CvSyncedSkillItem,
   MAX_CV_REPOS,
@@ -32,7 +44,21 @@ import {
   sanitizeCvDraft,
   stripTalentGraphScores,
 } from "./cvBuilder.mapper";
+import { buildCvDownloadFilename, generateCvPdf } from "./cvBuilder.pdf";
 import { cvDraftSchema, isSafeHttpUrl } from "./cvBuilder.validation";
+
+export type { ICvStorage };
+
+const defaultCvStorage: ICvStorage = {
+  uploadRaw: (buffer, folder, options = {}) =>
+    uploadToCloudinary(buffer, folder, { resource_type: "raw", ...options }),
+  deleteRaw: (publicId) => deleteFromCloudinary(publicId, "raw"),
+};
+
+const CV_CONTENT_TYPES: Record<CvExportFormat, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
 
 export const CV_GENERATION_JOB_TYPE = "CV_GENERATION";
 
@@ -127,6 +153,15 @@ export interface CvBuilderPrismaTx {
     query: TemplateStringsArray,
     ...values: unknown[]
   ): Promise<T>;
+  candidateProfile?: {
+    update(args: {
+      where: { id: string };
+      data: { cvUrl: string; cvPublicId: string };
+    }): Promise<{ id: string; cvUrl: string; cvPublicId: string }>;
+  };
+  application?: {
+    count(args: { where: Prisma.ApplicationWhereInput }): Promise<number>;
+  };
   backgroundJob: {
     count(args: {
       where: {
@@ -205,8 +240,30 @@ export interface CvBuilderServiceDeps {
     candidateId: string,
     now?: Date,
   ) => Promise<SubscriptionTier>;
+  storage?: ICvStorage;
   clock?: Clock;
 }
+
+const buildCvReferenceWhere = (
+  candidateId: string,
+  cvUrl: string,
+  cvPublicId: string,
+): Prisma.ApplicationWhereInput | null => {
+  const cvConditions: Prisma.ApplicationWhereInput[] = [];
+  if (cvUrl) {
+    cvConditions.push({ cvSnapshotUrl: cvUrl });
+  }
+  if (cvPublicId) {
+    cvConditions.push({ cvSnapshotUrl: { contains: cvPublicId } });
+  }
+  if (cvConditions.length === 0) {
+    return null;
+  }
+  return {
+    candidateId,
+    OR: cvConditions,
+  };
+};
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -594,6 +651,7 @@ export const createCvBuilderService = (deps: CvBuilderServiceDeps = {}) => {
     deps.prisma ?? (defaultPrisma as unknown as CvBuilderPrismaClient);
   const runLiteJson =
     deps.generateLiteStructuredJson ?? defaultGenerateLiteStructuredJson;
+  const storage: ICvStorage = deps.storage ?? defaultCvStorage;
   const clock: Clock = deps.clock ?? systemClock;
   const hasCustomPrisma = Boolean(deps.prisma);
 
@@ -1060,9 +1118,173 @@ export const createCvBuilderService = (deps: CvBuilderServiceDeps = {}) => {
     };
   };
 
+  const exportCvBuffer = async (
+    input: CvExportRequestInput,
+    format: CvExportFormat,
+  ): Promise<CvExportBufferResult> => {
+    const draft = sanitizeCvDraft(input.draft);
+    const contentType = CV_CONTENT_TYPES[format];
+    const buffer =
+      format === "pdf"
+        ? await generateCvPdf(draft)
+        : await generateCvDocx(draft);
+
+    if (!hasValidSignature(buffer, contentType)) {
+      throw new AppError(
+        httpStatus.INTERNAL_SERVER_ERROR,
+        `Generated ${format.toUpperCase()} document failed signature verification.`,
+      );
+    }
+
+    const fileName = buildCvDownloadFilename(
+      draft.header.fullName,
+      format,
+      input.fileName,
+    );
+
+    return {
+      buffer,
+      fileName,
+      contentType,
+    };
+  };
+
+  const saveGeneratedCvToProfile = async (
+    userId: string,
+    input: CvSaveToProfileInput,
+  ): Promise<CvSaveToProfileResponseData> => {
+    const format: CvExportFormat = input.format ?? "pdf";
+
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        isDeleted: true,
+        candidateProfile: {
+          select: { id: true },
+        },
+      },
+    });
+
+    if (!user || user.isDeleted) {
+      throw new AppError(httpStatus.NOT_FOUND, "Candidate not found.");
+    }
+
+    let profile: { id: string } | null = user.candidateProfile;
+    if (!profile) {
+      try {
+        profile = await db.candidateProfile.create({
+          data: {
+            userId: user.id,
+            name: user.name,
+          },
+          select: { id: true },
+        });
+      } catch (err) {
+        if (!isPrismaUniqueError(err)) throw err;
+        profile = await db.candidateProfile.findUnique({
+          where: { userId: user.id },
+          select: { id: true },
+        });
+        if (!profile) throw err;
+      }
+    }
+
+    const { buffer, fileName } = await exportCvBuffer(input, format);
+
+    // Upload outside any database transaction so we never hold locks across network calls.
+    const uploadResult = await storage.uploadRaw(buffer, "candidate_cvs", {
+      resource_type: "raw",
+    });
+
+    let txResult: {
+      previousCvPublicId: string;
+      shouldDeletePrevious: boolean;
+    };
+
+    try {
+      txResult = await db.$transaction(async (tx) => {
+        if (!tx.candidateProfile || !tx.application) {
+          throw new AppError(
+            httpStatus.INTERNAL_SERVER_ERROR,
+            "CV profile persistence is unavailable.",
+          );
+        }
+
+        // Lock CandidateProfile row (same lock acquired by uploadCV / applyToJob)
+        // so concurrent apply vs CV replace is strictly serialized at the database level.
+        const lockedRows = await tx.$queryRaw<
+          Array<{ id: string; cvUrl: string; cvPublicId: string }>
+        >`
+          SELECT "id", "cvUrl", "cvPublicId"
+          FROM "CandidateProfile"
+          WHERE "id" = ${profile.id}
+          FOR UPDATE
+        `;
+
+        const lockedProfile = lockedRows[0];
+        if (!lockedProfile) {
+          throw new AppError(httpStatus.NOT_FOUND, "Candidate profile not found.");
+        }
+
+        const previousCvUrl = lockedProfile.cvUrl?.trim() || "";
+        const previousCvPublicId = lockedProfile.cvPublicId?.trim() || "";
+
+        await tx.candidateProfile.update({
+          where: { id: lockedProfile.id },
+          data: {
+            cvUrl: uploadResult.secure_url,
+            cvPublicId: uploadResult.public_id,
+          },
+        });
+
+        let shouldDeletePrevious = false;
+        if (
+          previousCvPublicId &&
+          previousCvPublicId !== uploadResult.public_id &&
+          previousCvUrl !== uploadResult.secure_url
+        ) {
+          const refWhere = buildCvReferenceWhere(
+            lockedProfile.id,
+            previousCvUrl,
+            previousCvPublicId,
+          );
+          const refCount = refWhere
+            ? await tx.application.count({ where: refWhere })
+            : 0;
+          shouldDeletePrevious = refCount === 0;
+        }
+
+        // Deliberately do NOT create a PENDING CV_PARSING job or charge CV_GENERATION quota.
+        return {
+          previousCvPublicId,
+          shouldDeletePrevious,
+        };
+      });
+    } catch (err) {
+      // Best-effort cleanup of newly uploaded orphaned asset outside the aborted transaction.
+      void storage.deleteRaw(uploadResult.public_id).catch(() => {});
+      throw err;
+    }
+
+    // Delete previous unreferenced CV only AFTER commit (never inside the DB transaction).
+    if (txResult.shouldDeletePrevious && txResult.previousCvPublicId) {
+      await storage.deleteRaw(txResult.previousCvPublicId);
+    }
+
+    return {
+      cvUrl: uploadResult.secure_url,
+      fileName,
+      format,
+    };
+  };
+
   return {
     getBootstrapData,
     generateCvDraft,
+    exportCvBuffer,
+    saveGeneratedCvToProfile,
   };
 };
 

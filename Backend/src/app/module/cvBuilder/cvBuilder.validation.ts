@@ -141,3 +141,18 @@ export const cvExportRequestSchema = z.object({
   draft: cvDraftSchema,
   fileName: z.string().trim().min(1).max(120).optional(),
 });
+
+// Route-compatible aliases (validateRequest parses req.body directly)
+export const generateCvRequestSchema = cvGenerateRequestSchema;
+
+export const exportCvRequestSchema = cvExportRequestSchema;
+
+export const saveCvToProfileRequestSchema = cvExportRequestSchema.extend({
+  format: z.enum(["pdf", "docx"]).default("pdf"),
+});
+
+export const CvBuilderValidation = {
+  generateCvRequestSchema,
+  exportCvRequestSchema,
+  saveCvToProfileRequestSchema,
+};

@@ -211,3 +211,21 @@ export interface CvGenerateResponseData {
   model: string | null;
   quota: CvQuotaStatus;
 }
+
+export type CvExportFormat = "pdf" | "docx";
+
+export interface CvExportBufferResult {
+  buffer: Buffer;
+  fileName: string;
+  contentType: string;
+}
+
+export interface CvSaveToProfileInput extends CvExportRequestInput {
+  format?: CvExportFormat;
+}
+
+export interface CvSaveToProfileResponseData {
+  cvUrl: string;
+  fileName: string;
+  format: CvExportFormat;
+}
