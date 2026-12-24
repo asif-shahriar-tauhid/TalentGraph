@@ -17,6 +17,7 @@ import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
+import 'package:talentgraph/features/profile/presentation/edit_candidate_profile_screen.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
@@ -111,6 +112,10 @@ void main() {
           redirectFor('/notifications', const AuthBootstrapping()),
           '/welcome',
         );
+        expect(
+          redirectFor('/profile/edit', const AuthBootstrapping()),
+          '/welcome',
+        );
       });
 
       test('does not redirect when already on /welcome', () {
@@ -128,6 +133,7 @@ void main() {
           redirectFor('/notifications', const AuthSignedOut()),
           '/welcome',
         );
+        expect(redirectFor('/profile/edit', const AuthSignedOut()), '/welcome');
       });
 
       test('does not redirect when already on /welcome', () {
@@ -242,6 +248,7 @@ void main() {
         expect(redirectFor('/jobs', AuthSignedIn(user)), isNull);
         expect(redirectFor('/assessments', AuthSignedIn(user)), isNull);
         expect(redirectFor('/notifications', AuthSignedIn(user)), isNull);
+        expect(redirectFor('/profile/edit', AuthSignedIn(user)), isNull);
       });
 
       test('BLOCKED/DELETED status redirects to /oauth-status', () {
@@ -597,6 +604,37 @@ void main() {
     );
 
     testWidgets(
+      'EditCandidateProfileScreen opened directly via go(/profile/edit) returns to /jobs on Back',
+      (WidgetTester tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            useMockApiProvider.overrideWithValue(true),
+            authControllerProvider.overrideWith(
+              () => _FixedAuthNotifier(AuthSignedIn(testUser)),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = await _pumpRouterApp(tester, container);
+        await tester.pumpAndSettle();
+
+        router.go('/profile/edit');
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EditCandidateProfileScreen), findsOneWidget);
+        final backButton = find.byIcon(Icons.arrow_back_ios_new_rounded);
+        expect(backButton, findsOneWidget);
+
+        await tester.tap(backButton);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EditCandidateProfileScreen), findsNothing);
+        expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'STRESS: 100 tab switches preserve tab state and cause no extra fetches or leaks',
       (WidgetTester tester) async {
         final jobsRepo = _CountingJobsRepo();
@@ -708,6 +746,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(_currentLocation(router), '/subscription');
       expect(find.byType(SubscriptionComparisonScreen), findsOneWidget);
+
+      router.go('/profile/edit');
+      await tester.pumpAndSettle();
+      expect(_currentLocation(router), '/profile/edit');
+      expect(find.byType(EditCandidateProfileScreen), findsOneWidget);
     });
   });
 }

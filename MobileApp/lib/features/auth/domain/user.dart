@@ -37,6 +37,8 @@ class TalentGraphUser {
   static String? _safeNullableString(Object? value) =>
       value is String ? value : null;
 
+  static const Object _unset = Object();
+
   final String id;
   final String name;
   final String email;
@@ -44,6 +46,27 @@ class TalentGraphUser {
   final String status;
   final String? imageUrl;
   final SubscriptionPlan subscriptionPlan;
+
+  TalentGraphUser copyWith({
+    String? id,
+    String? name,
+    String? email,
+    String? role,
+    String? status,
+    Object? imageUrl = _unset,
+    SubscriptionPlan? subscriptionPlan,
+  }) {
+    return TalentGraphUser(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      role: role ?? this.role,
+      status: status ?? this.status,
+      imageUrl:
+          identical(imageUrl, _unset) ? this.imageUrl : imageUrl as String?,
+      subscriptionPlan: subscriptionPlan ?? this.subscriptionPlan,
+    );
+  }
 
   bool get isCandidate => role == 'CANDIDATE';
   bool get isActive => status == 'ACTIVE';

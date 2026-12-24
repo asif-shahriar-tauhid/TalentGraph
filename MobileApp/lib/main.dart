@@ -10,6 +10,7 @@ import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/session_controller.dart';
+import 'package:talentgraph/features/profile/presentation/candidate_profile_controller.dart';
 import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
 import 'package:talentgraph/features/subscription/subscription_controller.dart';
 
@@ -46,6 +47,10 @@ SessionCleanupRegistry createAppSessionCleanupRegistry({
   registry.registerCleanup('assessments', (ref) {
     ref.invalidate(candidateAssessmentsProvider);
     ref.invalidate(candidateAttemptResultProvider);
+  });
+
+  registry.registerCleanup('profile', (ref) {
+    ref.invalidate(candidateProfileProvider);
   });
 
   return registry;

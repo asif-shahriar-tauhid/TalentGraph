@@ -20,6 +20,8 @@ import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/session_controller.dart';
+import 'package:talentgraph/features/profile/domain/candidate_profile_models.dart';
+import 'package:talentgraph/features/profile/presentation/candidate_profile_controller.dart';
 import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 import 'package:talentgraph/features/subscription/subscription_controller.dart';
@@ -237,6 +239,44 @@ class _AccountScopedAssessmentsRepo implements AssessmentsRepository {
       throw UnimplementedError();
 }
 
+class _AccountScopedCandidateProfileRepo implements CandidateProfileRepository {
+  _AccountScopedCandidateProfileRepo(this._tokenStore, this._profilesByToken);
+
+  final TokenStore _tokenStore;
+  final Map<String, CandidateProfileModel> _profilesByToken;
+
+  @override
+  Future<CandidateProfileModel> getProfile() async {
+    final token = await _tokenStore.readAccessToken() ?? '';
+    return _profilesByToken[token] ??
+        CandidateProfileModel(
+          id: 'empty',
+          userId: 'empty',
+          name: '',
+          email: '',
+        );
+  }
+
+  @override
+  Future<CandidateProfileModel> updateCandidateProfile({
+    String? headline,
+    List<CandidateEducationItem>? education,
+    Map<String, String>? links,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<String> updateUserName(String name) => throw UnimplementedError();
+
+  @override
+  Future<String> uploadProfileImage({
+    required String filePath,
+    String? fileName,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> deleteProfileImage() => throw UnimplementedError();
+}
+
 class _TestAuthController extends AuthController {
   @override
   AuthState build() => const AuthSignedOut();
@@ -303,6 +343,7 @@ void main() {
         'features/applications',
         'features/assessments',
         'features/notifications',
+        'features/profile',
         'core/data/repositories.dart',
       ];
 
@@ -340,6 +381,15 @@ void main() {
           'at_user_a': [_makeApp('app_a', 'job_a', 'Job A')],
         });
         final assessmentsRepo = _AccountScopedAssessmentsRepo(tokenStore);
+        final profileRepo = _AccountScopedCandidateProfileRepo(tokenStore, {
+          'at_user_a': CandidateProfileModel(
+            id: 'cand_a',
+            userId: 'user_a',
+            name: 'User A',
+            email: 'a@example.com',
+            headline: 'Secret Headline A',
+          ),
+        });
 
         final container = ProviderContainer(
           overrides: [
@@ -349,6 +399,7 @@ void main() {
             jobsRepositoryProvider.overrideWithValue(jobsRepo),
             applicationsRepositoryProvider.overrideWithValue(appsRepo),
             assessmentsRepositoryProvider.overrideWithValue(assessmentsRepo),
+            candidateProfileRepositoryProvider.overrideWithValue(profileRepo),
           ],
         );
         addTearDown(container.dispose);
@@ -400,6 +451,10 @@ void main() {
           (await container.read(candidateAssessmentsProvider.future)).length,
           1,
         );
+        expect(
+          (await container.read(candidateProfileProvider.future)).name,
+          'User A',
+        );
 
         await container.read(sessionControllerProvider.notifier).signOut();
 
@@ -418,6 +473,7 @@ void main() {
         expect(await container.read(jobsListProvider.future), isEmpty);
         expect(await container.read(applicationsListProvider.future), isEmpty);
         expect(container.read(appliedJobIdsProvider), isEmpty);
+        expect((await container.read(candidateProfileProvider.future)).name, '');
       },
     );
 
@@ -601,6 +657,22 @@ void main() {
           'at_b': [_makeApp('app_b1', 'job_b1', 'Role B')],
         });
         final assessmentsRepo = _AccountScopedAssessmentsRepo(tokenStore);
+        final profileRepo = _AccountScopedCandidateProfileRepo(tokenStore, {
+          'at_a': CandidateProfileModel(
+            id: 'cand_a',
+            userId: 'user_a',
+            name: 'Account A',
+            email: 'a@example.com',
+            headline: 'Secret Headline A',
+          ),
+          'at_b': CandidateProfileModel(
+            id: 'cand_b',
+            userId: 'user_b',
+            name: 'Account B',
+            email: 'b@example.com',
+            headline: 'Headline B',
+          ),
+        });
 
         final container = ProviderContainer(
           overrides: [
@@ -610,6 +682,7 @@ void main() {
             jobsRepositoryProvider.overrideWithValue(jobsRepo),
             applicationsRepositoryProvider.overrideWithValue(appsRepo),
             assessmentsRepositoryProvider.overrideWithValue(assessmentsRepo),
+            candidateProfileRepositoryProvider.overrideWithValue(profileRepo),
           ],
         );
         addTearDown(container.dispose);
@@ -643,6 +716,10 @@ void main() {
         final appsA = await container.read(applicationsListProvider.future);
         expect(appsA.map((a) => a.id), ['app_a1']);
         expect(container.read(appliedJobIdsProvider), {'job_a1'});
+        expect(
+          (await container.read(candidateProfileProvider.future)).name,
+          'Account A',
+        );
 
         // Sign out Account A.
         await container.read(sessionControllerProvider.notifier).signOut();
@@ -678,6 +755,10 @@ void main() {
           candidateAssessmentsProvider.future,
         );
         expect(assessmentsB.map((a) => a.applicationId), ['app-at_b']);
+
+        final profileB = await container.read(candidateProfileProvider.future);
+        expect(profileB.id, 'cand_b');
+        expect(profileB.name, 'Account B');
       },
     );
   });
