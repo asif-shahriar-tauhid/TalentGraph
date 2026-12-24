@@ -71,6 +71,17 @@
     color: var(--foreground);
     font-family: ui-sans-serif, system-ui, sans-serif;
   }
+
+  html:has([data-landing-page]),
+  body:has([data-landing-page]) {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html:has([data-landing-page])::-webkit-scrollbar,
+  body:has([data-landing-page])::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 html:not(.dark) body {

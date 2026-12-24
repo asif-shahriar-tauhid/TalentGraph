@@ -4,7 +4,7 @@ import { Hero } from "@/components/Hero";
 
 export default function LandingPage() {
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col" data-landing-page>
       <Hero />
       <Features />
       <CallToAction />
