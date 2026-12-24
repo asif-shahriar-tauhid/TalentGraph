@@ -19,6 +19,7 @@ import {
   Save,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -884,29 +885,41 @@ export function CandidateProfileView() {
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                    cvStatusValue === "COMPLETED"
-                      ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-                      : cvStatusValue === "FAILED"
-                        ? "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200"
-                        : cvStatusValue === "PENDING" ||
-                            cvStatusValue === "PROCESSING"
-                          ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
-                          : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-                  }`}
-                >
-                  {cvStatusValue === "COMPLETED"
-                    ? "Parsed"
-                    : cvStatusValue === "PENDING" ||
-                        cvStatusValue === "PROCESSING"
-                      ? `Parsing (${cvStatusValue})`
-                      : cvStatusValue === "FAILED"
-                        ? "Parse failed"
-                        : cvUrl
-                          ? "Uploaded"
-                          : "No CV uploaded"}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/candidate/cv-builder"
+                    className={secondaryButtonClass}
+                  >
+                    <Sparkles
+                      aria-hidden="true"
+                      className="size-4 text-[#E85D04] dark:text-[#F97316]"
+                    />
+                    Open ATS CV Builder
+                  </Link>
+                  <span
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                      cvStatusValue === "COMPLETED"
+                        ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                        : cvStatusValue === "FAILED"
+                          ? "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200"
+                          : cvStatusValue === "PENDING" ||
+                              cvStatusValue === "PROCESSING"
+                            ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                            : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                    }`}
+                  >
+                    {cvStatusValue === "COMPLETED"
+                      ? "Parsed"
+                      : cvStatusValue === "PENDING" ||
+                          cvStatusValue === "PROCESSING"
+                        ? `Parsing (${cvStatusValue})`
+                        : cvStatusValue === "FAILED"
+                          ? "Parse failed"
+                          : cvUrl
+                            ? "Uploaded"
+                            : "No CV uploaded"}
+                  </span>
+                </div>
               </div>
 
               {cvUrl ? (
