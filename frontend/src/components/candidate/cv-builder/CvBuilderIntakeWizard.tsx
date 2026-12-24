@@ -10,6 +10,7 @@ import {
   FolderGit2,
   GraduationCap,
   Info,
+  Languages,
   Link2,
   LoaderCircle,
   Plus,
@@ -23,10 +24,14 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
 import {
+  createEmptyPendingDrafts,
   formatCvMissingFields,
   formatQuotaResetDate,
   isValidHttpUrl,
+  mergePendingInputsIntoWizardState,
   normalizeOptionalHttpUrl,
+  type CvWizardPendingDrafts,
+  type CvWizardState,
 } from "@/lib/cvBuilder";
 import type {
   CvAchievementInput,
@@ -35,12 +40,15 @@ import type {
   CvExperienceItem,
   CvExtraLinkInput,
   CvGenerateRequestInput,
+  CvLanguageItem,
   CvProjectInput,
   CvRepoOverrideInput,
 } from "@/types";
 
 export interface CvBuilderIntakeWizardProps {
   bootstrap: CvBootstrapData;
+  state: CvWizardState;
+  onChange: (next: CvWizardState) => void;
   isGenerating: boolean;
   onGenerate: (payload: CvGenerateRequestInput) => Promise<void>;
 }
@@ -53,6 +61,7 @@ const MAX_EXTRA_SKILLS = 50;
 const MAX_EXPERIENCE_ITEMS = 15;
 const MAX_EXPERIENCE_BULLETS = 10;
 const MAX_ACHIEVEMENTS = 20;
+const MAX_LANGUAGES = 15;
 const MAX_EXTRA_LINKS = 15;
 const MAX_EXTRA_PROJECTS = 20;
 const MAX_PROJECT_TECH = 25;
@@ -84,117 +93,65 @@ function formatProfileLinkLabel(key: string): string {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
-function emptyEducationDraft() {
-  return {
-    institution: "",
-    degree: "",
-    fieldOfStudy: "",
-    startDate: "",
-    endDate: "",
-    current: false,
-    result: "",
-    description: "",
-  };
-}
-
-function emptyExperienceDraft() {
-  return {
-    company: "",
-    role: "",
-    location: "",
-    startDate: "",
-    endDate: "",
-    current: false,
-    bulletsText: "",
-  };
-}
-
-function emptyAchievementDraft() {
-  return {
-    title: "",
-    issuer: "",
-    date: "",
-    proofUrl: "",
-    description: "",
-  };
-}
-
-function emptyExtraProjectDraft() {
-  return {
-    repoName: "",
-    repoUrl: "",
-    liveDemoUrl: "",
-    techStackText: "",
-    customNote: "",
-  };
-}
-
 export function CvBuilderIntakeWizard({
   bootstrap,
+  state,
+  onChange,
   isGenerating,
   onGenerate,
 }: CvBuilderIntakeWizardProps) {
   const [activeSection, setActiveSection] = useState<WizardSection>("profile");
-
-  // Section 1: Target Role & Contact Extras
-  const [targetRole, setTargetRole] = useState("");
-  const [phone, setPhone] = useState("");
-  const [location, setLocation] = useState("");
-  const [customSummaryNote, setCustomSummaryNote] = useState("");
-
-  // Section 1: Academic Background (multiple institutions + result)
-  const [educationOverrideList, setEducationOverrideList] = useState<
-    CvEducationItem[] | null
-  >(null);
-  const [educationDraft, setEducationDraft] = useState(emptyEducationDraft);
-  const [educationError, setEducationError] = useState("");
-
-  // Section 2: Extra Skills
-  const [extraSkills, setExtraSkills] = useState<string[]>([]);
-  const [extraSkillInput, setExtraSkillInput] = useState("");
-  const [extraSkillError, setExtraSkillError] = useState("");
-
-  // Section 2: Work Experience
-  const [experienceList, setExperienceList] = useState<CvExperienceItem[]>([]);
-  const [experienceDraft, setExperienceDraft] = useState(emptyExperienceDraft);
-  const [experienceError, setExperienceError] = useState("");
-
-  // Section 2: Achievements & Certifications (with proofUrl / Drive link)
-  const [achievements, setAchievements] = useState<CvAchievementInput[]>([]);
-  const [achievementDraft, setAchievementDraft] = useState(
-    emptyAchievementDraft,
-  );
-  const [achievementError, setAchievementError] = useState("");
-
-  // Section 2: Extra Links
-  const [extraLinks, setExtraLinks] = useState<CvExtraLinkInput[]>([]);
-  const [extraLinkDraft, setExtraLinkDraft] = useState({ label: "", url: "" });
-  const [extraLinkError, setExtraLinkError] = useState("");
-
-  // Section 3: GitHub Repositories (unlimited up to MAX_CV_REPOS = 30)
-  const [repoSelectionOverrides, setRepoSelectionOverrides] = useState<
-    Record<string, boolean>
-  >({});
-  const [repoOverrides, setRepoOverrides] = useState<
-    Record<string, CvRepoOverrideInput>
-  >({});
   const [repoSearch, setRepoSearch] = useState("");
+
+  // Inline validation errors (transient UI state only)
+  const [educationError, setEducationError] = useState("");
+  const [extraSkillError, setExtraSkillError] = useState("");
+  const [experienceError, setExperienceError] = useState("");
+  const [achievementError, setAchievementError] = useState("");
+  const [languageError, setLanguageError] = useState("");
+  const [extraLinkError, setExtraLinkError] = useState("");
   const [repoSelectionError, setRepoSelectionError] = useState("");
-
-  // Section 3: Additional / Custom Projects
-  const [extraProjects, setExtraProjects] = useState<CvProjectInput[]>([]);
-  const [extraProjectDraft, setExtraProjectDraft] = useState(
-    emptyExtraProjectDraft,
-  );
   const [extraProjectError, setExtraProjectError] = useState("");
-
-  // Form-level submit validation errors
   const [submitErrors, setSubmitErrors] = useState<string[]>([]);
 
-  const educationList = useMemo(
-    () => educationOverrideList ?? bootstrap.profile.education,
-    [educationOverrideList, bootstrap.profile.education],
-  );
+  const emptyPending = createEmptyPendingDrafts();
+  const {
+    targetRole,
+    phone,
+    location,
+    customSummaryNote,
+    education: educationList,
+    educationDirty,
+    extraSkills,
+    experience: experienceList,
+    achievements,
+    languages,
+    extraLinks,
+    selectedRepoUrls,
+    repoOverrides,
+    extraProjects,
+    pending,
+  } = state;
+  const {
+    educationDraft,
+    experienceDraft,
+    achievementDraft,
+    languageDraft,
+    extraLinkDraft,
+    extraProjectDraft,
+    extraSkillInput,
+  } = pending;
+
+  const updateState = (patch: Partial<CvWizardState>) => {
+    onChange({ ...state, ...patch });
+  };
+
+  const updatePending = (patch: Partial<CvWizardPendingDrafts>) => {
+    onChange({
+      ...state,
+      pending: { ...state.pending, ...patch },
+    });
+  };
 
   const missingFieldLabels = useMemo(
     () => formatCvMissingFields(bootstrap.profileReadiness.missingFields),
@@ -209,17 +166,10 @@ export function CvBuilderIntakeWizard({
     [bootstrap.profile.links],
   );
 
-  const selectedRepoSet = useMemo(() => {
-    const selected = new Set<string>();
-    for (const repo of bootstrap.repos) {
-      const isChecked =
-        repoSelectionOverrides[repo.repoUrl] ?? repo.isSelected;
-      if (isChecked) {
-        selected.add(repo.repoUrl);
-      }
-    }
-    return selected;
-  }, [bootstrap.repos, repoSelectionOverrides]);
+  const selectedRepoSet = useMemo(
+    () => new Set(selectedRepoUrls),
+    [selectedRepoUrls],
+  );
 
   const selectedRepoCount = selectedRepoSet.size;
   const isAtRepoCap = selectedRepoCount >= MAX_CV_REPOS;
@@ -281,44 +231,68 @@ export function CvBuilderIntakeWizard({
         : {}),
     };
 
-    setEducationOverrideList([...educationList, entry]);
-    setEducationDraft(emptyEducationDraft());
+    onChange({
+      ...state,
+      education: [...educationList, entry],
+      educationDirty: true,
+      pending: { ...pending, educationDraft: emptyPending.educationDraft },
+    });
     setEducationError("");
   };
 
   const handleRemoveEducation = (index: number) => {
-    setEducationOverrideList(educationList.filter((_, idx) => idx !== index));
+    updateState({
+      education: educationList.filter((_, idx) => idx !== index),
+      educationDirty: true,
+    });
   };
 
   // --- Section 2 handlers ---
   const handleAddExtraSkill = () => {
-    const trimmed = extraSkillInput.trim();
-    if (!trimmed) {
+    const raw = extraSkillInput.trim();
+    if (!raw) {
       setExtraSkillError("Enter a skill name to add.");
       return;
     }
-    if (trimmed.length > 60) {
+    const candidates = raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (candidates.length === 0) {
+      setExtraSkillError("Enter a skill name to add.");
+      return;
+    }
+    if (candidates.some((item) => item.length > 60)) {
       setExtraSkillError("Skill name cannot exceed 60 characters.");
       return;
     }
-    if (extraSkills.length >= MAX_EXTRA_SKILLS) {
-      setExtraSkillError(`You can add at most ${MAX_EXTRA_SKILLS} extra skills.`);
-      return;
+
+    const existingKeys = new Set([
+      ...bootstrap.syncedSkills.map((s) => s.name.trim().toLowerCase()),
+      ...extraSkills.map((s) => s.trim().toLowerCase()),
+    ]);
+    const additions: string[] = [];
+    for (const candidate of candidates) {
+      if (extraSkills.length + additions.length >= MAX_EXTRA_SKILLS) {
+        setExtraSkillError(`You can add at most ${MAX_EXTRA_SKILLS} extra skills.`);
+        break;
+      }
+      const key = candidate.toLowerCase();
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      additions.push(candidate);
     }
-    const lower = trimmed.toLowerCase();
-    const existsInSynced = bootstrap.syncedSkills.some(
-      (s) => s.name.trim().toLowerCase() === lower,
-    );
-    const existsInExtra = extraSkills.some(
-      (s) => s.trim().toLowerCase() === lower,
-    );
-    if (existsInSynced || existsInExtra) {
-      setExtraSkillError(`"${trimmed}" is already included in your skills.`);
+
+    if (additions.length === 0) {
+      setExtraSkillError(`"${raw}" is already included in your skills.`);
       return;
     }
 
-    setExtraSkills((prev) => [...prev, trimmed]);
-    setExtraSkillInput("");
+    onChange({
+      ...state,
+      extraSkills: [...extraSkills, ...additions],
+      pending: { ...pending, extraSkillInput: "" },
+    });
     setExtraSkillError("");
   };
 
@@ -359,8 +333,11 @@ export function CvBuilderIntakeWizard({
       bullets,
     };
 
-    setExperienceList((prev) => [...prev, entry]);
-    setExperienceDraft(emptyExperienceDraft());
+    onChange({
+      ...state,
+      experience: [...experienceList, entry],
+      pending: { ...pending, experienceDraft: emptyPending.experienceDraft },
+    });
     setExperienceError("");
   };
 
@@ -403,9 +380,42 @@ export function CvBuilderIntakeWizard({
       ...(normalizedProofUrl ? { proofUrl: normalizedProofUrl } : {}),
     };
 
-    setAchievements((prev) => [...prev, entry]);
-    setAchievementDraft(emptyAchievementDraft());
+    onChange({
+      ...state,
+      achievements: [...achievements, entry],
+      pending: { ...pending, achievementDraft: emptyPending.achievementDraft },
+    });
     setAchievementError("");
+  };
+
+  const handleAddLanguage = () => {
+    const language = languageDraft.language.trim();
+    const proficiency = languageDraft.proficiency.trim();
+    if (!language) {
+      setLanguageError("Language name is required.");
+      return;
+    }
+    if (languages.length >= MAX_LANGUAGES) {
+      setLanguageError(`You can add at most ${MAX_LANGUAGES} languages.`);
+      return;
+    }
+    const lower = language.toLowerCase();
+    if (languages.some((item) => item.language.trim().toLowerCase() === lower)) {
+      setLanguageError(`"${language}" is already in your languages list.`);
+      return;
+    }
+
+    const entry: CvLanguageItem = {
+      language: language.slice(0, 60),
+      ...(proficiency ? { proficiency: proficiency.slice(0, 80) } : {}),
+    };
+
+    onChange({
+      ...state,
+      languages: [...languages, entry],
+      pending: { ...pending, languageDraft: emptyPending.languageDraft },
+    });
+    setLanguageError("");
   };
 
   const handleAddExtraLink = () => {
@@ -426,8 +436,11 @@ export function CvBuilderIntakeWizard({
       return;
     }
 
-    setExtraLinks((prev) => [...prev, { label, url: normalizedUrl }]);
-    setExtraLinkDraft({ label: "", url: "" });
+    onChange({
+      ...state,
+      extraLinks: [...extraLinks, { label, url: normalizedUrl }],
+      pending: { ...pending, extraLinkDraft: emptyPending.extraLinkDraft },
+    });
     setExtraLinkError("");
   };
 
@@ -441,34 +454,24 @@ export function CvBuilderIntakeWizard({
       return;
     }
     setRepoSelectionError("");
-    setRepoSelectionOverrides((prev) => ({
-      ...prev,
-      [repoUrl]: !currentlySelected,
-    }));
+    const nextUrls = currentlySelected
+      ? selectedRepoUrls.filter((url) => url !== repoUrl)
+      : [...selectedRepoUrls, repoUrl];
+    updateState({ selectedRepoUrls: nextUrls });
   };
 
   const handleSelectSyncedRepos = () => {
-    const next: Record<string, boolean> = {};
-    let count = 0;
-    for (const repo of bootstrap.repos) {
-      if (repo.hasSyncedAnalysis && count < MAX_CV_REPOS) {
-        next[repo.repoUrl] = true;
-        count += 1;
-      } else {
-        next[repo.repoUrl] = false;
-      }
-    }
+    const nextUrls = bootstrap.repos
+      .filter((repo) => repo.hasSyncedAnalysis)
+      .slice(0, MAX_CV_REPOS)
+      .map((repo) => repo.repoUrl);
     setRepoSelectionError("");
-    setRepoSelectionOverrides(next);
+    updateState({ selectedRepoUrls: nextUrls });
   };
 
   const handleClearRepos = () => {
-    const next: Record<string, boolean> = {};
-    for (const repo of bootstrap.repos) {
-      next[repo.repoUrl] = false;
-    }
     setRepoSelectionError("");
-    setRepoSelectionOverrides(next);
+    updateState({ selectedRepoUrls: [] });
   };
 
   const updateRepoOverride = (
@@ -476,13 +479,15 @@ export function CvBuilderIntakeWizard({
     field: keyof CvRepoOverrideInput,
     value: string,
   ) => {
-    setRepoOverrides((prev) => ({
-      ...prev,
-      [repoUrl]: {
-        ...(prev[repoUrl] ?? {}),
-        [field]: value,
+    updateState({
+      repoOverrides: {
+        ...repoOverrides,
+        [repoUrl]: {
+          ...(repoOverrides[repoUrl] ?? {}),
+          [field]: value,
+        },
       },
-    }));
+    });
   };
 
   const handleAddExtraProject = () => {
@@ -539,8 +544,11 @@ export function CvBuilderIntakeWizard({
         : {}),
     };
 
-    setExtraProjects((prev) => [...prev, entry]);
-    setExtraProjectDraft(emptyExtraProjectDraft());
+    onChange({
+      ...state,
+      extraProjects: [...extraProjects, entry],
+      pending: { ...pending, extraProjectDraft: emptyPending.extraProjectDraft },
+    });
     setExtraProjectError("");
   };
 
@@ -549,13 +557,28 @@ export function CvBuilderIntakeWizard({
     event.preventDefault();
     if (isGenerating || isQuotaExhausted) return;
 
+    // Auto-capture any typed-but-unadded pending inputs before validating/sending
+    const syncedSkillNames = bootstrap.syncedSkills.map((s) => s.name);
+    const { merged, errors: pendingErrors } = mergePendingInputsIntoWizardState(
+      state,
+      syncedSkillNames,
+    );
+    if (pendingErrors.length > 0) {
+      setSubmitErrors(pendingErrors);
+      return;
+    }
+
+    onChange(merged);
+
     const errors: string[] = [];
-    const selectedRepoUrls = Array.from(selectedRepoSet).slice(0, MAX_CV_REPOS);
+    const mergedSelectedRepoUrls = Array.from(
+      new Set(merged.selectedRepoUrls),
+    ).slice(0, MAX_CV_REPOS);
 
     // Validate selected repo overrides
     const normalizedRepoOverrides: Record<string, CvRepoOverrideInput> = {};
-    for (const repoUrl of selectedRepoUrls) {
-      const override = repoOverrides[repoUrl];
+    for (const repoUrl of mergedSelectedRepoUrls) {
+      const override = merged.repoOverrides[repoUrl];
       if (!override) continue;
 
       const rawLiveDemo = override.liveDemoUrl?.trim() ?? "";
@@ -584,7 +607,7 @@ export function CvBuilderIntakeWizard({
 
     // Validate extraProjects URLs
     const normalizedExtraProjects: CvProjectInput[] = [];
-    for (const project of extraProjects) {
+    for (const project of merged.extraProjects) {
       let repoUrl: string | undefined;
       if (project.repoUrl?.trim()) {
         repoUrl = normalizeOptionalHttpUrl(project.repoUrl);
@@ -620,7 +643,7 @@ export function CvBuilderIntakeWizard({
 
     // Validate achievements proofUrl
     const normalizedAchievements: CvAchievementInput[] = [];
-    for (const item of achievements) {
+    for (const item of merged.achievements) {
       let proofUrl: string | undefined;
       if (item.proofUrl?.trim()) {
         proofUrl = normalizeOptionalHttpUrl(item.proofUrl);
@@ -643,7 +666,7 @@ export function CvBuilderIntakeWizard({
 
     // Validate extraLinks URLs
     const normalizedExtraLinks: CvExtraLinkInput[] = [];
-    for (const link of extraLinks) {
+    for (const link of merged.extraLinks) {
       const normalizedUrl = normalizeOptionalHttpUrl(link.url);
       if (!normalizedUrl || !isValidHttpUrl(normalizedUrl)) {
         errors.push(`Extra link "${link.label}" has an invalid URL.`);
@@ -663,21 +686,24 @@ export function CvBuilderIntakeWizard({
     setSubmitErrors([]);
 
     const payload: CvGenerateRequestInput = {
-      ...(targetRole.trim() ? { targetRole: targetRole.trim() } : {}),
-      ...(phone.trim() ? { phone: phone.trim() } : {}),
-      ...(location.trim() ? { location: location.trim() } : {}),
-      ...(customSummaryNote.trim()
-        ? { customSummaryNote: customSummaryNote.trim() }
+      ...(merged.targetRole.trim()
+        ? { targetRole: merged.targetRole.trim() }
         : {}),
-      selectedRepoUrls,
+      ...(merged.phone.trim() ? { phone: merged.phone.trim() } : {}),
+      ...(merged.location.trim() ? { location: merged.location.trim() } : {}),
+      ...(merged.customSummaryNote.trim()
+        ? { customSummaryNote: merged.customSummaryNote.trim() }
+        : {}),
+      selectedRepoUrls: mergedSelectedRepoUrls,
       extraProjects: normalizedExtraProjects,
       repoOverrides: normalizedRepoOverrides,
-      experience: experienceList,
-      ...(educationOverrideList !== null && educationOverrideList.length > 0
-        ? { educationOverride: educationOverrideList }
+      experience: merged.experience,
+      ...(merged.educationDirty || merged.education.length > 0
+        ? { educationOverride: merged.education }
         : {}),
-      extraSkills,
+      extraSkills: merged.extraSkills,
       achievements: normalizedAchievements,
+      languages: merged.languages,
       extraLinks: normalizedExtraLinks,
     };
 
@@ -699,11 +725,12 @@ export function CvBuilderIntakeWizard({
     {
       id: "background",
       title: "2. Experience & Links",
-      subtitle: "Skills, achievements & proof",
+      subtitle: "Skills, languages & proof",
       badge: `${
         extraSkills.length +
         experienceList.length +
         achievements.length +
+        languages.length +
         extraLinks.length
       }`,
     },
@@ -885,7 +912,7 @@ export function CvBuilderIntakeWizard({
                   value={targetRole}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setTargetRole(value);
+                    updateState({ targetRole: value });
                   }}
                 />
               </div>
@@ -902,7 +929,7 @@ export function CvBuilderIntakeWizard({
                   value={phone}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setPhone(value);
+                    updateState({ phone: value });
                   }}
                 />
               </div>
@@ -919,7 +946,7 @@ export function CvBuilderIntakeWizard({
                   value={location}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setLocation(value);
+                    updateState({ location: value });
                   }}
                 />
               </div>
@@ -935,7 +962,7 @@ export function CvBuilderIntakeWizard({
                   value={customSummaryNote}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setCustomSummaryNote(value);
+                    updateState({ customSummaryNote: value });
                   }}
                 />
               </div>
@@ -961,11 +988,16 @@ export function CvBuilderIntakeWizard({
                   </p>
                 </div>
               </div>
-              {educationOverrideList !== null && (
+              {educationDirty && (
                 <button
                   type="button"
                   onClick={() => {
-                    setEducationOverrideList(null);
+                    updateState({
+                      education: bootstrap.profile.education.map((entry) => ({
+                        ...entry,
+                      })),
+                      educationDirty: false,
+                    });
                     setEducationError("");
                   }}
                   className={secondaryButtonClass}
@@ -986,7 +1018,9 @@ export function CvBuilderIntakeWizard({
                   value={educationDraft.institution}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setEducationDraft((d) => ({ ...d, institution: value }));
+                    updatePending({
+                      educationDraft: { ...educationDraft, institution: value },
+                    });
                   }}
                 />
                 <input
@@ -997,7 +1031,9 @@ export function CvBuilderIntakeWizard({
                   value={educationDraft.degree}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setEducationDraft((d) => ({ ...d, degree: value }));
+                    updatePending({
+                      educationDraft: { ...educationDraft, degree: value },
+                    });
                   }}
                 />
                 <input
@@ -1008,7 +1044,12 @@ export function CvBuilderIntakeWizard({
                   value={educationDraft.fieldOfStudy}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setEducationDraft((d) => ({ ...d, fieldOfStudy: value }));
+                    updatePending({
+                      educationDraft: {
+                        ...educationDraft,
+                        fieldOfStudy: value,
+                      },
+                    });
                   }}
                 />
                 <input
@@ -1019,7 +1060,9 @@ export function CvBuilderIntakeWizard({
                   value={educationDraft.result}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setEducationDraft((d) => ({ ...d, result: value }));
+                    updatePending({
+                      educationDraft: { ...educationDraft, result: value },
+                    });
                   }}
                 />
                 <input
@@ -1030,7 +1073,9 @@ export function CvBuilderIntakeWizard({
                   value={educationDraft.startDate}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setEducationDraft((d) => ({ ...d, startDate: value }));
+                    updatePending({
+                      educationDraft: { ...educationDraft, startDate: value },
+                    });
                   }}
                 />
                 <div className="flex min-w-0 flex-col gap-2">
@@ -1047,7 +1092,9 @@ export function CvBuilderIntakeWizard({
                     value={educationDraft.current ? "" : educationDraft.endDate}
                     onChange={(e) => {
                       const { value } = e.target;
-                      setEducationDraft((d) => ({ ...d, endDate: value }));
+                      updatePending({
+                        educationDraft: { ...educationDraft, endDate: value },
+                      });
                     }}
                   />
                   <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-zinc-300">
@@ -1057,7 +1104,12 @@ export function CvBuilderIntakeWizard({
                       className="size-4 accent-[#E85D04] dark:accent-[#F97316]"
                       onChange={(e) => {
                         const { checked } = e.target;
-                        setEducationDraft((d) => ({ ...d, current: checked }));
+                        updatePending({
+                          educationDraft: {
+                            ...educationDraft,
+                            current: checked,
+                          },
+                        });
                       }}
                     />
                     Currently studying here
@@ -1071,7 +1123,9 @@ export function CvBuilderIntakeWizard({
                   value={educationDraft.description}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setEducationDraft((d) => ({ ...d, description: value }));
+                    updatePending({
+                      educationDraft: { ...educationDraft, description: value },
+                    });
                   }}
                 />
               </div>
@@ -1210,7 +1264,7 @@ export function CvBuilderIntakeWizard({
                   value={extraSkillInput}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraSkillInput(value);
+                    updatePending({ extraSkillInput: value });
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -1248,9 +1302,11 @@ export function CvBuilderIntakeWizard({
                         type="button"
                         aria-label={`Remove skill ${skill}`}
                         onClick={() =>
-                          setExtraSkills((prev) =>
-                            prev.filter((item) => item !== skill),
-                          )
+                          updateState({
+                            extraSkills: extraSkills.filter(
+                              (item) => item !== skill,
+                            ),
+                          })
                         }
                         className="rounded text-slate-600 hover:text-red-700 dark:text-zinc-300 dark:hover:text-red-300"
                       >
@@ -1295,7 +1351,9 @@ export function CvBuilderIntakeWizard({
                   value={experienceDraft.company}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExperienceDraft((d) => ({ ...d, company: value }));
+                    updatePending({
+                      experienceDraft: { ...experienceDraft, company: value },
+                    });
                   }}
                 />
                 <input
@@ -1306,7 +1364,9 @@ export function CvBuilderIntakeWizard({
                   value={experienceDraft.role}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExperienceDraft((d) => ({ ...d, role: value }));
+                    updatePending({
+                      experienceDraft: { ...experienceDraft, role: value },
+                    });
                   }}
                 />
                 <input
@@ -1317,7 +1377,9 @@ export function CvBuilderIntakeWizard({
                   value={experienceDraft.location}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExperienceDraft((d) => ({ ...d, location: value }));
+                    updatePending({
+                      experienceDraft: { ...experienceDraft, location: value },
+                    });
                   }}
                 />
                 <input
@@ -1328,7 +1390,9 @@ export function CvBuilderIntakeWizard({
                   value={experienceDraft.startDate}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExperienceDraft((d) => ({ ...d, startDate: value }));
+                    updatePending({
+                      experienceDraft: { ...experienceDraft, startDate: value },
+                    });
                   }}
                 />
                 <input
@@ -1344,7 +1408,9 @@ export function CvBuilderIntakeWizard({
                   value={experienceDraft.current ? "" : experienceDraft.endDate}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExperienceDraft((d) => ({ ...d, endDate: value }));
+                    updatePending({
+                      experienceDraft: { ...experienceDraft, endDate: value },
+                    });
                   }}
                 />
                 <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-zinc-300">
@@ -1354,7 +1420,12 @@ export function CvBuilderIntakeWizard({
                     className="size-4 accent-[#E85D04] dark:accent-[#F97316]"
                     onChange={(e) => {
                       const { checked } = e.target;
-                      setExperienceDraft((d) => ({ ...d, current: checked }));
+                      updatePending({
+                        experienceDraft: {
+                          ...experienceDraft,
+                          current: checked,
+                        },
+                      });
                     }}
                   />
                   Currently working here
@@ -1366,7 +1437,12 @@ export function CvBuilderIntakeWizard({
                   value={experienceDraft.bulletsText}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExperienceDraft((d) => ({ ...d, bulletsText: value }));
+                    updatePending({
+                      experienceDraft: {
+                        ...experienceDraft,
+                        bulletsText: value,
+                      },
+                    });
                   }}
                 />
               </div>
@@ -1433,9 +1509,11 @@ export function CvBuilderIntakeWizard({
                       type="button"
                       aria-label={`Remove ${exp.role} at ${exp.company}`}
                       onClick={() =>
-                        setExperienceList((prev) =>
-                          prev.filter((_, i) => i !== idx),
-                        )
+                        updateState({
+                          experience: experienceList.filter(
+                            (_, i) => i !== idx,
+                          ),
+                        })
                       }
                       className="shrink-0 rounded-md p-1.5 text-slate-600 hover:bg-red-50 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/50 dark:hover:text-red-300"
                     >
@@ -1480,7 +1558,9 @@ export function CvBuilderIntakeWizard({
                   value={achievementDraft.title}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setAchievementDraft((d) => ({ ...d, title: value }));
+                    updatePending({
+                      achievementDraft: { ...achievementDraft, title: value },
+                    });
                   }}
                 />
                 <input
@@ -1491,7 +1571,9 @@ export function CvBuilderIntakeWizard({
                   value={achievementDraft.issuer}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setAchievementDraft((d) => ({ ...d, issuer: value }));
+                    updatePending({
+                      achievementDraft: { ...achievementDraft, issuer: value },
+                    });
                   }}
                 />
                 <input
@@ -1502,7 +1584,9 @@ export function CvBuilderIntakeWizard({
                   value={achievementDraft.date}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setAchievementDraft((d) => ({ ...d, date: value }));
+                    updatePending({
+                      achievementDraft: { ...achievementDraft, date: value },
+                    });
                   }}
                 />
                 <input
@@ -1515,7 +1599,12 @@ export function CvBuilderIntakeWizard({
                   value={achievementDraft.proofUrl}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setAchievementDraft((d) => ({ ...d, proofUrl: value }));
+                    updatePending({
+                      achievementDraft: {
+                        ...achievementDraft,
+                        proofUrl: value,
+                      },
+                    });
                   }}
                 />
                 <textarea
@@ -1526,7 +1615,12 @@ export function CvBuilderIntakeWizard({
                   value={achievementDraft.description}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setAchievementDraft((d) => ({ ...d, description: value }));
+                    updatePending({
+                      achievementDraft: {
+                        ...achievementDraft,
+                        description: value,
+                      },
+                    });
                   }}
                 />
               </div>
@@ -1592,9 +1686,118 @@ export function CvBuilderIntakeWizard({
                       type="button"
                       aria-label={`Remove ${item.title}`}
                       onClick={() =>
-                        setAchievements((prev) =>
-                          prev.filter((_, i) => i !== idx),
-                        )
+                        updateState({
+                          achievements: achievements.filter(
+                            (_, i) => i !== idx,
+                          ),
+                        })
+                      }
+                      className="shrink-0 rounded-md p-1.5 text-slate-600 hover:bg-red-50 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+                    >
+                      <Trash2 aria-hidden="true" className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Languages */}
+          <section
+            aria-labelledby="cv-languages-heading"
+            className={cardClass}
+          >
+            <div className="mb-4 flex items-center gap-2.5 border-b border-slate-200 pb-3 dark:border-white/10">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[#E85D04] dark:bg-orange-950/50 dark:text-[#F97316]">
+                <Languages aria-hidden="true" className="size-5" />
+              </span>
+              <div>
+                <h2
+                  id="cv-languages-heading"
+                  className="text-base font-semibold"
+                >
+                  Languages (Optional)
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-zinc-400">
+                  Add spoken languages and proficiency levels
+                </p>
+              </div>
+            </div>
+
+            <div className={subCardClass}>
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                <input
+                  aria-label="Language name"
+                  maxLength={60}
+                  className={inputClass}
+                  placeholder="Language (e.g. Bangla, English) *"
+                  value={languageDraft.language}
+                  onChange={(e) => {
+                    const { value } = e.target;
+                    updatePending({
+                      languageDraft: { ...languageDraft, language: value },
+                    });
+                  }}
+                />
+                <input
+                  aria-label="Language proficiency"
+                  maxLength={80}
+                  className={inputClass}
+                  placeholder="Proficiency (e.g. Native, Fluent)"
+                  value={languageDraft.proficiency}
+                  onChange={(e) => {
+                    const { value } = e.target;
+                    updatePending({
+                      languageDraft: { ...languageDraft, proficiency: value },
+                    });
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={handleAddLanguage}
+                  className={`${secondaryButtonClass} shrink-0`}
+                >
+                  <Plus aria-hidden="true" className="size-4" />
+                  Add language
+                </button>
+              </div>
+              {languageError ? (
+                <p
+                  role="alert"
+                  className="mt-2 text-xs font-medium text-red-700 dark:text-red-300"
+                >
+                  {languageError}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-slate-600 dark:text-zinc-400">
+                  {languages.length} / {MAX_LANGUAGES} entries
+                </p>
+              )}
+            </div>
+
+            {languages.length > 0 && (
+              <ul className="mt-3 space-y-2">
+                {languages.map((item, idx) => (
+                  <li
+                    key={`${item.language}-${idx}`}
+                    className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-[#0B0C0E]"
+                  >
+                    <p className="min-w-0 break-words text-sm">
+                      <span className="font-semibold">{item.language}</span>
+                      {item.proficiency ? (
+                        <span className="text-slate-600 dark:text-zinc-400">
+                          {" "}
+                          · {item.proficiency}
+                        </span>
+                      ) : null}
+                    </p>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.language}`}
+                      onClick={() =>
+                        updateState({
+                          languages: languages.filter((_, i) => i !== idx),
+                        })
                       }
                       className="shrink-0 rounded-md p-1.5 text-slate-600 hover:bg-red-50 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/50 dark:hover:text-red-300"
                     >
@@ -1639,7 +1842,9 @@ export function CvBuilderIntakeWizard({
                   value={extraLinkDraft.label}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraLinkDraft((d) => ({ ...d, label: value }));
+                    updatePending({
+                      extraLinkDraft: { ...extraLinkDraft, label: value },
+                    });
                   }}
                 />
                 <input
@@ -1652,7 +1857,9 @@ export function CvBuilderIntakeWizard({
                   value={extraLinkDraft.url}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraLinkDraft((d) => ({ ...d, url: value }));
+                    updatePending({
+                      extraLinkDraft: { ...extraLinkDraft, url: value },
+                    });
                   }}
                 />
                 <button
@@ -1702,9 +1909,9 @@ export function CvBuilderIntakeWizard({
                       type="button"
                       aria-label={`Remove ${link.label}`}
                       onClick={() =>
-                        setExtraLinks((prev) =>
-                          prev.filter((_, i) => i !== idx),
-                        )
+                        updateState({
+                          extraLinks: extraLinks.filter((_, i) => i !== idx),
+                        })
                       }
                       className="shrink-0 rounded-md p-1.5 text-slate-600 hover:bg-red-50 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/50 dark:hover:text-red-300"
                     >
@@ -2028,7 +2235,12 @@ export function CvBuilderIntakeWizard({
                   value={extraProjectDraft.repoName}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraProjectDraft((d) => ({ ...d, repoName: value }));
+                    updatePending({
+                      extraProjectDraft: {
+                        ...extraProjectDraft,
+                        repoName: value,
+                      },
+                    });
                   }}
                 />
                 <input
@@ -2038,10 +2250,12 @@ export function CvBuilderIntakeWizard({
                   value={extraProjectDraft.techStackText}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraProjectDraft((d) => ({
-                      ...d,
-                      techStackText: value,
-                    }));
+                    updatePending({
+                      extraProjectDraft: {
+                        ...extraProjectDraft,
+                        techStackText: value,
+                      },
+                    });
                   }}
                 />
                 <input
@@ -2054,7 +2268,12 @@ export function CvBuilderIntakeWizard({
                   value={extraProjectDraft.repoUrl}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraProjectDraft((d) => ({ ...d, repoUrl: value }));
+                    updatePending({
+                      extraProjectDraft: {
+                        ...extraProjectDraft,
+                        repoUrl: value,
+                      },
+                    });
                   }}
                 />
                 <input
@@ -2067,7 +2286,12 @@ export function CvBuilderIntakeWizard({
                   value={extraProjectDraft.liveDemoUrl}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraProjectDraft((d) => ({ ...d, liveDemoUrl: value }));
+                    updatePending({
+                      extraProjectDraft: {
+                        ...extraProjectDraft,
+                        liveDemoUrl: value,
+                      },
+                    });
                   }}
                 />
                 <textarea
@@ -2078,7 +2302,12 @@ export function CvBuilderIntakeWizard({
                   value={extraProjectDraft.customNote}
                   onChange={(e) => {
                     const { value } = e.target;
-                    setExtraProjectDraft((d) => ({ ...d, customNote: value }));
+                    updatePending({
+                      extraProjectDraft: {
+                        ...extraProjectDraft,
+                        customNote: value,
+                      },
+                    });
                   }}
                 />
               </div>
@@ -2171,9 +2400,11 @@ export function CvBuilderIntakeWizard({
                       type="button"
                       aria-label={`Remove ${project.repoName}`}
                       onClick={() =>
-                        setExtraProjects((prev) =>
-                          prev.filter((_, i) => i !== idx),
-                        )
+                        updateState({
+                          extraProjects: extraProjects.filter(
+                            (_, i) => i !== idx,
+                          ),
+                        })
                       }
                       className="shrink-0 rounded-md p-1.5 text-slate-600 hover:bg-red-50 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-red-950/50 dark:hover:text-red-300"
                     >
@@ -2247,25 +2478,35 @@ export function CvBuilderIntakeWizard({
 
       {/* Persistent Generate Footer */}
       <footer className="sticky bottom-3 z-10 flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white/95 p-4 shadow-md backdrop-blur sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#121417]/95">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
-          <span className="font-semibold text-[#090D16] dark:text-white">
-            {selectedRepoCount} repo{selectedRepoCount === 1 ? "" : "s"}
-          </span>
-          <span>·</span>
-          <span>
-            {extraProjects.length} custom project
-            {extraProjects.length === 1 ? "" : "s"}
-          </span>
-          <span>·</span>
-          <span>
-            {educationList.length} education{" "}
-            {educationList.length === 1 ? "entry" : "entries"}
-          </span>
-          <span>·</span>
-          <span>
-            {achievements.length} achievement
-            {achievements.length === 1 ? "" : "s"}
-          </span>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
+            <span className="font-semibold text-[#090D16] dark:text-white">
+              {selectedRepoCount} repo{selectedRepoCount === 1 ? "" : "s"}
+            </span>
+            <span>·</span>
+            <span>
+              {extraProjects.length} custom project
+              {extraProjects.length === 1 ? "" : "s"}
+            </span>
+            <span>·</span>
+            <span>
+              {educationList.length} education{" "}
+              {educationList.length === 1 ? "entry" : "entries"}
+            </span>
+            <span>·</span>
+            <span>
+              {achievements.length} achievement
+              {achievements.length === 1 ? "" : "s"}
+            </span>
+            <span>·</span>
+            <span>
+              {languages.length} language{languages.length === 1 ? "" : "s"}
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-600 dark:text-zinc-400">
+            Tip: Typed entries are auto-included when you generate, even if you
+            forget to click &ldquo;+ Add&rdquo;.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">

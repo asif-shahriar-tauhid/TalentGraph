@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   useCvBuilderBootstrap,
   useExportCvFile,
@@ -25,14 +25,18 @@ import {
   useSaveGeneratedCvToProfile,
 } from "@/hooks";
 import {
+  createInitialWizardState,
   formatQuotaResetDate,
   isValidHttpUrl,
   normalizeOptionalHttpUrl,
+  syncEditedDraftToWizardState,
+  type CvWizardState,
 } from "@/lib/cvBuilder";
 import type {
   CvDraft,
   CvExportFormat,
   CvGenerateRequestInput,
+  CvLanguageItem,
 } from "@/types";
 import { CvA4Preview } from "./CvA4Preview";
 import { CvBuilderIntakeWizard } from "./CvBuilderIntakeWizard";
@@ -123,6 +127,7 @@ function prepareDraftForExport(draft: CvDraft): {
   const projects = draft.projects
     .map((project, idx) => {
       const name = project.name.trim();
+      const description = (project.description ?? "").trim().slice(0, 300);
       const techStack = project.techStack.map((t) => t.trim()).filter(Boolean);
       const highlights = project.highlights.map((h) => h.trim()).filter(Boolean);
       const rawRepoUrl = (project.repoUrl ?? "").trim();
@@ -130,6 +135,7 @@ function prepareDraftForExport(draft: CvDraft): {
 
       if (
         !name &&
+        !description &&
         !rawRepoUrl &&
         !rawDemoUrl &&
         techStack.length === 0 &&
@@ -165,6 +171,7 @@ function prepareDraftForExport(draft: CvDraft): {
 
       return {
         name,
+        ...(description ? { description } : {}),
         ...(repoUrl ? { repoUrl } : {}),
         ...(liveDemoUrl ? { liveDemoUrl } : {}),
         techStack,
@@ -244,6 +251,25 @@ function prepareDraftForExport(draft: CvDraft): {
     })
     .filter((item): item is CvDraft["achievements"][number] => item !== null);
 
+  const seenLanguages = new Set<string>();
+  const languages: CvLanguageItem[] = [];
+  (draft.languages ?? []).forEach((item, idx) => {
+    const language = item.language.trim().slice(0, 60);
+    const proficiency = (item.proficiency ?? "").trim().slice(0, 80);
+    if (!language && !proficiency) return;
+    if (!language) {
+      errors.push(`Language #${idx + 1} requires a language name.`);
+      return;
+    }
+    const key = language.toLowerCase();
+    if (seenLanguages.has(key) || languages.length >= 15) return;
+    seenLanguages.add(key);
+    languages.push({
+      language,
+      ...(proficiency ? { proficiency } : {}),
+    });
+  });
+
   const extraLinks = draft.extraLinks
     .map((link, idx) => {
       const label = link.label.trim();
@@ -285,6 +311,7 @@ function prepareDraftForExport(draft: CvDraft): {
     projects,
     education,
     achievements,
+    languages,
     extraLinks,
   };
 
@@ -306,6 +333,9 @@ export function CvBuilderView() {
 
   const [activeTab, setActiveTab] = useState<ViewTab>("setup");
   const [mobilePane, setMobilePane] = useState<MobileWorkspacePane>("preview");
+  const [wizardOverride, setWizardOverride] = useState<CvWizardState | null>(
+    null,
+  );
   const [baseGeneratedDraft, setBaseGeneratedDraft] = useState<CvDraft | null>(
     null,
   );
@@ -319,6 +349,11 @@ export function CvBuilderView() {
   const [exportErrors, setExportErrors] = useState<string[]>([]);
 
   const bootstrap = bootstrapRes?.data;
+  const initialWizardState = useMemo(
+    () => (bootstrap ? createInitialWizardState(bootstrap) : null),
+    [bootstrap],
+  );
+  const wizardState = wizardOverride ?? initialWizardState;
   const sourceDraft = baseGeneratedDraft ?? bootstrap?.latestDraft ?? null;
   const activeDraft = editedDraft ?? sourceDraft;
   const hasLocalEdits = editedDraft !== null;
@@ -327,11 +362,21 @@ export function CvBuilderView() {
     try {
       const response = await generateDraft(payload);
       if (response?.data?.draft) {
-        setBaseGeneratedDraft(response.data.draft);
+        const nextDraft = response.data.draft;
+        setBaseGeneratedDraft(nextDraft);
         setEditedDraft(null);
         setUsedFallback(Boolean(response.data.usedFallback));
         setSavedFormatLabel(null);
         setExportErrors([]);
+        if (bootstrap) {
+          setWizardOverride((prev) =>
+            syncEditedDraftToWizardState(
+              prev ?? createInitialWizardState(bootstrap),
+              nextDraft,
+              bootstrap.repos,
+            ),
+          );
+        }
         setActiveTab("generated");
         setMobilePane("preview");
       }
@@ -499,9 +544,11 @@ export function CvBuilderView() {
           </button>
         </div>
 
-        {activeTab === "setup" ? (
+        {activeTab === "setup" && wizardState ? (
           <CvBuilderIntakeWizard
             bootstrap={bootstrap}
+            state={wizardState}
+            onChange={setWizardOverride}
             isGenerating={isGenerating}
             onGenerate={handleGenerate}
           />
@@ -524,6 +571,15 @@ export function CvBuilderView() {
                     onClick={() => {
                       setEditedDraft(null);
                       setExportErrors([]);
+                      if (sourceDraft) {
+                        setWizardOverride((prev) =>
+                          syncEditedDraftToWizardState(
+                            prev ?? createInitialWizardState(bootstrap),
+                            sourceDraft,
+                            bootstrap.repos,
+                          ),
+                        );
+                      }
                     }}
                     className={secondaryButtonClass}
                   >
@@ -711,6 +767,13 @@ export function CvBuilderView() {
                   draft={activeDraft}
                   onChange={(next) => {
                     setEditedDraft(next);
+                    setWizardOverride((prev) =>
+                      syncEditedDraftToWizardState(
+                        prev ?? createInitialWizardState(bootstrap),
+                        next,
+                        bootstrap.repos,
+                      ),
+                    );
                     if (exportErrors.length > 0) setExportErrors([]);
                   }}
                 />

@@ -16,6 +16,7 @@ import type {
   CvExperienceItem,
   CvExtraLinkInput,
   CvHeaderLink,
+  CvLanguageItem,
   CvProjectItem,
   CvSkillGroup,
 } from "@/types";
@@ -33,6 +34,7 @@ type EditorSectionKey =
   | "projects"
   | "education"
   | "achievements"
+  | "languages"
   | "extraLinks";
 
 const inputClass =
@@ -208,6 +210,7 @@ export function CvDraftEditor({ draft, onChange }: CvDraftEditorProps) {
     projects: true,
     education: false,
     achievements: false,
+    languages: false,
     extraLinks: false,
   });
 
@@ -280,6 +283,17 @@ export function CvDraftEditor({ draft, onChange }: CvDraftEditorProps) {
       ...draft,
       achievements: draft.achievements.map((ach, i) =>
         i === idx ? { ...ach, ...patch } : ach,
+      ),
+    });
+  };
+
+  // Language updaters
+  const languagesList = draft.languages ?? [];
+  const updateLanguage = (idx: number, patch: Partial<CvLanguageItem>) => {
+    onChange({
+      ...draft,
+      languages: languagesList.map((lang, i) =>
+        i === idx ? { ...lang, ...patch } : lang,
       ),
     });
   };
@@ -784,6 +798,18 @@ export function CvDraftEditor({ draft, onChange }: CvDraftEditorProps) {
                   )}
                 </div>
               </div>
+              <textarea
+                aria-label={`Project ${idx + 1} description`}
+                maxLength={300}
+                rows={2}
+                className={`${textareaClass} min-h-[56px]`}
+                placeholder="1-sentence overview of what the project does (optional)"
+                value={project.description ?? ""}
+                onChange={(e) => {
+                  const { value } = e.target;
+                  updateProject(idx, { description: value });
+                }}
+              />
               <CommaListInput
                 ariaLabel={`Project ${idx + 1} tech stack`}
                 placeholder="Tech stack (comma-separated, e.g. Next.js, Prisma, PostgreSQL)"
@@ -1092,7 +1118,78 @@ export function CvDraftEditor({ draft, onChange }: CvDraftEditorProps) {
         </button>
       </AccordionCard>
 
-      {/* 8. Additional Links */}
+      {/* 8. Languages */}
+      <AccordionCard
+        title="Languages"
+        count={languagesList.length}
+        isOpen={openSections.languages}
+        onToggle={() => toggleSection("languages")}
+      >
+        <div className="space-y-2.5">
+          {languagesList.map((item, idx) => (
+            <div key={idx} className={itemCardClass}>
+              <div className="flex items-start gap-2">
+                <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    aria-label={`Language ${idx + 1} name`}
+                    maxLength={60}
+                    className={inputClass}
+                    placeholder="Language (e.g. English) *"
+                    value={item.language}
+                    onChange={(e) => {
+                      const { value } = e.target;
+                      updateLanguage(idx, { language: value });
+                    }}
+                  />
+                  <input
+                    type="text"
+                    aria-label={`Language ${idx + 1} proficiency`}
+                    maxLength={80}
+                    className={inputClass}
+                    placeholder="Proficiency (e.g. Native, Fluent)"
+                    value={item.proficiency ?? ""}
+                    onChange={(e) => {
+                      const { value } = e.target;
+                      updateLanguage(idx, { proficiency: value });
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Remove language ${idx + 1}`}
+                  onClick={() =>
+                    onChange({
+                      ...draft,
+                      languages: languagesList.filter((_, i) => i !== idx),
+                    })
+                  }
+                  className={removeButtonClass}
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          disabled={languagesList.length >= 15}
+          onClick={() =>
+            onChange({
+              ...draft,
+              languages: [...languagesList, { language: "", proficiency: "" }],
+            })
+          }
+          className={addButtonClass}
+        >
+          <Plus aria-hidden="true" className="size-3.5" />
+          Add language
+        </button>
+      </AccordionCard>
+
+      {/* 9. Additional Links */}
       <AccordionCard
         title="Additional Links"
         count={draft.extraLinks.length}
