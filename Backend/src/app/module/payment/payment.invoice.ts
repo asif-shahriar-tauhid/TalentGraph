@@ -1,7 +1,13 @@
 import httpStatus from "http-status";
 import PDFDocument from "pdfkit";
 import config from "../../config";
-import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
+import {
+  cloudinary,
+  deleteFromCloudinary,
+  downloadCloudinaryOrRemoteFile,
+  parseCloudinaryAssetFromUrl,
+  uploadToCloudinary,
+} from "../../lib/cloudinary";
 import { transporter } from "../../lib/nodemailer";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
@@ -225,11 +231,43 @@ export const emailInvoiceReceipt = async (
   return true;
 };
 
-export const getOrCreateInvoice = async (
+const isPdfBuffer = (buffer: Buffer): boolean =>
+  buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+
+export const sanitizeInvoiceFilename = (merchantInvoiceNumber: string): string => {
+  const base = merchantInvoiceNumber
+    .replace(/\.pdf$/i, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^[_-]+|[_-]+$/g, "")
+    .slice(0, 80);
+  return `${base || "invoice"}.pdf`;
+};
+
+const signInvoiceUrl = (url: string): string => {
+  const asset = parseCloudinaryAssetFromUrl(url);
+  const cld = cloudinary.config();
+  if (
+    !asset ||
+    asset.resourceType !== "raw" ||
+    !cld.cloud_name ||
+    !cld.api_key ||
+    !cld.api_secret ||
+    asset.cloudName !== cld.cloud_name
+  ) {
+    return url;
+  }
+
+  return cloudinary.utils.private_download_url(asset.publicId, "", {
+    resource_type: "raw",
+    type: asset.deliveryType,
+    expires_at: Math.floor(Date.now() / 1000) + 300,
+  });
+};
+
+const findAuthorizedCompletedTransaction = async (
   paymentId: string,
   user: { userId: string; role: string },
-  storage: InvoiceStorage = defaultInvoiceStorage,
-): Promise<{ paymentId: string; invoiceUrl: string; invoicePublicId: string | null }> => {
+) => {
   const tx = await prisma.transaction.findFirst({
     where: {
       OR: [
@@ -269,10 +307,25 @@ export const getOrCreateInvoice = async (
     );
   }
 
+  return tx;
+};
+
+export interface InvoicePdfDeps {
+  storage?: InvoiceStorage;
+  downloadFile?: typeof downloadCloudinaryOrRemoteFile;
+}
+
+export const getOrCreateInvoice = async (
+  paymentId: string,
+  user: { userId: string; role: string },
+  storage: InvoiceStorage = defaultInvoiceStorage,
+): Promise<{ paymentId: string; invoiceUrl: string; invoicePublicId: string | null }> => {
+  const tx = await findAuthorizedCompletedTransaction(paymentId, user);
+
   if (tx.invoiceUrl) {
     return {
       paymentId: tx.id,
-      invoiceUrl: tx.invoiceUrl,
+      invoiceUrl: signInvoiceUrl(tx.invoiceUrl),
       invoicePublicId: tx.invoicePublicId,
     };
   }
@@ -280,7 +333,66 @@ export const getOrCreateInvoice = async (
   const generated = await generateAndPersistInvoice(tx.id, storage);
   return {
     paymentId: tx.id,
-    invoiceUrl: generated.invoiceUrl,
+    invoiceUrl: signInvoiceUrl(generated.invoiceUrl),
     invoicePublicId: generated.invoicePublicId,
   };
+};
+
+export const getInvoicePdf = async (
+  paymentId: string,
+  user: { userId: string; role: string },
+  deps: InvoicePdfDeps = {},
+): Promise<{ paymentId: string; filename: string; pdfBuffer: Buffer }> => {
+  const tx = await findAuthorizedCompletedTransaction(paymentId, user);
+  const filename = sanitizeInvoiceFilename(tx.merchantInvoiceNumber);
+  let pdfBuffer: Buffer | null = null;
+
+  if (tx.invoiceUrl) {
+    try {
+      const downloaded = await (deps.downloadFile ?? downloadCloudinaryOrRemoteFile)(
+        tx.invoiceUrl,
+        { preferredName: tx.merchantInvoiceNumber },
+      );
+      if (isPdfBuffer(downloaded.buffer)) {
+        pdfBuffer = downloaded.buffer;
+      } else {
+        console.warn(`[payment] Stored invoice for ${tx.id} is not a valid PDF; regenerating.`);
+      }
+    } catch {
+      console.warn(`[payment] Failed to fetch stored invoice for ${tx.id}; regenerating.`);
+    }
+  } else {
+    try {
+      const generated = await generateAndPersistInvoice(
+        tx.id,
+        deps.storage ?? defaultInvoiceStorage,
+      );
+      if (isPdfBuffer(generated.pdfBuffer)) {
+        pdfBuffer = generated.pdfBuffer;
+      }
+    } catch {
+      console.warn(`[payment] Failed to persist invoice for ${tx.id}; generating inline.`);
+    }
+  }
+
+  if (!pdfBuffer) {
+    try {
+      const data = await buildInvoiceData(tx.id);
+      const regenerated = await generateInvoicePdf(data);
+      if (isPdfBuffer(regenerated)) {
+        pdfBuffer = regenerated;
+      }
+    } catch {
+      console.warn(`[payment] Failed to generate fallback invoice PDF for ${tx.id}.`);
+    }
+  }
+
+  if (!pdfBuffer) {
+    throw new AppError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Unable to generate invoice PDF.",
+    );
+  }
+
+  return { paymentId: tx.id, filename, pdfBuffer };
 };

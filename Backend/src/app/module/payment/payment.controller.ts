@@ -5,7 +5,7 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
-import { getOrCreateInvoice } from "./payment.invoice";
+import { getInvoicePdf, getOrCreateInvoice } from "./payment.invoice";
 import { buildAllowedOriginSet, isAllowedFrontendOrigin } from "./payment.plans";
 import { PaymentService } from "./payment.service";
 import { PaymentValidation } from "./payment.validation";
@@ -147,8 +147,57 @@ const getEntitlements = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const wantsPdfInvoice = (req: Pick<Request, "query" | "headers">): boolean => {
+  if (req.query?.download === "1") return true;
+
+  const accept = req.headers?.accept;
+  if (typeof accept !== "string" || !accept.toLowerCase().includes("application/pdf")) {
+    return false;
+  }
+
+  let pdf: { q: number; index: number } | null = null;
+  let json: { q: number; index: number } | null = null;
+
+  const ranges = accept.split(",");
+  for (let i = 0; i < ranges.length; i += 1) {
+    const parts = ranges[i]!.split(";").map((part) => part.trim().toLowerCase());
+    const mediaType = parts[0];
+    if (mediaType !== "application/pdf" && mediaType !== "application/json") continue;
+
+    let q = 1;
+    for (let j = 1; j < parts.length; j += 1) {
+      const match = parts[j]!.match(/^q=([0-9.]+)$/);
+      if (match) {
+        const parsed = Number(match[1]);
+        if (Number.isFinite(parsed)) q = parsed;
+      }
+    }
+
+    if (mediaType === "application/pdf") {
+      if (!pdf || q > pdf.q) pdf = { q, index: i };
+    } else if (!json || q > json.q) {
+      json = { q, index: i };
+    }
+  }
+
+  if (!pdf || pdf.q <= 0) return false;
+  if (!json || json.q <= 0) return true;
+  return pdf.q > json.q || (pdf.q === json.q && pdf.index < json.index);
+};
+
 const getInvoice = catchAsync(async (req: Request, res: Response) => {
   const paymentId = String(req.params.paymentId ?? "");
+  if (wantsPdfInvoice(req)) {
+    const { filename, pdfBuffer } = await getInvoicePdf(paymentId, req.user!);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Content-Length", String(pdfBuffer.length));
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "no-store");
+    res.status(httpStatus.OK).send(pdfBuffer);
+    return;
+  }
+
   const result = await getOrCreateInvoice(paymentId, req.user!);
   sendResponse(res, {
     statusCode: httpStatus.OK,

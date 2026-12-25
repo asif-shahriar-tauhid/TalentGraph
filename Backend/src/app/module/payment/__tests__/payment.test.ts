@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { prisma } from "../../../lib/prisma";
+import type { NextFunction, Request, Response } from "express";
+import config from "../../../config";
 import type { BkashClient } from "../../../lib/bkash";
-import { generateInvoicePdf } from "../payment.invoice";
+import { cloudinary } from "../../../lib/cloudinary";
+import { prisma } from "../../../lib/prisma";
+import { AppError } from "../../../utils/AppError";
+import { PaymentController } from "../payment.controller";
+import { generateInvoicePdf, getOrCreateInvoice } from "../payment.invoice";
 import {
   amountsMatch,
   buildAllowedOriginSet,
@@ -12,6 +17,7 @@ import {
   nextPaymentStatus,
   sanitiseGatewayPayload,
 } from "../payment.plans";
+import { PaymentRoutes } from "../payment.route";
 import { PaymentService } from "../payment.service";
 
 const origTx = prisma.$transaction;
@@ -22,6 +28,18 @@ const origCandidateProfile = prisma.candidateProfile;
 const origRecruiterProfile = prisma.recruiterProfile;
 const origCompany = prisma.company;
 const origNotification = prisma.notification;
+const origFetch = globalThis.fetch;
+const origConfigCloudName = config.cloudinary_cloud_name;
+const origConfigApiKey = config.cloudinary_api_key;
+const origConfigApiSecret = config.cloudinary_api_secret;
+const origCldConfig = (() => {
+  const current = cloudinary.config();
+  return {
+    cloud_name: current.cloud_name,
+    api_key: current.api_key,
+    api_secret: current.api_secret,
+  };
+})();
 
 afterEach(() => {
   (prisma as any).$transaction = origTx;
@@ -32,6 +50,15 @@ afterEach(() => {
   (prisma as any).recruiterProfile = origRecruiterProfile;
   (prisma as any).company = origCompany;
   (prisma as any).notification = origNotification;
+  globalThis.fetch = origFetch;
+  config.cloudinary_cloud_name = origConfigCloudName;
+  config.cloudinary_api_key = origConfigApiKey;
+  config.cloudinary_api_secret = origConfigApiSecret;
+  cloudinary.config({
+    cloud_name: origCldConfig.cloud_name,
+    api_key: origCldConfig.api_key,
+    api_secret: origCldConfig.api_secret,
+  });
 });
 
 const fixedClock = (iso = "2026-12-22T10:00:00.000Z") => ({
@@ -864,5 +891,319 @@ describe("PaymentService workflows", () => {
     );
     assert.equal(subUpdateData.status, undefined);
     assert.equal(finalTier, "PREMIUM");
+  });
+});
+
+interface MockResState {
+  res: Response;
+  statusCode: number;
+  headers: Map<string, string>;
+  body: unknown;
+}
+
+const createMockRes = (): MockResState => {
+  const state: MockResState = {
+    res: {} as Response,
+    statusCode: 0,
+    headers: new Map<string, string>(),
+    body: undefined,
+  };
+
+  state.res = {
+    setHeader(name: string, value: string | number | readonly string[]) {
+      state.headers.set(name.toLowerCase(), String(value));
+      return state.res;
+    },
+    status(code: number) {
+      state.statusCode = code;
+      return state.res;
+    },
+    json(payload: unknown) {
+      state.body = payload;
+      return state.res;
+    },
+    send(payload: unknown) {
+      state.body = payload;
+      return state.res;
+    },
+  } as unknown as Response;
+
+  return state;
+};
+
+const invokeExpressHandler = (
+  handler: (req: Request, res: Response, next: NextFunction) => unknown,
+  req: Partial<Request>,
+): Promise<{ nextError: unknown; resState: MockResState }> =>
+  new Promise((resolve) => {
+    const resState = createMockRes();
+    let settled = false;
+    const finish = (nextError: unknown) => {
+      if (settled) return;
+      settled = true;
+      resolve({ nextError, resState });
+    };
+
+    const origJson = resState.res.json;
+    const origSend = resState.res.send;
+    resState.res.json = ((payload: unknown) => {
+      const out = origJson.call(resState.res, payload);
+      finish(undefined);
+      return out;
+    }) as Response["json"];
+    resState.res.send = ((payload: unknown) => {
+      const out = origSend.call(resState.res, payload);
+      finish(undefined);
+      return out;
+    }) as Response["send"];
+
+    Promise.resolve(handler(req as Request, resState.res, finish)).catch(finish);
+  });
+
+const configureTestCloudinary = () => {
+  config.cloudinary_cloud_name = "demo-cloud";
+  config.cloudinary_api_key = "key-1";
+  config.cloudinary_api_secret = "secret-1";
+  cloudinary.config({
+    cloud_name: "demo-cloud",
+    api_key: "key-1",
+    api_secret: "secret-1",
+  });
+};
+
+const makeCompletedInvoiceTx = (overrides: Record<string, unknown> = {}) => {
+  const now = new Date("2026-12-22T10:00:00.000Z");
+  return {
+    id: "tx-inv-1",
+    merchantInvoiceNumber: "TG-inv-1",
+    planCode: "CANDIDATE_PREMIUM",
+    amount: "299.00",
+    currency: "BDT",
+    status: "COMPLETED",
+    gateway: "BKASH",
+    gatewayPaymentId: "BK-INV-1",
+    gatewayTransactionId: "TRX-INV-1",
+    invoiceUrl:
+      "https://res.cloudinary.com/demo-cloud/raw/upload/v1/talentgraph/invoices/TG-inv-1.pdf",
+    invoicePublicId: "talentgraph/invoices/TG-inv-1.pdf",
+    completedAt: now,
+    updatedAt: now,
+    candidate: {
+      userId: "u-1",
+      user: { name: "Test Candidate", email: "c@example.com" },
+    },
+    company: null,
+    ...overrides,
+  };
+};
+
+describe("Payment invoice download & signing", () => {
+  it("streams PDF bytes for ?download=1 with sanitized attachment filename and honors Accept negotiation", async () => {
+    configureTestCloudinary();
+    const tx = makeCompletedInvoiceTx({
+      merchantInvoiceNumber: '../TG-inv\r\n"1',
+    });
+    const storedPdf = Buffer.from("%PDF-1.7\nstored-bytes", "ascii");
+
+    (prisma as any).transaction = {
+      findFirst: async () => tx,
+    };
+    globalThis.fetch = async () =>
+      new Response(storedPdf, {
+        status: 200,
+        headers: { "content-type": "application/pdf" },
+      });
+
+    const downloadOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: { download: "1" },
+      headers: {},
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(downloadOut.nextError, undefined);
+    assert.equal(downloadOut.resState.statusCode, 200);
+    assert.equal(downloadOut.resState.headers.get("content-type"), "application/pdf");
+    assert.equal(
+      downloadOut.resState.headers.get("content-disposition"),
+      'attachment; filename="TG-inv_1.pdf"',
+    );
+    assert.equal(Buffer.isBuffer(downloadOut.resState.body), true);
+    assert.equal((downloadOut.resState.body as Buffer).subarray(0, 5).toString("ascii"), "%PDF-");
+
+    const acceptPdfOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/pdf" },
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(acceptPdfOut.nextError, undefined);
+    assert.equal(acceptPdfOut.resState.statusCode, 200);
+    assert.equal(acceptPdfOut.resState.headers.get("content-type"), "application/pdf");
+    assert.equal(Buffer.isBuffer(acceptPdfOut.resState.body), true);
+
+    const acceptJsonOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/json, application/pdf;q=0.5" },
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(acceptJsonOut.nextError, undefined);
+    assert.equal(acceptJsonOut.resState.statusCode, 200);
+    assert.equal((acceptJsonOut.resState.body as { success: boolean }).success, true);
+  });
+
+  it("falls back to generateInvoicePdf when Cloudinary download fails with 401", async () => {
+    configureTestCloudinary();
+    const tx = makeCompletedInvoiceTx({
+      id: "tx-401",
+      merchantInvoiceNumber: "TG-401-1",
+    });
+
+    (prisma as any).transaction = {
+      findFirst: async () => tx,
+      findUnique: async () => tx,
+    };
+    globalThis.fetch = async () =>
+      new Response("Unauthorized", {
+        status: 401,
+        headers: { "x-cld-error": "deny or ACL failure" },
+      });
+
+    const out = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-401" },
+      query: { download: "1" },
+      headers: {},
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+
+    assert.equal(out.nextError, undefined);
+    assert.equal(out.resState.statusCode, 200);
+    assert.equal(out.resState.headers.get("content-type"), "application/pdf");
+    assert.equal(
+      out.resState.headers.get("content-disposition"),
+      'attachment; filename="TG-401-1.pdf"',
+    );
+    assert.equal(Buffer.isBuffer(out.resState.body), true);
+    const pdfBuf = out.resState.body as Buffer;
+    assert.ok(pdfBuf.length > 500);
+    assert.equal(pdfBuf.subarray(0, 5).toString("ascii"), "%PDF-");
+  });
+
+  it("signs Cloudinary raw invoiceUrl in JSON response without persisting signed URL and leaves non-Cloudinary URL untouched", async () => {
+    configureTestCloudinary();
+    const canonicalUrl =
+      "https://res.cloudinary.com/demo-cloud/raw/upload/v1/talentgraph/invoices/TG-new.pdf";
+
+    // Case A: stored Cloudinary raw URL
+    (prisma as any).transaction = {
+      findFirst: async () => makeCompletedInvoiceTx(),
+    };
+    const jsonOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/json" },
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(jsonOut.nextError, undefined);
+    assert.equal(jsonOut.resState.statusCode, 200);
+    const envelope = jsonOut.resState.body as { success: boolean; data: { invoiceUrl: string } };
+    assert.equal(envelope.success, true);
+    assert.ok(envelope.data.invoiceUrl.startsWith("https://api.cloudinary.com/v1_1/demo-cloud/raw/download"));
+    assert.ok(envelope.data.invoiceUrl.includes("signature="));
+    assert.ok(envelope.data.invoiceUrl.includes("expires_at="));
+
+    // Case B: newly generated invoice persists canonical base URL, returns signed URL
+    let persistedInvoiceUrl: string | null = null;
+    const unpersistedTx = makeCompletedInvoiceTx({
+      id: "tx-new",
+      merchantInvoiceNumber: "TG-new",
+      invoiceUrl: null,
+      invoicePublicId: null,
+    });
+    (prisma as any).transaction = {
+      findFirst: async () => unpersistedTx,
+      findUnique: async () => unpersistedTx,
+      update: async (args: any) => {
+        persistedInvoiceUrl = args.data.invoiceUrl;
+        return { ...unpersistedTx, ...args.data };
+      },
+    };
+    const created = await getOrCreateInvoice(
+      "tx-new",
+      { userId: "u-1", role: "CANDIDATE" },
+      {
+        uploadRaw: async () => ({
+          secure_url: canonicalUrl,
+          public_id: "talentgraph/invoices/TG-new.pdf",
+        }),
+        deleteRaw: async () => {},
+      },
+    );
+    assert.equal(persistedInvoiceUrl, canonicalUrl);
+    assert.ok(created.invoiceUrl.startsWith("https://api.cloudinary.com/v1_1/demo-cloud/raw/download"));
+    assert.ok(created.invoiceUrl.includes("signature="));
+
+    // Case C: non-Cloudinary URL is returned untouched
+    const externalUrl = "https://cdn.example.com/invoices/TG-ext.pdf";
+    (prisma as any).transaction = {
+      findFirst: async () => makeCompletedInvoiceTx({ invoiceUrl: externalUrl }),
+    };
+    const extResult = await getOrCreateInvoice("tx-inv-1", {
+      userId: "u-1",
+      role: "CANDIDATE",
+    });
+    assert.equal(extResult.invoiceUrl, externalUrl);
+  });
+
+  it("rejects unauthenticated requests (401) and non-owner access (403) on both PDF and JSON paths", async () => {
+    const stack = (PaymentRoutes as unknown as {
+      stack: Array<{
+        route?: {
+          path: string;
+          methods: Record<string, boolean>;
+          stack: Array<{ handle: (req: Request, res: Response, next: NextFunction) => unknown }>;
+        };
+      }>;
+    }).stack;
+    const invoiceRoute = stack.find(
+      (layer) => layer.route?.path === "/:paymentId/invoice" && layer.route.methods.get,
+    )?.route;
+    assert.ok(invoiceRoute, "Expected GET /:paymentId/invoice route to be registered");
+
+    const authMw = invoiceRoute.stack[0]!.handle;
+    const unauth = await invokeExpressHandler(authMw, {
+      headers: {},
+      cookies: {},
+    });
+    assert.ok(unauth.nextError instanceof AppError);
+    assert.equal((unauth.nextError as AppError).statusCode, 401);
+
+    (prisma as any).transaction = {
+      findFirst: async () => makeCompletedInvoiceTx(),
+    };
+    const otherUser = {
+      userId: "u-other",
+      email: "other@example.com",
+      name: "Other User",
+      role: "CANDIDATE",
+    };
+
+    const forbiddenPdf = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: { download: "1" },
+      headers: {},
+      user: otherUser,
+    });
+    assert.ok(forbiddenPdf.nextError instanceof AppError);
+    assert.equal((forbiddenPdf.nextError as AppError).statusCode, 403);
+
+    const forbiddenJson = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/json" },
+      user: otherUser,
+    });
+    assert.ok(forbiddenJson.nextError instanceof AppError);
+    assert.equal((forbiddenJson.nextError as AppError).statusCode, 403);
   });
 });
