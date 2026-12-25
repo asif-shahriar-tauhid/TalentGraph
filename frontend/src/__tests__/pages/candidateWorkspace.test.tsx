@@ -91,7 +91,7 @@ describe("Candidate workspace pages", () => {
   });
 
   describe("CandidateDashboardView", () => {
-    it("renders KPI summary cards, SkillGraph skills, and triggers Sync Repositories", async () => {
+    it("renders KPI summary cards and triggers Sync Repositories", async () => {
       const user = userEvent.setup();
       const syncMutation = createMutationMock();
       hooks.useSyncGithubRepos.mockReturnValue(syncMutation);
@@ -99,8 +99,12 @@ describe("Candidate workspace pages", () => {
       render(<CandidateDashboardView />);
 
       expect(screen.getByText("Monthly GitHub Sync Quota")).toBeInTheDocument();
-      expect(screen.getByText("TypeScript")).toBeInTheDocument();
-      expect(screen.getByText("React")).toBeInTheDocument();
+      expect(screen.getByText("1 / 3 Used")).toBeInTheDocument();
+      expect(screen.getByText("SkillGraph Demonstrations")).toBeInTheDocument();
+      expect(screen.getByText("2 Verified")).toBeInTheDocument();
+      expect(
+        screen.getByText("Verified in your SkillGraph"),
+      ).toBeInTheDocument();
 
       const syncBtn = screen.getByRole("button", { name: /sync repositories/i });
       await user.click(syncBtn);
@@ -173,6 +177,17 @@ describe("Candidate workspace pages", () => {
           wrapApiResponse(createMockCandidateProfile({ verifiedSkills: [] })),
         ),
       );
+      hooks.useCandidateSkillGraph.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse(
+            createMockSkillGraphData({
+              totalSkills: 0,
+              verifiedSkillsCount: 0,
+              nodes: [],
+            }),
+          ),
+        ),
+      );
       hooks.useGithubSyncStatus.mockReturnValue(
         createQueryMock(undefined, { isError: true }),
       );
@@ -182,8 +197,13 @@ describe("Candidate workspace pages", () => {
 
       render(<CandidateDashboardView />);
 
+      expect(screen.getByText("0 Verified")).toBeInTheDocument();
+      expect(screen.getByText("No linked demonstrations")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /GitHub sync quota could not be loaded/i,
+      );
       expect(
-        screen.getByText(/No verified repository commits linked yet/i),
+        screen.getByText(/No active job applications yet/i),
       ).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /sync repositories/i }),
@@ -257,8 +277,11 @@ describe("Candidate workspace pages", () => {
       await user.click(screen.getByRole("button", { name: /add link/i }));
       const nextPlatforms = screen.getAllByLabelText("Platform name");
       const nextUrls = screen.getAllByLabelText("Link URL");
-      await user.type(nextPlatforms[3], "github");
-      await user.type(nextUrls[3], "https://github.com/other");
+      expect(nextPlatforms).toHaveLength(3);
+      expect(nextUrls).toHaveLength(3);
+      const addedIdx = nextPlatforms.length - 1;
+      await user.type(nextPlatforms[addedIdx], "github");
+      await user.type(nextUrls[addedIdx], "https://github.com/other");
 
       updateCandidateMutation.mutateAsync.mockClear();
       await user.click(screen.getByRole("button", { name: /save profile details/i }));

@@ -7,23 +7,20 @@ import {
   Download,
   FileText,
   GitBranch,
-  KeyRound,
   Laptop,
   LockKeyhole,
   Moon,
   Shield,
   ShieldCheck,
-  Smartphone,
   Sun,
   Trash2,
   UserCheck,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import {
-  useChangePassword,
   useDeleteMyAccount,
   useDisconnectGithub,
   useGetMyPersonalData,
@@ -67,9 +64,6 @@ const cardClassName =
 
 const secondaryButtonClassName =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-200 dark:hover:bg-white/10";
-
-const primaryButtonClassName =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-xs font-bold text-[#090D16] transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-[#141414]";
 
 const inputClassName =
   "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-100 dark:placeholder:text-slate-500";
@@ -209,41 +203,6 @@ function RetentionRow({
   );
 }
 
-function SessionInfo({
-  label,
-  detail,
-  icon: Icon,
-  iconClassName,
-  trailing,
-}: {
-  label: string;
-  detail: string;
-  icon: LucideIcon;
-  iconClassName: string;
-  trailing?: React.ReactNode;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-lg bg-[#F8FAFC] p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4 dark:bg-[#0B0C0E]">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-[#141414]">
-          <Icon aria-hidden="true" className={`size-5 ${iconClassName}`} />
-        </span>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {label}
-            </h3>
-            {trailing}
-          </div>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            {detail}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function RepositoryRow({ repository }: { repository: GitHubRepoItem }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-[#F8FAFC] p-3 sm:flex-row sm:items-center sm:justify-between dark:bg-[#0B0C0E]">
@@ -301,8 +260,6 @@ export function CandidateSettingsView() {
     isError: isPersonalDataError,
     isLoading: isPersonalDataLoading,
   } = useGetMyPersonalData(Boolean(user));
-  const { mutate: changePassword, isPending: isPasswordPending } =
-    useChangePassword();
   const { mutate: disconnectGithub, isPending: isDisconnectPending } =
     useDisconnectGithub();
   const { mutate: deleteAccount, isPending: isDeletePending } =
@@ -322,11 +279,7 @@ export function CandidateSettingsView() {
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
   const [deleteReason, setDeleteReason] = useState("");
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [hardwareMessage, setHardwareMessage] = useState("");
   const [exportMessage, setExportMessage] = useState("");
-  const [credentialMessage, setCredentialMessage] = useState("");
   const [isAnonymizedIndexingEnabled, setIsAnonymizedIndexingEnabled] =
     useState(false);
 
@@ -409,27 +362,6 @@ export function CandidateSettingsView() {
     }
   };
 
-  const handlePasswordSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setCredentialMessage("");
-    if (!oldPassword || !newPassword) {
-      setCredentialMessage(
-        "Enter your current password and the new password to continue.",
-      );
-      return;
-    }
-
-    changePassword(
-      { oldPassword, newPassword },
-      {
-        onSuccess: () => {
-          setOldPassword("");
-          setNewPassword("");
-        },
-      },
-    );
-  };
-
   const handleExportPersonalData = () => {
     const personalData = personalDataResponse?.data;
     if (!personalData) {
@@ -479,8 +411,8 @@ export function CandidateSettingsView() {
               Settings
             </h1>
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              Configure notification delivery, GitHub evidence access, session
-              security, and your data-retention controls.
+              Configure notification delivery, GitHub evidence access, and your
+              data-retention controls.
             </p>
           </div>
           <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center lg:justify-end">
@@ -512,10 +444,9 @@ export function CandidateSettingsView() {
           <div className="flex min-w-max gap-1">
             {[
               ["identity-settings", "1. Account & Identity"],
-              ["security-settings", "2. Security & Active Sessions"],
-              ["github-settings", "3. GitHub Sync"],
-              ["panel-notifications", "4. Notification Rules"],
-              ["privacy-settings", "5. Privacy, Evidence & Deletion"],
+              ["github-settings", "2. GitHub Sync"],
+              ["panel-notifications", "3. Notification Rules"],
+              ["privacy-settings", "4. Privacy, Evidence & Deletion"],
             ].map(([sectionId, label]) => (
               <a
                 className="inline-flex min-h-10 items-center rounded-lg px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-orange-50 hover:text-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-300 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
@@ -831,98 +762,6 @@ export function CandidateSettingsView() {
             </section>
 
             <section
-              aria-labelledby="hardware-heading"
-              className="flex min-w-0 flex-col gap-4"
-              id="security-settings"
-            >
-              <SettingsSectionHeading
-                code="HARDWARE_TEE_SYNC"
-                icon={ShieldCheck}
-                iconClassName="text-sky-600 dark:text-sky-400"
-                title="Security & Hardware Devices"
-              />
-              <div className={`${cardClassName} flex flex-col gap-4`}>
-                <h3
-                  className="text-sm font-semibold text-slate-900 dark:text-slate-100"
-                  id="hardware-heading"
-                >
-                  Authenticated Web &amp; Hardware Sessions
-                </h3>
-
-                <SessionInfo
-                  detail="SHA-256 JWT Attested"
-                  icon={Laptop}
-                  iconClassName="text-orange-600 dark:text-orange-400"
-                  label="Current Web Session"
-                  trailing={
-                    <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
-                      Current Session
-                    </span>
-                  }
-                />
-
-                <div className="flex min-w-0 flex-col gap-3 rounded-lg bg-[#F8FAFC] p-3 sm:flex-row sm:items-start sm:justify-between sm:p-4 dark:bg-[#0B0C0E]">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-[#141414]">
-                      <Smartphone
-                        aria-hidden="true"
-                        className="size-5 text-sky-600 dark:text-sky-400"
-                      />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        Mobile Companion Bridge — Unpaired
-                      </h3>
-                      <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                        <ShieldCheck aria-hidden="true" className="size-3.5" />
-                        Hardware Attestation: Play Integrity Ready
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    className={`${secondaryButtonClassName} shrink-0 self-start`}
-                    onClick={() =>
-                      setHardwareMessage(
-                        "Companion pairing is not available through this settings view yet.",
-                      )
-                    }
-                    type="button"
-                  >
-                    Pair Companion
-                  </button>
-                </div>
-
-                <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-                  <button
-                    className={secondaryButtonClassName}
-                    onClick={() =>
-                      setHardwareMessage(
-                        "Web session termination is not available through this settings view yet.",
-                      )
-                    }
-                    type="button"
-                  >
-                    <LockKeyhole aria-hidden="true" className="size-4" />
-                    Terminate Other Web Sessions
-                  </button>
-                  <span className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    Sensitive account operations require cryptographic
-                    re-authentication.
-                  </span>
-                </div>
-                {hardwareMessage && (
-                  <p
-                    aria-live="polite"
-                    className="text-xs text-slate-600 dark:text-slate-400"
-                    role="status"
-                  >
-                    {hardwareMessage}
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <section
               aria-labelledby="retention-heading"
               className="flex min-w-0 flex-col gap-4"
               id="privacy-settings"
@@ -1000,7 +839,7 @@ export function CandidateSettingsView() {
                 </div>
 
                 <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 dark:border-white/10">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         Personal Data Snapshot
@@ -1010,7 +849,7 @@ export function CandidateSettingsView() {
                       </p>
                     </div>
                     <button
-                      className={secondaryButtonClassName}
+                      className={`${secondaryButtonClassName} shrink-0 self-start sm:self-auto`}
                       disabled={isPersonalDataLoading || !personalDataResponse?.data}
                       onClick={handleExportPersonalData}
                       type="button"
@@ -1046,67 +885,6 @@ export function CandidateSettingsView() {
                     </p>
                   )}
                 </div>
-
-                <details className="group rounded-lg border border-slate-200 bg-[#F8FAFC] dark:border-white/10 dark:bg-[#0B0C0E]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 text-sm font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-100 sm:p-4">
-                    <span className="flex items-center gap-2">
-                      <KeyRound
-                        aria-hidden="true"
-                        className="size-4 text-orange-600 dark:text-orange-400"
-                      />
-                      Change Account Password
-                    </span>
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="size-4 rotate-90 transition-transform group-open:-rotate-90"
-                    />
-                  </summary>
-                  <form
-                    className="flex flex-col gap-3 border-t border-slate-200 p-3 dark:border-white/10 sm:p-4"
-                    onSubmit={handlePasswordSubmit}
-                  >
-                    {user?.needPasswordChange && (
-                      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200">
-                        Your account is using a temporary password. Please set
-                        a new password.
-                      </p>
-                    )}
-                    <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Current password
-                      <input
-                        autoComplete="current-password"
-                        className={inputClassName}
-                        disabled={isPasswordPending}
-                        onChange={(event) => setOldPassword(event.target.value)}
-                        type="password"
-                        value={oldPassword}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      New password
-                      <input
-                        autoComplete="new-password"
-                        className={inputClassName}
-                        disabled={isPasswordPending}
-                        onChange={(event) => setNewPassword(event.target.value)}
-                        type="password"
-                        value={newPassword}
-                      />
-                    </label>
-                    {credentialMessage && (
-                      <p className="text-xs text-red-700 dark:text-red-400" role="alert">
-                        {credentialMessage}
-                      </p>
-                    )}
-                    <button
-                      className={`${primaryButtonClassName} self-start`}
-                      disabled={isPasswordPending}
-                      type="submit"
-                    >
-                      {isPasswordPending ? "Updating…" : "Update Password"}
-                    </button>
-                  </form>
-                </details>
               </div>
             </section>
           </div>

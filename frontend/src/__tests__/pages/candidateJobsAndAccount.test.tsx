@@ -39,7 +39,6 @@ const hooks = vi.hoisted(() => ({
   useGithubPublicRepos: vi.fn(),
   useGithubSyncStatus: vi.fn(),
   useGetMyPersonalData: vi.fn(),
-  useChangePassword: vi.fn(),
   useDisconnectGithub: vi.fn(),
   useDeleteMyAccount: vi.fn(),
   usePaymentEntitlements: vi.fn(),
@@ -115,7 +114,6 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
     hooks.useGetMyPersonalData.mockReturnValue(
       createQueryMock(wrapApiResponse(mockUser)),
     );
-    hooks.useChangePassword.mockReturnValue(createMutationMock());
     hooks.useDisconnectGithub.mockReturnValue(createMutationMock());
     hooks.useDeleteMyAccount.mockReturnValue(createMutationMock());
     hooks.usePaymentEntitlements.mockReturnValue(
@@ -215,7 +213,7 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
   });
 
   describe("CandidateSettingsView", () => {
-    it("renders Danger Zone deletion anchor and keeps removed Proofline URI hidden", () => {
+    it("renders Danger Zone deletion anchor and keeps removed sections hidden", () => {
       const { container } = render(
         <ThemeProvider>
           <CandidateSettingsView />
@@ -228,6 +226,37 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
       expect(
         screen.queryByText(/PUBLIC CANDIDATE PROOFLINE URI/i),
       ).not.toBeInTheDocument();
+
+      // Removed Security & Hardware Devices section and Change Password block
+      expect(
+        screen.queryByText(/Security & Hardware Devices/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/HARDWARE_TEE_SYNC/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Authenticated Web & Hardware Sessions/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Pair Companion/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Terminate Other Web Sessions/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Change Account Password/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/2\. Security & Active Sessions/i),
+      ).not.toBeInTheDocument();
+
+      // Retained GitHub OAuth & Personal Data Snapshot controls
+      expect(
+        screen.getByRole("link", { name: /Re-authorize OAuth Scopes/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Revoke GitHub Connection/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Personal Data Snapshot/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Download JSON Export/i }),
+      ).toBeInTheDocument();
     });
   });
 

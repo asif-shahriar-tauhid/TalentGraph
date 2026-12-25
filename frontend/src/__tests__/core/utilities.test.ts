@@ -167,17 +167,32 @@ describe("core utilities", () => {
       expect(cvGroups.essentials.some((p) => /75\/25/.test(p))).toBe(true);
       expect(cvGroups.onThisPage.some((p) => /cv builder/i.test(p))).toBe(true);
 
+      const skillGraphGroups = getInitialQuickPromptGroups(
+        "CANDIDATE",
+        "/candidate/skillgraph",
+      );
+      expect(skillGraphGroups.all).toHaveLength(6);
+      expect(new Set(skillGraphGroups.all.map((p) => p.toLowerCase())).size).toBe(6);
+      expect(skillGraphGroups.onThisPage).toHaveLength(2);
       expect(
-        getInitialQuickPrompts("CANDIDATE", "/candidate/skillgraph").some((p) =>
-          p.includes("SkillGraph"),
+        skillGraphGroups.onThisPage.some((p) =>
+          /75% rubric.*25% Git metrics/i.test(p),
         ),
       ).toBe(true);
+      expect(
+        skillGraphGroups.onThisPage.some((p) =>
+          /GitHub prooflines.*multi-repo bonus/i.test(p),
+        ),
+      ).toBe(true);
+      expect(
+        skillGraphGroups.essentials.some((p) => /75\/25/.test(p)),
+      ).toBe(false);
       expect(
         getInitialQuickPrompts("RECRUITER", "/pricing").some((p) => p.includes("bKash")),
       ).toBe(true);
       expect(
         getInitialQuickPrompts("RECRUITER", "/recruiter/dashboard").some((p) =>
-          p.includes("SkillGraph prooflines"),
+          /75\/25 SkillGraph score.*GitHub prooflines/i.test(p),
         ),
       ).toBe(true);
       expect(getInitialQuickPrompts("SYSTEM_ADMIN", "/admin")).toHaveLength(5);
