@@ -431,6 +431,7 @@ export default function AssessmentReviewView({
   const [flagAudioSnapshotId, setFlagAudioSnapshotId] = useState("");
 
   const [deletingFlagId, setDeletingFlagId] = useState<string | null>(null);
+  const [nowMs] = useState(() => Date.now());
 
   useEffect(() => {
     if (!lightboxSnapshot && !flagModalOpen) return;
@@ -798,6 +799,11 @@ export default function AssessmentReviewView({
 
   const verdictBadge = VERDICT_BADGES[detail.reviewVerdict];
   const isAttemptInProgress = detail.status === "STARTED";
+  const endsAtMs = detail.endsAt ? new Date(detail.endsAt).getTime() : null;
+  const isWindowStillOpen = Boolean(
+    endsAtMs !== null && Number.isFinite(endsAtMs) && nowMs < endsAtMs,
+  );
+  const isPublishBlockedByWindow = !detail.isScorePublished && isWindowStillOpen;
   const crossIntegrity = detail.crossAssessmentIntegrity;
   const crossSummary = crossIntegrity?.summary;
   const hasCrossAssessmentAlert = Boolean(
@@ -1012,7 +1018,11 @@ export default function AssessmentReviewView({
               </span>
               <button
                 className="inline-flex min-h-7 items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#090D16] transition-colors hover:border-[#F97316] hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#161619] dark:text-white dark:hover:border-[#F97316] dark:hover:bg-[#1F1F24]"
-                disabled={isAttemptInProgress || publishMutation.isPending}
+                disabled={
+                  isAttemptInProgress ||
+                  publishMutation.isPending ||
+                  isPublishBlockedByWindow
+                }
                 onClick={() =>
                   publishMutation.mutate({
                     attemptId: detail.attemptId,
@@ -1022,7 +1032,9 @@ export default function AssessmentReviewView({
                 title={
                   isAttemptInProgress
                     ? "Cannot publish score while attempt is in progress"
-                    : undefined
+                    : isPublishBlockedByWindow
+                      ? "Marks can be published after the assessment window ends"
+                      : undefined
                 }
                 type="button"
               >
@@ -1039,6 +1051,11 @@ export default function AssessmentReviewView({
                 {detail.isScorePublished ? "Unpublish Score" : "Publish Score"}
               </button>
             </div>
+            {isPublishBlockedByWindow && (
+              <p className="mt-2 text-[11px] text-amber-800 dark:text-amber-300">
+                Marks can be published after the assessment window ends.
+              </p>
+            )}
           </article>
 
           {/* Card 2: Session Timing */}

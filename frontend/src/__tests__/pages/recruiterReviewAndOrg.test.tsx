@@ -31,6 +31,7 @@ const hooks = vi.hoisted(() => ({
   useCompareJobCandidates: vi.fn(),
   useAssessmentTemplates: vi.fn(),
   useTemplateAttempts: vi.fn(),
+  usePublishTemplateScores: vi.fn(),
   useInitiatePayment: vi.fn(),
   useMyPayments: vi.fn(),
   useOpenPaymentInvoice: vi.fn(),
@@ -78,6 +79,7 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
     hooks.useTemplateAttempts.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockTemplateAttempts())),
     );
+    hooks.usePublishTemplateScores.mockReturnValue(createMutationMock());
     hooks.useInitiatePayment.mockReturnValue(createMutationMock());
     hooks.useMyPayments.mockReturnValue(
       createQueryMock(

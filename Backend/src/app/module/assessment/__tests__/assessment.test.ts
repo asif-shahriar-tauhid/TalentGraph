@@ -11,7 +11,12 @@ import {
   computeAssessmentWindow,
   computeOverallDurationSecs,
 } from "../assessment.helpers";
-import { AssessmentService } from "../assessment.service";
+import { systemClock } from "../../../shared/clock";
+import { NotificationService } from "../../notification/notification.service";
+import {
+  AssessmentService,
+  setAssessmentServiceClock,
+} from "../assessment.service";
 import { AssessmentValidation } from "../assessment.validation";
 import {
   getCandidateIntegrityHistory,
@@ -432,6 +437,7 @@ describe("AssessmentService schedule window enforcement", () => {
                 assessmentAttempt: {
                   id: "att-1",
                   status: "COMPLETED",
+                  isScorePublished: true,
                   reviewVerdict: "PENDING",
                   _count: { integrityFlags: 2, snapshots: 4 },
                 },
@@ -440,6 +446,7 @@ describe("AssessmentService schedule window enforcement", () => {
                 assessmentAttempt: {
                   id: "att-2",
                   status: "STARTED",
+                  isScorePublished: false,
                   reviewVerdict: "PENDING",
                   _count: { integrityFlags: 0, snapshots: 1 },
                 },
@@ -448,6 +455,7 @@ describe("AssessmentService schedule window enforcement", () => {
                 assessmentAttempt: {
                   id: "att-3",
                   status: "REVIEWED",
+                  isScorePublished: false,
                   reviewVerdict: "NO_VIOLATION",
                   _count: { integrityFlags: 1, snapshots: 3 },
                 },
@@ -467,6 +475,8 @@ describe("AssessmentService schedule window enforcement", () => {
       { id: "job-1", title: "Backend Engineer", status: "ACTIVE" },
     ]);
     assert.equal(list[0]?.attemptCount, 3);
+    assert.equal(list[0]?.completedAttemptCount, 2);
+    assert.equal(list[0]?.publishedScoreCount, 1);
     assert.equal(list[0]?.pendingReviewCount, 1);
     assert.equal(list[0]?.flagCount, 3);
     assert.equal(list[0]?.snapshotCount, 8);
@@ -1649,5 +1659,490 @@ describe("AssessmentService schedule window enforcement", () => {
       (err: AppError) => err.statusCode === 409 && err.message.includes("rejected"),
     );
     assert.equal(flagCreated, false);
+  });
+});
+
+describe("Score Publishing, Assessment Window Guard & Notifications", () => {
+  const origRecruiterFind = prisma.recruiterProfile.findUnique;
+  const origCandidateFind = prisma.candidateProfile.findUnique;
+  const origTemplateFindUnique = prisma.assessmentTemplate.findUnique;
+  const origJobFindFirst = prisma.job.findFirst;
+  const origAttemptFindUnique = prisma.assessmentAttempt.findUnique;
+  const origAttemptFindMany = prisma.assessmentAttempt.findMany;
+  const origAttemptUpdate = prisma.assessmentAttempt.update;
+  const origAttemptUpdateMany = prisma.assessmentAttempt.updateMany;
+  const origTransaction = prisma.$transaction;
+  const origNotifSend = NotificationService.send;
+  const origNotifSendMany = NotificationService.sendMany;
+
+  afterEach(() => {
+    setAssessmentServiceClock(systemClock);
+    (prisma.recruiterProfile as any).findUnique = origRecruiterFind;
+    (prisma.candidateProfile as any).findUnique = origCandidateFind;
+    (prisma.assessmentTemplate as any).findUnique = origTemplateFindUnique;
+    (prisma.job as any).findFirst = origJobFindFirst;
+    (prisma.assessmentAttempt as any).findUnique = origAttemptFindUnique;
+    (prisma.assessmentAttempt as any).findMany = origAttemptFindMany;
+    (prisma.assessmentAttempt as any).update = origAttemptUpdate;
+    (prisma.assessmentAttempt as any).updateMany = origAttemptUpdateMany;
+    (prisma as any).$transaction = origTransaction;
+    (NotificationService as any).send = origNotifSend;
+    (NotificationService as any).sendMany = origNotifSendMany;
+  });
+
+  const pinClock = (iso: string) => {
+    const fixed = new Date(iso);
+    setAssessmentServiceClock({
+      now: () => fixed,
+      nowMs: () => fixed.getTime(),
+    });
+  };
+
+  it("publishTemplateScores throws 404 when missing and 403 for another company", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+    });
+
+    (prisma.assessmentTemplate as any).findUnique = async () => null;
+    await assert.rejects(
+      AssessmentService.publishTemplateScores("user-rec-1", "tpl-missing", {
+        publish: true,
+      }),
+      (err: AppError) => err.statusCode === 404,
+    );
+
+    (prisma.assessmentTemplate as any).findUnique = async () => ({
+      id: "tpl-other",
+      companyId: "comp-2",
+      endsAt: new Date("2026-12-20T12:00:00.000Z"),
+      jobs: [{ id: "job-9", title: "Other Role" }],
+    });
+    await assert.rejects(
+      AssessmentService.publishTemplateScores("user-rec-1", "tpl-other", {
+        publish: true,
+      }),
+      (err: AppError) => err.statusCode === 403,
+    );
+  });
+
+  it("publishTemplateScores rejects publish before endsAt with 400", async () => {
+    pinClock("2026-12-20T11:59:59.000Z");
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+    });
+    (prisma.assessmentTemplate as any).findUnique = async () => ({
+      id: "tpl-1",
+      companyId: "comp-1",
+      endsAt: new Date("2026-12-20T12:00:00.000Z"),
+      jobs: [{ id: "job-1", title: "Backend Engineer" }],
+    });
+
+    await assert.rejects(
+      AssessmentService.publishTemplateScores("user-rec-1", "tpl-1", {
+        publish: true,
+      }),
+      (err: AppError) =>
+        err.statusCode === 400 &&
+        err.message.includes("before the assessment window ends"),
+    );
+  });
+
+  it("publishTemplateScores lazily finalizes expired attempts, publishes transitions only, prevents duplicate notifications, and unpublishes silently", async () => {
+    pinClock("2026-12-20T12:05:00.000Z");
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+    });
+    (prisma.assessmentTemplate as any).findUnique = async () => ({
+      id: "tpl-1",
+      companyId: "comp-1",
+      endsAt: new Date("2026-12-20T12:00:00.000Z"),
+      jobs: [
+        { id: "job-1", title: "Backend Engineer" },
+        { id: "job-2", title: "Platform Engineer" },
+      ],
+    });
+
+    let finalizedAttemptId: string | null = null;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          {
+            id: "att-expired",
+            status: "STARTED",
+            applicationId: "app-expired",
+            applicationStatus: "ASSESSMENT_PENDING",
+          },
+        ],
+        assessmentAnswer: { findMany: async () => [{ score: 10 }] },
+        assessmentAttempt: {
+          update: async ({ where }: any) => {
+            finalizedAttemptId = where.id;
+            return {
+              id: where.id,
+              status: "COMPLETED",
+              totalScore: 10,
+              completedAt: new Date("2026-12-20T12:05:00.000Z"),
+            };
+          },
+        },
+        application: {
+          updateMany: async () => ({ count: 1 }),
+        },
+      });
+
+    const dbAttempts = [
+      {
+        id: "att-1",
+        applicationId: "app-1",
+        status: "COMPLETED",
+        isScorePublished: false,
+        scorePublishedAt: null,
+        configSnapshot: { endsAt: "2026-12-20T12:00:00.000Z", questions: [] },
+        application: {
+          jobId: "job-1",
+          job: { title: "Backend Engineer" },
+          candidate: { userId: "u-cand-1" },
+        },
+      },
+      {
+        id: "att-2",
+        applicationId: "app-2",
+        status: "REVIEWED",
+        isScorePublished: true,
+        scorePublishedAt: new Date("2026-12-20T12:01:00.000Z"),
+        configSnapshot: { endsAt: "2026-12-20T12:00:00.000Z", questions: [] },
+        application: {
+          jobId: "job-1",
+          job: { title: "Backend Engineer" },
+          candidate: { userId: "u-cand-2" },
+        },
+      },
+      {
+        id: "att-expired",
+        applicationId: "app-expired",
+        status: "STARTED",
+        isScorePublished: false,
+        scorePublishedAt: null,
+        configSnapshot: { endsAt: "2026-12-20T12:00:00.000Z", questions: [] },
+        application: {
+          jobId: "job-2",
+          job: { title: "Platform Engineer" },
+          candidate: { userId: "u-cand-3" },
+        },
+      },
+    ];
+
+    (prisma.assessmentAttempt as any).findMany = async ({ where }: any) => {
+      if (where?.status === "STARTED") {
+        return dbAttempts.filter((a) => a.status === "STARTED");
+      }
+      return dbAttempts.filter((a) => {
+        const statusOk =
+          where?.status?.in?.includes(a.status) ?? true;
+        const pubOk =
+          where?.isScorePublished === undefined
+            ? true
+            : a.isScorePublished === where.isScorePublished;
+        return statusOk && pubOk;
+      });
+    };
+
+    (prisma.assessmentAttempt as any).updateMany = async ({ where, data }: any) => {
+      const ids: string[] = where?.id?.in ?? [];
+      let count = 0;
+      for (const att of dbAttempts) {
+        if (
+          ids.includes(att.id) &&
+          att.isScorePublished === where.isScorePublished
+        ) {
+          att.isScorePublished = data.isScorePublished;
+          att.scorePublishedAt = data.scorePublishedAt;
+          count += 1;
+        }
+      }
+      return { count };
+    };
+
+    const sentManyPayloads: Array<Array<Record<string, unknown>>> = [];
+    (NotificationService as any).sendMany = async (payloads: Array<Record<string, unknown>>) => {
+      sentManyPayloads.push(payloads);
+      return { count: payloads.length };
+    };
+
+    // Simulate lazy finalize updating in-memory status
+    const origUpdateMany = (prisma.assessmentAttempt as any).updateMany;
+    const prevTx = (prisma as any).$transaction;
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) => {
+      const res = await prevTx(fn);
+      const expired = dbAttempts.find((a) => a.id === "att-expired");
+      if (expired) expired.status = "COMPLETED";
+      return res;
+    };
+    (prisma.assessmentAttempt as any).updateMany = origUpdateMany;
+
+    const firstPublish = await AssessmentService.publishTemplateScores(
+      "user-rec-1",
+      "tpl-1",
+      { publish: true },
+    );
+    assert.equal(finalizedAttemptId, "att-expired");
+    assert.deepEqual(firstPublish, {
+      templateId: "tpl-1",
+      published: true,
+      updatedCount: 2,
+    });
+    assert.equal(sentManyPayloads.length, 1);
+    assert.deepEqual(
+      sentManyPayloads[0]?.map((n) => ({
+        userId: n.userId,
+        category: n.category,
+        title: n.title,
+        targetUrl: n.targetUrl,
+      })),
+      [
+        {
+          userId: "u-cand-1",
+          category: "ASSESSMENT",
+          title: "Assessment Marks Published",
+          targetUrl: "/candidate/assessments",
+        },
+        {
+          userId: "u-cand-3",
+          category: "ASSESSMENT",
+          title: "Assessment Marks Published",
+          targetUrl: "/candidate/assessments",
+        },
+      ],
+    );
+
+    // Second publish -> 0 updates, 0 duplicate notifications
+    const secondPublish = await AssessmentService.publishTemplateScores(
+      "user-rec-1",
+      "tpl-1",
+      { publish: true },
+    );
+    assert.deepEqual(secondPublish, {
+      templateId: "tpl-1",
+      published: true,
+      updatedCount: 0,
+    });
+    assert.equal(sentManyPayloads.length, 1);
+
+    // Unpublish -> resets scorePublishedAt to null, sends 0 notifications
+    const unpublished = await AssessmentService.publishTemplateScores(
+      "user-rec-1",
+      "tpl-1",
+      { publish: false },
+    );
+    assert.deepEqual(unpublished, {
+      templateId: "tpl-1",
+      published: false,
+      updatedCount: 3,
+    });
+    assert.equal(
+      dbAttempts.every((a) => !a.isScorePublished && a.scorePublishedAt === null),
+      true,
+    );
+    assert.equal(sentManyPayloads.length, 1);
+  });
+
+  it("publishAttemptScore & publishJobScores enforce endsAt guard and notify safely without rolling back on error", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rec-1",
+      companyId: "comp-1",
+    });
+
+    // Before endsAt -> 400 for both attempt and job
+    pinClock("2026-12-20T11:30:00.000Z");
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      id: "att-1",
+      applicationId: "app-1",
+      status: "COMPLETED",
+      isScorePublished: false,
+      configSnapshot: { endsAt: "2026-12-20T12:00:00.000Z", questions: [] },
+      application: {
+        job: {
+          companyId: "comp-1",
+          title: "Backend Engineer",
+          assessment: { endsAt: new Date("2026-12-20T12:00:00.000Z") },
+        },
+        candidate: { userId: "u-cand-1" },
+      },
+    });
+    await assert.rejects(
+      AssessmentService.publishAttemptScore("user-rec-1", "att-1", {
+        publish: true,
+      }),
+      (err: AppError) => err.statusCode === 400,
+    );
+
+    (prisma.job as any).findFirst = async () => ({
+      id: "job-1",
+      title: "Backend Engineer",
+      assessment: { endsAt: new Date("2026-12-20T12:00:00.000Z") },
+    });
+    await assert.rejects(
+      AssessmentService.publishJobScores("user-rec-1", "job-1", {
+        publish: true,
+      }),
+      (err: AppError) => err.statusCode === 400,
+    );
+
+    // After endsAt -> succeeds even when NotificationService.send throws
+    pinClock("2026-12-20T12:10:00.000Z");
+    let sendCalls = 0;
+    (NotificationService as any).send = async () => {
+      sendCalls += 1;
+      throw new Error("notification down");
+    };
+    (prisma.assessmentAttempt as any).update = async () => ({
+      id: "att-1",
+      totalScore: 15,
+      isScorePublished: true,
+      scorePublishedAt: new Date("2026-12-20T12:10:00.000Z"),
+    });
+
+    const origConsoleError = console.error;
+    console.error = () => {};
+    try {
+      const publishedAttempt = await AssessmentService.publishAttemptScore(
+        "user-rec-1",
+        "att-1",
+        { publish: true },
+      );
+      assert.equal(publishedAttempt.isScorePublished, true);
+      assert.equal(sendCalls, 1);
+
+      // Re-publishing already published attempt does not notify again
+      (prisma.assessmentAttempt as any).findUnique = async () => ({
+        id: "att-1",
+        applicationId: "app-1",
+        status: "COMPLETED",
+        isScorePublished: true,
+        configSnapshot: { endsAt: "2026-12-20T12:00:00.000Z", questions: [] },
+        application: {
+          job: {
+            companyId: "comp-1",
+            title: "Backend Engineer",
+            assessment: { endsAt: new Date("2026-12-20T12:00:00.000Z") },
+          },
+          candidate: { userId: "u-cand-1" },
+        },
+      });
+      await AssessmentService.publishAttemptScore("user-rec-1", "att-1", {
+        publish: true,
+      });
+      assert.equal(sendCalls, 1);
+
+      // publishJobScores after endsAt transitions unpublished attempt & survives notification failure
+      (prisma.assessmentAttempt as any).findMany = async ({ where }: any) => {
+        if (where?.status === "STARTED") return [];
+        return [
+          {
+            id: "att-job-1",
+            application: { candidate: { userId: "u-cand-9" } },
+          },
+        ];
+      };
+      (prisma.assessmentAttempt as any).updateMany = async () => ({ count: 1 });
+      const jobRes = await AssessmentService.publishJobScores(
+        "user-rec-1",
+        "job-1",
+        { publish: true },
+      );
+      assert.deepEqual(jobRes, {
+        jobId: "job-1",
+        published: true,
+        updatedCount: 1,
+      });
+      assert.equal(sendCalls, 2);
+    } finally {
+      console.error = origConsoleError;
+    }
+  });
+
+  it("getCandidateAttemptResult strictly gates score fields until isScorePublished is true", async () => {
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cand-1",
+      user: { id: "user-cand-1", isAssessmentBanned: false },
+    });
+
+    const baseAttempt = {
+      id: "att-1",
+      applicationId: "app-1",
+      status: "COMPLETED",
+      totalScore: 8,
+      scorePublishedAt: new Date("2026-12-20T12:15:00.000Z"),
+      startedAt: new Date("2026-12-20T11:50:00.000Z"),
+      completedAt: new Date("2026-12-20T11:58:00.000Z"),
+      configSnapshot: {
+        maxPossibleScore: 10,
+        endsAt: "2026-12-20T12:00:00.000Z",
+        questions: [
+          {
+            id: "q-1",
+            text: "What is TypeScript?",
+            timeLimitSecs: 60,
+            maxMarks: 10,
+            options: [
+              { id: "o-1", text: "Typed JS", marks: 10 },
+              { id: "o-2", text: "DB", marks: 0 },
+            ],
+          },
+        ],
+      },
+      application: {
+        id: "app-1",
+        candidateId: "cand-1",
+        status: "UNDER_REVIEW",
+        job: { id: "job-1", title: "Frontend Engineer" },
+      },
+      answers: [
+        {
+          questionId: "q-1",
+          providedAnswer: "o-1",
+          score: 8,
+          timeTakenSecs: 25,
+        },
+      ],
+    };
+
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      ...baseAttempt,
+      isScorePublished: false,
+    });
+    const hidden = await AssessmentService.getCandidateAttemptResult(
+      "user-cand-1",
+      "att-1",
+    );
+    assert.equal(hidden.isScorePublished, false);
+    assert.equal(hidden.totalScore, null);
+    assert.equal(hidden.maxPossibleScore, null);
+    assert.equal(hidden.scorePublishedAt, null);
+    assert.equal(hidden.answers[0]?.score, null);
+    assert.equal(hidden.answers[0]?.maxMarks, null);
+    assert.equal("marks" in (hidden.answers[0]?.options[0] ?? {}), false);
+
+    (prisma.assessmentAttempt as any).findUnique = async () => ({
+      ...baseAttempt,
+      isScorePublished: true,
+    });
+    const revealed = await AssessmentService.getCandidateAttemptResult(
+      "user-cand-1",
+      "att-1",
+    );
+    assert.equal(revealed.isScorePublished, true);
+    assert.equal(revealed.totalScore, 8);
+    assert.equal(revealed.maxPossibleScore, 10);
+    assert.ok(revealed.scorePublishedAt);
+    assert.equal(revealed.answers[0]?.score, 8);
+    assert.equal(revealed.answers[0]?.maxMarks, 10);
+    assert.equal(
+      (revealed.answers[0]?.options[0] as { marks?: number })?.marks,
+      10,
+    );
   });
 });

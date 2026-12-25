@@ -83,6 +83,9 @@ export interface CandidateApplicationItem {
       title: string;
       description: string;
       overallDurationSecs: number;
+      startsAt?: string | null;
+      endsAt?: string | null;
+      serverNow?: string;
       questionCount: number;
       maxPossibleScore: number;
     } | null;

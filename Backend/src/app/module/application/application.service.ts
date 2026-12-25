@@ -659,6 +659,7 @@ const getCandidateApplicationById = async (
           status: true,
           totalScore: true,
           isScorePublished: true,
+          scorePublishedAt: true,
           startedAt: true,
           completedAt: true,
         },
@@ -683,6 +684,9 @@ const getCandidateApplicationById = async (
           ...assessmentAttempt,
           totalScore: assessmentAttempt.isScorePublished
             ? assessmentAttempt.totalScore
+            : null,
+          scorePublishedAt: assessmentAttempt.isScorePublished
+            ? assessmentAttempt.scorePublishedAt
             : null,
         },
       ]
