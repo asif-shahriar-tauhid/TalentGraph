@@ -417,6 +417,7 @@ export function CandidateSubscriptionView() {
         <section
           aria-label="Compare candidate subscription plans"
           className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2 lg:gap-6"
+          data-tour="candidate-subscription-plans"
         >
           <article className={`${cardClassName} flex flex-col justify-between`}>
             <div className="flex min-w-0 flex-col gap-5">

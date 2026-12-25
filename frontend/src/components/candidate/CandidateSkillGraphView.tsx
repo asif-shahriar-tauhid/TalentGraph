@@ -752,7 +752,10 @@ export function CandidateSkillGraphView() {
             your CV, connected GitHub repositories, and assessments.
           </p>
         </div>
-        <div className="flex min-w-0 flex-wrap gap-2 sm:shrink-0">
+        <div
+          className="flex min-w-0 flex-wrap gap-2 sm:shrink-0"
+          data-tour="candidate-skillgraph-actions"
+        >
           <Button
             type="button"
             onClick={handleAnalyze}
@@ -810,6 +813,7 @@ export function CandidateSkillGraphView() {
       <section
         aria-label="Skill overview and job comparison"
         className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12"
+        data-tour="candidate-skillgraph-radar"
       >
         <article className={`${cardClassName} lg:col-span-7`}>
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
@@ -956,6 +960,7 @@ export function CandidateSkillGraphView() {
         id="evidence-matrix"
         aria-labelledby="evidence-matrix-title"
         className={`${cardClassName} scroll-mt-20`}
+        data-tour="candidate-skillgraph-matrix"
       >
         <div className="flex min-w-0 flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="min-w-0">

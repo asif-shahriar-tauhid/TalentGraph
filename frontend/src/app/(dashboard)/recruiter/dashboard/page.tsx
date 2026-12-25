@@ -365,8 +365,14 @@ export default function RecruiterDashboardPage() {
             </p>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
-            <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+          <div
+            className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end"
+            data-tour="recruiter-header-actions"
+          >
+            <label
+              className="relative min-w-0 flex-1 sm:w-64 sm:flex-none"
+              data-tour="recruiter-search"
+            >
               <Search
                 aria-hidden="true"
                 className="absolute left-2.5 top-1/2 size-[18px] -translate-y-1/2 text-slate-500 dark:text-zinc-400"
@@ -382,6 +388,7 @@ export default function RecruiterDashboardPage() {
             </label>
             <Link
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 text-[13px] font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:hover:bg-[#E47735]"
+              data-tour="recruiter-post-job"
               href="/recruiter/jobs/new"
             >
               <Plus aria-hidden="true" className="size-[18px]" />
@@ -477,6 +484,7 @@ export default function RecruiterDashboardPage() {
         <section
           aria-label="Recruiter operational metrics"
           className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+          data-tour="recruiter-kpi-grid"
         >
           <MetricCard
             label="Active Jobs"
@@ -512,7 +520,10 @@ export default function RecruiterDashboardPage() {
           aria-label="Hiring throughput and pipeline composition"
           className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12"
         >
-          <div className={`${panelClass} flex flex-col justify-between xl:col-span-8`}>
+          <div
+            className={`${panelClass} flex flex-col justify-between xl:col-span-8`}
+            data-tour="recruiter-throughput-chart"
+          >
             <div className="flex flex-col justify-between gap-3 pb-4 sm:flex-row sm:items-center">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold tracking-tight text-foreground">
@@ -581,7 +592,10 @@ export default function RecruiterDashboardPage() {
             </div>
           </div>
 
-          <div className={`${panelClass} flex flex-col justify-between xl:col-span-4`}>
+          <div
+            className={`${panelClass} flex flex-col justify-between xl:col-span-4`}
+            data-tour="recruiter-pipeline"
+          >
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -665,6 +679,7 @@ export default function RecruiterDashboardPage() {
         <section
           aria-label="Active jobs and recent hiring events"
           className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12"
+          data-tour="recruiter-openings"
         >
           <div className={`${panelClass} flex flex-col justify-between xl:col-span-7`}>
             <div className="min-w-0">

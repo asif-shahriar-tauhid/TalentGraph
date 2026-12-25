@@ -4,6 +4,11 @@ import { Menu, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NotificationBellPopover } from "@/components/common/NotificationBellPopover";
 import { RoleGuard } from "@/components/common/RoleGuard";
+import {
+  TourLauncherButton,
+  TourProvider,
+  type TourRole,
+} from "@/components/tour";
 import { useAuth } from "@/providers/authProvider";
 import { useTheme } from "@/providers/themeProvider";
 import type { UserRole } from "@/types/auth.types";
@@ -33,15 +38,27 @@ export function DashboardShell({
 
   useEffect(() => {
     const toggleSidebar = () => setIsSidebarOpen((open) => !open);
+    const setSidebar = (event: Event) => {
+      const detail = (event as CustomEvent<{ open?: boolean }>).detail;
+      if (typeof detail?.open === "boolean") {
+        setIsSidebarOpen(detail.open);
+      }
+    };
     window.addEventListener(
       "talentgraph:toggle-dashboard-sidebar",
       toggleSidebar,
     );
-    return () =>
+    window.addEventListener("talentgraph:set-dashboard-sidebar", setSidebar);
+    return () => {
       window.removeEventListener(
         "talentgraph:toggle-dashboard-sidebar",
         toggleSidebar,
       );
+      window.removeEventListener(
+        "talentgraph:set-dashboard-sidebar",
+        setSidebar,
+      );
+    };
   }, []);
 
   useEffect(() => {
@@ -68,8 +85,14 @@ export function DashboardShell({
     : isAdminRole
       ? "admin"
       : "recruiter";
+  const tourRole: TourRole | null = candidateRail
+    ? "candidate"
+    : isAdminRole
+      ? null
+      : "recruiter";
 
   const shell = (
+    <TourProvider role={tourRole}>
     <div
       data-portal={portalName}
       className={`flex min-h-dvh w-full overflow-x-clip bg-background [--landing-navbar-height:3.5rem] lg:[--landing-navbar-height:3rem] ${
@@ -124,6 +147,7 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <TourLauncherButton variant="mobile" />
             <NotificationBellPopover
               enabled={isAuthenticated}
               role={role ?? userRole}
@@ -147,6 +171,7 @@ export function DashboardShell({
 
         {/* Desktop slim utility bar (notifications + theme toggle across all dashboard portals) */}
         <div className="sticky top-0 z-30 hidden h-12 shrink-0 items-center justify-end gap-2 border-b border-slate-200 bg-white/90 px-8 backdrop-blur-md dark:border-[#1F2329] dark:bg-[#0D0F12]/90 lg:flex">
+          <TourLauncherButton variant="desktop" />
           <NotificationBellPopover
             enabled={isAuthenticated}
             role={role ?? userRole}
@@ -172,6 +197,7 @@ export function DashboardShell({
         </main>
       </div>
     </div>
+    </TourProvider>
   );
 
   return (

@@ -121,7 +121,10 @@ export default function RecruiterSettingsView() {
         </h1>
       </header>
 
-      <section className={`${panelClass} space-y-4`}>
+      <section
+        className={`${panelClass} space-y-4`}
+        data-tour="recruiter-settings-panel"
+      >
         <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
           <UserRound className="size-5 text-[#F97316]" />
           <h2 className="text-base font-bold">Profile &amp; Identity</h2>

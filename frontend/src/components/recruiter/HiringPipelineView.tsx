@@ -101,7 +101,10 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between">
+      <header
+        className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between"
+        data-tour="recruiter-pipeline-board"
+      >
         <div>
           <p className="font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
             RECRUITER / HIRING PIPELINE
@@ -154,6 +157,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
         </span>
       </div>
 
+      <div data-tour="recruiter-pipeline-stage-board" className="min-w-0">
       {isJobsLoading || isApplicantsLoading ? (
         <div className={`${panelClass} flex items-center justify-center gap-2 py-12 text-sm text-slate-600 dark:text-zinc-400`}>
           <LoaderCircle className="size-5 animate-spin text-[#F97316]" />
@@ -259,6 +263,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

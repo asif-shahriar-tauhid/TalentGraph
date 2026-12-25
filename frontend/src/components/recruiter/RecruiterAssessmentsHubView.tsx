@@ -202,6 +202,7 @@ function AssessmentsOverview() {
       <section
         aria-label="Assessment review summary metrics"
         className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        data-tour="recruiter-assessments-review"
       >
         <MetricCard
           badge="Templates"
@@ -277,7 +278,11 @@ function AssessmentsOverview() {
               Create a job posting and configure a scheduled assessment template
               to begin reviewing candidate attempts and proctoring snapshots.
             </p>
-            <Link className={`${primaryCtaClass} mt-5`} href="/recruiter/jobs/new">
+            <Link
+              className={`${primaryCtaClass} mt-5`}
+              data-tour="recruiter-assessments-empty-cta"
+              href="/recruiter/jobs/new"
+            >
               <Plus aria-hidden="true" className="size-4" />
               Create Job &amp; Assessment
             </Link>
@@ -304,8 +309,12 @@ function AssessmentsOverview() {
           aria-label="Created assessments"
           className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2"
         >
-          {filteredTemplates.map((template) => (
-            <AssessmentTemplateCard key={template.id} template={template} />
+          {filteredTemplates.map((template, index) => (
+            <AssessmentTemplateCard
+              isFirst={index === 0}
+              key={template.id}
+              template={template}
+            />
           ))}
         </section>
       ) : null}
@@ -315,8 +324,10 @@ function AssessmentsOverview() {
 
 function AssessmentTemplateCard({
   template,
+  isFirst = false,
 }: {
   template: AssessmentTemplateSummary;
+  isFirst?: boolean;
 }) {
   const windowLabel = formatAssessmentWindow(template.startsAt, template.endsAt);
   const questionCount = getQuestionCount(template);
@@ -419,6 +430,7 @@ function AssessmentTemplateCard({
         <div className="flex items-center justify-end">
           <Link
             className={`${primaryCtaClass} w-full sm:w-auto`}
+            data-tour={isFirst ? "recruiter-assessment-open-btn" : undefined}
             href={`/recruiter/assessments?templateId=${encodeURIComponent(template.id)}`}
           >
             <span>Open Candidate Attempts</span>

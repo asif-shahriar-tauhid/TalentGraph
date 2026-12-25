@@ -139,7 +139,10 @@ export default function RecruiterJobsPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
-      <header className="border-b border-slate-200 pb-4 dark:border-white/[0.08]">
+      <header
+        className="border-b border-slate-200 pb-4 dark:border-white/[0.08]"
+        data-tour="recruiter-jobs-management"
+      >
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
@@ -181,6 +184,7 @@ export default function RecruiterJobsPage() {
             </button>
             <Link
               className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4621A] px-3.5 text-[13px] font-semibold text-[#18181B] transition-colors hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
+              data-tour="recruiter-jobs-create-btn"
               href="/recruiter/jobs/new"
             >
               <Plus aria-hidden="true" className="size-[18px]" />
@@ -263,7 +267,10 @@ export default function RecruiterJobsPage() {
         </div>
       )}
 
-      <section className={`${panelClass} space-y-4`}>
+      <section
+        className={`${panelClass} space-y-4`}
+        data-tour="recruiter-jobs-controls"
+      >
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div
             aria-label="Filter jobs by status"
@@ -352,7 +359,7 @@ export default function RecruiterJobsPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredJobs.map((job: JobItem) => (
+                  filteredJobs.map((job: JobItem, index: number) => (
                     <tr key={job.id} className="hover:bg-secondary/30">
                       <td className="px-4 py-3.5">
                         <p className="font-semibold text-foreground">
@@ -415,7 +422,12 @@ export default function RecruiterJobsPage() {
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div
+                          className="flex items-center justify-end gap-1.5"
+                          data-tour={
+                            index === 0 ? "recruiter-job-row-actions" : undefined
+                          }
+                        >
                           {job.status === "DRAFT" && (
                             <button
                               type="button"

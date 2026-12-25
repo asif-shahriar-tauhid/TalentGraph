@@ -492,7 +492,10 @@ export function CandidateProfileView() {
               parsing, and select GitHub repositories for SkillGraph evidence.
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div
+            className="flex shrink-0 flex-wrap gap-2"
+            data-tour="profile-edit-btn"
+          >
             <button
               type="button"
               onClick={() => setShowProfilePreview(true)}
@@ -1298,6 +1301,7 @@ export function CandidateProfileView() {
                 </button>
                 <button
                   className={primaryButtonClass}
+                  data-tour="profile-sync-github-btn"
                   disabled={
                     isSyncingRepos ||
                     isSyncActive ||

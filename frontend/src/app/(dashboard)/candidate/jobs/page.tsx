@@ -78,6 +78,11 @@ export default function CandidateJobsPage() {
 
   const jobs = data?.data ?? [];
   const meta = data?.meta;
+  const firstInspectJobIndex = jobs.findIndex(
+    (item) => !appliedByJobId.has(item.id),
+  );
+  const tourInspectTargetIndex =
+    firstInspectJobIndex >= 0 ? firstInspectJobIndex : 0;
 
   const resetFilters = () => {
     setSearchTerm("");
@@ -117,6 +122,7 @@ export default function CandidateJobsPage() {
       <section
         aria-label="Job filters"
         className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-[#121417] sm:grid-cols-2 lg:grid-cols-3"
+        data-tour="candidate-jobs-explore"
       >
         <div className="relative min-w-0">
           <Search
@@ -235,6 +241,7 @@ export default function CandidateJobsPage() {
         </div>
       )}
 
+      <div data-tour="candidate-jobs-list" className="min-w-0">
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, idx) => (
@@ -283,8 +290,9 @@ export default function CandidateJobsPage() {
             isFetching ? "opacity-60" : ""
           }`}
         >
-          {jobs.map((job) => {
+          {jobs.map((job, index) => {
             const existingApp = appliedByJobId.get(job.id);
+            const isTourInspectTarget = index === tourInspectTargetIndex;
             return (
               <article key={job.id} className={cardClass}>
                 <div className="flex items-start justify-between gap-3">
@@ -373,6 +381,11 @@ export default function CandidateJobsPage() {
                   </span>
                   {existingApp ? (
                     <Link
+                      data-tour={
+                        isTourInspectTarget
+                          ? "jobs-inspect-apply-btn"
+                          : undefined
+                      }
                       href={`/candidate/jobs/${job.id}`}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900 transition-colors hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
                     >
@@ -382,6 +395,11 @@ export default function CandidateJobsPage() {
                     </Link>
                   ) : (
                     <Link
+                      data-tour={
+                        isTourInspectTarget
+                          ? "jobs-inspect-apply-btn"
+                          : undefined
+                      }
                       href={`/candidate/jobs/${job.id}`}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#F97316] px-3.5 py-2 text-xs font-bold text-[#090D16] transition-colors hover:bg-[#E85D04]"
                     >
@@ -395,6 +413,7 @@ export default function CandidateJobsPage() {
           })}
         </div>
       )}
+      </div>
 
       {meta && meta.totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-zinc-200 pt-4 text-xs text-zinc-600 dark:border-white/10 dark:text-zinc-400">

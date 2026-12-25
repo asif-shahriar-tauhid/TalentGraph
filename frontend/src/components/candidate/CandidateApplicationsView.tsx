@@ -334,7 +334,10 @@ export function CandidateApplicationsView() {
   return (
     <div className="mx-auto min-w-0 max-w-[1440px] overflow-x-clip">
       <div className="flex min-w-0 flex-col gap-4 pb-8 sm:gap-5">
-        <section className={cardClassName}>
+        <section
+          className={cardClassName}
+          data-tour="candidate-applications-tracker"
+        >
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
@@ -400,7 +403,10 @@ export function CandidateApplicationsView() {
         )}
 
         <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-12 xl:gap-5">
-          <section className="flex min-w-0 flex-col gap-4 xl:col-span-8">
+          <section
+            className="flex min-w-0 flex-col gap-4 xl:col-span-8"
+            data-tour="candidate-applications-list"
+          >
             {isLoading ? (
               <div className={`${cardClassName} flex items-center justify-center gap-2 py-10 text-sm text-slate-600 dark:text-zinc-400`}>
                 <LoaderCircle className="size-5 animate-spin text-[#F97316]" />
@@ -424,7 +430,7 @@ export function CandidateApplicationsView() {
                 </Link>
               </div>
             ) : (
-              visibleApplications.map((app: CandidateApplicationItem) => {
+              visibleApplications.map((app: CandidateApplicationItem, index: number) => {
                 const activeStage = getStageIndex(app.status);
                 return (
                   <article key={app.id} className={cardClassName}>
@@ -456,6 +462,7 @@ export function CandidateApplicationsView() {
                       <div className="flex shrink-0 flex-wrap gap-2">
                         <button
                           type="button"
+                          data-tour={index === 0 ? "app-breakdown-btn" : undefined}
                           onClick={() => setSelectedApplicationId(app.id)}
                           className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-bold text-[#090D16] hover:bg-[#E85D04]"
                         >
@@ -466,6 +473,7 @@ export function CandidateApplicationsView() {
                           <>
                             <button
                               type="button"
+                              data-tour={index === 0 ? "app-preview-btn" : undefined}
                               disabled={cvLoadingState !== null}
                               onClick={() =>
                                 handleCardCvAction(app.id, "preview")
@@ -482,6 +490,7 @@ export function CandidateApplicationsView() {
                             </button>
                             <button
                               type="button"
+                              data-tour={index === 0 ? "app-download-btn" : undefined}
                               disabled={cvLoadingState !== null}
                               onClick={() =>
                                 handleCardCvAction(app.id, "download")
