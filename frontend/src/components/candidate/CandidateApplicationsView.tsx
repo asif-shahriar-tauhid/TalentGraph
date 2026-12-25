@@ -365,7 +365,7 @@ export function CandidateApplicationsView() {
               <button
                 type="button"
                 onClick={() => setIsNewestFirst((v) => !v)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-200"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-200 dark:hover:bg-white/10"
               >
                 <ArrowDownUp aria-hidden="true" className="size-4" />
                 {isNewestFirst ? "Newest First" : "Oldest First"}

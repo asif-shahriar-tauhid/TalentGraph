@@ -140,7 +140,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
           {activeJobId && (
             <Link
               href={`/recruiter/jobs/${activeJobId}/applicants`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#1F242D]"
             >
               Ranked List View
             </Link>
@@ -248,7 +248,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
                                   status: "REJECTED",
                                 })
                               }
-                              className="rounded border border-red-300 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-500/30 dark:text-red-300"
+                              className="rounded border border-red-300 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/15"
                             >
                               Reject
                             </button>

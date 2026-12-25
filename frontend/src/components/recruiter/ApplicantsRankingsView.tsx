@@ -342,7 +342,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
             type="button"
             disabled={applicants.length === 0}
             onClick={exportCsv}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#1F242D]"
           >
             <ArrowDownToLine className="size-3.5" />
             Export CSV
@@ -413,7 +413,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                 className={`inline-flex min-h-8 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                   activeSortBy === "overall"
                     ? "border-[#F97316] bg-[#FFF1E8] text-[#B94F0B] dark:border-[#F97316] dark:bg-[#F97316]/15 dark:text-[#FDBA74]"
-                    : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20"
+                    : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#171A1F]"
                 }`}
               >
                 Overall Weighted
@@ -435,7 +435,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                     className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                       isActive
                         ? "border-[#F97316] bg-[#FFF1E8] font-semibold text-[#B94F0B] dark:border-[#F97316] dark:bg-[#F97316]/15 dark:text-[#FDBA74]"
-                        : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20"
+                        : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#171A1F]"
                     }`}
                   >
                     <span>{req.skill.name}</span>
