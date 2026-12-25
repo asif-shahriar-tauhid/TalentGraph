@@ -4,8 +4,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Compass,
-  Keyboard,
-  ListFilter,
   MapPin,
   Play,
   RotateCcw,
@@ -14,10 +12,6 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import {
-  openTourReplayDrawer,
-  openTourShortcutsModal,
-} from "./replay/replay.events";
 import { isMobileViewport } from "./tour.geometry";
 import { TOUR_STEPS } from "./tour.steps";
 import { useTour } from "./TourProvider";
@@ -28,18 +22,12 @@ interface TourHubMenuProps {
   isOpen: boolean;
   onClose: () => void;
   anchorRect: DOMRect | null;
-  enableReplayTools?: boolean;
-  onOpenReplayDrawer?: () => void;
-  onOpenShortcuts?: () => void;
 }
 
 export function TourHubMenu({
   isOpen,
   onClose,
   anchorRect,
-  enableReplayTools = true,
-  onOpenReplayDrawer,
-  onOpenShortcuts,
 }: TourHubMenuProps) {
   const {
     availableRole,
@@ -179,34 +167,6 @@ export function TourHubMenu({
           <Play aria-hidden="true" className="size-3.5 fill-current" />
           Start Full Guided Tour ({totalFullSteps} steps)
         </button>
-
-        {/* Opt-in Replay Library & Keyboard Shortcuts */}
-        {enableReplayTools && (
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              className="inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-2 text-[11px] font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-              onClick={() => {
-                onClose();
-                (onOpenReplayDrawer ?? openTourReplayDrawer)();
-              }}
-              type="button"
-            >
-              <ListFilter aria-hidden="true" className="size-3.5 shrink-0" />
-              <span className="truncate">Browse &amp; Search Steps</span>
-            </button>
-            <button
-              className="inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-2 text-[11px] font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-              onClick={() => {
-                onClose();
-                (onOpenShortcuts ?? openTourShortcutsModal)();
-              }}
-              type="button"
-            >
-              <Keyboard aria-hidden="true" className="size-3.5 shrink-0" />
-              <span className="truncate">Shortcuts</span>
-            </button>
-          </div>
-        )}
 
         {/* Page-by-Page Directory */}
         <div className="pt-1">
