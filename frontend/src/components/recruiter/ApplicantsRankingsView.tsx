@@ -3,6 +3,7 @@
 import {
   ArrowDownToLine,
   ArrowRight,
+  Download,
   GitCompare,
   LoaderCircle,
   Search,
@@ -15,6 +16,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import {
   useCompareJobCandidates,
+  useDownloadJobApplicantCvsZip,
   useJobApplicants,
   useRecruiterJobs,
   useUpdateApplicationStatus,
@@ -135,6 +137,9 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
   const { mutate: updateStatus, isPending: isUpdatingStatus } =
     useUpdateApplicationStatus();
 
+  const { mutate: downloadAllCvs, isPending: isDownloadingCvs } =
+    useDownloadJobApplicantCvsZip();
+
   const {
     mutate: runCompareCandidates,
     reset: resetComparison,
@@ -242,6 +247,25 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
     ]);
   };
 
+  const handleDownloadAllCvs = () => {
+    if (!activeJobId || applicants.length === 0 || isDownloadingCvs) return;
+    const jobSlug =
+      (jobInfo?.title ?? "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 60) || "job";
+    const fallbackFileName = statusFilter
+      ? `${jobSlug}-${statusFilter.toLowerCase()}-applicant-cvs.zip`
+      : `${jobSlug}-applicant-cvs.zip`;
+
+    downloadAllCvs({
+      jobId: activeJobId,
+      status: statusFilter || undefined,
+      fallbackFileName,
+    });
+  };
+
   const compareErrorMessage = compareError
     ? getApiErrorMessage(compareError, "Could not compare the selected candidates.")
     : null;
@@ -289,6 +313,30 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
               )}
             </select>
           )}
+
+          <button
+            type="button"
+            disabled={
+              !activeJobId || applicants.length === 0 || isDownloadingCvs
+            }
+            onClick={handleDownloadAllCvs}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-bold text-[#18181B] transition-colors hover:bg-[#E85D04] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isDownloadingCvs ? (
+              <>
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin"
+                />
+                Preparing ZIP...
+              </>
+            ) : (
+              <>
+                <Download aria-hidden="true" className="size-3.5" />
+                Download All CVs (ZIP)
+              </>
+            )}
+          </button>
 
           <button
             type="button"

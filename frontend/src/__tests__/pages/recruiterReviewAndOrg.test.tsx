@@ -27,6 +27,7 @@ const hooks = vi.hoisted(() => ({
   useRecruiterJobs: vi.fn(),
   useJobApplicants: vi.fn(),
   useUpdateApplicationStatus: vi.fn(),
+  useDownloadJobApplicantCvsZip: vi.fn(),
   useCompareJobCandidates: vi.fn(),
   useAssessmentTemplates: vi.fn(),
   useTemplateAttempts: vi.fn(),
@@ -69,6 +70,7 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
       createQueryMock(wrapApiResponse(createMockJobApplicantsResponse())),
     );
     hooks.useUpdateApplicationStatus.mockReturnValue(createMutationMock());
+    hooks.useDownloadJobApplicantCvsZip.mockReturnValue(createMutationMock());
     hooks.useCompareJobCandidates.mockReturnValue(createMutationMock());
     hooks.useAssessmentTemplates.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockAssessmentTemplates())),
@@ -142,6 +144,43 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
       expect(
         screen.getByText("No applicants match your filters"),
       ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /download all cvs \(zip\)/i }),
+      ).toBeDisabled();
+    });
+
+    it("triggers bulk CV ZIP download with the jobId when clicked", async () => {
+      const user = userEvent.setup();
+      const zipMutation = createMutationMock();
+      hooks.useDownloadJobApplicantCvsZip.mockReturnValue(zipMutation);
+
+      render(<ApplicantsRankingsView jobId="job-1" />);
+
+      const zipButton = screen.getByRole("button", {
+        name: /download all cvs \(zip\)/i,
+      });
+      expect(zipButton).toBeEnabled();
+
+      await user.click(zipButton);
+      expect(zipMutation.mutate).toHaveBeenCalledTimes(1);
+      expect(zipMutation.mutate).toHaveBeenCalledWith({
+        jobId: "job-1",
+        status: undefined,
+        fallbackFileName: expect.any(String),
+      });
+    });
+
+    it("shows loading state and disables bulk CV ZIP button while preparing", () => {
+      hooks.useDownloadJobApplicantCvsZip.mockReturnValue(
+        createMutationMock({ isPending: true }),
+      );
+
+      render(<ApplicantsRankingsView jobId="job-1" />);
+
+      const preparingButton = screen.getByRole("button", {
+        name: /preparing zip\.\.\./i,
+      });
+      expect(preparingButton).toBeDisabled();
     });
   });
 

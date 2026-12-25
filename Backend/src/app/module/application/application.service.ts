@@ -8,12 +8,14 @@ import type {
 } from "../../../generated/prisma/client";
 import {
   deleteFromCloudinary,
+  detectDownloadedFileMetadata,
   downloadCloudinaryOrRemoteFile,
   uploadToCloudinary,
 } from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { LlmAdapter } from "../../lib/llmAdapter";
 import { prisma } from "../../lib/prisma";
+import { buildZipBuffer, type ZipArchiveEntry } from "../../lib/zipBuilder";
 import { type Clock, systemClock } from "../../shared/clock";
 import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
@@ -1181,6 +1183,342 @@ const getCandidateApplicationCv = async (userId: string, applicationId: string) 
   return fetchApplicationCvOrThrow(application.cvSnapshotUrl);
 };
 
+export const BULK_CV_ZIP_LIMITS = {
+  MAX_CVS: 150,
+  MAX_TOTAL_BYTES: 100 * 1024 * 1024, // 100 MB
+  CONCURRENCY: 5,
+  PER_FILE_TIMEOUT_MS: 20_000,
+} as const;
+
+export interface IBulkJobCvsZipResult {
+  buffer: Buffer;
+  filename: string;
+  includedCount: number;
+  skippedCount: number;
+  totalApplicants: number;
+}
+
+export interface IBulkJobCvsZipDeps {
+  downloadFile?: typeof downloadCloudinaryOrRemoteFile;
+}
+
+const jobIdUuidSchema = z.string().uuid();
+
+const sanitizeArchiveCandidateName = (name: string | null | undefined): string => {
+  const raw = (name ?? "").trim();
+  const cleaned = raw
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[/\\<>:"|?*]/g, "_")
+    .replace(/\.\.+/g, "")
+    .replace(/\s+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^[_.-]+|[_.-]+$/g, "")
+    .slice(0, 80)
+    .replace(/[_.-]+$/g, "");
+  return cleaned || "Applicant";
+};
+
+const toJobSlug = (title: string | null | undefined): string => {
+  const slug = (title ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+  return slug || "job";
+};
+
+const resolveArchiveFileExtension = (
+  buffer: Buffer,
+  cvUrl: string,
+  downloadedExtension: string,
+  contentType: string,
+  candidateName: string,
+): string => {
+  const trimmedExt = downloadedExtension.trim().toLowerCase();
+  if (trimmedExt && /^\.[a-z0-9]{1,10}$/.test(trimmedExt)) {
+    return trimmedExt;
+  }
+
+  const detected = detectDownloadedFileMetadata(
+    buffer,
+    cvUrl,
+    contentType,
+    candidateName,
+  );
+  if (detected.extension) {
+    return detected.extension.toLowerCase();
+  }
+
+  const normalizedCt = (contentType || "").toLowerCase();
+  if (normalizedCt.includes("pdf")) return ".pdf";
+  if (normalizedCt.includes("wordprocessingml")) return ".docx";
+  if (normalizedCt.includes("msword")) return ".doc";
+  return ".bin";
+};
+
+const downloadFileWithTimeout = async (
+  downloader: typeof downloadCloudinaryOrRemoteFile,
+  url: string,
+  preferredName: string,
+  timeoutMs: number,
+) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      downloader(url, { preferredName }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("CV download timed out.")),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+};
+
+const downloadJobApplicantCvsZip = async (
+  userId: string,
+  jobId: string,
+  filters?: { status?: string },
+  deps?: IBulkJobCvsZipDeps,
+): Promise<IBulkJobCvsZipResult> => {
+  if (!jobIdUuidSchema.safeParse(jobId).success) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Invalid job ID.");
+  }
+
+  const rawStatus =
+    typeof filters?.status === "string" ? filters.status.trim() : "";
+  let normalizedStatus: ApplicationStatus | undefined;
+  if (rawStatus) {
+    if (!VALID_APPLICATION_STATUSES.has(rawStatus as ApplicationStatus)) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Invalid application status filter.",
+      );
+    }
+    normalizedStatus = rawStatus as ApplicationStatus;
+  }
+
+  const recruiter = await prisma.recruiterProfile.findUnique({
+    where: { userId },
+    select: { id: true, companyId: true },
+  });
+
+  if (!recruiter || !recruiter.companyId) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to download applicant CVs.",
+    );
+  }
+
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    select: { id: true, title: true, companyId: true },
+  });
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
+  }
+
+  if (job.companyId !== recruiter.companyId) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to download CVs for this job opening.",
+    );
+  }
+
+  const applications = await prisma.application.findMany({
+    where: {
+      jobId: job.id,
+      ...(normalizedStatus ? { status: normalizedStatus } : {}),
+    },
+    orderBy: [{ matchScore: "desc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      status: true,
+      cvSnapshotUrl: true,
+      candidate: {
+        select: {
+          id: true,
+          name: true,
+          cvUrl: true,
+        },
+      },
+    },
+  });
+
+  const skippedItems: Array<{ name: string; reason: string }> = [];
+  const fetchQueue: Array<{
+    candidateName: string;
+    cvUrl: string;
+  }> = [];
+
+  for (const app of applications) {
+    const candidateName = app.candidate?.name?.trim() || "Unknown Applicant";
+    const cvUrl = app.cvSnapshotUrl?.trim() || app.candidate?.cvUrl?.trim() || "";
+
+    if (!cvUrl) {
+      skippedItems.push({ name: candidateName, reason: "No CV on file" });
+      continue;
+    }
+
+    if (fetchQueue.length >= BULK_CV_ZIP_LIMITS.MAX_CVS) {
+      skippedItems.push({
+        name: candidateName,
+        reason: `Exceeded maximum archive limit (${BULK_CV_ZIP_LIMITS.MAX_CVS} CVs)`,
+      });
+      continue;
+    }
+
+    fetchQueue.push({ candidateName, cvUrl });
+  }
+
+  const downloadFile = deps?.downloadFile ?? downloadCloudinaryOrRemoteFile;
+  const fetchResults: Array<
+    | {
+        ok: true;
+        candidateName: string;
+        buffer: Buffer;
+        extension: string;
+      }
+    | {
+        ok: false;
+        candidateName: string;
+        reason: string;
+      }
+  > = new Array(fetchQueue.length);
+
+  let nextIdx = 0;
+  const workerCount = Math.min(BULK_CV_ZIP_LIMITS.CONCURRENCY, fetchQueue.length);
+
+  const runWorker = async () => {
+    while (true) {
+      const currentIdx = nextIdx;
+      nextIdx += 1;
+      if (currentIdx >= fetchQueue.length) {
+        return;
+      }
+
+      const target = fetchQueue[currentIdx]!;
+      try {
+        const downloaded = await downloadFileWithTimeout(
+          downloadFile,
+          target.cvUrl,
+          target.candidateName,
+          BULK_CV_ZIP_LIMITS.PER_FILE_TIMEOUT_MS,
+        );
+        const extension = resolveArchiveFileExtension(
+          downloaded.buffer,
+          target.cvUrl,
+          downloaded.extension,
+          downloaded.contentType,
+          target.candidateName,
+        );
+        fetchResults[currentIdx] = {
+          ok: true,
+          candidateName: target.candidateName,
+          buffer: downloaded.buffer,
+          extension,
+        };
+      } catch {
+        fetchResults[currentIdx] = {
+          ok: false,
+          candidateName: target.candidateName,
+          reason: "Failed to download CV",
+        };
+      }
+    }
+  };
+
+  if (workerCount > 0) {
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  }
+
+  let totalBytes = 0;
+  const includedItems: Array<{
+    candidateName: string;
+    buffer: Buffer;
+    extension: string;
+  }> = [];
+
+  for (const result of fetchResults) {
+    if (!result) continue;
+    if (!result.ok) {
+      skippedItems.push({ name: result.candidateName, reason: result.reason });
+      continue;
+    }
+
+    if (totalBytes + result.buffer.length > BULK_CV_ZIP_LIMITS.MAX_TOTAL_BYTES) {
+      skippedItems.push({
+        name: result.candidateName,
+        reason: "Exceeded maximum archive size limit (100 MB)",
+      });
+      continue;
+    }
+
+    totalBytes += result.buffer.length;
+    includedItems.push({
+      candidateName: result.candidateName,
+      buffer: result.buffer,
+      extension: result.extension,
+    });
+  }
+
+  if (includedItems.length === 0) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "No applicant CVs are available to download for this job.",
+    );
+  }
+
+  const padWidth = Math.max(2, String(includedItems.length).length);
+  const zipEntries: ZipArchiveEntry[] = includedItems.map((item, idx) => {
+    const indexLabel = String(idx + 1).padStart(padWidth, "0");
+    const safeCandidate = sanitizeArchiveCandidateName(item.candidateName);
+    return {
+      name: `${indexLabel}_${safeCandidate}${item.extension}`,
+      data: item.buffer,
+    };
+  });
+
+  if (skippedItems.length > 0) {
+    const summaryLines = [
+      "Applicant CV Download Summary",
+      `Job: ${job.title}`,
+      ...(normalizedStatus ? [`Status Filter: ${normalizedStatus}`] : []),
+      `Included CVs: ${includedItems.length}`,
+      `Skipped Applicants: ${skippedItems.length}`,
+      "",
+      "Skipped Details:",
+      ...skippedItems.map((item) => `- ${item.name}: ${item.reason}`),
+      "",
+    ];
+    zipEntries.push({
+      name: "_download_summary.txt",
+      data: summaryLines.join("\n"),
+    });
+  }
+
+  const buffer = buildZipBuffer(zipEntries);
+  const jobSlug = toJobSlug(job.title);
+  const filename = normalizedStatus
+    ? `${jobSlug}-${normalizedStatus.toLowerCase()}-applicant-cvs.zip`
+    : `${jobSlug}-applicant-cvs.zip`;
+
+  return {
+    buffer,
+    filename,
+    includedCount: includedItems.length,
+    skippedCount: skippedItems.length,
+    totalApplicants: applications.length,
+  };
+};
+
 const sanitizeUntrustedPromptText = (value: unknown): string => {
   const raw = typeof value === "string" ? value : JSON.stringify(value ?? "");
   return raw
@@ -1930,6 +2268,7 @@ export const ApplicationService = {
   updateApplicationStatus,
   getRecruiterApplicationCv,
   getCandidateApplicationCv,
+  downloadJobApplicantCvsZip,
   compareJobCandidates,
   getRecruiterDashboard,
 };
