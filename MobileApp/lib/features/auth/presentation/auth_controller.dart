@@ -148,6 +148,7 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
 
   @override
   Future<void> onUnauthorized() async {
+    if (state is! AuthSignedIn && state is! AuthBootstrapping) return;
     await ref.read(sessionControllerProvider.notifier).signOut(
       notice: AuthStrings.unauthorized,
       revokeOnServer: false,

@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/repositories.dart';
+import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/session_controller.dart';
 import 'package:talentgraph/features/profile/domain/candidate_profile_models.dart';
@@ -65,11 +66,18 @@ final avatarImagePickerProvider = Provider<AvatarImagePicker>(
 
 class CandidateProfileController extends AsyncNotifier<CandidateProfileModel> {
   @override
-  Future<CandidateProfileModel> build() {
+  Future<CandidateProfileModel> build() async {
+    final userId = ref.watch(
+      authControllerProvider.select((s) => s is AuthSignedIn ? s.user.id : null),
+    );
+    if (userId == null) {
+      return CandidateProfileModel(id: '', userId: '', name: '', email: '');
+    }
     return ref.watch(candidateProfileRepositoryProvider).getProfile();
   }
 
   Future<void> refresh() async {
+    if (ref.read(authControllerProvider) is! AuthSignedIn) return;
     final sessionEpoch = ref.read(sessionControllerProvider);
     final next = await AsyncValue.guard(
       () => ref.read(candidateProfileRepositoryProvider).getProfile(),

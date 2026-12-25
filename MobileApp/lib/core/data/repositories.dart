@@ -5,6 +5,8 @@ import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/features/applications/data/dio_applications_repository.dart';
 import 'package:talentgraph/features/assessments/data/dio_assessments_repository.dart';
 import 'package:talentgraph/features/assessments/domain/assessment_models.dart';
+import 'package:talentgraph/features/auth/domain/auth_state.dart';
+import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/notifications/data/dio_notifications_repository.dart';
 import 'package:talentgraph/features/profile/data/dio_candidate_profile_repository.dart';
 import 'package:talentgraph/features/profile/domain/candidate_profile_models.dart';
@@ -114,11 +116,16 @@ final jobsRepositoryProvider = Provider<JobsRepository>((ref) {
 
 class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
   @override
-  Future<List<JobBriefModel>> build() {
+  Future<List<JobBriefModel>> build() async {
+    final userId = ref.watch(
+      authControllerProvider.select((s) => s is AuthSignedIn ? s.user.id : null),
+    );
+    if (userId == null) return const [];
     return ref.watch(jobsRepositoryProvider).listJobs();
   }
 
   Future<void> refresh() async {
+    if (ref.read(authControllerProvider) is! AuthSignedIn) return;
     final next = await AsyncValue.guard(
       () => ref.read(jobsRepositoryProvider).listJobs(),
     );
@@ -160,11 +167,16 @@ final applicationsRepositoryProvider = Provider<ApplicationsRepository>((ref) {
 
 class ApplicationsListNotifier extends AsyncNotifier<List<ApplicationModel>> {
   @override
-  Future<List<ApplicationModel>> build() {
+  Future<List<ApplicationModel>> build() async {
+    final userId = ref.watch(
+      authControllerProvider.select((s) => s is AuthSignedIn ? s.user.id : null),
+    );
+    if (userId == null) return const [];
     return ref.watch(applicationsRepositoryProvider).listApplications();
   }
 
   Future<void> refresh() async {
+    if (ref.read(authControllerProvider) is! AuthSignedIn) return;
     final next = await AsyncValue.guard(
       () => ref.read(applicationsRepositoryProvider).listApplications(),
     );

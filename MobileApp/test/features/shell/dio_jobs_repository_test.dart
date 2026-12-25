@@ -513,6 +513,32 @@ void main() {
       final detail = await repository.getJobDetail('missing-id');
       expect(detail, isNull);
     });
+
+    test('singularizes 1 question vs 2 questions in evidenceTrailText and eligibilityNotes', () async {
+      dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((options) {
+        final count = options.path.endsWith('single') ? 1 : 2;
+        return _jsonResponse({
+          'success': true,
+          'data': {
+            'id': 'job-$count',
+            'title': 'Role $count',
+            'assessment': {
+              'title': 'Quiz',
+              'overallDurationSecs': 600,
+              '_count': {'questions': count},
+            },
+          },
+        });
+      });
+
+      final single = await repository.getJobDetail('single');
+      expect(single!.evidenceTrailText, '10m timed assessment (1 question)');
+      expect(single.eligibilityNotes, 'Includes Quiz · 10m duration · 1 question.');
+
+      final plural = await repository.getJobDetail('plural');
+      expect(plural!.evidenceTrailText, '10m timed assessment (2 questions)');
+      expect(plural.eligibilityNotes, 'Includes Quiz · 10m duration · 2 questions.');
+    });
   });
 
   group('DioJobsRepository persistent bookmarks', () {

@@ -21,6 +21,7 @@ import 'package:talentgraph/features/profile/presentation/edit_candidate_profile
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
+import 'package:talentgraph/features/subscription/data/payment_repository.dart';
 import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
 
 class _FixedAuthNotifier extends AuthController {
@@ -74,6 +75,39 @@ class _CountingNotificationsRepo extends MockNotificationsRepository {
   }
 }
 
+class _FailingReceiptPaymentRepo implements PaymentRepository {
+  @override
+  Future<BkashCheckoutSession> createBkashCheckout() =>
+      throw UnimplementedError();
+
+  @override
+  Future<PaymentTransactionsResult> getMyTransactions({
+    int page = 1,
+    int limit = 50,
+  }) async => PaymentTransactionsResult(
+    transactions: [
+      PaymentTransactionModel(
+        id: 'tx-fail-pdf',
+        amount: 299,
+        currency: 'BDT',
+        gateway: 'BKASH',
+        gatewayTransactionId: 'TRX-1',
+        status: 'COMPLETED',
+        description: 'Candidate Premium — Monthly',
+        createdAt: DateTime(2026, 12, 24),
+        invoiceNumber: 'TG-FAIL-1',
+      ),
+    ],
+  );
+
+  @override
+  Future<String> downloadReceiptPdf(String transactionId) async {
+    throw const PaymentException(
+      'Could not download receipt PDF. Please try again.',
+    );
+  }
+}
+
 /// Pumps a [MaterialApp.router] wired to [container]'s router and returns
 /// that router. Does not settle: callers pump/settle as their auth state
 /// allows (e.g. the bootstrapping spinner never settles).
@@ -86,6 +120,7 @@ Future<GoRouter> _pumpRouterApp(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
+        scaffoldMessengerKey: container.read(scaffoldMessengerKeyProvider),
         routerConfig: router,
         theme: darkTheme,
         darkTheme: darkTheme,
@@ -752,5 +787,54 @@ void main() {
       expect(_currentLocation(router), '/profile/edit');
       expect(find.byType(EditCandidateProfileScreen), findsOneWidget);
     });
+
+    testWidgets(
+      'SnackBar from SubscriptionComparisonScreen clears cleanly when popping back to /jobs',
+      (WidgetTester tester) async {
+        final container = ProviderContainer(
+          overrides: [
+            useMockApiProvider.overrideWithValue(true),
+            paymentRepositoryProvider.overrideWithValue(
+              _FailingReceiptPaymentRepo(),
+            ),
+            authControllerProvider.overrideWith(
+              () => _FixedAuthNotifier(AuthSignedIn(testUser)),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final router = await _pumpRouterApp(tester, container);
+        await tester.pumpAndSettle();
+        expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+
+        router.push('/subscription');
+        await tester.pumpAndSettle();
+        expect(find.byType(SubscriptionComparisonScreen), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('PDF'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text('PDF'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Could not download receipt PDF. Please try again.'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byIcon(Icons.arrow_back));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+        expect(
+          find.text('Could not download receipt PDF. Please try again.'),
+          findsNothing,
+        );
+      },
+    );
   });
 }

@@ -104,10 +104,22 @@ class DioClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           _logRequest(options);
-          options.extra.putIfAbsent(_sessionEpochKey, () => _sessionEpoch);
+          final epoch =
+              options.extra.putIfAbsent(_sessionEpochKey, () => _sessionEpoch)
+                  as int;
           final token = await refreshHandler.accessToken;
-          if (token != null) {
+          if (epoch != _sessionEpoch) {
+            return handler.reject(_staleSessionError(options));
+          }
+          if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
+            return handler.next(options);
+          }
+          final refreshToken = await tokenStore.readRefreshToken();
+          if (epoch != _sessionEpoch ||
+              refreshToken == null ||
+              refreshToken.isEmpty) {
+            return handler.reject(_staleSessionError(options));
           }
           return handler.next(options);
         },
@@ -166,6 +178,11 @@ class DioClient {
     DioException error,
     ErrorInterceptorHandler handler,
   ) async {
+    if (error.error is StaleSessionException ||
+        error.type == DioExceptionType.cancel) {
+      return handler.next(error);
+    }
+
     final reqEpoch = error.requestOptions.extra[_sessionEpochKey] as int?;
     if (reqEpoch != null && reqEpoch != _sessionEpoch) {
       return handler.reject(_staleSessionError(error.requestOptions));

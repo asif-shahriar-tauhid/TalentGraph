@@ -293,6 +293,7 @@ class DioJobsRepository implements JobsRepository {
     final assessmentCountMap = _asStringKeyedMap(assessmentMap?['_count']);
     final questionCount =
         (assessmentCountMap?['questions'] as num?)?.toInt() ?? 0;
+    final questionWord = questionCount == 1 ? 'question' : 'questions';
 
     final String evidenceTrailText;
     if (hasAssessment) {
@@ -300,7 +301,7 @@ class DioJobsRepository implements JobsRepository {
         final mins = (durationSecs / 60).ceil();
         evidenceTrailText =
             questionCount > 0
-                ? '${mins}m timed assessment ($questionCount questions)'
+                ? '${mins}m timed assessment ($questionCount $questionWord)'
                 : '${mins}m timed assessment';
       } else if (assessmentTitle.isNotEmpty) {
         evidenceTrailText = 'Assessment: $assessmentTitle';
@@ -327,7 +328,7 @@ class DioJobsRepository implements JobsRepository {
         parts.add('${mins}m duration');
       }
       if (questionCount > 0) {
-        parts.add('$questionCount questions');
+        parts.add('$questionCount $questionWord');
       }
       eligibilityNotes = 'Includes ${parts.join(' · ')}.';
     } else {

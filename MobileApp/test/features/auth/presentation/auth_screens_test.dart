@@ -56,7 +56,12 @@ void main() {
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byType(PrimaryButton), findsNothing);
+      expect(find.byType(PrimaryButton), findsOneWidget);
+      expect(
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        isNull,
+      );
+      expect(find.text(AuthStrings.continueWithGitHub), findsNothing);
     });
 
     testWidgets(
@@ -428,7 +433,7 @@ void main() {
     );
 
     testWidgets(
-      'AuthSignedIn shows no sign-in control at 320dp, 2.0 scale, both themes',
+      'AuthSignedIn keeps consistent disabled loading PrimaryButton at 320dp, 2.0 scale, both themes',
       (WidgetTester tester) async {
         final user = TalentGraphUser(
           id: 'u_1',
@@ -468,17 +473,29 @@ void main() {
             ),
           );
 
-          await tester.pumpAndSettle();
+          await tester.pump();
 
           expect(find.text(AuthStrings.continueWithGitHub), findsNothing);
-          expect(find.byType(CircularProgressIndicator), findsNothing);
+          expect(find.byType(PrimaryButton), findsOneWidget);
+          expect(find.byType(CircularProgressIndicator), findsOneWidget);
+          expect(
+            tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+            isNull,
+          );
         }
       },
     );
 
     testWidgets(
-      'AuthBootstrapping shows spinner at 320dp, 2.0 scale, both themes',
+      'AuthBootstrapping and AuthSignedIn share identical loading button height at 320dp, 2.0 scale, both themes',
       (WidgetTester tester) async {
+        final user = TalentGraphUser(
+          id: 'u_1',
+          name: 'Mona Lisa',
+          email: 'mona@example.com',
+          role: 'CANDIDATE',
+          status: 'ACTIVE',
+        );
         for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
           final container = ProviderContainer(
             overrides: [
@@ -511,8 +528,20 @@ void main() {
 
           await tester.pump();
 
+          expect(find.byType(PrimaryButton), findsOneWidget);
           expect(find.byType(CircularProgressIndicator), findsOneWidget);
           expect(find.text(AuthStrings.continueWithGitHub), findsNothing);
+          final bootstrappingHeight =
+              tester.getSize(find.byType(PrimaryButton)).height;
+
+          controller.setStateForTesting(AuthSignedIn(user));
+          await tester.pump();
+
+          expect(find.byType(PrimaryButton), findsOneWidget);
+          expect(
+            tester.getSize(find.byType(PrimaryButton)).height,
+            bootstrappingHeight,
+          );
         }
       },
     );
