@@ -42,6 +42,7 @@ const hooks = vi.hoisted(() => ({
   useGetMyPersonalData: vi.fn(),
   useDisconnectGithub: vi.fn(),
   useDeleteMyAccount: vi.fn(),
+  useCvBuilderBootstrap: vi.fn(),
   usePaymentEntitlements: vi.fn(),
   useMyPayments: vi.fn(),
   useInitiatePayment: vi.fn(),
@@ -118,6 +119,19 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
     );
     hooks.useDisconnectGithub.mockReturnValue(createMutationMock());
     hooks.useDeleteMyAccount.mockReturnValue(createMutationMock());
+    hooks.useCvBuilderBootstrap.mockReturnValue(
+      createQueryMock(
+        wrapApiResponse({
+          quota: {
+            tier: "FREE",
+            limit: 3,
+            used: 1,
+            remaining: 2,
+            resetAt: "2026-05-01T00:00:00.000Z",
+          },
+        }),
+      ),
+    );
     hooks.usePaymentEntitlements.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockCandidateEntitlements())),
     );
@@ -497,6 +511,16 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
         container.querySelector('[data-tour="candidate-subscription-plans"]'),
       ).toBeInTheDocument();
       expect(screen.getByText("INV-2026-0001")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Expanded ATS CV Builder Quota \(6 AI generations \/ month\)/i,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText("1 / 3 Drafts")).toBeInTheDocument();
+      expect(screen.queryByText(/Practice Sandboxes/i)).toBeNull();
+      expect(screen.queryByText(/Deep AST Syntax Tree/i)).toBeNull();
+      expect(screen.queryByText(/Refactor Roadmap/i)).toBeNull();
+      expect(screen.queryByText(/Hub Analytics/i)).toBeNull();
     });
   });
 });
