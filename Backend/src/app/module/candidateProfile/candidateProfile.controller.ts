@@ -72,6 +72,23 @@ const getCVStatus = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const downloadProfileCV = catchAsync(async (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  const file = await CandidateProfileService.getCandidateProfileCv(userId);
+  const downloadParam = req.query.download;
+  const isAttachment = downloadParam === "1" || downloadParam === "true";
+
+  res.setHeader("Content-Type", file.contentType);
+  res.setHeader(
+    "Content-Disposition",
+    `${isAttachment ? "attachment" : "inline"}; filename="${file.filename}"`,
+  );
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Content-Length", String(file.buffer.length));
+  res.status(httpStatus.OK).send(file.buffer);
+});
+
 const getParsedCV = catchAsync(async (req: Request, res: Response) => {
   const userId = req.user!.userId;
   const result = await CandidateProfileService.getParsedCV(userId);
@@ -89,5 +106,6 @@ export const CandidateProfileController = {
   updateCandidateProfile,
   uploadCV,
   getCVStatus,
+  downloadProfileCV,
   getParsedCV,
 };

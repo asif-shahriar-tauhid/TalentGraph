@@ -27,6 +27,7 @@ import {
   useSyncGithubRepos,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
+import { computeCandidateProfileReadiness } from "@/lib/candidateProfile";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -125,6 +126,14 @@ export function CandidateDashboardView() {
     },
   ];
   const isCVStatusUnavailable = Boolean(profile?.cvUrl && isCVStatusError);
+  const effectiveCvUrl = (profile?.cvUrl || cvStatus?.cvUrl || "").trim();
+  const profileReadiness = computeCandidateProfileReadiness(profile, {
+    fallbackName: user?.name,
+    verifiedSkillsCount: skillGraphCount,
+    hasGithubConnected: user?.isGithubConnected === true,
+    cvUrl: effectiveCvUrl,
+    cvStatus: isCVStatusError ? null : cvStatus?.status,
+  });
   const skillGraphSectionRef = useRef<HTMLElement>(null);
   const displayedSkills = verifiedSkills.slice(0, 3);
   const skillBarsKey = displayedSkills
@@ -329,25 +338,18 @@ export function CandidateDashboardView() {
         <KpiCard
           label="Active CV & Profile"
           value={
-            isProfileError || isCVStatusUnavailable
+            isProfileError
               ? "Unavailable"
-              : profile?.cvUrl
-                ? cvStatus?.status === "COMPLETED"
-                  ? "Verified"
-                  : cvStatus?.status === "PENDING" ||
-                      cvStatus?.status === "PROCESSING"
-                    ? "Parsing"
-                    : cvStatus?.status === "FAILED"
-                      ? "Failed"
-                      : "Uploaded"
-                : "0% Ready"
+              : isProfileLoading && !profile
+                ? "Loading..."
+                : `${profileReadiness.percentage}% Ready`
           }
           detail={
-            isProfileError || isCVStatusUnavailable
+            isProfileError
               ? "CV and profile status could not be loaded"
-              : profile?.cvUrl
-                ? "CV uploaded"
-                : "Incomplete"
+              : isProfileLoading && !profile
+                ? "Checking profile readiness"
+                : profileReadiness.detail
           }
           icon={FileCheck2}
         />

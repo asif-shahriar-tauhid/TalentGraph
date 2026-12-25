@@ -1,6 +1,7 @@
 import httpStatus from "http-status";
 import type { Prisma, SubscriptionTier } from "../../../generated/prisma/client";
 import {
+  buildRawCvPublicId,
   deleteFromCloudinary,
   uploadToCloudinary,
 } from "../../lib/cloudinary";
@@ -1474,6 +1475,7 @@ export const createCvBuilderService = (deps: CvBuilderServiceDeps = {}) => {
     // Upload outside any database transaction so we never hold locks across network calls.
     const uploadResult = await storage.uploadRaw(buffer, "candidate_cvs", {
       resource_type: "raw",
+      public_id: buildRawCvPublicId(fileName, format),
     });
 
     let txResult: {

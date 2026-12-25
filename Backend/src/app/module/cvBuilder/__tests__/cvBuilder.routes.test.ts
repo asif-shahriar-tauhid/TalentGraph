@@ -329,9 +329,17 @@ describe("cvBuilder service export & saveGeneratedCvToProfile", () => {
     ]);
 
     assert.equal(uploadedMeta[0]?.folder, "candidate_cvs");
-    assert.deepEqual(uploadedMeta[0]?.options, { resource_type: "raw" });
+    assert.equal(uploadedMeta[0]?.options?.resource_type, "raw");
+    assert.match(
+      String(uploadedMeta[0]?.options?.public_id ?? ""),
+      /^Asif_Shahriar_CV_[a-f0-9]{8}\.pdf$/,
+    );
     assert.equal(uploadedMeta[1]?.folder, "candidate_cvs");
-    assert.deepEqual(uploadedMeta[1]?.options, { resource_type: "raw" });
+    assert.equal(uploadedMeta[1]?.options?.resource_type, "raw");
+    assert.match(
+      String(uploadedMeta[1]?.options?.public_id ?? ""),
+      /^Asif_Backend_[a-f0-9]{8}\.docx$/,
+    );
     assert.equal(bgJobCreates, 0, "Must not create CV_PARSING or CV_GENERATION job");
   });
 

@@ -1200,4 +1200,188 @@ describe("cvBuilder.service", () => {
     assert.equal(data.latestDraft.projects[0]?.description, undefined);
     assert.equal(data.latestDraft.projects[0]?.name, "legacy-api");
   });
+
+  it("saveGeneratedCvToProfile uploads PDF/DOCX with suffixed public_id and cleans up unreferenced previous CV after commit", async () => {
+    for (const format of ["pdf", "docx"] as const) {
+      const events: string[] = [];
+      const uploadCalls: Array<{ folder: string; options: Record<string, unknown> }> = [];
+      let deletedPublicIds: string[] = [];
+      let updatedData: { cvUrl: string; cvPublicId: string } | null = null;
+
+      const mock = createMockPrisma();
+      const customPrisma: CvBuilderPrismaClient = {
+        ...mock.client,
+        $transaction: async (fn) => {
+          events.push("tx:start");
+          const result = await fn({
+            $queryRaw: async () => {
+              events.push("tx:lock");
+              return [
+                {
+                  id: "cand-1",
+                  cvUrl:
+                    "https://res.cloudinary.com/demo/raw/upload/v1/candidate_cvs/old_cv_11112222.pdf",
+                  cvPublicId: "candidate_cvs/old_cv_11112222.pdf",
+                },
+              ] as never;
+            },
+            candidateProfile: {
+              update: async ({ data }) => {
+                events.push("tx:update");
+                updatedData = data;
+                return { id: "cand-1", ...data };
+              },
+            },
+            application: {
+              count: async () => {
+                events.push("tx:count");
+                return 0;
+              },
+            },
+            backgroundJob: {
+              count: async () => 0,
+              create: async () => ({ id: "unused" }),
+            },
+          });
+          events.push("tx:commit");
+          return result;
+        },
+      };
+
+      const service = createCvBuilderService({
+        prisma: customPrisma,
+        clock: fixedClock,
+        storage: {
+          uploadRaw: async (_buf, folder, options = {}) => {
+            events.push("upload");
+            uploadCalls.push({ folder, options });
+            const publicId = `${folder}/${String(options.public_id ?? "")}`;
+            return {
+              secure_url: `https://res.cloudinary.com/demo/raw/upload/v2/${publicId}`,
+              public_id: publicId,
+            };
+          },
+          deleteRaw: async (publicId) => {
+            events.push(`delete:${publicId}`);
+            deletedPublicIds.push(publicId);
+          },
+        },
+      });
+
+      const res = await service.saveGeneratedCvToProfile("user-1", {
+        draft: sampleDraft(),
+        format,
+        fileName: `Ada Lovelace Resume.${format}`,
+      });
+
+      assert.equal(uploadCalls.length, 1);
+      assert.equal(uploadCalls[0]?.folder, "candidate_cvs");
+      assert.equal(uploadCalls[0]?.options.resource_type, "raw");
+      const uploadedPublicId = String(uploadCalls[0]?.options.public_id ?? "");
+      assert.match(
+        uploadedPublicId,
+        new RegExp(`^Ada_Lovelace_Resume_[a-f0-9]{8}\\.${format}$`),
+      );
+      assert.equal(res.format, format);
+      assert.equal(res.fileName, `Ada_Lovelace_Resume.${format}`);
+      assert.equal(res.cvUrl.endsWith(`/${uploadedPublicId}`), true);
+      assert.ok(updatedData);
+      assert.deepEqual(deletedPublicIds, ["candidate_cvs/old_cv_11112222.pdf"]);
+      assert.deepEqual(events, [
+        "upload",
+        "tx:start",
+        "tx:lock",
+        "tx:update",
+        "tx:count",
+        "tx:commit",
+        "delete:candidate_cvs/old_cv_11112222.pdf",
+      ]);
+    }
+  });
+
+  it("saveGeneratedCvToProfile keeps referenced previous CV and deletes orphan upload on DB error", async () => {
+    const deleted: string[] = [];
+    const mock = createMockPrisma();
+
+    // Case 1: previous CV referenced by an application -> do NOT delete
+    const referencedPrisma: CvBuilderPrismaClient = {
+      ...mock.client,
+      $transaction: async (fn) =>
+        fn({
+          $queryRaw: async () => [
+            {
+              id: "cand-1",
+              cvUrl: "https://res.cloudinary.com/demo/raw/upload/v1/candidate_cvs/ref.pdf",
+              cvPublicId: "candidate_cvs/ref.pdf",
+            },
+          ] as never,
+          candidateProfile: {
+            update: async ({ data }) => ({ id: "cand-1", ...data }),
+          },
+          application: {
+            count: async () => 2,
+          },
+          backgroundJob: {
+            count: async () => 0,
+            create: async () => ({ id: "unused" }),
+          },
+        }),
+    };
+
+    const referencedService = createCvBuilderService({
+      prisma: referencedPrisma,
+      storage: {
+        uploadRaw: async (_buf, folder, options = {}) => {
+          const publicId = `${folder}/${String(options.public_id ?? "")}`;
+          return {
+            secure_url: `https://res.cloudinary.com/demo/raw/upload/v2/${publicId}`,
+            public_id: publicId,
+          };
+        },
+        deleteRaw: async (publicId) => {
+          deleted.push(publicId);
+        },
+      },
+    });
+
+    await referencedService.saveGeneratedCvToProfile("user-1", {
+      draft: sampleDraft(),
+      format: "pdf",
+    });
+    assert.equal(deleted.length, 0);
+
+    // Case 2: DB transaction throws -> orphan newly uploaded asset is deleted
+    const failingPrisma: CvBuilderPrismaClient = {
+      ...mock.client,
+      $transaction: async () => {
+        throw new Error("tx failed");
+      },
+    };
+    let uploadedId = "";
+    const failingService = createCvBuilderService({
+      prisma: failingPrisma,
+      storage: {
+        uploadRaw: async (_buf, folder, options = {}) => {
+          uploadedId = `${folder}/${String(options.public_id ?? "")}`;
+          return {
+            secure_url: `https://res.cloudinary.com/demo/raw/upload/v2/${uploadedId}`,
+            public_id: uploadedId,
+          };
+        },
+        deleteRaw: async (publicId) => {
+          deleted.push(publicId);
+        },
+      },
+    });
+
+    await assert.rejects(
+      () =>
+        failingService.saveGeneratedCvToProfile("user-1", {
+          draft: sampleDraft(),
+          format: "pdf",
+        }),
+      /tx failed/,
+    );
+    assert.deepEqual(deleted, [uploadedId]);
+  });
 });

@@ -43,6 +43,12 @@ router.get(
 );
 
 router.get(
+  "/cv/file",
+  auth("CANDIDATE"),
+  CandidateProfileController.downloadProfileCV,
+);
+
+router.get(
   "/cv/parsed",
   auth("CANDIDATE"),
   CandidateProfileController.getParsedCV,

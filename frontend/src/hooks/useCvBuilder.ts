@@ -9,6 +9,8 @@ import { gooeyToast } from "@/components/ui/goey-toaster";
 import { triggerBrowserFileDownload } from "@/lib/cvBuilder";
 import type {
   ApiResponse,
+  CandidateProfileResponse,
+  CVStatusResponse,
   CvBootstrapData,
   CvExportFormat,
   CvExportRequestInput,
@@ -157,9 +159,43 @@ export const useSaveGeneratedCvToProfile = () => {
       saveGeneratedCvToProfile(payload),
     onMutate: () => ({ originPath: captureOriginPath() }),
     onSuccess: (response, _variables, context) => {
+      const savedCvUrl = response?.data?.cvUrl;
+      if (savedCvUrl) {
+        queryClient.setQueryData<ApiResponse<CandidateProfileResponse>>(
+          ["candidate-profile"],
+          (previous) => {
+            if (!previous?.data) return previous;
+            return {
+              ...previous,
+              data: {
+                ...previous.data,
+                cvUrl: savedCvUrl,
+              },
+            };
+          },
+        );
+        queryClient.setQueryData<ApiResponse<CVStatusResponse>>(
+          ["candidate-cv-status"],
+          (previous) => ({
+            success: previous?.success ?? true,
+            statusCode: previous?.statusCode ?? 200,
+            message: previous?.message ?? "CV status updated.",
+            data: {
+              jobId: null,
+              status: "NOT_UPLOADED",
+              cvUrl: savedCvUrl,
+              errorSummary: null,
+              createdAt: null,
+              updatedAt: null,
+            },
+          }),
+        );
+      }
+
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-cv-status"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-cv-parsed"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-dashboard"] });
       queryClient.invalidateQueries({
         queryKey: CV_BUILDER_QUERY_KEYS.bootstrap,
       });

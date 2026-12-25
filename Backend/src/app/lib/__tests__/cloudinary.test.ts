@@ -2,6 +2,7 @@ import "../../../test/setup";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  buildRawCvPublicId,
   detectDownloadedFileMetadata,
   parseCloudinaryAssetFromUrl,
 } from "../cloudinary";
@@ -74,6 +75,27 @@ describe("parseCloudinaryAssetFromUrl", () => {
     assert.equal(parseCloudinaryAssetFromUrl("https://example.com/files/cv.pdf"), null);
     assert.equal(parseCloudinaryAssetFromUrl("not-a-valid-url"), null);
     assert.equal(parseCloudinaryAssetFromUrl("https://res.cloudinary.com/cloud/raw"), null);
+  });
+});
+
+describe("buildRawCvPublicId", () => {
+  it("preserves exact .pdf and .docx extensions and sanitizes filenames", () => {
+    const pdfId = buildRawCvPublicId("Ada Lovelace CV (2026)!.pdf", "pdf", "a1b2c3d4");
+    assert.equal(pdfId, "Ada_Lovelace_CV_2026_a1b2c3d4.pdf");
+
+    const docxId = buildRawCvPublicId("my/folder/Resume.docx", ".docx", "99ff0011");
+    assert.equal(docxId, "Resume_99ff0011.docx");
+  });
+
+  it("avoids double extensions, defaults empty names, and generates unique ids", () => {
+    const id1 = buildRawCvPublicId("candidate.pdf", ".pdf");
+    const id2 = buildRawCvPublicId("candidate.pdf", ".pdf");
+    assert.match(id1, /^candidate_[a-f0-9]{8}\.pdf$/);
+    assert.match(id2, /^candidate_[a-f0-9]{8}\.pdf$/);
+    assert.notEqual(id1, id2);
+
+    const fallback = buildRawCvPublicId("!!!", "docx", "deadbeef");
+    assert.equal(fallback, "Candidate_CV_deadbeef.docx");
   });
 });
 
