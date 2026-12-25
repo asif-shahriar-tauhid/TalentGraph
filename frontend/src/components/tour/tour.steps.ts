@@ -141,9 +141,9 @@ export const TOUR_STEPS: Record<TourRole, TourStep[]> = {
       chapterId: "ch-skillgraph",
       chapterNumber: 2,
       chapterTitle: "SkillGraph & CV",
-      title: "Analyze Prooflines & Sync",
+      title: "Sync Repository",
       description:
-        "Use Analyze Prooflines to queue fresh evidence extraction or Sync Repository to refresh your verified SkillGraph scores anytime you have quota.",
+        "Use Sync Repository to refresh your verified SkillGraph scores and prooflines anytime you have monthly sync quota.",
       placement: "bottom",
       shortcutHint: "→ / ← to step • Esc to skip",
       padding: 6,
