@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import "./tour.css";
+import { TourReplayHost } from "./replay/TourReplayHost";
 import {
   doesRenderedTooltipOverlapRect,
   ensureTargetVisible,
@@ -89,9 +90,14 @@ function setMobileSidebarOpen(open: boolean): void {
 interface TourProviderProps {
   role: TourRole | null;
   children: ReactNode;
+  enableReplayTools?: boolean;
 }
 
-export function TourProvider({ role, children }: TourProviderProps) {
+export function TourProvider({
+  role,
+  children,
+  enableReplayTools = true,
+}: TourProviderProps) {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
 
@@ -303,14 +309,31 @@ export function TourProvider({ role, children }: TourProviderProps) {
 
   const jumpToStep = useCallback(
     (index: number) => {
-      if (!isActive || !activeRole) return;
-      goToStep(activeRole, index, {
-        mode,
-        rangeStart: stepRangeStart,
-        rangeEnd: activeChapterEndIndex,
+      if (isActive && activeRole) {
+        goToStep(activeRole, index, {
+          mode,
+          rangeStart: stepRangeStart,
+          rangeEnd: activeChapterEndIndex,
+        });
+        return;
+      }
+      const resolvedRole = role ?? activeRole;
+      if (!resolvedRole) return;
+      goToStep(resolvedRole, index, {
+        mode: "full",
+        rangeStart: 0,
+        rangeEnd: null,
       });
     },
-    [activeChapterEndIndex, activeRole, goToStep, isActive, mode, stepRangeStart],
+    [
+      activeChapterEndIndex,
+      activeRole,
+      goToStep,
+      isActive,
+      mode,
+      role,
+      stepRangeStart,
+    ],
   );
 
   const replayTour = useCallback(() => {
@@ -905,6 +928,9 @@ export function TourProvider({ role, children }: TourProviderProps) {
         targetRect={targetRect}
         totalSteps={steps.length}
       />
+      {enableReplayTools && (
+        <TourReplayHost currentPathname={pathname} tour={value} />
+      )}
     </TourContext.Provider>
   );
 }

@@ -43,3 +43,4 @@ export type {
   TourStep,
   TourTooltipPosition,
 } from "./tour.types";
+export * from "./replay";
