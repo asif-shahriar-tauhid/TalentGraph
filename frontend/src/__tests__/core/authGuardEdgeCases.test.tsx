@@ -2,6 +2,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RoleGuard } from "@/components/common/RoleGuard";
+import {
+  clearClientAuthCookie,
+  getClientAuthToken,
+  syncClientAuthCookie,
+} from "@/lib/authUtils";
 import { proxy } from "@/proxy";
 import type { User, UserRole } from "@/types";
 import {
@@ -128,6 +133,25 @@ describe("proxy middleware login & role-guard edge cases", () => {
     });
   });
 
+  describe("reauth loop-breaker on auth pages", () => {
+    it("allows /login with reauth=1 or reason=session_expired and clears stale accessToken cookie", () => {
+      const recruiterToken = makeJwt({
+        sub: "rec-stale",
+        role: "RECRUITER",
+        exp: futureExp(),
+      });
+
+      for (const path of [
+        "/login?redirect=%2Frecruiter%2Fdashboard&reauth=1",
+        "/login?redirect=%2Frecruiter%2Fdashboard&reason=session_expired",
+      ]) {
+        const response = proxy(createRequest(path, recruiterToken));
+        expect(response.headers.get("location")).toBeNull();
+        expect(response.headers.get("set-cookie")).toContain("accessToken=;");
+      }
+    });
+  });
+
   describe("recruiter-to-candidate block", () => {
     it("redirects authenticated RECRUITER away from candidate routes", () => {
       const recruiterToken = makeJwt({
@@ -212,16 +236,19 @@ vi.mock("@/providers/authProvider", () => ({
 
 describe("RoleGuard login & role-guard edge cases", () => {
   beforeEach(() => {
+    clearClientAuthCookie();
     mockNavigation.reset();
     authState.user = undefined;
     authState.role = undefined;
     authState.isAuthenticated = false;
     authState.isLoading = false;
+    authState.isError = false;
     authState.logout = vi.fn();
     authState.logoutPending = false;
   });
 
   afterEach(() => {
+    clearClientAuthCookie();
     vi.useRealTimers();
   });
 
@@ -266,6 +293,48 @@ describe("RoleGuard login & role-guard edge cases", () => {
       ).not.toBeInTheDocument();
       expect(mockNavigation.replace).toHaveBeenCalledWith(
         "/login?redirect=%2Fcandidate%2Fsettings",
+      );
+    });
+
+    it("clears stale client cookie and passes reauth=1 when /auth/me errors or token cookie exists", () => {
+      mockNavigation.setPathname("/recruiter/dashboard");
+      authState.isError = true;
+      syncClientAuthCookie("stale.token.value");
+
+      render(
+        <RoleGuard allowedRoles={["RECRUITER", "SUB_RECRUITER"]}>
+          <div>Recruiter protected content</div>
+        </RoleGuard>,
+      );
+
+      expect(getClientAuthToken()).toBeNull();
+      expect(mockNavigation.replace).toHaveBeenCalledWith(
+        "/login?redirect=%2Frecruiter%2Fdashboard&reauth=1",
+      );
+    });
+
+    it("escalates to reauth=1 after 600ms if unauthenticated guard remains mounted (invisible HttpOnly cookie bounce)", () => {
+      vi.useFakeTimers();
+      mockNavigation.setPathname("/recruiter/dashboard");
+      authState.isError = false;
+
+      render(
+        <RoleGuard allowedRoles={["RECRUITER", "SUB_RECRUITER"]}>
+          <div>Recruiter protected content</div>
+        </RoleGuard>,
+      );
+
+      expect(mockNavigation.replace).toHaveBeenCalledWith(
+        "/login?redirect=%2Frecruiter%2Fdashboard",
+      );
+
+      mockNavigation.replace.mockClear();
+      act(() => {
+        vi.advanceTimersByTime(650);
+      });
+
+      expect(mockNavigation.replace).toHaveBeenCalledWith(
+        "/login?redirect=%2Frecruiter%2Fdashboard&reauth=1",
       );
     });
   });

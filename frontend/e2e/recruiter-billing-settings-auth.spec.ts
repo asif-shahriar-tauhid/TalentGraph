@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   assertThemePersistence,
   assertZeroHorizontalOverflow,
+  buildServerError,
   buildUnauthorizedError,
   createUnsignedJwt,
   installRecruiterApiRoutes,
@@ -148,5 +149,52 @@ test.describe("Recruiter Billing, Settings & Auth/401/Expired guards", () => {
     await page.goto("/candidate/settings");
     await expect(page).toHaveURL(/\/(recruiter(\/dashboard)?|login\?redirect=)/);
     expect(page.url()).not.toContain("/candidate/settings");
+  });
+
+  test("breaks /recruiter redirect loop with stale HttpOnly cookie and renders authenticated /recruiter", async ({
+    page,
+  }) => {
+    await page.context().addCookies([
+      {
+        name: "accessToken",
+        value: createUnsignedJwt("RECRUITER"),
+        url: "http://localhost:3000",
+        httpOnly: true,
+        sameSite: "Lax",
+      },
+    ]);
+    await installRecruiterApiRoutes(page, {
+      scenario: "normal",
+      overrides: {
+        "/auth/me": buildServerError({ message: "Backend unavailable" }),
+        "/auth/refresh-token": buildUnauthorizedError(),
+      },
+    });
+
+    await page.goto("/recruiter");
+    await expect(page).toHaveURL(/\/login\?redirect=/);
+    await expect(
+      page.getByRole("heading", { name: /Access Ground Truth/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Session required. Redirecting to login..."),
+    ).toHaveCount(0);
+
+    const remainingCookies = await page.context().cookies("http://localhost:3000");
+    expect(remainingCookies.find((c) => c.name === "accessToken")).toBeUndefined();
+
+    // Authenticated session renders /recruiter -> /recruiter/dashboard cleanly
+    await page.unroute("**/api/v1/**");
+    await addCookie(page, createUnsignedJwt("RECRUITER"));
+    await seedBrowserClientState(page, {
+      role: "recruiter",
+      tourPreset: "completed",
+    });
+    await installRecruiterApiRoutes(page, { scenario: "normal" });
+    await page.goto("/recruiter");
+    await expect(page).toHaveURL(/\/recruiter\/dashboard/);
+    await expect(
+      page.getByRole("heading", { name: /Recruitment Operations/i }),
+    ).toBeVisible();
   });
 });

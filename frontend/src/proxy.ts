@@ -32,6 +32,21 @@ export function proxy(request: NextRequest) {
     (page) => pathname === page || pathname.startsWith(`${page}/`),
   );
 
+  // Break RoleGuard <-> proxy redirect loops when client session verification fails
+  // (e.g. revoked/backend-offline token or HttpOnly cookie invisible to client JS).
+  const forceReauth =
+    isAuthPage &&
+    (request.nextUrl.searchParams.get("reauth") === "1" ||
+      request.nextUrl.searchParams.get("reason") === "session_expired");
+
+  if (forceReauth) {
+    const response = NextResponse.next();
+    if (token) {
+      response.cookies.delete("accessToken");
+    }
+    return response;
+  }
+
   // 1. Authenticated users visiting auth pages are redirected to their dashboard
   if (isAuthPage && isAuthenticated && validRole) {
     const redirectParam = request.nextUrl.searchParams.get("redirect");
