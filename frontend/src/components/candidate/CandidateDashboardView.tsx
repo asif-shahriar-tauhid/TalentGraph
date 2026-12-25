@@ -2,14 +2,12 @@
 
 import {
   ArrowRight,
-  BookOpen,
   Briefcase,
   CheckCircle2,
   FileCheck2,
   GitBranch,
   Info,
   LoaderCircle,
-  QrCode,
   RefreshCw,
   ShieldCheck,
   Smartphone,
@@ -223,6 +221,7 @@ export function CandidateDashboardView() {
             type="button"
             variant="outline"
             size="sm"
+            data-tour="candidate-sync-repos"
             onClick={() => triggerSync()}
             disabled={
               isSyncPending ||
@@ -247,6 +246,7 @@ export function CandidateDashboardView() {
           </Button>
           <Button
             size="sm"
+            data-tour="candidate-complete-profile"
             render={<Link href="/candidate/profile" />}
             nativeButton={false}
             className="gap-1.5 bg-[#D4621A] text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735]"
@@ -315,30 +315,9 @@ export function CandidateDashboardView() {
             </div>
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row sm:flex-wrap sm:justify-end dark:border-white/[0.08]">
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href="/candidate/assessments" />}
-            nativeButton={false}
-            className="w-full gap-1.5 border-slate-200 bg-white text-xs text-[#090D16] dark:border-white/[0.08] dark:bg-[#121417] dark:text-white sm:w-auto"
-          >
-            <BookOpen aria-hidden="true" className="size-3.5" />
-            <span>View Rubric &amp; Rules</span>
-          </Button>
-          <Button
-            size="sm"
-            render={<Link href="/candidate/assessments" />}
-            nativeButton={false}
-            className="w-full gap-1.5 bg-[#D4621A] text-xs font-semibold text-[#18181B] hover:bg-[#B94F0B] dark:hover:bg-[#E47735] sm:w-auto"
-          >
-            <QrCode aria-hidden="true" className="size-3.5" />
-            <span>Scan to Launch Mobile Exam</span>
-            <ArrowRight aria-hidden="true" className="size-3.5" />
-          </Button>
-        </div>
       </section>
 
+      <div data-tour="candidate-kpi-grid" className="min-w-0">
       <PopInGrid
         ariaLabel="Candidate dashboard summary"
         as="section"
@@ -413,8 +392,12 @@ export function CandidateDashboardView() {
           icon={Briefcase}
         />
       </PopInGrid>
+      </div>
 
-      <section className="min-w-0 space-y-3 sm:space-y-5">
+      <section
+        data-tour="candidate-applications"
+        className="min-w-0 space-y-3 sm:space-y-5"
+      >
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-[#090D16] dark:text-white">
@@ -553,6 +536,7 @@ export function CandidateDashboardView() {
         ref={skillGraphSectionRef}
         aria-labelledby="skillgraph-title"
         className={cardClassName}
+        data-tour="candidate-skillgraph-summary"
       >
         <div className="flex min-w-0 items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/[0.08]">
           <div className="min-w-0">

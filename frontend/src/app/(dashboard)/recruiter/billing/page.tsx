@@ -447,7 +447,10 @@ export default function RecruiterBillingPage() {
 
         <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="min-w-0 space-y-6 xl:col-span-8">
-            <section className={`${panelClass} p-4 sm:p-5`}>
+            <section
+              className={`${panelClass} p-4 sm:p-5`}
+              data-tour="recruiter-billing-plans"
+            >
               <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 pb-4 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h2 className="break-words text-base font-bold tracking-tight text-zinc-950 dark:text-white">
@@ -556,6 +559,11 @@ export default function RecruiterBillingPage() {
                       <div className="mt-5 border-t border-slate-200 pt-3 dark:border-white/[0.08]">
                         <button
                           className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#F97316] px-3 py-2 text-xs font-bold text-[#090D16] transition-colors hover:bg-[#E85D04] disabled:cursor-not-allowed disabled:opacity-60"
+                          data-tour={
+                            isGrowthPlan
+                              ? "recruiter-billing-bkash-btn"
+                              : undefined
+                          }
                           disabled={!canPurchase || initiateMutation.isPending}
                           onClick={() => startCheckout(plan.id)}
                           type="button"

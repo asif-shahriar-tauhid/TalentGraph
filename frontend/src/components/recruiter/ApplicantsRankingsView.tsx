@@ -248,7 +248,10 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between">
+      <header
+        className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between"
+        data-tour="recruiter-applicants-rankings"
+      >
         <div>
           <p className="font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
             RECRUITER / APPLICANTS &amp; RANKINGS
@@ -299,7 +302,10 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
         </div>
       </header>
 
-      <section className={`${panelClass} space-y-3`}>
+      <section
+        className={`${panelClass} space-y-3`}
+        data-tour="recruiter-applicants-controls"
+      >
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
@@ -515,7 +521,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-white/10">
-                {applicants.map((applicant) => {
+                {applicants.map((applicant, index) => {
                   const isSelected = selectedCandidates.some(
                     (c) => c.candidateId === applicant.candidateId,
                   );
@@ -648,6 +654,11 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                       <td className="px-4 py-3.5">
                         <select
                           aria-label={`Stage for ${applicant.candidate.name}`}
+                          data-tour={
+                            index === 0
+                              ? "recruiter-applicant-stage-select"
+                              : undefined
+                          }
                           disabled={isUpdatingStatus}
                           value={applicant.status}
                           onChange={(e) => {

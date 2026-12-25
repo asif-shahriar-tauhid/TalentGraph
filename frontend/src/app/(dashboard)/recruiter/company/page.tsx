@@ -349,7 +349,10 @@ export default function RecruiterCompanyPage() {
 
       <section className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-12">
         <div className="min-w-0 space-y-6 xl:col-span-8">
-          <section className={`${panelClass} space-y-5`}>
+          <section
+            className={`${panelClass} space-y-5`}
+            data-tour="recruiter-company-entity"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
               <div className="flex items-center gap-2">
                 <Building2 className="size-5 text-[#F97316]" />
@@ -495,7 +498,10 @@ export default function RecruiterCompanyPage() {
             </form>
           </section>
 
-          <section className={`${panelClass} space-y-4`}>
+          <section
+            className={`${panelClass} space-y-4`}
+            data-tour="recruiter-company-team"
+          >
             <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -582,7 +588,10 @@ export default function RecruiterCompanyPage() {
         </div>
 
         <div className="min-w-0 space-y-6 xl:col-span-4">
-          <section className={`${panelClass} flex flex-col gap-5`}>
+          <section
+            className={`${panelClass} flex flex-col gap-5`}
+            data-tour="recruiter-company-verification"
+          >
             <div className="flex items-center justify-between gap-2 border-b border-border pb-4">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="size-5 text-[#F97316]" />

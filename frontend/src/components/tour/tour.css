@@ -1,0 +1,132 @@
+@keyframes tg-tour-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tg-tour-spotlight-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tg-tour-popover-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tg-tour-centered-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+}
+
+@keyframes tg-tour-sheet-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tg-tour-sheet-top-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tg-tour-hub-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tg-tour-ring-pulse {
+  0%,
+  100% {
+    stroke-opacity: 0.95;
+  }
+  50% {
+    stroke-opacity: 0.55;
+  }
+}
+
+.tg-tour-backdrop {
+  animation: tg-tour-fade-in 180ms ease-out forwards;
+}
+
+.tg-tour-spotlight-pop {
+  animation: tg-tour-spotlight-pop 180ms ease-out forwards;
+}
+
+.tg-tour-focus-ring {
+  animation:
+    tg-tour-spotlight-pop 180ms ease-out forwards,
+    tg-tour-ring-pulse 2.2s ease-in-out 180ms infinite;
+}
+
+.tg-tour-tooltip-popover {
+  transform-origin: center center;
+  animation: tg-tour-popover-pop 180ms ease-out forwards;
+}
+
+.tg-tour-tooltip-centered {
+  transform: translate3d(-50%, -50%, 0);
+  animation: tg-tour-centered-pop 180ms ease-out forwards;
+}
+
+.tg-tour-tooltip-sheet {
+  animation: tg-tour-sheet-in 200ms ease-out forwards;
+}
+
+.tg-tour-tooltip-top-sheet {
+  animation: tg-tour-sheet-top-in 200ms ease-out forwards;
+}
+
+.tg-tour-hub-popover {
+  transform-origin: top right;
+  animation: tg-tour-hub-pop 160ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-tour-backdrop,
+  .tg-tour-spotlight-pop,
+  .tg-tour-tooltip-popover,
+  .tg-tour-tooltip-centered,
+  .tg-tour-tooltip-sheet,
+  .tg-tour-tooltip-top-sheet,
+  .tg-tour-hub-popover,
+  .tg-tour-focus-ring {
+    animation: none;
+  }
+}

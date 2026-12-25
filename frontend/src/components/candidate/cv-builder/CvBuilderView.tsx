@@ -480,7 +480,10 @@ export function CvBuilderView() {
   return (
     <div className="min-h-[calc(100svh-4rem)] w-full min-w-0 overflow-x-clip text-[#090D16] dark:text-white">
       <div className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-5 sm:gap-6">
-        <header className="flex min-w-0 flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-white/10">
+        <header
+          className="flex min-w-0 flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-white/10"
+          data-tour="candidate-cv-builder"
+        >
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight text-[#090D16] sm:text-3xl dark:text-white">
               ATS CV Builder
@@ -510,10 +513,12 @@ export function CvBuilderView() {
           role="tablist"
           aria-label="CV Builder views"
           className="inline-flex w-full max-w-md rounded-xl border border-slate-200 bg-[#F8FAFC] p-1 dark:border-white/[0.08] dark:bg-[#0B0C0E]"
+          data-tour="candidate-cv-builder-tabs"
         >
           <button
             type="button"
             role="tab"
+            data-tour="cv-tab-setup"
             aria-selected={activeTab === "setup"}
             onClick={() => setActiveTab("setup")}
             className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
@@ -528,6 +533,7 @@ export function CvBuilderView() {
           <button
             type="button"
             role="tab"
+            data-tour="cv-tab-generate"
             aria-selected={activeTab === "generated"}
             disabled={!activeDraft}
             onClick={() => {
@@ -544,6 +550,7 @@ export function CvBuilderView() {
           </button>
         </div>
 
+        <div data-tour="cv-builder-workspace" className="min-w-0">
         {activeTab === "setup" && wizardState ? (
           <CvBuilderIntakeWizard
             bootstrap={bootstrap}
@@ -595,6 +602,7 @@ export function CvBuilderView() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  data-tour="cv-download-pdf-btn"
                   disabled={isExporting}
                   onClick={() => void handleExport("pdf")}
                   className={secondaryButtonClass}
@@ -641,6 +649,7 @@ export function CvBuilderView() {
                   </select>
                   <button
                     type="button"
+                    data-tour="cv-save-profile-btn"
                     disabled={isSavingToProfile}
                     onClick={() => void handleSaveToProfile()}
                     className={primaryButtonClass}
@@ -789,6 +798,7 @@ export function CvBuilderView() {
             </div>
           </div>
         ) : null}
+        </div>
       </div>
     </div>
   );
