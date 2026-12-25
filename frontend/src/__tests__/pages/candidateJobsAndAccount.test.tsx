@@ -417,7 +417,65 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
         screen.queryByText(/2\. Security & Active Sessions/i),
       ).not.toBeInTheDocument();
 
-      // Retained GitHub OAuth & Personal Data Snapshot controls
+      // Removed Inline AST Hex Provenance, Notification Rules, and Attestation Health blocks
+      expect(
+        screen.queryByText(/Inline AST Hex Provenance/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Show node offsets in candidate view/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Notification Rules/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/DISPATCH: ACTIVE/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Assessment Status Changes/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/AST Code Sync Alerts/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Monthly Quota Resets/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /Save Preferences/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Attestation Health/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Proctor Companion/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/AST Parsing Engine/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Quota Exhaustion/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/4\. Privacy, Evidence & Deletion/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/SPEC SEC-2\.4/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/\bUnverified\b/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/AST verification pending/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Initial verification stage/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/MOD_ID: IDN-01/i)).not.toBeInTheDocument();
+
+      // Retained jump-nav links, Appearance controls, GitHub OAuth & Personal Data Snapshot
+      expect(
+        screen.getByRole("link", { name: /1\. Account & Identity/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /2\. GitHub Sync/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /3\. Privacy, Evidence & Deletion/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Dark$/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^Light$/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^System$/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Language & Grammar/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/GitHub Scopes & Evidence Authorizations/i),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole("link", { name: /Re-authorize OAuth Scopes/i }),
       ).toBeInTheDocument();

@@ -11,14 +11,13 @@ import {
   LockKeyhole,
   Moon,
   Shield,
-  ShieldCheck,
   Sun,
   Trash2,
   UserCheck,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import {
   useDeleteMyAccount,
@@ -31,33 +30,6 @@ import {
 import { useAuth } from "@/providers/authProvider";
 import { useTheme, type Theme } from "@/providers/themeProvider";
 import type { GitHubRepoItem } from "@/types";
-
-type PreferenceKey =
-  | "assessmentInvitations"
-  | "formalOffers"
-  | "interviewConfirmations"
-  | "astSyncAlerts"
-  | "monthlyQuotaReset";
-
-interface SettingsPreferences {
-  assessmentInvitations: boolean;
-  formalOffers: boolean;
-  interviewConfirmations: boolean;
-  astSyncAlerts: boolean;
-  monthlyQuotaReset: boolean;
-  showAstOffsets: boolean;
-}
-
-const defaultPreferences: SettingsPreferences = {
-  assessmentInvitations: true,
-  formalOffers: true,
-  interviewConfirmations: true,
-  astSyncAlerts: true,
-  monthlyQuotaReset: false,
-  showAstOffsets: true,
-};
-
-const preferenceStorageKey = "candidate-settings-preferences";
 
 const cardClassName =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#141414] sm:p-5";
@@ -73,19 +45,6 @@ const themeOptions: { value: Theme; label: string; icon: LucideIcon }[] = [
   { value: "light", label: "Light", icon: Sun },
   { value: "system", label: "System", icon: Laptop },
 ];
-
-function isSettingsPreferences(value: unknown): value is SettingsPreferences {
-  if (typeof value !== "object" || value === null) return false;
-  const preferences = value as Record<string, unknown>;
-  return (
-    typeof preferences.assessmentInvitations === "boolean" &&
-    typeof preferences.formalOffers === "boolean" &&
-    typeof preferences.interviewConfirmations === "boolean" &&
-    typeof preferences.astSyncAlerts === "boolean" &&
-    typeof preferences.monthlyQuotaReset === "boolean" &&
-    typeof preferences.showAstOffsets === "boolean"
-  );
-}
 
 function SettingsSectionHeading({
   icon: Icon,
@@ -265,15 +224,6 @@ export function CandidateSettingsView() {
   const { mutate: deleteAccount, isPending: isDeletePending } =
     useDeleteMyAccount();
 
-  const [preferences, setPreferences] =
-    useState<SettingsPreferences>(defaultPreferences);
-  const [savedPreferences, setSavedPreferences] =
-    useState<SettingsPreferences>(defaultPreferences);
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-  const [preferencesMessage, setPreferencesMessage] = useState("");
-  const [showAstOffsets, setShowAstOffsets] = useState(
-    defaultPreferences.showAstOffsets,
-  );
   const [isDisconnectDialogOpen, setIsDisconnectDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -282,38 +232,6 @@ export function CandidateSettingsView() {
   const [exportMessage, setExportMessage] = useState("");
   const [isAnonymizedIndexingEnabled, setIsAnonymizedIndexingEnabled] =
     useState(false);
-
-  useEffect(() => {
-    let isActive = true;
-    const timerId = window.setTimeout(() => {
-      try {
-        const savedValue = window.localStorage.getItem(preferenceStorageKey);
-        if (savedValue) {
-          const parsedValue: unknown = JSON.parse(savedValue);
-          if (!isSettingsPreferences(parsedValue)) {
-            setPreferencesMessage(
-              "Saved preference data was invalid. Default preferences are active.",
-            );
-          } else {
-            setPreferences(parsedValue);
-            setSavedPreferences(parsedValue);
-            setShowAstOffsets(parsedValue.showAstOffsets);
-          }
-        }
-      } catch {
-        setPreferencesMessage(
-          "Saved preferences could not be loaded. Default preferences are active.",
-        );
-      } finally {
-        if (isActive) setPreferencesLoaded(true);
-      }
-    }, 0);
-
-    return () => {
-      isActive = false;
-      window.clearTimeout(timerId);
-    };
-  }, []);
 
   const repositories =
     repositoriesResponse?.data?.filter((repository) => repository.isSelected) ??
@@ -331,36 +249,6 @@ export function CandidateSettingsView() {
     quota && quota.total > 0
       ? Math.min(100, Math.max(0, (quota.used / quota.total) * 100))
       : 0;
-  const quotaRemaining =
-    !isGithubConnected
-      ? 100
-      : quota && quota.total > 0
-      ? Math.max(0, ((quota.total - quota.used) / quota.total) * 100)
-      : 100;
-  const currentPreferences = { ...preferences, showAstOffsets };
-  const hasUnsavedChanges =
-    JSON.stringify(currentPreferences) !== JSON.stringify(savedPreferences);
-
-  const updatePreference = (key: PreferenceKey, checked: boolean) => {
-    setPreferences((current) => ({ ...current, [key]: checked }));
-    setPreferencesMessage("");
-  };
-
-  const handleSavePreferences = () => {
-    try {
-      window.localStorage.setItem(
-        preferenceStorageKey,
-        JSON.stringify(currentPreferences),
-      );
-      setPreferences(currentPreferences);
-      setSavedPreferences(currentPreferences);
-      setPreferencesMessage("Preferences saved on this browser.");
-    } catch {
-      setPreferencesMessage(
-        "Preferences could not be saved in this browser. Check storage permissions and try again.",
-      );
-    }
-  };
 
   const handleExportPersonalData = () => {
     const personalData = personalDataResponse?.data;
@@ -400,9 +288,6 @@ export function CandidateSettingsView() {
         <header className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="rounded bg-orange-100 px-2 py-1 font-mono text-xs font-bold text-orange-900 dark:bg-orange-500/15 dark:text-orange-300">
-                SPEC SEC-2.4
-              </span>
               <span className="rounded bg-emerald-100 px-2 py-1 font-mono text-xs font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                 GDPR-ART-17 COMPLIANT
               </span>
@@ -411,7 +296,7 @@ export function CandidateSettingsView() {
               Settings
             </h1>
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              Configure notification delivery, GitHub evidence access, and your
+              Configure appearance preferences, GitHub evidence access, and your
               data-retention controls.
             </p>
           </div>
@@ -445,8 +330,7 @@ export function CandidateSettingsView() {
             {[
               ["identity-settings", "1. Account & Identity"],
               ["github-settings", "2. GitHub Sync"],
-              ["panel-notifications", "3. Notification Rules"],
-              ["privacy-settings", "4. Privacy, Evidence & Deletion"],
+              ["privacy-settings", "3. Privacy, Evidence & Deletion"],
             ].map(([sectionId, label]) => (
               <a
                 className="inline-flex min-h-10 items-center rounded-lg px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-orange-50 hover:text-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-300 dark:hover:bg-orange-500/10 dark:hover:text-orange-300"
@@ -483,11 +367,8 @@ export function CandidateSettingsView() {
                     className="size-14"
                   />
                   <div className="min-w-0">
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-300">
-                      MOD_ID: IDN-01
-                    </p>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Profile Identity &amp; Verification Status
+                      Profile Identity
                     </p>
                     <h2
                       className="mt-1 break-words text-lg font-bold text-slate-900 dark:text-slate-100"
@@ -496,19 +377,11 @@ export function CandidateSettingsView() {
                       {user?.name?.trim() || "Name unavailable"}
                     </h2>
                     <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                      {syncedRepositoryCount === 0
-                        ? "0/3 repositories synced · Initial verification stage"
-                        : `${syncedRepositoryCount}/3 repositories synced · AST verification pending`}
+                      {`${syncedRepositoryCount}/3 repositories synced`}
                     </p>
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
-                    <Shield aria-hidden="true" className="size-3.5" />
-                    {syncedRepositoryCount === 0
-                      ? "Unverified / Initial"
-                      : "Unverified"}
-                  </span>
                   <Link
                     className={secondaryButtonClassName}
                     href="/candidate/profile"
@@ -562,7 +435,6 @@ export function CandidateSettingsView() {
               id="github-settings"
             >
               <SettingsSectionHeading
-                code="SPEC SEC-2.4"
                 icon={GitBranch}
                 id="github-scopes-heading"
                 title="GitHub Scopes & Evidence Authorizations"
@@ -890,8 +762,8 @@ export function CandidateSettingsView() {
           </div>
 
           <aside
-            aria-label="Settings summary and attestation status"
-            className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[calc(var(--landing-navbar-height)+1rem)] lg:col-span-4"
+            aria-label="Appearance and environment settings"
+            className="flex min-w-0 flex-col self-start lg:sticky lg:top-[calc(var(--landing-navbar-height)+1rem)] lg:col-span-4"
           >
             <section
               aria-labelledby="appearance-heading"
@@ -956,233 +828,6 @@ export function CandidateSettingsView() {
                     en-US
                   </span>
                 </div>
-              </div>
-
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
-                      Inline AST Hex Provenance
-                    </span>
-                    <span className="text-xs text-slate-600 dark:text-slate-400">
-                      Show node offsets in candidate view
-                    </span>
-                  </div>
-                  <label className="relative inline-flex shrink-0 cursor-pointer items-center">
-                    <input
-                      aria-label="Inline AST Hex Provenance"
-                      checked={showAstOffsets}
-                      className="peer sr-only"
-                      onChange={(event) => {
-                        setShowAstOffsets(event.target.checked);
-                        setPreferencesMessage("");
-                      }}
-                      type="checkbox"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="relative h-5 w-9 rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-orange-500 peer-checked:after:translate-x-4 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500 dark:bg-slate-700"
-                    />
-                  </label>
-                </div>
-              </div>
-            </section>
-
-            <section
-              aria-labelledby="notification-rules-heading"
-              className={`${cardClassName} flex flex-col gap-4`}
-              id="panel-notifications"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  className="text-sm font-bold text-slate-900 dark:text-slate-100"
-                  id="notification-rules-heading"
-                >
-                  Notification Rules
-                </h2>
-                <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
-                  DISPATCH: ACTIVE
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Direct telemetry delivered via email digest and authenticated
-                mobile notification.
-              </p>
-
-              <div className="flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <label
-                      className="text-xs font-medium text-slate-900 dark:text-slate-100"
-                      htmlFor="settings-assessment-status"
-                    >
-                      Assessment Status Changes
-                    </label>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Invites, proctor checks &amp; score validations
-                    </p>
-                  </div>
-                  <input
-                    checked={preferences.assessmentInvitations}
-                    className="mt-1 size-4 shrink-0 accent-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-[#0B0C0E]"
-                    id="settings-assessment-status"
-                    onChange={(event) =>
-                      updatePreference(
-                        "assessmentInvitations",
-                        event.target.checked,
-                      )
-                    }
-                    type="checkbox"
-                  />
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <label
-                      className="text-xs font-medium text-slate-900 dark:text-slate-100"
-                      htmlFor="settings-ast-sync"
-                    >
-                      AST Code Sync Alerts
-                    </label>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Notify when a commit indexes &gt;100 verified lines
-                    </p>
-                  </div>
-                  <input
-                    checked={preferences.astSyncAlerts}
-                    className="mt-1 size-4 shrink-0 accent-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-[#0B0C0E]"
-                    id="settings-ast-sync"
-                    onChange={(event) =>
-                      updatePreference("astSyncAlerts", event.target.checked)
-                    }
-                    type="checkbox"
-                  />
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <label
-                      className="text-xs font-medium text-slate-900 dark:text-slate-100"
-                      htmlFor="settings-monthly-quota"
-                    >
-                      Monthly Quota Resets
-                    </label>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Receive quota refresh notice on the 1st
-                    </p>
-                  </div>
-                  <input
-                    checked={preferences.monthlyQuotaReset}
-                    className="mt-1 size-4 shrink-0 accent-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-[#0B0C0E]"
-                    id="settings-monthly-quota"
-                    onChange={(event) =>
-                      updatePreference(
-                        "monthlyQuotaReset",
-                        event.target.checked,
-                      )
-                    }
-                    type="checkbox"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-1">
-                <button
-                  className="w-full rounded-lg bg-slate-100 py-2 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/15"
-                  disabled={!preferencesLoaded || !hasUnsavedChanges}
-                  onClick={handleSavePreferences}
-                  type="button"
-                >
-                  Save Preferences
-                </button>
-                {preferencesMessage && (
-                  <p
-                    aria-live="polite"
-                    className={`mt-2 text-xs ${
-                      preferencesMessage.includes("could not") ||
-                      preferencesMessage.includes("invalid")
-                        ? "text-red-700 dark:text-red-400"
-                        : "text-emerald-700 dark:text-emerald-400"
-                    }`}
-                    role={
-                      preferencesMessage.includes("could not") ||
-                      preferencesMessage.includes("invalid")
-                        ? "alert"
-                        : "status"
-                    }
-                  >
-                    {preferencesMessage}
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <section
-              aria-labelledby="attestation-heading"
-              className={`${cardClassName} flex flex-col gap-4`}
-            >
-              <div className="flex items-center gap-2">
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="size-5 text-sky-600 dark:text-sky-400"
-                />
-                <h2
-                  className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100"
-                  id="attestation-heading"
-                >
-                  Attestation Health
-                </h2>
-              </div>
-
-              <div className="flex flex-col gap-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-slate-600 dark:text-slate-400">
-                    Identity Provider
-                  </span>
-                  <span
-                    className={`font-semibold ${
-                      isGithubConnected
-                        ? "text-emerald-700 dark:text-emerald-400"
-                        : "text-slate-800 dark:text-slate-200"
-                    }`}
-                  >
-                    GitHub OAuth ({isGithubConnected ? "Linked" : "Unlinked"})
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-slate-600 dark:text-slate-400">
-                    Proctor Companion
-                  </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    Not Paired
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-slate-600 dark:text-slate-400">
-                    AST Parsing Engine
-                  </span>
-                  <span className="font-mono font-semibold text-sky-700 dark:text-sky-300">
-                    v2.4-tree-sitter
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-slate-600 dark:text-slate-400">
-                    Quota Exhaustion
-                  </span>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {isConnectedQuotaLoading
-                      ? "Loading"
-                      : isConnectedQuotaError || (isGithubConnected && !quota)
-                        ? "Unavailable"
-                        : `${quotaRemaining.toFixed(1)}% Remaining`}
-                  </span>
-                </div>
-                {isConnectedQuotaError && (
-                  <p
-                    className="text-xs text-red-700 dark:text-red-400"
-                    role="alert"
-                  >
-                    Quota attestation could not be loaded.
-                  </p>
-                )}
               </div>
             </section>
           </aside>

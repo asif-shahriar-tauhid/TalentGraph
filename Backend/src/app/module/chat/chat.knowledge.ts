@@ -67,7 +67,7 @@ export const buildPlatformKnowledge = (): string => {
     "  - `My Applications` (`/candidate/applications`): Track submitted jobs and hiring stages.",
     "  - `Assessment Center` (`/candidate/assessments`): Proctored exams must be completed in the **TalentGraph Mobile App** (`Download Mobile App`).",
     "  - `Notifications` (`/candidate/notifications`): Live application and sync alerts.",
-    "  - `Settings` (`/candidate/settings`): Theme (Dark/Light/System), notification toggles, GitHub OAuth (`Re-authorize OAuth Scopes` -> `/candidate/profile`, `Revoke GitHub Connection`), data export (`Download JSON Export`), and `Request Complete Data Deletion`.",
+    "  - `Settings` (`/candidate/settings`): Theme (Dark/Light/System), GitHub OAuth (`Re-authorize OAuth Scopes` -> `/candidate/profile`, `Revoke GitHub Connection`), data export (`Download JSON Export`), and `Request Complete Data Deletion`.",
     "  - `Subscription` (`/candidate/subscription`): Candidate Free (0 BDT) vs Candidate Premium (299 BDT / 30 days via bKash Tokenized Checkout — `Upgrade to Candidate Premium — ৳299/mo` / `Renew / Extend 30 Days — ৳299`), monthly quota ledger, and PDF invoice history.",
     "- **Recruiter Workspace** (sidebar groups: `Hiring desk`, `Candidate review`, `Organization`):",
     "  - `Dashboard` (`/recruiter/dashboard`): Hiring summary KPIs and `Post New Job`.",
