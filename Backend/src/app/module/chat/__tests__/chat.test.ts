@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import httpStatus from "http-status";
 import { LlmDeadlineExceededError, type LlmChatCallOptions } from "../../../lib/llmAdapter";
+import {
+  FREE_MONTHLY_CV_LIMIT,
+  MAX_CV_REPOS,
+  PREMIUM_MONTHLY_CV_LIMIT,
+} from "../../cvBuilder/cvBuilder.interface";
+import { MAX_SELECTED_REPOS } from "../../github/github.evidence";
 import { PAYMENT_PLANS, getMonthlySyncLimit } from "../../payment/payment.plans";
 import { AppError } from "../../../utils/AppError";
 import type { ChatPrismaClient, ChatRedisClient, ChatUser } from "../chat.interface";
@@ -173,19 +179,125 @@ describe("chat.knowledge", () => {
     assert.ok(knowledge.includes("Google OAuth"));
   });
 
+  it("includes exact 75/25 SkillGraph scoring breakdown and sub-metric weights", () => {
+    const knowledge = buildPlatformKnowledge();
+
+    // 75% Rubric dimensions (0-10 each, scaled to 15 pts max)
+    for (const token of [
+      "Code Quality",
+      "Logical Problem Solving",
+      "Topic Depth",
+      "Engineering Rigor",
+      "Architecture & Creativity",
+      "75",
+      "15 pts",
+      "6/10",
+      "7/10",
+    ]) {
+      assert.ok(knowledge.includes(token), `Missing rubric token: ${token}`);
+    }
+
+    // 25% Objective Git metrics exact breakdown
+    for (const token of [
+      "Authored Substance",
+      "8.0 pts",
+      "5.8 pts",
+      "2.2 pts",
+      "Iterative Depth & Consistency",
+      "7.0 pts",
+      "4.5 pts",
+      "2.5 pts",
+      "0.35x",
+      "Verified Concept Breadth",
+      "6.0 pts",
+      "3.8 pts",
+      "Recency",
+      "4.0 pts",
+      "60 days",
+      "0.8 pt floor",
+      "+8.0",
+    ]) {
+      assert.ok(knowledge.includes(token), `Missing git metric token: ${token}`);
+    }
+  });
+
+  it("includes GitHub sync workflow, updated ATS CV Builder, Profile Readiness, and navigation routes", () => {
+    const knowledge = buildPlatformKnowledge();
+
+    for (const token of [
+      "Connected GitHub Repositories",
+      "Save selection",
+      "Sync selected repositories",
+      "Revoke GitHub Connection",
+      String(MAX_SELECTED_REPOS),
+      String(getMonthlySyncLimit("FREE")),
+      String(getMonthlySyncLimit("PREMIUM")),
+      "Asia/Dhaka",
+      "1. Setup & Inputs",
+      "2. Generated CV",
+      String(MAX_CV_REPOS),
+      String(FREE_MONTHLY_CV_LIMIT),
+      String(PREMIUM_MONTHLY_CV_LIMIT),
+      "score-free",
+      "Synced-only deep bullets",
+      "Download PDF",
+      "Download DOCX",
+      "Save as My Profile CV",
+      "Unlimited free edits, downloads, and saves",
+      "10%",
+      "20%",
+      "15%",
+      "25%",
+      "/candidate/dashboard",
+      "/candidate/profile",
+      "/candidate/skillgraph",
+      "/candidate/cv-builder",
+      "/candidate/jobs",
+      "/candidate/applications",
+      "/candidate/assessments",
+      "/candidate/subscription",
+      "/recruiter/dashboard",
+      "/recruiter/company",
+      "/recruiter/jobs",
+      "/recruiter/applicants",
+      "/recruiter/assessments",
+      "/recruiter/pipeline",
+      "/recruiter/billing",
+      "/login",
+      "/register",
+      "/pricing",
+    ]) {
+      assert.ok(knowledge.includes(token), `Missing platform knowledge token: ${token}`);
+    }
+  });
+
   it("returns up to 3 deterministic suggested prompts tailored to role and route", () => {
     const guestPrompts = getSuggestedPrompts("GUEST", "/");
+    const cvBuilderPrompts = getSuggestedPrompts("CANDIDATE", "/candidate/cv-builder");
+    const profilePrompts = getSuggestedPrompts("CANDIDATE", "/candidate/profile");
+    const dashboardPrompts = getSuggestedPrompts("CANDIDATE", "/candidate/dashboard");
     const skillGraphPrompts = getSuggestedPrompts("CANDIDATE", "/candidate/skillgraph");
     const reviewPrompts = getSuggestedPrompts("RECRUITER", "/recruiter/assessments/123/review");
     const pricingPrompts = getSuggestedPrompts("GUEST", "/pricing");
 
-    for (const list of [guestPrompts, skillGraphPrompts, reviewPrompts, pricingPrompts]) {
+    for (const list of [
+      guestPrompts,
+      cvBuilderPrompts,
+      profilePrompts,
+      dashboardPrompts,
+      skillGraphPrompts,
+      reviewPrompts,
+      pricingPrompts,
+    ]) {
       assert.ok(list.length > 0 && list.length <= 3);
       assert.ok(list.every((p) => typeof p === "string" && p.length > 0));
     }
 
     assert.notDeepEqual(skillGraphPrompts, reviewPrompts);
+    assert.notDeepEqual(cvBuilderPrompts, profilePrompts);
     assert.ok(pricingPrompts.some((p) => p.toLowerCase().includes("bkash")));
+    assert.ok(cvBuilderPrompts.some((p) => p.toLowerCase().includes("cv")));
+    assert.ok(profilePrompts.some((p) => p.toLowerCase().includes("github")));
   });
 });
 
@@ -518,6 +630,9 @@ describe("ChatService", () => {
         "NEVER switch to Bangla Unicode (বাংলা) unless the user's message actually contains Bangla Unicode characters",
       ),
     );
+    assert.ok(capturedSystemPrompt.includes("ATS CV Builder"));
+    assert.ok(capturedSystemPrompt.includes("Authored Substance"));
+    assert.ok(capturedSystemPrompt.includes("Save as My Profile CV"));
 
     const origWarn = console.warn;
     console.warn = () => {};
