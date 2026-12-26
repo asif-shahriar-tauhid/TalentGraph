@@ -25,11 +25,15 @@ const mockUser = createMockRecruiterUser();
 
 const hooks = vi.hoisted(() => ({
   useRecruiterJobs: vi.fn(),
+  useRecruiterJobById: vi.fn(),
   useJobApplicants: vi.fn(),
   useUpdateApplicationStatus: vi.fn(),
   useDownloadJobApplicantCvsZip: vi.fn(),
   useCompareJobCandidates: vi.fn(),
   useAssessmentTemplates: vi.fn(),
+  useCreateAssessmentTemplate: vi.fn(),
+  useUpdateAssessmentTemplate: vi.fn(),
+  useUpdateJobAssessment: vi.fn(),
   useTemplateAttempts: vi.fn(),
   usePublishTemplateScores: vi.fn(),
   useInitiatePayment: vi.fn(),
@@ -67,6 +71,16 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
     hooks.useRecruiterJobs.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockRecruiterJobs())),
     );
+    hooks.useRecruiterJobById.mockReturnValue(
+      createQueryMock(
+        wrapApiResponse({
+          ...createMockRecruiterJobs()[0],
+          assessmentId: null,
+          assessment: null,
+          assessmentAttemptCount: 0,
+        }),
+      ),
+    );
     hooks.useJobApplicants.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockJobApplicantsResponse())),
     );
@@ -76,6 +90,9 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
     hooks.useAssessmentTemplates.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockAssessmentTemplates())),
     );
+    hooks.useCreateAssessmentTemplate.mockReturnValue(createMutationMock());
+    hooks.useUpdateAssessmentTemplate.mockReturnValue(createMutationMock());
+    hooks.useUpdateJobAssessment.mockReturnValue(createMutationMock());
     hooks.useTemplateAttempts.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockTemplateAttempts())),
     );
@@ -184,6 +201,106 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
       });
       expect(preparingButton).toBeDisabled();
     });
+
+    it("renders Attach Assessment when unlinked, opens modal, and attaches an existing template", async () => {
+      const user = userEvent.setup();
+      const updateAssessmentMutation = createMutationMock();
+      hooks.useUpdateJobAssessment.mockReturnValue(updateAssessmentMutation);
+      hooks.useAssessmentTemplates.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse([
+            {
+              ...createMockAssessmentTemplates()[0],
+              startsAt: "2099-01-01T10:00:00.000Z",
+              endsAt: "2099-01-01T12:00:00.000Z",
+            },
+          ]),
+        ),
+      );
+
+      render(<ApplicantsRankingsView jobId="job-1" />);
+
+      const attachBtn = screen.getByRole("button", {
+        name: /attach assessment/i,
+      });
+      await user.click(attachBtn);
+
+      expect(
+        screen.getByRole("dialog"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("No assessment attached")).toBeInTheDocument();
+      expect(
+        screen.getByText("TypeScript Architecture Exam"),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /^attach$/i }));
+      expect(updateAssessmentMutation.mutate).toHaveBeenCalledTimes(1);
+      expect(updateAssessmentMutation.mutate).toHaveBeenCalledWith(
+        {
+          jobId: "job-1",
+          payload: { assessmentId: "tpl-1" },
+        },
+        expect.anything(),
+      );
+    });
+
+    it("shows locked state and disables switching or detaching when assessmentAttemptCount > 0", async () => {
+      const user = userEvent.setup();
+      hooks.useRecruiterJobById.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse({
+            ...createMockRecruiterJobs()[0],
+            assessmentId: "tpl-1",
+            assessmentAttemptCount: 2,
+            assessment: {
+              id: "tpl-1",
+              title: "TypeScript Architecture Exam",
+              description: "Proctored technical screening.",
+              overallDurationSecs: 1800,
+              startsAt: "2099-01-01T10:00:00.000Z",
+              endsAt: "2099-01-01T12:00:00.000Z",
+              questionCount: 10,
+            },
+          }),
+        ),
+      );
+      hooks.useAssessmentTemplates.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse([
+            {
+              ...createMockAssessmentTemplates()[0],
+              startsAt: "2099-01-01T10:00:00.000Z",
+              endsAt: "2099-01-01T12:00:00.000Z",
+            },
+            {
+              ...createMockAssessmentTemplates()[0],
+              id: "tpl-2",
+              title: "System Design Screening",
+              startsAt: "2099-02-01T10:00:00.000Z",
+              endsAt: "2099-02-01T12:00:00.000Z",
+            },
+          ]),
+        ),
+      );
+
+      render(<ApplicantsRankingsView jobId="job-1" />);
+
+      await user.click(
+        screen.getByRole("button", { name: /manage assessment/i }),
+      );
+
+      expect(
+        screen.getByText(
+          /Assessment locked — candidates have already started taking this exam/i,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /detach assessment/i }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: /switch to this/i }),
+      ).toBeDisabled();
+    });
   });
 
   describe("RecruiterAssessmentsHubView", () => {
@@ -212,6 +329,80 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
           '[data-tour="recruiter-assessments-empty-cta"]',
         ),
       ).toBeInTheDocument();
+    });
+
+    it("opens standalone New Assessment modal, creates template, and optionally attaches it to a job", async () => {
+      const user = userEvent.setup();
+      const createTemplateMutation = createMutationMock();
+      const updateAssessmentMutation = createMutationMock();
+
+      createTemplateMutation.mutate.mockImplementation(
+        (
+          _payload: unknown,
+          options?: { onSuccess?: (res: unknown) => void },
+        ) => {
+          options?.onSuccess?.(
+            wrapApiResponse({
+              id: "tpl-new-1",
+              title: "React Performance Screening",
+              description: "",
+              overallDurationSecs: 60,
+              startsAt: "2099-05-01T10:00:00.000Z",
+              endsAt: "2099-05-01T10:01:00.000Z",
+              questions: [],
+            }),
+          );
+        },
+      );
+
+      hooks.useCreateAssessmentTemplate.mockReturnValue(createTemplateMutation);
+      hooks.useUpdateJobAssessment.mockReturnValue(updateAssessmentMutation);
+
+      render(<RecruiterAssessmentsHubView />);
+
+      await user.click(
+        screen.getByRole("button", { name: /^new assessment$/i }),
+      );
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      await user.selectOptions(
+        screen.getByLabelText(/immediately attach to a job/i),
+        "job-1",
+      );
+      await user.type(
+        screen.getByLabelText(/assessment title/i),
+        "React Performance Screening",
+      );
+      await user.type(
+        screen.getByLabelText(/mandatory start date/i),
+        "2099-05-01T10:00",
+      );
+      await user.type(
+        screen.getByLabelText(/question prompt/i),
+        "What prevents unnecessary child re-renders?",
+      );
+      await user.type(
+        screen.getByLabelText(/option 1 text/i),
+        "React.memo with stable props",
+      );
+      await user.type(
+        screen.getByLabelText(/option 2 text/i),
+        "Inline object literals",
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /create & attach assessment/i }),
+      );
+
+      expect(createTemplateMutation.mutate).toHaveBeenCalledTimes(1);
+      expect(updateAssessmentMutation.mutate).toHaveBeenCalledTimes(1);
+      expect(updateAssessmentMutation.mutate).toHaveBeenCalledWith(
+        {
+          jobId: "job-1",
+          payload: { assessmentId: "tpl-new-1" },
+        },
+        expect.anything(),
+      );
     });
   });
 

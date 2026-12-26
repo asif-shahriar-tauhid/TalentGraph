@@ -10,6 +10,8 @@ import type {
   PublicJobFilter,
   RecruiterJobFilter,
   SetJobRequirementsPayload,
+  UpdateJobAssessmentPayload,
+  UpdateJobAssessmentResponse,
   UpdateJobPayload,
 } from "@/types";
 import { buildQueryParams } from "./queryUtils";
@@ -75,6 +77,19 @@ export const updateJob = async (
     method: "PATCH",
     body: payload,
   });
+};
+
+export const updateJobAssessment = async (
+  jobId: string,
+  payload: UpdateJobAssessmentPayload,
+): Promise<ApiResponse<UpdateJobAssessmentResponse>> => {
+  return apiClient(
+    `/recruiter/jobs/${encodeURIComponent(jobId)}/assessment`,
+    {
+      method: "PATCH",
+      body: payload,
+    },
+  );
 };
 
 export const deleteOrArchiveJob = async (
