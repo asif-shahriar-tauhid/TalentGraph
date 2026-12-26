@@ -257,4 +257,79 @@ void main() {
 
     expect(iconService.calls, [true, false]);
   });
+
+  test(
+    'loadTransactions flips isPremium true -> false on FREE/expired entitlements while receipts stay downloadable',
+    () async {
+      final repo = _FakePaymentRepository()
+        ..nextTransactions = PaymentTransactionsResult(
+          tier: 'FREE',
+          transactions: [_makeSuccessTx()],
+          subscription: SubscriptionInfoModel(
+            id: 'sub-expired',
+            tier: 'PREMIUM',
+            status: 'CANCELED',
+            gateway: 'BKASH',
+            currentPeriodEnd: DateTime.now().subtract(const Duration(days: 1)),
+          ),
+        );
+      final openedPaths = <String>[];
+      final container = ProviderContainer(
+        overrides: [
+          paymentRepositoryProvider.overrideWithValue(repo),
+          authControllerProvider.overrideWith(
+            () => _TestAuthController(_makeUser(plan: SubscriptionPlan.premium)),
+          ),
+          receiptFileOpenerProvider.overrideWithValue((path) async {
+            openedPaths.add(path);
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(subscriptionControllerProvider).isPremium, isTrue);
+
+      await container
+          .read(subscriptionControllerProvider.notifier)
+          .loadTransactions();
+
+      final st = container.read(subscriptionControllerProvider);
+      expect(st.isPremium, isFalse);
+      expect(st.transactions, hasLength(1));
+      expect(st.transactions.first.isSuccess, isTrue);
+
+      await container
+          .read(subscriptionControllerProvider.notifier)
+          .openReceiptPdf('tx-001');
+      expect(repo.downloadedTxIds, ['tx-001']);
+      expect(openedPaths, ['/tmp/TalentGraph-Receipt-tx-001.pdf']);
+    },
+  );
+
+  test(
+    'loadTransactions keeps migrated PREMIUM true when tier is PREMIUM and subscription is null',
+    () async {
+      final repo = _FakePaymentRepository()
+        ..nextTransactions = const PaymentTransactionsResult(
+          tier: 'PREMIUM',
+          transactions: [],
+          subscription: null,
+        );
+      final container = ProviderContainer(
+        overrides: [
+          paymentRepositoryProvider.overrideWithValue(repo),
+          authControllerProvider.overrideWith(
+            () => _TestAuthController(_makeUser(plan: SubscriptionPlan.premium)),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(subscriptionControllerProvider.notifier)
+          .loadTransactions();
+
+      expect(container.read(subscriptionControllerProvider).isPremium, isTrue);
+    },
+  );
 }

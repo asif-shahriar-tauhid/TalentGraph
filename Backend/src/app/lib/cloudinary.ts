@@ -316,7 +316,7 @@ export const downloadCloudinaryOrRemoteFile = async (
 
   for (const candidateUrl of uniqueUrls) {
     try {
-      const response = await fetch(candidateUrl);
+      const response = await fetch(candidateUrl, { signal: AbortSignal.timeout(5000) });
       if (!response.ok) {
         const cldError = response.headers.get("x-cld-error");
         lastError = `HTTP ${response.status}${cldError ? ` (${cldError})` : ""}`;

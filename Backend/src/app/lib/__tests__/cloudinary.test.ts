@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   buildRawCvPublicId,
   detectDownloadedFileMetadata,
+  downloadCloudinaryOrRemoteFile,
   parseCloudinaryAssetFromUrl,
 } from "../cloudinary";
 
@@ -145,5 +146,28 @@ describe("detectDownloadedFileMetadata", () => {
     assert.equal(byHeader.contentType, "application/pdf");
     assert.equal(byHeader.extension, ".pdf");
     assert.equal(byHeader.filename, "Applicant_CV_2026.pdf");
+  });
+});
+
+describe("downloadCloudinaryOrRemoteFile", () => {
+  it("passes an AbortSignal timeout to fetch", async () => {
+    const origFetch = globalThis.fetch;
+    let receivedSignal: AbortSignal | undefined | null;
+    globalThis.fetch = async (_input, init) => {
+      receivedSignal = init?.signal;
+      return new Response(Buffer.from("%PDF-1.7\nok"), {
+        status: 200,
+        headers: { "content-type": "application/pdf" },
+      });
+    };
+    try {
+      const result = await downloadCloudinaryOrRemoteFile(
+        "https://cdn.example.com/invoices/test.pdf",
+      );
+      assert.equal(receivedSignal instanceof AbortSignal, true);
+      assert.equal(result.contentType, "application/pdf");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

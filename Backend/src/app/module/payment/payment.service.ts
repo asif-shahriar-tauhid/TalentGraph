@@ -275,7 +275,7 @@ export const syncExpiredSubscriptionsForCandidate = async (
   now: Date = systemClock.now(),
   txClient: Pick<typeof prisma, "subscription" | "candidateProfile"> = prisma,
 ): Promise<SubscriptionTier> => {
-  await txClient.subscription.updateMany({
+  const expiredResult = await txClient.subscription.updateMany({
     where: {
       candidateId,
       status: "ACTIVE",
@@ -294,11 +294,46 @@ export const syncExpiredSubscriptionsForCandidate = async (
   });
 
   const effectiveTier = pickEffectiveCandidateTier(activeSubs);
+  if (effectiveTier !== "FREE") {
+    await txClient.candidateProfile.update({
+      where: { id: candidateId },
+      data: { subscriptionTier: effectiveTier },
+    });
+    return effectiveTier;
+  }
+
+  // Never downgrade a profile marked PREMIUM when zero expired/canceled Subscription rows exist (e.g. migrated/seeded data).
+  let hasExpiredOrCanceledRow = (expiredResult?.count ?? 0) > 0;
+  if (!hasExpiredOrCanceledRow && typeof txClient.subscription.findFirst === "function") {
+    const pastSub = await txClient.subscription.findFirst({
+      where: {
+        candidateId,
+        OR: [{ currentPeriodEnd: { lte: now } }, { status: "CANCELED" }],
+      },
+      select: { id: true },
+    });
+    hasExpiredOrCanceledRow = Boolean(pastSub);
+  }
+
+  if (!hasExpiredOrCanceledRow && typeof txClient.candidateProfile.findUnique === "function") {
+    const currentProfile = await txClient.candidateProfile.findUnique({
+      where: { id: candidateId },
+      select: { subscriptionTier: true },
+    });
+    if (currentProfile && currentProfile.subscriptionTier !== "FREE") {
+      console.warn(
+        `[payment] Candidate ${candidateId} is ${currentProfile.subscriptionTier} with no expired/canceled Subscription rows; skipping downgrade.`,
+      );
+      return currentProfile.subscriptionTier;
+    }
+    return "FREE";
+  }
+
   await txClient.candidateProfile.update({
     where: { id: candidateId },
-    data: { subscriptionTier: effectiveTier },
+    data: { subscriptionTier: "FREE" },
   });
-  return effectiveTier;
+  return "FREE";
 };
 
 export const syncExpiredSubscriptionsForCompany = async (
@@ -1024,6 +1059,13 @@ const getEntitlements = async (user: PaymentAuthUser, deps?: { clock?: Clock }) 
       where: { candidateId: profile.id, status: "ACTIVE", currentPeriodEnd: { gt: now } },
       orderBy: { currentPeriodEnd: "desc" },
     });
+    const lastSubscription =
+      activeSubscription || typeof prisma.subscription.findFirst !== "function"
+        ? null
+        : await prisma.subscription.findFirst({
+            where: { candidateId: profile.id },
+            orderBy: { currentPeriodEnd: "desc" },
+          });
 
     const total = getMonthlySyncLimit(tier);
     const { nextResetDate } = getDhakaMonthDetails(now);
@@ -1034,6 +1076,7 @@ const getEntitlements = async (user: PaymentAuthUser, deps?: { clock?: Clock }) 
       ownerType: "CANDIDATE" as const,
       tier,
       activeSubscription,
+      lastSubscription,
       payPerJobCreditsRemaining: 0,
       syncQuota: {
         total,
