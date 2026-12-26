@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   extractChatRouteContext,
+  getInitialQuickPromptGroups,
   getInitialQuickPrompts,
   isSafeChatHref,
   isValidUuid,
@@ -147,20 +148,50 @@ describe("isSafeChatHref", () => {
 });
 
 describe("getInitialQuickPrompts", () => {
-  it("returns 3 non-empty route-tailored prompts for key routes", () => {
-    const routes = [
-      "/pricing",
-      "/billing/result",
-      "/candidate/skillgraph",
-      `/candidate/jobs/${JOB_ID}`,
-      `/recruiter/jobs/${JOB_ID}/applicants`,
-      `/recruiter/candidates/${CANDIDATE_ID}`,
-      `/recruiter/assessments/${ASSESSMENT_ID}/review`,
+  it("mixes core onboarding prompts with page context on /candidate/cv-builder without duplicates", () => {
+    const groups = getInitialQuickPromptGroups("CANDIDATE", "/candidate/cv-builder");
+    assert.equal(groups.all.length, 6);
+    assert.equal(groups.onThisPage.length, 2);
+    assert.equal(groups.essentials.length, 4);
+    assert.equal(
+      new Set(groups.all.map((p) => p.trim().toLowerCase())).size,
+      groups.all.length,
+    );
+
+    assert.ok(groups.essentials.some((p) => /get started/i.test(p)));
+    assert.ok(groups.essentials.some((p) => /github/i.test(p)));
+    assert.ok(groups.essentials.some((p) => /75\/25/.test(p)));
+    assert.ok(groups.onThisPage.some((p) => /cv builder/i.test(p)));
+    assert.ok(groups.essentials.every((p) => !/ats cv/i.test(p)));
+    assert.deepEqual(
+      getInitialQuickPrompts("CANDIDATE", "/candidate/cv-builder"),
+      groups.all,
+    );
+  });
+
+  it("returns 5–6 non-empty deduplicated prompts for key routes across roles", () => {
+    const cases = [
+      [null, "/pricing", 6],
+      [null, "/billing/result", 6],
+      ["CANDIDATE", "/candidate/dashboard", 6],
+      ["CANDIDATE", "/candidate/profile", 6],
+      ["CANDIDATE", "/candidate/cv-builder", 6],
+      ["CANDIDATE", "/candidate/skillgraph", 6],
+      ["CANDIDATE", `/candidate/jobs/${JOB_ID}`, 6],
+      ["RECRUITER", `/recruiter/jobs/${JOB_ID}/applicants`, 6],
+      ["RECRUITER", `/recruiter/candidates/${CANDIDATE_ID}`, 6],
+      ["RECRUITER", `/recruiter/assessments/${ASSESSMENT_ID}/review`, 6],
+      ["SYSTEM_ADMIN", "/admin", 5],
     ];
 
-    for (const route of routes) {
-      const prompts = getInitialQuickPrompts(null, route);
-      assert.equal(prompts.length, 3);
+    for (const [role, route, expectedCount] of cases) {
+      const prompts = getInitialQuickPrompts(role, route);
+      assert.equal(prompts.length, expectedCount, `Expected ${expectedCount} prompts for ${role} @ ${route}`);
+      assert.equal(
+        new Set(prompts.map((p) => p.trim().toLowerCase())).size,
+        prompts.length,
+        `Duplicate prompt found for ${role} @ ${route}`,
+      );
       for (const prompt of prompts) {
         assert.equal(typeof prompt, "string");
         assert.ok(prompt.trim().length > 0);
@@ -168,20 +199,16 @@ describe("getInitialQuickPrompts", () => {
     }
   });
 
-  it("returns distinct role-appropriate prompts on generic pages", () => {
+  it("returns distinct role-appropriate onboarding pools on generic pages", () => {
     const guestPrompts = getInitialQuickPrompts(null, "/");
     const candidatePrompts = getInitialQuickPrompts("CANDIDATE", "/candidate");
     const recruiterPrompts = getInitialQuickPrompts("RECRUITER", "/recruiter");
     const adminPrompts = getInitialQuickPrompts("SYSTEM_ADMIN", "/admin");
 
-    for (const list of [
-      guestPrompts,
-      candidatePrompts,
-      recruiterPrompts,
-      adminPrompts,
-    ]) {
-      assert.equal(list.length, 3);
-    }
+    assert.equal(guestPrompts.length, 6);
+    assert.equal(candidatePrompts.length, 6);
+    assert.equal(recruiterPrompts.length, 6);
+    assert.equal(adminPrompts.length, 5);
 
     assert.notDeepEqual(guestPrompts, candidatePrompts);
     assert.notDeepEqual(candidatePrompts, recruiterPrompts);

@@ -193,7 +193,7 @@ export default function RecruiterJobsPage() {
             <button
               aria-expanded={settingsOpen}
               aria-label="Job management settings"
-              className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-zinc-400"
+              className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-zinc-400 dark:hover:bg-[#1F242D] dark:hover:text-white"
               onClick={() => setSettingsOpen((open) => !open)}
               type="button"
             >

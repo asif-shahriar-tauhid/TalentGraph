@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   extractChatRouteContext,
+  getInitialQuickPromptGroups,
   getInitialQuickPrompts,
   isSafeChatHref,
   isValidUuid,
@@ -155,16 +156,53 @@ describe("core utilities", () => {
       expect(isSafeChatHref("/bad\npath")).toBe(false);
     });
 
-    it("returns route-specific and role-specific quick prompts", () => {
-      expect(getInitialQuickPrompts("CANDIDATE", "/candidate/skillgraph")[0]).toContain(
-        "SkillGraph",
+    it("returns onboarding + page-aware quick prompts without duplicates", () => {
+      const cvGroups = getInitialQuickPromptGroups("CANDIDATE", "/candidate/cv-builder");
+      expect(cvGroups.all).toHaveLength(6);
+      expect(cvGroups.onThisPage).toHaveLength(2);
+      expect(cvGroups.essentials).toHaveLength(4);
+      expect(new Set(cvGroups.all.map((p) => p.toLowerCase())).size).toBe(6);
+      expect(cvGroups.essentials.some((p) => /get started/i.test(p))).toBe(true);
+      expect(cvGroups.essentials.some((p) => /github/i.test(p))).toBe(true);
+      expect(cvGroups.essentials.some((p) => /75\/25/.test(p))).toBe(true);
+      expect(cvGroups.onThisPage.some((p) => /cv builder/i.test(p))).toBe(true);
+
+      const skillGraphGroups = getInitialQuickPromptGroups(
+        "CANDIDATE",
+        "/candidate/skillgraph",
       );
-      expect(getInitialQuickPrompts("RECRUITER", "/pricing")[0]).toContain("bKash");
-      expect(getInitialQuickPrompts("RECRUITER", "/recruiter/dashboard")[0]).toContain(
-        "SkillGraph prooflines",
-      );
-      expect(getInitialQuickPrompts("SYSTEM_ADMIN", "/admin")[0]).toContain("bKash");
-      expect(getInitialQuickPrompts(null, "/")[0]).toContain("verify coding skills");
+      expect(skillGraphGroups.all).toHaveLength(6);
+      expect(new Set(skillGraphGroups.all.map((p) => p.toLowerCase())).size).toBe(6);
+      expect(skillGraphGroups.onThisPage).toHaveLength(2);
+      expect(
+        skillGraphGroups.onThisPage.some((p) =>
+          /75% rubric.*25% Git metrics/i.test(p),
+        ),
+      ).toBe(true);
+      expect(
+        skillGraphGroups.onThisPage.some((p) =>
+          /GitHub prooflines.*multi-repo bonus/i.test(p),
+        ),
+      ).toBe(true);
+      expect(
+        skillGraphGroups.essentials.some((p) => /75\/25/.test(p)),
+      ).toBe(false);
+      expect(
+        getInitialQuickPrompts("RECRUITER", "/pricing").some((p) => p.includes("bKash")),
+      ).toBe(true);
+      expect(
+        getInitialQuickPrompts("RECRUITER", "/recruiter/dashboard").some((p) =>
+          /75\/25 SkillGraph score.*GitHub prooflines/i.test(p),
+        ),
+      ).toBe(true);
+      expect(getInitialQuickPrompts("SYSTEM_ADMIN", "/admin")).toHaveLength(5);
+      expect(
+        getInitialQuickPrompts("SYSTEM_ADMIN", "/admin").some((p) => p.includes("bKash")),
+      ).toBe(true);
+      expect(getInitialQuickPrompts(null, "/")).toHaveLength(6);
+      expect(
+        getInitialQuickPrompts(null, "/").some((p) => p.includes("verify real coding skills")),
+      ).toBe(true);
     });
   });
 

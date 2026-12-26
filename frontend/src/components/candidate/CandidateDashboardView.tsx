@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Briefcase,
   CheckCircle2,
+  Download,
   FileCheck2,
   GitBranch,
   Info,
@@ -13,9 +14,8 @@ import {
   Smartphone,
   type LucideIcon,
 } from "lucide-react";
-import { gsap } from "gsap";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PopInGrid } from "@/components/ui/pop-in-grid";
 import {
@@ -27,9 +27,8 @@ import {
   useSyncGithubRepos,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
-
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import { computeCandidateProfileReadiness } from "@/lib/candidateProfile";
+import { MOBILE_APP_DOWNLOAD_URL } from "@/lib/url";
 
 const cardClassName =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-5 lg:p-6 dark:border-white/[0.08] dark:bg-[#121417]";
@@ -125,81 +124,14 @@ export function CandidateDashboardView() {
     },
   ];
   const isCVStatusUnavailable = Boolean(profile?.cvUrl && isCVStatusError);
-  const skillGraphSectionRef = useRef<HTMLElement>(null);
-  const displayedSkills = verifiedSkills.slice(0, 3);
-  const skillBarsKey = displayedSkills
-    .map(
-      (skill) =>
-        `${skill.id}:${Math.max(0, Math.min(100, Math.round(skill.overallScore)))}`,
-    )
-    .join("|");
-
-  useIsomorphicLayoutEffect(() => {
-    const section = skillGraphSectionRef.current;
-    if (!section || !skillBarsKey) return undefined;
-
-    const bars = Array.from(
-      section.querySelectorAll<HTMLElement>("[data-skill-bar]"),
-    );
-    if (!bars.length) return undefined;
-
-    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const settle = () => {
-      bars.forEach((bar) => {
-        gsap.set(bar, { width: `${bar.dataset.skillTarget ?? "0"}%` });
-      });
-    };
-
-    if (motionQuery?.matches) {
-      settle();
-      return undefined;
-    }
-
-    let hasPlayed = false;
-    let tween: gsap.core.Tween | null = null;
-
-    gsap.set(bars, { width: "0%" });
-
-    const play = () => {
-      if (hasPlayed) return;
-      hasPlayed = true;
-      tween?.kill();
-      tween = gsap.to(bars, {
-        width: (_index: number, target: HTMLElement) =>
-          `${target.dataset.skillTarget ?? "0"}%`,
-        duration: 0.85,
-        ease: "power3.out",
-        stagger: 0.12,
-      });
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          play();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 },
-    );
-    observer.observe(section);
-
-    const onMotionChange = (event: MediaQueryListEvent) => {
-      if (event.matches) {
-        hasPlayed = true;
-        tween?.kill();
-        observer.disconnect();
-        settle();
-      }
-    };
-    motionQuery?.addEventListener("change", onMotionChange);
-
-    return () => {
-      observer.disconnect();
-      motionQuery?.removeEventListener("change", onMotionChange);
-      tween?.kill();
-    };
-  }, [skillBarsKey]);
+  const effectiveCvUrl = (profile?.cvUrl || cvStatus?.cvUrl || "").trim();
+  const profileReadiness = computeCandidateProfileReadiness(profile, {
+    fallbackName: user?.name,
+    verifiedSkillsCount: skillGraphCount,
+    hasGithubConnected: user?.isGithubConnected === true,
+    cvUrl: effectiveCvUrl,
+    cvStatus: isCVStatusError ? null : cvStatus?.status,
+  });
 
   return (
     <div className="min-w-0 space-y-3 overflow-x-clip sm:space-y-5">
@@ -297,21 +229,40 @@ export function CandidateDashboardView() {
               assessments are completed in the TalentGraph Mobile App after an
               invitation is assigned.
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="size-3.5 text-emerald-700 dark:text-emerald-400"
-                />
-                Mobile app required
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Info
-                  aria-hidden="true"
-                  className="size-3.5 text-[#D4621A]"
-                />
-                No exam slot assigned
-              </span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className="size-3.5 text-emerald-700 dark:text-emerald-400"
+                  />
+                  Mobile app required
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Info
+                    aria-hidden="true"
+                    className="size-3.5 text-[#D4621A]"
+                  />
+                  No exam slot assigned
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                render={
+                  <a
+                    download="TalentGraph.apk"
+                    href={MOBILE_APP_DOWNLOAD_URL}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  />
+                }
+                nativeButton={false}
+                className="w-full shrink-0 gap-1.5 border-slate-200 bg-white text-xs text-[#090D16] hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:hover:bg-white/[0.06] sm:w-auto"
+              >
+                <Download aria-hidden="true" className="size-3.5" />
+                <span>Download App (APK)</span>
+              </Button>
             </div>
           </div>
         </div>
@@ -329,25 +280,18 @@ export function CandidateDashboardView() {
         <KpiCard
           label="Active CV & Profile"
           value={
-            isProfileError || isCVStatusUnavailable
+            isProfileError
               ? "Unavailable"
-              : profile?.cvUrl
-                ? cvStatus?.status === "COMPLETED"
-                  ? "Verified"
-                  : cvStatus?.status === "PENDING" ||
-                      cvStatus?.status === "PROCESSING"
-                    ? "Parsing"
-                    : cvStatus?.status === "FAILED"
-                      ? "Failed"
-                      : "Uploaded"
-                : "0% Ready"
+              : isProfileLoading && !profile
+                ? "Loading..."
+                : `${profileReadiness.percentage}% Ready`
           }
           detail={
-            isProfileError || isCVStatusUnavailable
+            isProfileError
               ? "CV and profile status could not be loaded"
-              : profile?.cvUrl
-                ? "CV uploaded"
-                : "Incomplete"
+              : isProfileLoading && !profile
+                ? "Checking profile readiness"
+                : profileReadiness.detail
           }
           icon={FileCheck2}
         />
@@ -530,145 +474,6 @@ export function CandidateDashboardView() {
             </Button>
           </div>
         )}
-      </section>
-
-      <section
-        ref={skillGraphSectionRef}
-        aria-labelledby="skillgraph-title"
-        className={cardClassName}
-        data-tour="candidate-skillgraph-summary"
-      >
-        <div className="flex min-w-0 items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/[0.08]">
-          <div className="min-w-0">
-            <h2
-              id="skillgraph-title"
-              className="text-sm font-bold text-[#090D16] dark:text-white"
-            >
-              Grounded SkillGraph Summary
-            </h2>
-            <p className="mt-1 text-xs text-slate-600 dark:text-zinc-400">
-              Skill evidence is populated from analyzed CV and repository data.
-            </p>
-          </div>
-          <GitBranch
-            aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-[#D4621A]"
-          />
-        </div>
-        <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:mt-5 sm:gap-5 xl:grid-cols-3">
-          {isProfileError ? (
-            <div
-              role="status"
-              className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#0B0C0E] dark:text-zinc-400"
-            >
-              SkillGraph data is unavailable.
-            </div>
-          ) : isProfileLoading ? (
-            <div
-              role="status"
-              className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#0B0C0E] dark:text-zinc-400"
-            >
-              Loading verified skill evidence...
-            </div>
-          ) : displayedSkills.length > 0 ? (
-            displayedSkills.map((skill) => {
-              const score = Math.max(
-                0,
-                Math.min(100, Math.round(skill.overallScore)),
-              );
-
-              return (
-                <article
-                  key={skill.id}
-                  className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="min-w-0 break-words text-xs font-semibold text-[#090D16] dark:text-white">
-                      {skill.name}
-                    </h3>
-                    <span className="shrink-0 font-mono text-xs font-bold text-[#D4621A]">
-                      {score}%
-                    </span>
-                  </div>
-                  <div
-                    aria-label={`${skill.name} evidence score: ${score} percent`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={score}
-                    className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-[#252528]"
-                    role="progressbar"
-                  >
-                    <span
-                      className="block h-full rounded-full bg-[#D4621A]"
-                      data-skill-bar=""
-                      data-skill-target={score}
-                      style={{ width: `${score}%` }}
-                    />
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                    {skill.evidenceCount} verified{" "}
-                    {skill.evidenceCount === 1 ? "source" : "sources"}
-                    {skill.category ? ` · ${skill.category}` : ""}
-                  </p>
-                </article>
-              );
-            })
-          ) : (
-            <article className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-[#090D16] dark:text-white">
-                  Verified skill evidence
-                </h3>
-                <span className="font-mono text-xs font-bold text-[#D4621A]">
-                  0%
-                </span>
-              </div>
-              <div
-                aria-label="SkillGraph evidence completeness: 0 percent"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={0}
-                className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-[#252528]"
-                role="progressbar"
-              >
-                <span className="block h-full w-0 rounded-full bg-[#D4621A]" />
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                No verified repository commits linked yet.
-              </p>
-            </article>
-          )}
-          <article className="flex min-w-0 items-start gap-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
-            <Info
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-[#D4621A]"
-            />
-            <div className="min-w-0">
-              <h3 className="text-xs font-semibold text-[#090D16] dark:text-white">
-                AST Grounded Recommendation
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                Grounded recommendations will appear when analysis identifies
-                evidence-based next steps.
-              </p>
-            </div>
-          </article>
-          <article className="flex min-w-0 items-start gap-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
-            <ShieldCheck
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400"
-            />
-            <div className="min-w-0">
-              <h3 className="text-xs font-semibold text-[#090D16] dark:text-white">
-                TalentGraph Merit Guarantee
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                Payments never boost candidate SkillGraph scores, percentiles,
-                or hiring rank.
-              </p>
-            </div>
-          </article>
-        </div>
       </section>
     </div>
   );

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { type UploadApiResponse, v2 as cloudinary } from "cloudinary";
 import config from "../config";
 
@@ -6,6 +7,33 @@ cloudinary.config({
   api_key: config.cloudinary_api_key,
   api_secret: config.cloudinary_api_secret,
 });
+
+export const buildRawCvPublicId = (
+  fileName: string,
+  extension: ".pdf" | ".docx" | "pdf" | "docx",
+  uniqueSuffix?: string,
+): string => {
+  const normalizedExt =
+    extension === ".docx" || extension === "docx" ? ".docx" : ".pdf";
+
+  const lastSegment = (fileName || "").split(/[/\\]/).pop() ?? "";
+  const withoutExt = lastSegment.replace(/\.(pdf|docx|doc)$/i, "");
+  const safeBase =
+    withoutExt
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^[_-]+|[_-]+$/g, "")
+      .slice(0, 60)
+      .replace(/[_-]+$/g, "") || "Candidate_CV";
+
+  const cleanSuffix = uniqueSuffix
+    ? uniqueSuffix.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)
+    : "";
+  const suffix =
+    cleanSuffix || randomUUID().replace(/-/g, "").slice(0, 8);
+
+  return `${safeBase}_${suffix}${normalizedExt}`;
+};
 
 export const uploadToCloudinary = (
   buffer: Buffer,
@@ -288,7 +316,7 @@ export const downloadCloudinaryOrRemoteFile = async (
 
   for (const candidateUrl of uniqueUrls) {
     try {
-      const response = await fetch(candidateUrl);
+      const response = await fetch(candidateUrl, { signal: AbortSignal.timeout(5000) });
       if (!response.ok) {
         const cldError = response.headers.get("x-cld-error");
         lastError = `HTTP ${response.status}${cldError ? ` (${cldError})` : ""}`;

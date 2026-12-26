@@ -8,9 +8,12 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
+import { EmailService, isEmailEnabled } from "../email/email.service";
+import { NotificationService } from "../notification/notification.service";
 import {
   assertAnswerSubmitWindow,
   assertAssessmentStartWindow,
+  assertAssessmentWindowEndedForPublish,
   computeAssessmentEndsAt,
   computeAssessmentWindow,
   computeOverallDurationSecs,
@@ -117,6 +120,28 @@ export const setAssessmentServiceClock = (clock: Clock): void => {
 
 const getNow = (): Date => serviceClock.now();
 const getNowMs = (): number => serviceClock.nowMs();
+
+const notifyMarksPublishedSafe = async (
+  recipients: Array<{ userId: string; jobTitle: string }>,
+): Promise<void> => {
+  if (recipients.length === 0) return;
+  try {
+    const payloads = recipients.map((r) => ({
+      userId: r.userId,
+      category: "ASSESSMENT",
+      title: "Assessment Marks Published",
+      message: `Your assessment marks for ${r.jobTitle} have been published.`,
+      targetUrl: "/candidate/assessments",
+    }));
+    if (payloads.length === 1) {
+      await NotificationService.send(payloads[0]!);
+    } else {
+      await NotificationService.sendMany(payloads);
+    }
+  } catch (err) {
+    console.error("[AssessmentService] Failed to send score published notification:", err);
+  }
+};
 
 const getRecruiterProfileOrThrow = async (userId: string) => {
   const recruiter = await prisma.recruiterProfile.findUnique({
@@ -371,6 +396,7 @@ const listCompanyTemplates = async (userId: string) => {
                 select: {
                   id: true,
                   status: true,
+                  isScorePublished: true,
                   reviewVerdict: true,
                   _count: {
                     select: {
@@ -398,6 +424,8 @@ const listCompanyTemplates = async (userId: string) => {
   return templates.map((t) => {
     const jobs = t.jobs ?? [];
     let attemptCount = 0;
+    let completedAttemptCount = 0;
+    let publishedScoreCount = 0;
     let pendingReviewCount = 0;
     let flagCount = 0;
     let snapshotCount = 0;
@@ -407,6 +435,12 @@ const listCompanyTemplates = async (userId: string) => {
         const attempt = app.assessmentAttempt;
         if (attempt) {
           attemptCount += 1;
+          if (attempt.status === "COMPLETED" || attempt.status === "REVIEWED") {
+            completedAttemptCount += 1;
+          }
+          if (attempt.isScorePublished) {
+            publishedScoreCount += 1;
+          }
           if (attempt.status !== "STARTED" && attempt.reviewVerdict === "PENDING") {
             pendingReviewCount += 1;
           }
@@ -432,6 +466,8 @@ const listCompanyTemplates = async (userId: string) => {
         status: j.status,
       })),
       attemptCount,
+      completedAttemptCount,
+      publishedScoreCount,
       pendingReviewCount,
       flagCount,
       snapshotCount,
@@ -479,8 +515,11 @@ const updateTemplate = async (
   payload: IUpdateTemplatePayload,
 ) => {
   const recruiter = await getRecruiterProfileOrThrow(userId);
+  let scheduleChanged = false;
+  let scheduledStartsAt: Date | null = null;
+  let scheduledEndsAt: Date | null = null;
 
-  return prisma.$transaction(async (tx) => {
+  const updatedTemplate = await prisma.$transaction(async (tx) => {
     // Lock the AssessmentTemplate row FOR UPDATE (same lock taken by startAssessment & deleteTemplate)
     // so concurrent startAssessment cannot snapshot question IDs that are about to be deleted.
     const lockedTemplates = await tx.$queryRaw<Array<{ id: string }>>`
@@ -573,6 +612,11 @@ const updateTemplate = async (
     }
 
     const nextEndsAt = computeAssessmentEndsAt(nextStartsAt, nextOverallDuration);
+    scheduleChanged =
+      payload.startsAt !== undefined &&
+      (!existing.startsAt || existing.startsAt.getTime() !== nextStartsAt.getTime());
+    scheduledStartsAt = nextStartsAt;
+    scheduledEndsAt = nextEndsAt;
 
     return tx.assessmentTemplate.update({
       where: { id: templateId },
@@ -588,6 +632,78 @@ const updateTemplate = async (
       },
     });
   });
+
+  if (scheduleChanged && scheduledStartsAt && isEmailEnabled()) {
+    const startsAtIso = (scheduledStartsAt as Date).toISOString();
+    const deadlineText = formatScheduleWindowText(scheduledStartsAt, scheduledEndsAt);
+    void (async () => {
+      const pendingApps = await prisma.application.findMany({
+        where: {
+          status: "ASSESSMENT_PENDING",
+          assessmentAttempt: null,
+          job: {
+            assessmentId: templateId,
+            status: "ACTIVE",
+          },
+        },
+        select: {
+          id: true,
+          job: {
+            select: {
+              title: true,
+              company: { select: { name: true } },
+            },
+          },
+          candidate: {
+            select: {
+              user: { select: { id: true, name: true, email: true } },
+            },
+          },
+        },
+      });
+
+      for (const app of pendingApps) {
+        const candUser = app.candidate?.user;
+        if (!candUser?.email) continue;
+        await EmailService.sendAssessmentReady({
+          userId: candUser.id,
+          to: candUser.email,
+          recipientName: candUser.name,
+          assessmentTitle: updatedTemplate.title,
+          jobTitle: app.job.title,
+          companyName: app.job.company.name,
+          durationMinutes: Math.max(1, Math.round(updatedTemplate.overallDurationSecs / 60)),
+          deadlineText,
+          assessmentUrl: "/candidate/assessments",
+          idempotencyKey: `assessment_ready:${app.id}:${templateId}:${startsAtIso}`,
+        });
+      }
+    })().catch((err) => {
+      const code = (err as { code?: string; name?: string })?.code ?? "UNKNOWN";
+      console.warn(`[assessment] Failed to dispatch rescheduled assessment emails (code=${code}).`);
+    });
+  }
+
+  return updatedTemplate;
+};
+
+const formatScheduleWindowText = (
+  startsAt: Date | null | undefined,
+  endsAt: Date | null | undefined,
+): string | null => {
+  const fmt = (d: Date) =>
+    d.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    }) + " UTC";
+  if (startsAt && endsAt) return `${fmt(startsAt)} to ${fmt(endsAt)}`;
+  if (endsAt) return `Ends ${fmt(endsAt)}`;
+  if (startsAt) return `Starts ${fmt(startsAt)}`;
+  return null;
 };
 
 const deleteTemplate = async (userId: string, templateId: string) => {
@@ -1733,6 +1849,11 @@ const getRecruiterAttemptDetail = async (userId: string, attemptId: string) => {
               id: true,
               title: true,
               companyId: true,
+              assessment: {
+                select: {
+                  endsAt: true,
+                },
+              },
             },
           },
           candidate: {
@@ -1831,6 +1952,10 @@ const getRecruiterAttemptDetail = async (userId: string, attemptId: string) => {
     reviewedAt: attempt.reviewedAt,
     startedAt: attempt.startedAt,
     completedAt: attempt.completedAt,
+    endsAt:
+      snapshot?.endsAt ??
+      attempt.application.job.assessment?.endsAt?.toISOString() ??
+      null,
     questionBreakdown: (snapshot?.questions ?? []).map((q) => {
       const ans = answerMap.get(q.id);
       const selectedOption = ans ? q.options.find((o) => o.id === ans.providedAnswer) : null;
@@ -2080,7 +2205,14 @@ const publishAttemptScore = async (
     include: {
       application: {
         include: {
-          job: { select: { companyId: true } },
+          job: {
+            select: {
+              companyId: true,
+              title: true,
+              assessment: { select: { endsAt: true } },
+            },
+          },
+          candidate: { select: { userId: true } },
         },
       },
     },
@@ -2099,9 +2231,19 @@ const publishAttemptScore = async (
     );
   }
 
+  if (payload.publish) {
+    const snapshot = parseConfigSnapshot(attempt.configSnapshot);
+    assertAssessmentWindowEndedForPublish(
+      snapshot?.endsAt ?? rawAttempt.application.job.assessment?.endsAt,
+      getNow(),
+    );
+  }
+
+  const wasAlreadyPublished = attempt.isScorePublished;
+
   try {
     // Conditional update: only finalized attempts can be published
-    return await prisma.assessmentAttempt.update({
+    const updated = await prisma.assessmentAttempt.update({
       where: { id: attemptId, status: { in: ["COMPLETED", "REVIEWED"] } },
       data: {
         isScorePublished: payload.publish,
@@ -2114,6 +2256,60 @@ const publishAttemptScore = async (
         scorePublishedAt: true,
       },
     });
+
+    if (payload.publish && updated.isScorePublished) {
+      if (!wasAlreadyPublished && rawAttempt.application.candidate?.userId) {
+        await notifyMarksPublishedSafe([
+          {
+            userId: rawAttempt.application.candidate.userId,
+            jobTitle: rawAttempt.application.job.title,
+          },
+        ]);
+      }
+
+      if (isEmailEnabled()) {
+        void (async () => {
+          const details = await prisma.assessmentAttempt.findUnique({
+            where: { id: attemptId },
+            select: {
+              application: {
+                select: {
+                  job: {
+                    select: {
+                      title: true,
+                      company: { select: { name: true } },
+                    },
+                  },
+                  candidate: {
+                    select: {
+                      user: { select: { id: true, name: true, email: true } },
+                    },
+                  },
+                },
+              },
+            },
+          });
+          const candUser = details?.application?.candidate?.user;
+          const job = details?.application?.job;
+          if (!candUser?.email || !job) return;
+
+          await EmailService.sendAssessmentResultsReady({
+            userId: candUser.id,
+            to: candUser.email,
+            recipientName: candUser.name,
+            jobTitle: job.title,
+            companyName: job.company.name,
+            resultsUrl: "/candidate/assessments",
+            idempotencyKey: `assessment_results:${attemptId}`,
+          });
+        })().catch((err) => {
+          const code = (err as { code?: string; name?: string })?.code ?? "UNKNOWN";
+          console.warn(`[assessment] Failed to dispatch results_ready email (code=${code}).`);
+        });
+      }
+    }
+
+    return updated;
   } catch (err) {
     if (isPrismaNotFoundError(err)) {
       throw new AppError(
@@ -2137,11 +2333,19 @@ const publishJobScores = async (
       id: jobId,
       companyId: recruiter.companyId,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      title: true,
+      assessment: { select: { endsAt: true } },
+    },
   });
 
   if (!job) {
     throw new AppError(httpStatus.NOT_FOUND, "Job not found for your company.");
+  }
+
+  if (payload.publish) {
+    assertAssessmentWindowEndedForPublish(job.assessment?.endsAt, getNow());
   }
 
   // Lazily finalize any expired STARTED attempts before publishing job scores
@@ -2161,10 +2365,37 @@ const publishJobScores = async (
     await lazyFinalizeAttemptIfExpired(openAttempt);
   }
 
-  const result = await prisma.assessmentAttempt.updateMany({
+  const targetAttempts = await prisma.assessmentAttempt.findMany({
     where: {
       application: { jobId },
       status: { in: ["COMPLETED", "REVIEWED"] },
+      isScorePublished: !payload.publish,
+    },
+    select: {
+      id: true,
+      application: {
+        select: {
+          candidate: { select: { userId: true } },
+        },
+      },
+    },
+  });
+
+  if (targetAttempts.length === 0) {
+    return {
+      jobId,
+      published: payload.publish,
+      updatedCount: 0,
+    };
+  }
+
+  const targetIds = targetAttempts.map((a) => a.id);
+
+  const result = await prisma.assessmentAttempt.updateMany({
+    where: {
+      id: { in: targetIds },
+      status: { in: ["COMPLETED", "REVIEWED"] },
+      isScorePublished: !payload.publish,
     },
     data: {
       isScorePublished: payload.publish,
@@ -2172,8 +2403,233 @@ const publishJobScores = async (
     },
   });
 
+  if (payload.publish && result.count > 0) {
+    const recipients = targetAttempts
+      .map((a) => a.application.candidate?.userId)
+      .filter((id): id is string => Boolean(id))
+      .map((candidateUserId) => ({
+        userId: candidateUserId,
+        jobTitle: job.title,
+      }));
+    await notifyMarksPublishedSafe(recipients);
+
+    if (isEmailEnabled()) {
+      void (async () => {
+        const publishedAttempts = await prisma.assessmentAttempt.findMany({
+          where: {
+            id: { in: targetIds },
+            status: { in: ["COMPLETED", "REVIEWED"] },
+            isScorePublished: true,
+          },
+          select: {
+            id: true,
+            application: {
+              select: {
+                job: {
+                  select: {
+                    title: true,
+                    company: { select: { name: true } },
+                  },
+                },
+                candidate: {
+                  select: {
+                    user: { select: { id: true, name: true, email: true } },
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        for (const att of publishedAttempts) {
+          const candUser = att.application?.candidate?.user;
+          const attJob = att.application?.job;
+          if (!candUser?.email || !attJob) continue;
+
+          await EmailService.sendAssessmentResultsReady({
+            userId: candUser.id,
+            to: candUser.email,
+            recipientName: candUser.name,
+            jobTitle: attJob.title,
+            companyName: attJob.company.name,
+            resultsUrl: "/candidate/assessments",
+            idempotencyKey: `assessment_results:${att.id}`,
+          });
+        }
+      })().catch((err) => {
+        const code = (err as { code?: string; name?: string })?.code ?? "UNKNOWN";
+        console.warn(`[assessment] Failed to dispatch job results_ready emails (code=${code}).`);
+      });
+    }
+  }
+
   return {
     jobId,
+    published: payload.publish,
+    updatedCount: result.count,
+  };
+};
+
+const publishTemplateScores = async (
+  userId: string,
+  templateId: string,
+  payload: IPublishScorePayload,
+) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+
+  const template = await prisma.assessmentTemplate.findUnique({
+    where: { id: templateId },
+    include: {
+      jobs: {
+        select: {
+          id: true,
+          title: true,
+        },
+      },
+    },
+  });
+
+  if (!template) {
+    throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+  }
+
+  if (template.companyId !== recruiter.companyId) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to manage scores for this assessment template.",
+    );
+  }
+
+  if (payload.publish) {
+    assertAssessmentWindowEndedForPublish(template.endsAt, getNow());
+  }
+
+  const jobIds = template.jobs.map((j) => j.id);
+  if (jobIds.length === 0) {
+    return {
+      templateId,
+      published: payload.publish,
+      updatedCount: 0,
+    };
+  }
+
+  // Lazily finalize any expired STARTED attempts before publishing template scores
+  const openAttempts = await prisma.assessmentAttempt.findMany({
+    where: {
+      application: { jobId: { in: jobIds } },
+      status: "STARTED",
+    },
+    select: {
+      id: true,
+      applicationId: true,
+      status: true,
+      configSnapshot: true,
+    },
+  });
+  for (const openAttempt of openAttempts) {
+    await lazyFinalizeAttemptIfExpired(openAttempt);
+  }
+
+  const targetAttempts = await prisma.assessmentAttempt.findMany({
+    where: {
+      application: { jobId: { in: jobIds } },
+      status: { in: ["COMPLETED", "REVIEWED"] },
+      isScorePublished: !payload.publish,
+    },
+    select: {
+      id: true,
+      application: {
+        select: {
+          candidate: { select: { userId: true } },
+          job: { select: { title: true } },
+        },
+      },
+    },
+  });
+
+  if (targetAttempts.length === 0) {
+    return {
+      templateId,
+      published: payload.publish,
+      updatedCount: 0,
+    };
+  }
+
+  const targetIds = targetAttempts.map((a) => a.id);
+
+  const result = await prisma.assessmentAttempt.updateMany({
+    where: {
+      id: { in: targetIds },
+      status: { in: ["COMPLETED", "REVIEWED"] },
+      isScorePublished: !payload.publish,
+    },
+    data: {
+      isScorePublished: payload.publish,
+      scorePublishedAt: payload.publish ? getNow() : null,
+    },
+  });
+
+  if (payload.publish && result.count > 0) {
+    const recipients = targetAttempts
+      .filter((a) => Boolean(a.application.candidate?.userId))
+      .map((a) => ({
+        userId: a.application.candidate.userId,
+        jobTitle: a.application.job.title,
+      }));
+    await notifyMarksPublishedSafe(recipients);
+
+    if (isEmailEnabled()) {
+      void (async () => {
+        const publishedAttempts = await prisma.assessmentAttempt.findMany({
+          where: {
+            id: { in: targetIds },
+            status: { in: ["COMPLETED", "REVIEWED"] },
+            isScorePublished: true,
+          },
+          select: {
+            id: true,
+            application: {
+              select: {
+                job: {
+                  select: {
+                    title: true,
+                    company: { select: { name: true } },
+                  },
+                },
+                candidate: {
+                  select: {
+                    user: { select: { id: true, name: true, email: true } },
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        for (const att of publishedAttempts) {
+          const candUser = att.application?.candidate?.user;
+          const attJob = att.application?.job;
+          if (!candUser?.email || !attJob) continue;
+
+          await EmailService.sendAssessmentResultsReady({
+            userId: candUser.id,
+            to: candUser.email,
+            recipientName: candUser.name,
+            jobTitle: attJob.title,
+            companyName: attJob.company.name,
+            resultsUrl: "/candidate/assessments",
+            idempotencyKey: `assessment_results:${att.id}`,
+          });
+        }
+      })().catch((err) => {
+        const code = (err as { code?: string; name?: string })?.code ?? "UNKNOWN";
+        console.warn(`[assessment] Failed to dispatch template results_ready emails (code=${code}).`);
+      });
+    }
+  }
+
+  return {
+    templateId,
     published: payload.publish,
     updatedCount: result.count,
   };
@@ -2204,4 +2660,5 @@ export const AssessmentService = {
   reviewAttemptIntegrity,
   publishAttemptScore,
   publishJobScores,
+  publishTemplateScores,
 };

@@ -29,6 +29,7 @@ const hooks = vi.hoisted(() => ({
   usePublicJobs: vi.fn(),
   useCandidateApplications: vi.fn(),
   useCandidateApplicationById: vi.fn(),
+  useCandidateAttemptResult: vi.fn(),
   useApplicationPercentiles: vi.fn(),
   useNotifications: vi.fn(),
   useUnreadNotificationCount: vi.fn(),
@@ -39,9 +40,9 @@ const hooks = vi.hoisted(() => ({
   useGithubPublicRepos: vi.fn(),
   useGithubSyncStatus: vi.fn(),
   useGetMyPersonalData: vi.fn(),
-  useChangePassword: vi.fn(),
   useDisconnectGithub: vi.fn(),
   useDeleteMyAccount: vi.fn(),
+  useCvBuilderBootstrap: vi.fn(),
   usePaymentEntitlements: vi.fn(),
   useMyPayments: vi.fn(),
   useInitiatePayment: vi.fn(),
@@ -86,6 +87,7 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
       createQueryMock(wrapApiResponse(createMockCandidateApplications())),
     );
     hooks.useCandidateApplicationById.mockReturnValue(createQueryMock(undefined));
+    hooks.useCandidateAttemptResult.mockReturnValue(createQueryMock(undefined));
     hooks.useApplicationPercentiles.mockReturnValue(createQueryMock(undefined));
     hooks.useNotifications.mockReturnValue(
       createQueryMock(
@@ -115,9 +117,21 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
     hooks.useGetMyPersonalData.mockReturnValue(
       createQueryMock(wrapApiResponse(mockUser)),
     );
-    hooks.useChangePassword.mockReturnValue(createMutationMock());
     hooks.useDisconnectGithub.mockReturnValue(createMutationMock());
     hooks.useDeleteMyAccount.mockReturnValue(createMutationMock());
+    hooks.useCvBuilderBootstrap.mockReturnValue(
+      createQueryMock(
+        wrapApiResponse({
+          quota: {
+            tier: "FREE",
+            limit: 3,
+            used: 1,
+            remaining: 2,
+            resetAt: "2026-05-01T00:00:00.000Z",
+          },
+        }),
+      ),
+    );
     hooks.usePaymentEntitlements.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockCandidateEntitlements())),
     );
@@ -174,6 +188,45 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
       render(<CandidateApplicationsView />);
       expect(screen.getByText(/Could not load|Failed to load|error/i)).toBeInTheDocument();
     });
+
+    it("renders published assessment score badge linking to /candidate/assessments", () => {
+      const apps = createMockCandidateApplications();
+      apps[0] = {
+        ...apps[0],
+        job: {
+          ...apps[0].job,
+          assessmentId: "tpl-1",
+          assessment: {
+            id: "tpl-1",
+            title: "TypeScript Exam",
+            description: "Timed test",
+            overallDurationSecs: 1800,
+            questionCount: 10,
+            maxPossibleScore: 100,
+          },
+        },
+        assessmentAttempts: [
+          {
+            id: "att-pub-1",
+            status: "COMPLETED",
+            totalScore: 85,
+            isScorePublished: true,
+            scorePublishedAt: "2026-12-25T10:00:00.000Z",
+            startedAt: "2026-12-24T10:00:00.000Z",
+            completedAt: "2026-12-24T10:20:00.000Z",
+          },
+        ],
+      };
+      hooks.useCandidateApplications.mockReturnValue(
+        createQueryMock(wrapApiResponse(apps)),
+      );
+
+      render(<CandidateApplicationsView />);
+      const scoreBadge = screen.getByRole("link", {
+        name: /Assessment: 85 \/ 100/i,
+      });
+      expect(scoreBadge).toHaveAttribute("href", "/candidate/assessments");
+    });
   });
 
   describe("CandidateAssessmentsView", () => {
@@ -193,6 +246,136 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
       expect(link).toHaveAttribute("download", "TalentGraph.apk");
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    });
+
+    it("hides scores and shows Marks Pending Release when isScorePublished is false", () => {
+      const apps = createMockCandidateApplications();
+      apps[0] = {
+        ...apps[0],
+        job: {
+          ...apps[0].job,
+          assessmentId: "tpl-1",
+          assessment: {
+            id: "tpl-1",
+            title: "TypeScript Exam",
+            description: "Timed test",
+            overallDurationSecs: 1800,
+            startsAt: "2026-12-20T10:00:00.000Z",
+            endsAt: "2026-12-20T10:30:00.000Z",
+            questionCount: 10,
+            maxPossibleScore: 100,
+          },
+        },
+        assessmentAttempts: [
+          {
+            id: "att-pending-1",
+            status: "COMPLETED",
+            totalScore: null,
+            isScorePublished: false,
+            scorePublishedAt: null,
+            startedAt: "2026-12-20T10:00:00.000Z",
+            completedAt: "2026-12-20T10:22:00.000Z",
+          },
+        ],
+      };
+      hooks.useCandidateApplications.mockReturnValue(
+        createQueryMock(wrapApiResponse(apps)),
+      );
+
+      render(<CandidateAssessmentsView />);
+      expect(
+        screen.getByText(/Submitted · Marks Pending Release/i),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/View Breakdown/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/85 \/ 100/i)).not.toBeInTheDocument();
+    });
+
+    it("shows published score and opens breakdown modal via useCandidateAttemptResult", async () => {
+      const user = userEvent.setup();
+      const apps = createMockCandidateApplications();
+      apps[0] = {
+        ...apps[0],
+        job: {
+          ...apps[0].job,
+          assessmentId: "tpl-1",
+          assessment: {
+            id: "tpl-1",
+            title: "TypeScript Exam",
+            description: "Timed test",
+            overallDurationSecs: 1800,
+            startsAt: "2026-12-20T10:00:00.000Z",
+            endsAt: "2026-12-20T10:30:00.000Z",
+            questionCount: 2,
+            maxPossibleScore: 100,
+          },
+        },
+        assessmentAttempts: [
+          {
+            id: "att-pub-1",
+            status: "REVIEWED",
+            totalScore: 85,
+            isScorePublished: true,
+            scorePublishedAt: "2026-12-25T10:00:00.000Z",
+            startedAt: "2026-12-20T10:00:00.000Z",
+            completedAt: "2026-12-20T10:20:00.000Z",
+          },
+        ],
+      };
+      hooks.useCandidateApplications.mockReturnValue(
+        createQueryMock(wrapApiResponse(apps)),
+      );
+      hooks.useCandidateAttemptResult.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse({
+            attemptId: "att-pub-1",
+            applicationId: "app-1",
+            job: { id: "job-1", title: "Senior Frontend Engineer" },
+            applicationStatus: "UNDER_REVIEW",
+            status: "REVIEWED",
+            startedAt: "2026-12-20T10:00:00.000Z",
+            completedAt: "2026-12-20T10:20:00.000Z",
+            isScorePublished: true,
+            scorePublishedAt: "2026-12-25T10:00:00.000Z",
+            totalScore: 85,
+            maxPossibleScore: 100,
+            totalQuestions: 2,
+            answeredCount: 2,
+            answers: [
+              {
+                questionId: "q-1",
+                questionText: "What does strictNullChecks enforce?",
+                selectedOptionId: "opt-a",
+                selectedOptionText: "Explicit null and undefined handling",
+                timeTakenSecs: 30,
+                score: 50,
+                maxMarks: 50,
+                options: [
+                  {
+                    id: "opt-a",
+                    text: "Explicit null and undefined handling",
+                    marks: 50,
+                  },
+                  { id: "opt-b", text: "Disables generics", marks: 0 },
+                ],
+              },
+            ],
+          }),
+        ),
+      );
+
+      render(<CandidateAssessmentsView />);
+      expect(screen.getByText(/Marks Published/i)).toBeInTheDocument();
+      expect(screen.getByText(/85 \/ 100/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /View Breakdown/i }));
+      expect(hooks.useCandidateAttemptResult).toHaveBeenCalledWith(
+        "att-pub-1",
+        true,
+      );
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(
+        screen.getByText(/What does strictNullChecks enforce\?/i),
+      ).toBeInTheDocument();
     });
   });
 
@@ -215,7 +398,7 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
   });
 
   describe("CandidateSettingsView", () => {
-    it("renders Danger Zone deletion anchor and keeps removed Proofline URI hidden", () => {
+    it("renders Danger Zone deletion anchor and keeps removed sections hidden", () => {
       const { container } = render(
         <ThemeProvider>
           <CandidateSettingsView />
@@ -228,6 +411,95 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
       expect(
         screen.queryByText(/PUBLIC CANDIDATE PROOFLINE URI/i),
       ).not.toBeInTheDocument();
+
+      // Removed Security & Hardware Devices section and Change Password block
+      expect(
+        screen.queryByText(/Security & Hardware Devices/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/HARDWARE_TEE_SYNC/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Authenticated Web & Hardware Sessions/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Pair Companion/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Terminate Other Web Sessions/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Change Account Password/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/2\. Security & Active Sessions/i),
+      ).not.toBeInTheDocument();
+
+      // Removed Inline AST Hex Provenance, Notification Rules, and Attestation Health blocks
+      expect(
+        screen.queryByText(/Inline AST Hex Provenance/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Show node offsets in candidate view/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Notification Rules/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/DISPATCH: ACTIVE/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Assessment Status Changes/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/AST Code Sync Alerts/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Monthly Quota Resets/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /Save Preferences/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Attestation Health/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Proctor Companion/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/AST Parsing Engine/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Quota Exhaustion/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/4\. Privacy, Evidence & Deletion/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/SPEC SEC-2\.4/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/\bUnverified\b/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/AST verification pending/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Initial verification stage/i),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/MOD_ID: IDN-01/i)).not.toBeInTheDocument();
+
+      // Retained jump-nav links, Appearance controls, GitHub OAuth & Personal Data Snapshot
+      expect(
+        screen.getByRole("link", { name: /1\. Account & Identity/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /2\. GitHub Sync/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /3\. Privacy, Evidence & Deletion/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Dark$/i })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^Light$/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /^System$/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Language & Grammar/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/GitHub Scopes & Evidence Authorizations/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /Re-authorize OAuth Scopes/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Revoke GitHub Connection/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Personal Data Snapshot/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Download JSON Export/i }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -239,6 +511,16 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
         container.querySelector('[data-tour="candidate-subscription-plans"]'),
       ).toBeInTheDocument();
       expect(screen.getByText("INV-2026-0001")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /Expanded ATS CV Builder Quota \(6 AI generations \/ month\)/i,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText("1 / 3 Drafts")).toBeInTheDocument();
+      expect(screen.queryByText(/Practice Sandboxes/i)).toBeNull();
+      expect(screen.queryByText(/Deep AST Syntax Tree/i)).toBeNull();
+      expect(screen.queryByText(/Refactor Roadmap/i)).toBeNull();
+      expect(screen.queryByText(/Hub Analytics/i)).toBeNull();
     });
   });
 });

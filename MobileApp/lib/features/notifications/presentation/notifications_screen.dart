@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
+import 'package:talentgraph/features/notifications/presentation/unread_notifications_controller.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -15,6 +16,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   List<NotificationItemModel> _items = [];
+  int _serverUnreadCount = 0;
   bool _loading = true;
   bool _markingAll = false;
   String? _error;
@@ -66,12 +68,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     });
     try {
       final repo = ref.read(notificationsRepositoryProvider);
-      final models = await repo.listNotifications();
+      final results = await Future.wait([
+        repo.listNotifications(),
+        repo.getUnreadCount(),
+      ]);
+      final models = results[0] as List<NotificationItemModel>;
+      final rawUnread = results[1] as int;
+      final serverUnread = rawUnread < 0 ? 0 : rawUnread;
       if (!mounted) return;
       setState(() {
         _items = models;
+        _serverUnreadCount = serverUnread;
         _loading = false;
       });
+      ref.read(unreadNotificationsProvider.notifier).setCount(serverUnread);
     } catch (e, st) {
       debugPrint('NOTIF ERROR: $e');
       if (e is DioException) {
@@ -94,15 +104,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     _load();
   }
 
-  int get _unreadCount => _items.where((i) => !i.isRead).length;
+  int get _unreadCount => _serverUnreadCount;
 
   Future<void> _markAllRead() async {
     if (_markingAll || _unreadCount == 0) return;
     final previous = _items;
+    final previousUnread = _serverUnreadCount;
     setState(() {
       _markingAll = true;
       _items = _items.map((i) => i.copyWith(isRead: true)).toList();
+      _serverUnreadCount = 0;
     });
+    ref.read(unreadNotificationsProvider.notifier).clear();
     try {
       final repo = ref.read(notificationsRepositoryProvider);
       await repo.markAllRead();
@@ -110,7 +123,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       if (!mounted) return;
       setState(() {
         _items = previous;
+        _serverUnreadCount = previousUnread;
       });
+      ref.read(unreadNotificationsProvider.notifier).restore(previousUnread);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_errorMessage(e))),
       );
@@ -122,13 +137,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   Future<void> _markRead(String id) async {
+    final targetIndex = _items.indexWhere((i) => i.id == id);
+    final wasUnread = targetIndex >= 0 && !_items[targetIndex].isRead;
     final previous = _items;
+    final previousUnread = _serverUnreadCount;
     setState(() {
       _items =
           _items
               .map((i) => i.id == id ? i.copyWith(isRead: true) : i)
               .toList();
+      if (wasUnread && _serverUnreadCount > 0) {
+        _serverUnreadCount -= 1;
+      }
     });
+    if (wasUnread) {
+      ref.read(unreadNotificationsProvider.notifier).decrement();
+    }
     try {
       final repo = ref.read(notificationsRepositoryProvider);
       await repo.markRead(id);
@@ -136,7 +160,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       if (!mounted) return;
       setState(() {
         _items = previous;
+        _serverUnreadCount = previousUnread;
       });
+      ref.read(unreadNotificationsProvider.notifier).restore(previousUnread);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_errorMessage(e))),
       );
@@ -170,18 +196,39 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           child: Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  'Notifications',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: palette.textPrimary,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Text(
+                                      'Notifications',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: palette.textPrimary,
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    if (_unreadCount > 0)
+                                      Positioned(
+                                        right: -10,
+                                        top: 0,
+                                        child: Container(
+                                          key: const Key(
+                                            'notifications_header_unread_dot',
+                                          ),
+                                          width: 9,
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color: palette.accent,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                               if (_unreadCount > 0) ...[
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 16),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,

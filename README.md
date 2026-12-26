@@ -620,7 +620,7 @@ Defined in [Backend/src/app/config/index.ts](Backend/src/app/config/index.ts) an
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:5000/api/v1` (or `/api/v1` behind proxy) | Client API base URL |
 | `BACKEND_INTERNAL_URL` | `http://localhost:5000/api/v1` | Server-side rewrite target in `next.config.ts` |
 | `NEXT_PUBLIC_APP_URL` | `https://talentgraph.dev` | Canonical app metadata & sharing URL |
-| `NEXT_PUBLIC_MOBILE_APP_DOWNLOAD_URL` | `#` | Mobile APK download link in Candidate Assessments view |
+| `NEXT_PUBLIC_MOBILE_APP_DOWNLOAD_URL` | `https://github.com/asif-shahriar-tauhid/TalentGraph/releases/download/V1.5/app-release.apk` | Mobile APK download link in Candidate Assessments view |
 
 #### Mobile App (`--dart-define`)
 

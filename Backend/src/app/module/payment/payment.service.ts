@@ -9,9 +9,10 @@ import { AppError } from "../../utils/AppError";
 import { getDhakaMonthDetails } from "../github/github.helpers";
 import { NotificationService } from "../notification/notification.service";
 import {
-  type InvoiceData,
+  buildInvoiceData,
   emailInvoiceReceipt,
   generateAndPersistInvoice,
+  generateInvoicePdf,
 } from "./payment.invoice";
 import {
   CHECKOUT_SESSION_TTL_MS,
@@ -42,10 +43,26 @@ export interface PaymentServiceDeps {
   generateAndEmailInvoice?: (paymentId: string) => Promise<void>;
 }
 
-const DEFAULT_INVOICE_SIDE_EFFECT = async (paymentId: string): Promise<void> => {
-  const generated: { data: InvoiceData; pdfBuffer: Buffer } =
-    await generateAndPersistInvoice(paymentId);
-  await emailInvoiceReceipt(generated.data, generated.pdfBuffer);
+export const DEFAULT_INVOICE_SIDE_EFFECT = async (paymentId: string): Promise<void> => {
+  const data = await buildInvoiceData(paymentId);
+  let pdfBuffer: Buffer | null = null;
+  try {
+    pdfBuffer = await generateInvoicePdf(data);
+  } catch (err) {
+    const code = (err as { code?: string; name?: string })?.code ?? "PDF_ERROR";
+    console.warn(`[payment] Failed to build invoice PDF for ${paymentId} (code=${code}); sending receipt link only.`);
+  }
+
+  if (pdfBuffer) {
+    try {
+      await generateAndPersistInvoice(paymentId);
+    } catch (err) {
+      const code = (err as { code?: string; name?: string })?.code ?? "UPLOAD_ERROR";
+      console.warn(`[payment] Failed to persist invoice PDF for ${paymentId} (code=${code}).`);
+    }
+  }
+
+  await emailInvoiceReceipt(data, pdfBuffer);
 };
 
 const isPrismaErrorCode = (err: unknown, code: string): boolean =>
@@ -275,7 +292,7 @@ export const syncExpiredSubscriptionsForCandidate = async (
   now: Date = systemClock.now(),
   txClient: Pick<typeof prisma, "subscription" | "candidateProfile"> = prisma,
 ): Promise<SubscriptionTier> => {
-  await txClient.subscription.updateMany({
+  const expiredResult = await txClient.subscription.updateMany({
     where: {
       candidateId,
       status: "ACTIVE",
@@ -294,11 +311,46 @@ export const syncExpiredSubscriptionsForCandidate = async (
   });
 
   const effectiveTier = pickEffectiveCandidateTier(activeSubs);
+  if (effectiveTier !== "FREE") {
+    await txClient.candidateProfile.update({
+      where: { id: candidateId },
+      data: { subscriptionTier: effectiveTier },
+    });
+    return effectiveTier;
+  }
+
+  // Never downgrade a profile marked PREMIUM when zero expired/canceled Subscription rows exist (e.g. migrated/seeded data).
+  let hasExpiredOrCanceledRow = (expiredResult?.count ?? 0) > 0;
+  if (!hasExpiredOrCanceledRow && typeof txClient.subscription.findFirst === "function") {
+    const pastSub = await txClient.subscription.findFirst({
+      where: {
+        candidateId,
+        OR: [{ currentPeriodEnd: { lte: now } }, { status: "CANCELED" }],
+      },
+      select: { id: true },
+    });
+    hasExpiredOrCanceledRow = Boolean(pastSub);
+  }
+
+  if (!hasExpiredOrCanceledRow && typeof txClient.candidateProfile.findUnique === "function") {
+    const currentProfile = await txClient.candidateProfile.findUnique({
+      where: { id: candidateId },
+      select: { subscriptionTier: true },
+    });
+    if (currentProfile && currentProfile.subscriptionTier !== "FREE") {
+      console.warn(
+        `[payment] Candidate ${candidateId} is ${currentProfile.subscriptionTier} with no expired/canceled Subscription rows; skipping downgrade.`,
+      );
+      return currentProfile.subscriptionTier;
+    }
+    return "FREE";
+  }
+
   await txClient.candidateProfile.update({
     where: { id: candidateId },
-    data: { subscriptionTier: effectiveTier },
+    data: { subscriptionTier: "FREE" },
   });
-  return effectiveTier;
+  return "FREE";
 };
 
 export const syncExpiredSubscriptionsForCompany = async (
@@ -1024,6 +1076,13 @@ const getEntitlements = async (user: PaymentAuthUser, deps?: { clock?: Clock }) 
       where: { candidateId: profile.id, status: "ACTIVE", currentPeriodEnd: { gt: now } },
       orderBy: { currentPeriodEnd: "desc" },
     });
+    const lastSubscription =
+      activeSubscription || typeof prisma.subscription.findFirst !== "function"
+        ? null
+        : await prisma.subscription.findFirst({
+            where: { candidateId: profile.id },
+            orderBy: { currentPeriodEnd: "desc" },
+          });
 
     const total = getMonthlySyncLimit(tier);
     const { nextResetDate } = getDhakaMonthDetails(now);
@@ -1034,6 +1093,7 @@ const getEntitlements = async (user: PaymentAuthUser, deps?: { clock?: Clock }) 
       ownerType: "CANDIDATE" as const,
       tier,
       activeSubscription,
+      lastSubscription,
       payPerJobCreditsRemaining: 0,
       syncQuota: {
         total,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,6 +95,48 @@ class _CustomApplicationsRepo implements ApplicationsRepository {
   }) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<String?> getProfileCvUrl() async => null;
+}
+
+class _DelayedJobsRepo implements JobsRepository {
+  _DelayedJobsRepo(this.completer);
+  final Completer<List<JobBriefModel>> completer;
+
+  @override
+  Future<List<JobBriefModel>> listJobs({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) => completer.future;
+
+  @override
+  Future<JobDetailModel?> getJobDetail(String jobId) async => null;
+
+  @override
+  Future<void> toggleBookmark(String jobId) async {}
+}
+
+class _DelayedApplicationsRepo implements ApplicationsRepository {
+  _DelayedApplicationsRepo(this.completer);
+  final Completer<List<ApplicationModel>> completer;
+
+  @override
+  Future<List<ApplicationModel>> listApplications() => completer.future;
+
+  @override
+  Future<ApplicationModel?> getApplication(String id) async => null;
+
+  @override
+  Future<ApplicationModel> applyToJob({
+    required String jobId,
+    String? cvFilePath,
+    String? cvFileName,
+  }) => throw UnimplementedError();
 
   @override
   Future<String?> getProfileCvUrl() async => null;
@@ -897,6 +941,97 @@ void main() {
         expect(find.text('View in Applied Jobs'), findsNothing);
 
         appliedContainer.dispose();
+      },
+    );
+
+    testWidgets(
+      'hides 0 counts on Applied and Saved Jobs while loading, then shows real counts once hydrated',
+      (WidgetTester tester) async {
+        JobBriefModel makeBrief(String id, {required bool bookmarked}) =>
+            JobBriefModel(
+              jobId: id,
+              title: 'Role $id',
+              company: 'Co $id',
+              isVerified: true,
+              isBookmarked: bookmarked,
+              location: 'Remote',
+              jobType: 'Full-time',
+              level: 'Senior',
+              postedAgo: '1d ago',
+              summary: 'Summary',
+              skillChips: const ['Dart'],
+              evidenceTrailActive: false,
+              evidenceTrailText: 'Review',
+            );
+
+        // First case: resolves to genuine 0 applied / 0 saved
+        final jobsZero = Completer<List<JobBriefModel>>();
+        final appsZero = Completer<List<ApplicationModel>>();
+        final cZero = _createTestContainer(
+          customRepo: _DelayedJobsRepo(jobsZero),
+          customAppsRepo: _DelayedApplicationsRepo(appsZero),
+        );
+        addTearDown(cZero.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: cZero,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Applied'), findsOneWidget);
+        expect(find.text('Applied (0)'), findsNothing);
+        expect(find.text('0'), findsNothing);
+
+        jobsZero.complete([makeBrief('j1', bookmarked: false)]);
+        appsZero.complete(const []);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Applied (0)'), findsOneWidget);
+        expect(find.text('0'), findsOneWidget);
+
+        // Second case: resolves to 3 applied / 4 saved
+        final jobsRich = Completer<List<JobBriefModel>>();
+        final appsRich = Completer<List<ApplicationModel>>();
+        final cRich = _createTestContainer(
+          customRepo: _DelayedJobsRepo(jobsRich),
+          customAppsRepo: _DelayedApplicationsRepo(appsRich),
+        );
+        addTearDown(cRich.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: cRich,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Applied'), findsOneWidget);
+        expect(find.text('Applied (0)'), findsNothing);
+
+        jobsRich.complete([
+          for (var i = 0; i < 4; i++) makeBrief('saved_$i', bookmarked: true),
+        ]);
+        appsRich.complete([
+          for (var i = 0; i < 3; i++) buildAppForJob('saved_$i'),
+        ]);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Applied (3)'), findsOneWidget);
+        expect(find.text('4'), findsOneWidget);
       },
     );
   });

@@ -38,8 +38,15 @@ export const useUpdateCandidateProfile = () => {
       updateCandidateProfile(payload),
     onMutate: () => ({ originPath: captureOriginPath() }),
     onSuccess: (response, _variables, context) => {
+      if (response?.data) {
+        queryClient.setQueryData(["candidate-profile"], response);
+      }
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["user"] });
+      queryClient.invalidateQueries({
+        queryKey: ["candidate", "cv-builder", "bootstrap"],
+      });
       gooeyToast.success("Profile Updated", {
         originPath: context?.originPath,
         description:
@@ -69,6 +76,10 @@ export const useUploadCandidateCV = () => {
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-cv-status"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-cv-parsed"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-dashboard"] });
+      queryClient.invalidateQueries({
+        queryKey: ["candidate", "cv-builder", "bootstrap"],
+      });
       gooeyToast.success("CV Uploaded", {
         originPath: context?.originPath,
         description:

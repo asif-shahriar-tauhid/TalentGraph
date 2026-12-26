@@ -316,6 +316,24 @@ const publishJobScores = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const publishTemplateScores = catchAsync(async (req: Request, res: Response) => {
+  const templateId = getParam(req.params.templateId, "templateId");
+  const result = await AssessmentService.publishTemplateScores(
+    req.user!.userId,
+    templateId,
+    req.body,
+  );
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: result.published
+      ? "Published scores for completed attempts of this assessment."
+      : "Unpublished scores for this assessment.",
+    data: result,
+  });
+});
+
 export const AssessmentController = {
   createTemplate,
   listCompanyTemplates,
@@ -338,4 +356,5 @@ export const AssessmentController = {
   reviewAttemptIntegrity,
   publishAttemptScore,
   publishJobScores,
+  publishTemplateScores,
 };

@@ -5,14 +5,15 @@ import {
   adminListPaymentTransactions,
   adminReconcilePayment,
   adminRefundPayment,
+  downloadPaymentInvoicePdf,
   getMyPayments,
   getPaymentEntitlements,
-  getPaymentInvoice,
   getPaymentPlans,
   getPaymentStatus,
   initiatePayment,
 } from "@/api/payment.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
+import { triggerBrowserFileDownload } from "@/lib/cvBuilder";
 import type { PaymentListFilter, PaymentPlanCode } from "@/types";
 import { getApiErrorMessage } from "./hookUtils";
 
@@ -113,16 +114,9 @@ export const useInitiatePayment = () => {
 
 export const useOpenPaymentInvoice = () => {
   return useMutation({
-    mutationFn: (paymentId: string) => getPaymentInvoice(paymentId),
-    onSuccess: (response) => {
-      const url = response.data?.invoiceUrl;
-      if (!url) {
-        gooeyToast.error("Invoice Unavailable", {
-          description: "No invoice URL was returned for this transaction.",
-        });
-        return;
-      }
-      window.open(url, "_blank", "noopener,noreferrer");
+    mutationFn: (paymentId: string) => downloadPaymentInvoicePdf(paymentId),
+    onSuccess: ({ blob, filename }) => {
+      triggerBrowserFileDownload(blob, filename);
     },
     onError: (error: unknown) => {
       gooeyToast.error("Invoice Failed", {

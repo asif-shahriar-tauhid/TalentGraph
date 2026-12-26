@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { BrowserNotificationBridge } from "@/components/common/BrowserNotificationBridge";
 import { GooeyToaster } from "@/components/ui/goey-toaster";
 import { TalentGraphChatbot } from "@/components/chat/TalentGraphChatbot";
 import { GlobalHeader } from "@/components/layout/GlobalHeader";
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
     template: "%s | TalentGraph",
   },
   description: APP_DESCRIPTION,
+  manifest: "/manifest.json",
   icons: {
     icon: "/dark.svg",
   },
@@ -67,6 +69,7 @@ export default function RootLayout({
             {children}
           </div>
           <GooeyToaster />
+          <BrowserNotificationBridge />
           <TalentGraphChatbot />
         </Providers>
       </body>

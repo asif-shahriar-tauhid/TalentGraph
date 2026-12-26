@@ -1,8 +1,18 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { prisma } from "../../../lib/prisma";
+import type { NextFunction, Request, Response } from "express";
+import config from "../../../config";
 import type { BkashClient } from "../../../lib/bkash";
-import { generateInvoicePdf } from "../payment.invoice";
+import { cloudinary } from "../../../lib/cloudinary";
+import { prisma } from "../../../lib/prisma";
+import { AppError } from "../../../utils/AppError";
+import { AuthService } from "../../auth/auth.service";
+import { PaymentController } from "../payment.controller";
+import {
+  buildInvoiceDownloadPath,
+  generateInvoicePdf,
+  getOrCreateInvoice,
+} from "../payment.invoice";
 import {
   amountsMatch,
   buildAllowedOriginSet,
@@ -12,6 +22,7 @@ import {
   nextPaymentStatus,
   sanitiseGatewayPayload,
 } from "../payment.plans";
+import { PaymentRoutes } from "../payment.route";
 import { PaymentService } from "../payment.service";
 
 const origTx = prisma.$transaction;
@@ -22,6 +33,26 @@ const origCandidateProfile = prisma.candidateProfile;
 const origRecruiterProfile = prisma.recruiterProfile;
 const origCompany = prisma.company;
 const origNotification = prisma.notification;
+const origUser = prisma.user;
+const origFetch = globalThis.fetch;
+const origConfigCloudName = config.cloudinary_cloud_name;
+const origConfigApiKey = config.cloudinary_api_key;
+const origConfigApiSecret = config.cloudinary_api_secret;
+const origBkashVars = {
+  bkash_base_url: config.bkash_base_url,
+  bkash_app_key: config.bkash_app_key,
+  bkash_app_secret: config.bkash_app_secret,
+  bkash_username: config.bkash_username,
+  bkash_password: config.bkash_password,
+};
+const origCldConfig = (() => {
+  const current = cloudinary.config();
+  return {
+    cloud_name: current.cloud_name,
+    api_key: current.api_key,
+    api_secret: current.api_secret,
+  };
+})();
 
 afterEach(() => {
   (prisma as any).$transaction = origTx;
@@ -32,6 +63,17 @@ afterEach(() => {
   (prisma as any).recruiterProfile = origRecruiterProfile;
   (prisma as any).company = origCompany;
   (prisma as any).notification = origNotification;
+  (prisma as any).user = origUser;
+  globalThis.fetch = origFetch;
+  config.cloudinary_cloud_name = origConfigCloudName;
+  config.cloudinary_api_key = origConfigApiKey;
+  config.cloudinary_api_secret = origConfigApiSecret;
+  Object.assign(config, origBkashVars);
+  cloudinary.config({
+    cloud_name: origCldConfig.cloud_name,
+    api_key: origCldConfig.api_key,
+    api_secret: origCldConfig.api_secret,
+  });
 });
 
 const fixedClock = (iso = "2026-12-22T10:00:00.000Z") => ({
@@ -864,5 +906,532 @@ describe("PaymentService workflows", () => {
     );
     assert.equal(subUpdateData.status, undefined);
     assert.equal(finalTier, "PREMIUM");
+  });
+});
+
+interface MockResState {
+  res: Response;
+  statusCode: number;
+  headers: Map<string, string>;
+  body: unknown;
+}
+
+const createMockRes = (): MockResState => {
+  const state: MockResState = {
+    res: {} as Response,
+    statusCode: 0,
+    headers: new Map<string, string>(),
+    body: undefined,
+  };
+
+  state.res = {
+    setHeader(name: string, value: string | number | readonly string[]) {
+      state.headers.set(name.toLowerCase(), String(value));
+      return state.res;
+    },
+    status(code: number) {
+      state.statusCode = code;
+      return state.res;
+    },
+    json(payload: unknown) {
+      state.body = payload;
+      return state.res;
+    },
+    send(payload: unknown) {
+      state.body = payload;
+      return state.res;
+    },
+  } as unknown as Response;
+
+  return state;
+};
+
+const invokeExpressHandler = (
+  handler: (req: Request, res: Response, next: NextFunction) => unknown,
+  req: Partial<Request>,
+): Promise<{ nextError: unknown; resState: MockResState }> =>
+  new Promise((resolve) => {
+    const resState = createMockRes();
+    let settled = false;
+    const finish = (nextError: unknown) => {
+      if (settled) return;
+      settled = true;
+      resolve({ nextError, resState });
+    };
+
+    const origJson = resState.res.json;
+    const origSend = resState.res.send;
+    resState.res.json = ((payload: unknown) => {
+      const out = origJson.call(resState.res, payload);
+      finish(undefined);
+      return out;
+    }) as Response["json"];
+    resState.res.send = ((payload: unknown) => {
+      const out = origSend.call(resState.res, payload);
+      finish(undefined);
+      return out;
+    }) as Response["send"];
+
+    Promise.resolve(handler(req as Request, resState.res, finish)).catch(finish);
+  });
+
+const configureTestCloudinary = () => {
+  config.cloudinary_cloud_name = "demo-cloud";
+  config.cloudinary_api_key = "key-1";
+  config.cloudinary_api_secret = "secret-1";
+  cloudinary.config({
+    cloud_name: "demo-cloud",
+    api_key: "key-1",
+    api_secret: "secret-1",
+  });
+};
+
+const makeCompletedInvoiceTx = (overrides: Record<string, unknown> = {}) => {
+  const now = new Date("2026-12-22T10:00:00.000Z");
+  return {
+    id: "tx-inv-1",
+    merchantInvoiceNumber: "TG-inv-1",
+    planCode: "CANDIDATE_PREMIUM",
+    amount: "299.00",
+    currency: "BDT",
+    status: "COMPLETED",
+    gateway: "BKASH",
+    gatewayPaymentId: "BK-INV-1",
+    gatewayTransactionId: "TRX-INV-1",
+    invoiceUrl:
+      "https://res.cloudinary.com/demo-cloud/raw/upload/v1/talentgraph/invoices/TG-inv-1.pdf",
+    invoicePublicId: "talentgraph/invoices/TG-inv-1.pdf",
+    completedAt: now,
+    updatedAt: now,
+    candidate: {
+      userId: "u-1",
+      user: { name: "Test Candidate", email: "c@example.com" },
+    },
+    company: null,
+    ...overrides,
+  };
+};
+
+describe("Payment invoice download & signing", () => {
+  it("generates PDF directly for ?download=1 without calling Cloudinary, with sanitized filename and Accept negotiation", async () => {
+    configureTestCloudinary();
+    const tx = makeCompletedInvoiceTx({
+      merchantInvoiceNumber: '../TG inv\r\n"1',
+    });
+    let fetchCalled = false;
+
+    (prisma as any).transaction = {
+      findFirst: async () => tx,
+      findUnique: async () => tx,
+    };
+    globalThis.fetch = async () => {
+      fetchCalled = true;
+      throw new Error("Cloudinary fetch must be skipped for ?download=1");
+    };
+
+    const downloadOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: { download: "1" },
+      headers: {},
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(downloadOut.nextError, undefined);
+    assert.equal(fetchCalled, false);
+    assert.equal(downloadOut.resState.statusCode, 200);
+    assert.equal(downloadOut.resState.headers.get("content-type"), "application/pdf");
+    assert.equal(downloadOut.resState.headers.get("cache-control"), "no-store");
+    assert.equal(
+      downloadOut.resState.headers.get("content-disposition"),
+      'attachment; filename="TG_inv_1.pdf"',
+    );
+    assert.equal(Buffer.isBuffer(downloadOut.resState.body), true);
+    const pdfBuf = downloadOut.resState.body as Buffer;
+    assert.ok(pdfBuf.length > 500);
+    assert.equal(pdfBuf.subarray(0, 5).toString("ascii"), "%PDF-");
+
+    const acceptPdfOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/pdf" },
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(acceptPdfOut.nextError, undefined);
+    assert.equal(fetchCalled, false);
+    assert.equal(acceptPdfOut.resState.statusCode, 200);
+    assert.equal(acceptPdfOut.resState.headers.get("content-type"), "application/pdf");
+    assert.equal(Buffer.isBuffer(acceptPdfOut.resState.body), true);
+
+    const acceptJsonOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/json, application/pdf;q=0.5" },
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(acceptJsonOut.nextError, undefined);
+    assert.equal(acceptJsonOut.resState.statusCode, 200);
+    assert.equal((acceptJsonOut.resState.body as { success: boolean }).success, true);
+  });
+
+  it("generates PDF directly for ?download=1 even when Cloudinary throws 401/timeout and bKash is unconfigured", async () => {
+    configureTestCloudinary();
+    config.bkash_base_url = "";
+    config.bkash_app_key = "";
+    config.bkash_app_secret = "";
+    config.bkash_username = "";
+    config.bkash_password = "";
+
+    const tx = makeCompletedInvoiceTx({
+      id: "tx-401",
+      merchantInvoiceNumber: "TG-401-1",
+    });
+
+    (prisma as any).transaction = {
+      findFirst: async () => tx,
+      findUnique: async () => tx,
+    };
+    globalThis.fetch = async () => {
+      throw new DOMException("Timed out", "TimeoutError");
+    };
+
+    const out = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-401" },
+      query: { download: "1" },
+      headers: {},
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+
+    assert.equal(out.nextError, undefined);
+    assert.equal(out.resState.statusCode, 200);
+    assert.equal(out.resState.headers.get("content-type"), "application/pdf");
+    assert.equal(
+      out.resState.headers.get("content-disposition"),
+      'attachment; filename="TG-401-1.pdf"',
+    );
+    const pdfBuf = out.resState.body as Buffer;
+    assert.ok(pdfBuf.length > 500);
+    assert.equal(pdfBuf.subarray(0, 5).toString("ascii"), "%PDF-");
+  });
+
+  it("falls back to backend ?download=1 URL in JSON mode when Cloudinary upload throws or credentials are missing", async () => {
+    const missingUrlTx = makeCompletedInvoiceTx({
+      id: "tx-cld-fail",
+      merchantInvoiceNumber: "TG-cld-fail",
+      invoiceUrl: null,
+      invoicePublicId: null,
+    });
+    (prisma as any).transaction = {
+      findFirst: async () => missingUrlTx,
+      findUnique: async () => missingUrlTx,
+    };
+
+    const uploadFailResult = await getOrCreateInvoice(
+      "tx-cld-fail",
+      { userId: "u-1", role: "CANDIDATE" },
+      {
+        uploadRaw: async () => {
+          throw new Error("Cloudinary 401 unauthorized");
+        },
+        deleteRaw: async () => {},
+      },
+    );
+    assert.equal(uploadFailResult.invoiceUrl, buildInvoiceDownloadPath("tx-cld-fail"));
+    assert.equal(uploadFailResult.invoicePublicId, null);
+
+    // Existing Cloudinary raw URL with missing credentials must NOT return unsigned res.cloudinary.com URL.
+    config.cloudinary_cloud_name = "";
+    config.cloudinary_api_key = "";
+    config.cloudinary_api_secret = "";
+    cloudinary.config({ cloud_name: "", api_key: "", api_secret: "" });
+
+    (prisma as any).transaction = {
+      findFirst: async () => makeCompletedInvoiceTx({ id: "tx-no-creds" }),
+    };
+    const noCredsResult = await getOrCreateInvoice("tx-no-creds", {
+      userId: "u-1",
+      role: "CANDIDATE",
+    });
+    assert.equal(noCredsResult.invoiceUrl, buildInvoiceDownloadPath("tx-no-creds"));
+  });
+
+  it("allows expired/FREE owner to download past COMPLETED invoice PDF, rejects 404 and PENDING/FAILED", async () => {
+    const tx = makeCompletedInvoiceTx({ id: "tx-past-ok", merchantInvoiceNumber: "TG-past-1" });
+    (prisma as any).transaction = {
+      findFirst: async () => tx,
+      findUnique: async () => tx,
+    };
+    const okOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-past-ok" },
+      query: { download: "1" },
+      headers: {},
+      user: { userId: "u-1", email: "c@example.com", name: "Expired Free User", role: "CANDIDATE" },
+    });
+    assert.equal(okOut.nextError, undefined);
+    assert.equal(okOut.resState.statusCode, 200);
+    assert.equal((okOut.resState.body as Buffer).subarray(0, 5).toString("ascii"), "%PDF-");
+
+    (prisma as any).transaction = { findFirst: async () => null };
+    const notFoundOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-missing" },
+      query: { download: "1" },
+      headers: {},
+      user: { userId: "u-1", email: "c@example.com", name: "User", role: "CANDIDATE" },
+    });
+    assert.ok(notFoundOut.nextError instanceof AppError);
+    assert.equal((notFoundOut.nextError as AppError).statusCode, 404);
+
+    for (const status of ["PENDING", "FAILED"]) {
+      (prisma as any).transaction = {
+        findFirst: async () => makeCompletedInvoiceTx({ id: `tx-${status}`, status }),
+      };
+      const rejected = await invokeExpressHandler(PaymentController.getInvoice, {
+        params: { paymentId: `tx-${status}` },
+        query: { download: "1" },
+        headers: {},
+        user: { userId: "u-1", email: "c@example.com", name: "User", role: "CANDIDATE" },
+      });
+      assert.ok(rejected.nextError instanceof AppError);
+      assert.equal((rejected.nextError as AppError).statusCode, 400);
+    }
+  });
+
+  it("signs Cloudinary raw invoiceUrl in JSON response without persisting signed URL and leaves non-Cloudinary URL untouched", async () => {
+    configureTestCloudinary();
+    const canonicalUrl =
+      "https://res.cloudinary.com/demo-cloud/raw/upload/v1/talentgraph/invoices/TG-new.pdf";
+
+    // Case A: stored Cloudinary raw URL
+    (prisma as any).transaction = {
+      findFirst: async () => makeCompletedInvoiceTx(),
+    };
+    const jsonOut = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/json" },
+      user: { userId: "u-1", email: "c@example.com", name: "Test Candidate", role: "CANDIDATE" },
+    });
+    assert.equal(jsonOut.nextError, undefined);
+    assert.equal(jsonOut.resState.statusCode, 200);
+    const envelope = jsonOut.resState.body as { success: boolean; data: { invoiceUrl: string } };
+    assert.equal(envelope.success, true);
+    assert.ok(envelope.data.invoiceUrl.startsWith("https://api.cloudinary.com/v1_1/demo-cloud/raw/download"));
+    assert.ok(envelope.data.invoiceUrl.includes("signature="));
+    assert.ok(envelope.data.invoiceUrl.includes("expires_at="));
+
+    // Case B: newly generated invoice persists canonical base URL, returns signed URL
+    let persistedInvoiceUrl: string | null = null;
+    const unpersistedTx = makeCompletedInvoiceTx({
+      id: "tx-new",
+      merchantInvoiceNumber: "TG-new",
+      invoiceUrl: null,
+      invoicePublicId: null,
+    });
+    (prisma as any).transaction = {
+      findFirst: async () => unpersistedTx,
+      findUnique: async () => unpersistedTx,
+      update: async (args: any) => {
+        persistedInvoiceUrl = args.data.invoiceUrl;
+        return { ...unpersistedTx, ...args.data };
+      },
+    };
+    const created = await getOrCreateInvoice(
+      "tx-new",
+      { userId: "u-1", role: "CANDIDATE" },
+      {
+        uploadRaw: async () => ({
+          secure_url: canonicalUrl,
+          public_id: "talentgraph/invoices/TG-new.pdf",
+        }),
+        deleteRaw: async () => {},
+      },
+    );
+    assert.equal(persistedInvoiceUrl, canonicalUrl);
+    assert.ok(created.invoiceUrl.startsWith("https://api.cloudinary.com/v1_1/demo-cloud/raw/download"));
+    assert.ok(created.invoiceUrl.includes("signature="));
+
+    // Case C: non-Cloudinary URL is returned untouched
+    const externalUrl = "https://cdn.example.com/invoices/TG-ext.pdf";
+    (prisma as any).transaction = {
+      findFirst: async () => makeCompletedInvoiceTx({ invoiceUrl: externalUrl }),
+    };
+    const extResult = await getOrCreateInvoice("tx-inv-1", {
+      userId: "u-1",
+      role: "CANDIDATE",
+    });
+    assert.equal(extResult.invoiceUrl, externalUrl);
+  });
+
+  it("rejects unauthenticated requests (401) and non-owner access (403) on both PDF and JSON paths", async () => {
+    const stack = (PaymentRoutes as unknown as {
+      stack: Array<{
+        route?: {
+          path: string;
+          methods: Record<string, boolean>;
+          stack: Array<{ handle: (req: Request, res: Response, next: NextFunction) => unknown }>;
+        };
+      }>;
+    }).stack;
+    const invoiceRoute = stack.find(
+      (layer) => layer.route?.path === "/:paymentId/invoice" && layer.route.methods.get,
+    )?.route;
+    assert.ok(invoiceRoute, "Expected GET /:paymentId/invoice route to be registered");
+
+    const authMw = invoiceRoute.stack[0]!.handle;
+    const unauth = await invokeExpressHandler(authMw, {
+      headers: {},
+      cookies: {},
+    });
+    assert.ok(unauth.nextError instanceof AppError);
+    assert.equal((unauth.nextError as AppError).statusCode, 401);
+
+    (prisma as any).transaction = {
+      findFirst: async () => makeCompletedInvoiceTx(),
+    };
+    const otherUser = {
+      userId: "u-other",
+      email: "other@example.com",
+      name: "Other User",
+      role: "CANDIDATE",
+    };
+
+    const forbiddenPdf = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: { download: "1" },
+      headers: {},
+      user: otherUser,
+    });
+    assert.ok(forbiddenPdf.nextError instanceof AppError);
+    assert.equal((forbiddenPdf.nextError as AppError).statusCode, 403);
+
+    const forbiddenJson = await invokeExpressHandler(PaymentController.getInvoice, {
+      params: { paymentId: "tx-inv-1" },
+      query: {},
+      headers: { accept: "application/json" },
+      user: otherUser,
+    });
+    assert.ok(forbiddenJson.nextError instanceof AppError);
+    assert.equal((forbiddenJson.nextError as AppError).statusCode, 403);
+  });
+});
+
+describe("Candidate subscription expiry sync BVA", () => {
+  const now = new Date("2026-12-26T00:00:00.000Z");
+
+  it("handles expiresAt boundary at now - 1s, now, and now + 1s", async () => {
+    for (const [label, offsetMs, expectedTier] of [
+      ["now - 1s", -1000, "FREE"],
+      ["now", 0, "FREE"],
+      ["now + 1s", 1000, "PREMIUM"],
+    ] as const) {
+      const expiresAt = new Date(now.getTime() + offsetMs);
+      let updatedTier: string | null = null;
+      const isExpired = expiresAt.getTime() <= now.getTime();
+      (prisma as any).subscription = {
+        updateMany: async () => ({ count: isExpired ? 1 : 0 }),
+        findMany: async () => (isExpired ? [] : [{ tier: "PREMIUM" }]),
+        findFirst: async () => (isExpired ? { id: "sub-1", currentPeriodEnd: expiresAt } : null),
+      };
+      (prisma as any).candidateProfile = {
+        update: async (args: any) => {
+          updatedTier = args.data.subscriptionTier;
+          return args.data;
+        },
+        findUnique: async () => ({ subscriptionTier: "PREMIUM" }),
+      };
+
+      const tier = await PaymentService.syncExpiredSubscriptionsForCandidate("cand-1", now);
+      assert.equal(tier, expectedTier, `unexpected tier for ${label}`);
+      assert.equal(updatedTier, expectedTier, `unexpected db update for ${label}`);
+    }
+  });
+
+  it("does NOT downgrade migrated PREMIUM profile with zero Subscription rows", async () => {
+    let updateCalled = false;
+    const warnings: unknown[][] = [];
+    const origWarn = console.warn;
+    console.warn = (...args: unknown[]) => warnings.push(args);
+    try {
+      (prisma as any).subscription = {
+        updateMany: async () => ({ count: 0 }),
+        findMany: async () => [],
+        findFirst: async () => null,
+      };
+      (prisma as any).candidateProfile = {
+        findUnique: async () => ({ subscriptionTier: "PREMIUM" }),
+        update: async () => {
+          updateCalled = true;
+          throw new Error("Must not overwrite migrated PREMIUM profile");
+        },
+      };
+
+      const tier = await PaymentService.syncExpiredSubscriptionsForCandidate("cand-migrated", now);
+      assert.equal(tier, "PREMIUM");
+      assert.equal(updateCalled, false);
+      assert.equal(warnings.length, 1);
+    } finally {
+      console.warn = origWarn;
+    }
+  });
+
+  it("downgrades expired PREMIUM to FREE on both AuthService.getMe and PaymentService.getEntitlements", async () => {
+    const expiredSub = {
+      id: "sub-exp",
+      tier: "PREMIUM",
+      status: "CANCELED",
+      currentPeriodStart: new Date("2026-11-26T00:00:00.000Z"),
+      currentPeriodEnd: new Date("2026-12-25T23:59:59.000Z"),
+    };
+    let dbTier = "PREMIUM";
+
+    (prisma as any).subscription = {
+      updateMany: async () => ({ count: 1 }),
+      findMany: async () => [],
+      findFirst: async (args: any) => {
+        if (args?.where?.status === "ACTIVE") return null;
+        return expiredSub;
+      },
+    };
+    (prisma as any).candidateProfile = {
+      findUnique: async () => ({
+        id: "cand-exp",
+        subscriptionTier: dbTier,
+        githubSyncCount: 1,
+        githubSyncResetAt: new Date("2027-01-01T00:00:00.000Z"),
+      }),
+      update: async (args: any) => {
+        dbTier = args.data.subscriptionTier;
+        return { subscriptionTier: dbTier };
+      },
+    };
+    (prisma as any).user = {
+      findUnique: async () => ({
+        id: "u-exp",
+        name: "Expired User",
+        email: "exp@example.com",
+        role: "CANDIDATE",
+        password: null,
+        githubId: "gh-1",
+        githubToken: "enc",
+        candidateProfile: { id: "cand-exp", subscriptionTier: dbTier },
+        recruiterProfile: null,
+      }),
+    };
+
+    const me = await AuthService.getMe(
+      { userId: "u-exp", email: "exp@example.com", name: "Expired User", role: "CANDIDATE" },
+      { clock: fixedClock(now.toISOString()) },
+    );
+    assert.equal(me.candidateProfile?.subscriptionTier, "FREE");
+    assert.equal(dbTier, "FREE");
+
+    const entitlements = await PaymentService.getEntitlements(
+      { userId: "u-exp", role: "CANDIDATE" },
+      { clock: fixedClock(now.toISOString()) },
+    );
+    assert.equal(entitlements.ownerType, "CANDIDATE");
+    assert.equal(entitlements.tier, "FREE");
+    assert.equal(entitlements.activeSubscription, null);
+    if (entitlements.ownerType === "CANDIDATE") {
+      assert.equal(entitlements.lastSubscription?.id, "sub-exp");
+    }
   });
 });

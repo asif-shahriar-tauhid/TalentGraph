@@ -3,9 +3,11 @@ import {
   adminUpdateAssessmentBan,
   getCompanyVerificationDetail,
   getSystemHealth,
+  listAdminJobs,
   listBackgroundJobs,
   listCompanyVerifications,
   listIntegrityAudits,
+  moderateAdminJob,
   rejectCompany,
   requestCompanyInfo,
   retryBackgroundJob,
@@ -13,9 +15,11 @@ import {
 } from "@/api/admin.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import type {
+  AdminJobModerationFilter,
   BackgroundJobFilter,
   CompanyVerificationFilter,
   IntegrityAuditFilter,
+  ModerateJobPayload,
   RejectCompanyPayload,
   RequestCompanyInfoPayload,
   UpdateAssessmentBanPayload,
@@ -220,5 +224,46 @@ export const useSystemHealth = (enabled = true) => {
     queryFn: () => getSystemHealth(),
     enabled,
     retry: false,
+  });
+};
+
+export const useAdminJobs = (
+  filters?: AdminJobModerationFilter,
+  enabled = true,
+) => {
+  return useQuery({
+    queryKey: ["admin-jobs", filters ?? {}],
+    queryFn: () => listAdminJobs(filters),
+    enabled,
+  });
+};
+
+export const useModerateAdminJob = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      payload,
+    }: {
+      jobId: string;
+      payload: ModerateJobPayload;
+    }) => moderateAdminJob(jobId, payload),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      gooeyToast.success("Moderation Decision Saved", {
+        description:
+          response.message || "Job status updated and recruiter notified.",
+      });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Moderation Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not record moderation decision.",
+        ),
+      });
+    },
   });
 };

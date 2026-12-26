@@ -22,6 +22,7 @@ import { CandidateProfileRoutes } from "./app/module/candidateProfile/candidateP
 import { ChatRoutes } from "./app/module/chat/chat.route";
 import { CompanyRoutes } from "./app/module/company/company.route";
 import { CvBuilderRoutes } from "./app/module/cvBuilder/cvBuilder.route";
+import { EmailPreferenceRoutes } from "./app/module/email/email.route";
 import { GithubRoutes } from "./app/module/github/github.route";
 import { JobRoutes, RecruiterJobRoutes } from "./app/module/job/job.route";
 import { NotificationRoutes } from "./app/module/notification/notification.route";
@@ -65,7 +66,11 @@ app.use(
       callback(new AppError(httpStatus.FORBIDDEN, `Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
-    exposedHeaders: ["Content-Disposition"],
+    exposedHeaders: [
+      "Content-Disposition",
+      "X-CV-Included-Count",
+      "X-CV-Skipped-Count",
+    ],
   }),
 );
 
@@ -105,6 +110,7 @@ app.use("/api/v1/recruiter/assessments", RecruiterAssessmentRoutes);
 app.use("/api/v1/recruiter", RecruiterApplicationRoutes);
 app.use("/api/v1/jobs", JobRoutes);
 app.use("/api/v1/notifications", NotificationRoutes);
+app.use("/api/v1/email-preferences", EmailPreferenceRoutes);
 app.use("/api/v1/payments", PaymentRoutes);
 app.use("/api/v1/admin", AdminRoutes);
 app.use("/api/v1/chat", ChatRoutes);

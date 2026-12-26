@@ -18,7 +18,11 @@ model User {
   deletedAt          DateTime?
   candidateProfile   CandidateProfile?
   recruiterProfile   RecruiterProfile?
-  notifications      Notification[]
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  notifications                  Notification[]
+  pushSubscriptions              PushSubscription[]
+  emailDeliveries                EmailDelivery[]
+  jobRecommendationEmailsEnabled Boolean            @default(false)
+  lastJobDigestSentAt            DateTime?
+  createdAt                      DateTime           @default(now())
+  updatedAt                      DateTime           @updatedAt
 }

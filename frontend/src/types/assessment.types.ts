@@ -60,6 +60,8 @@ export interface AssessmentTemplateSummary {
   maxPossibleScore?: number;
   jobs?: AssessmentTemplateJobSummary[];
   attemptCount?: number;
+  completedAttemptCount?: number;
+  publishedScoreCount?: number;
   pendingReviewCount?: number;
   flagCount?: number;
   snapshotCount?: number;
@@ -249,6 +251,7 @@ export interface RecruiterAttemptDetail {
   reviewedAt: string | null;
   startedAt: string;
   completedAt: string | null;
+  endsAt?: string | null;
   questionBreakdown: RecruiterQuestionBreakdownItem[];
   proctoring: {
     snapshots: RecruiterAttemptSnapshot[];
@@ -294,4 +297,47 @@ export interface PublishAttemptScoreResponse {
   totalScore: number;
   isScorePublished: boolean;
   scorePublishedAt: string | null;
+}
+
+export interface PublishTemplateScoresResponse {
+  templateId: string;
+  published: boolean;
+  updatedCount: number;
+}
+
+export interface CandidateAttemptAnswerOption {
+  id: string;
+  text: string;
+  marks?: number;
+}
+
+export interface CandidateAttemptAnswerItem {
+  questionId: string;
+  questionText: string;
+  selectedOptionId: string;
+  selectedOptionText: string;
+  timeTakenSecs: number;
+  score: number | null;
+  maxMarks: number | null;
+  options: CandidateAttemptAnswerOption[];
+}
+
+export interface CandidateAttemptResult {
+  attemptId: string;
+  applicationId: string;
+  job: {
+    id: string;
+    title: string;
+  };
+  applicationStatus: string;
+  status: AttemptStatus;
+  startedAt: string;
+  completedAt: string | null;
+  isScorePublished: boolean;
+  scorePublishedAt: string | null;
+  totalScore: number | null;
+  maxPossibleScore: number | null;
+  totalQuestions: number;
+  answeredCount: number;
+  answers: CandidateAttemptAnswerItem[];
 }

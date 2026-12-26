@@ -169,7 +169,7 @@ export default function CandidateEvaluationView({
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                 detail.status === btn.status
                   ? "bg-[#F97316] text-[#18181B]"
-                  : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white"
+                  : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#1F242D]"
               }`}
             >
               {btn.label}

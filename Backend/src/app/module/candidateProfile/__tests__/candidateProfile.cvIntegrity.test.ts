@@ -20,8 +20,10 @@ const makePdfFile = (name = "resume-v2.pdf"): Express.Multer.File =>
 
 describe("Finding 6: CV reference integrity on CandidateProfileService.uploadCV", () => {
   const origUserFind = prisma.user.findUnique;
+  const origProfileFind = prisma.candidateProfile.findUnique;
   const origProfileUpdate = prisma.candidateProfile.update;
   const origBgCreate = prisma.backgroundJob.create;
+  const origBgFindFirst = prisma.backgroundJob.findFirst;
   const origAppCount = prisma.application.count;
   const origTransaction = prisma.$transaction;
   const origUploadStream = cloudinary.uploader.upload_stream;
@@ -29,8 +31,10 @@ describe("Finding 6: CV reference integrity on CandidateProfileService.uploadCV"
 
   afterEach(() => {
     (prisma.user as any).findUnique = origUserFind;
+    (prisma.candidateProfile as any).findUnique = origProfileFind;
     (prisma.candidateProfile as any).update = origProfileUpdate;
     (prisma.backgroundJob as any).create = origBgCreate;
+    (prisma.backgroundJob as any).findFirst = origBgFindFirst;
     (prisma.application as any).count = origAppCount;
     (prisma as any).$transaction = origTransaction;
     (cloudinary.uploader as any).upload_stream = origUploadStream;
@@ -281,5 +285,67 @@ describe("Finding 6: CV reference integrity on CandidateProfileService.uploadCV"
       true,
     );
     assert.deepEqual(deleted, ["candidate_cvs/cv1.pdf"]);
+  });
+
+  it("uploadCV passes a sanitized unique .pdf public_id to storage.uploadRaw", async () => {
+    let capturedFolder = "";
+    let capturedOptions: Record<string, unknown> = {};
+    const fakeStorage = {
+      uploadRaw: async (_buf: Buffer, folder: string, options: Record<string, unknown> = {}) => {
+        capturedFolder = folder;
+        capturedOptions = options;
+        return {
+          secure_url: `https://res.cloudinary.com/demo/raw/upload/v1/${folder}/${String(options.public_id)}`,
+          public_id: `${folder}/${String(options.public_id)}`,
+        };
+      },
+      deleteRaw: async () => {},
+    };
+
+    (prisma.user as any).findUnique = async () => ({
+      id: "u1",
+      name: "Candidate One",
+      isDeleted: false,
+      candidateProfile: { id: "cp1", userId: "u1", name: "Candidate One", cvUrl: "", cvPublicId: "" },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [{ id: "cp1", cvUrl: "", cvPublicId: "" }],
+        candidateProfile: { update: async ({ data }: any) => ({ id: "cp1", ...data }) },
+        application: { count: async () => 0 },
+        backgroundJob: { create: async ({ data }: any) => ({ id: "bg-3", status: data.status }) },
+      });
+
+    await CandidateProfileService.uploadCV("u1", makePdfFile("My Resume (2026).pdf"), {
+      storage: fakeStorage,
+    });
+
+    assert.equal(capturedFolder, "candidate_cvs");
+    assert.equal(capturedOptions.resource_type, "raw");
+    assert.match(String(capturedOptions.public_id ?? ""), /^My_Resume_2026_[a-f0-9]{8}\.pdf$/);
+  });
+
+  it("getCVStatus returns NOT_UPLOADED with active cvUrl when latest parse job belongs to an older CV", async () => {
+    const newCvUrl = "https://res.cloudinary.com/demo/raw/upload/v2/candidate_cvs/Builder_CV_abcd1234.pdf";
+    (prisma.candidateProfile as any).findUnique = async () => ({
+      id: "cp1",
+      cvUrl: newCvUrl,
+    });
+    (prisma.backgroundJob as any).findFirst = async () => ({
+      id: "old-job",
+      status: "FAILED",
+      errorSummary: "Old parse failed",
+      payload: {
+        cvUrl: "https://res.cloudinary.com/demo/raw/upload/v1/candidate_cvs/old_hash",
+      },
+      createdAt: new Date("2026-12-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-12-01T00:01:00.000Z"),
+    });
+
+    const status = await CandidateProfileService.getCVStatus("u1");
+    assert.equal(status.status, "NOT_UPLOADED");
+    assert.equal(status.jobId, null);
+    assert.equal(status.cvUrl, newCvUrl);
+    assert.equal(status.errorSummary, null);
   });
 });

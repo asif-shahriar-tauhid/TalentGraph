@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -207,10 +208,12 @@ class PaymentTransactionsResult {
   const PaymentTransactionsResult({
     required this.transactions,
     this.subscription,
+    this.tier,
   });
 
   final List<PaymentTransactionModel> transactions;
   final SubscriptionInfoModel? subscription;
+  final String? tier;
 }
 
 abstract class PaymentRepository {
@@ -282,12 +285,18 @@ class DioPaymentRepository implements PaymentRepository {
       final transactions = _unwrapTransactionList(response.data);
 
       SubscriptionInfoModel? subscription;
+      String? tier;
       try {
         final entResponse = await _dioClient.authed.get<dynamic>(
           '/payments/entitlements',
         );
         final entMap = _unwrapDataMap(entResponse.data);
-        final rawSub = entMap?['activeSubscription'];
+        final rawTier = entMap?['tier']?.toString().trim().toUpperCase();
+        if (rawTier != null && rawTier.isNotEmpty) {
+          tier = rawTier;
+        }
+        final rawSub =
+            entMap?['activeSubscription'] ?? entMap?['lastSubscription'];
         if (rawSub is Map) {
           subscription = SubscriptionInfoModel.fromMap(
             Map<String, dynamic>.from(rawSub),
@@ -301,6 +310,7 @@ class DioPaymentRepository implements PaymentRepository {
       return PaymentTransactionsResult(
         transactions: transactions,
         subscription: subscription,
+        tier: tier,
       );
     } on PaymentException {
       rethrow;
@@ -312,32 +322,20 @@ class DioPaymentRepository implements PaymentRepository {
     }
   }
 
+  static bool _isPdfBytes(List<int> bytes) {
+    return bytes.length >= 5 &&
+        bytes[0] == 0x25 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x44 &&
+        bytes[3] == 0x46 &&
+        bytes[4] == 0x2D;
+  }
+
   @override
   Future<String> downloadReceiptPdf(String transactionId) async {
     final trimmedId = transactionId.trim();
     if (trimmedId.isEmpty) {
       throw const PaymentException('Invalid transaction ID.');
-    }
-
-    String invoiceUrl;
-    try {
-      final invoiceRes = await _dioClient.authed.get<dynamic>(
-        '/payments/${Uri.encodeComponent(trimmedId)}/invoice',
-      );
-      final map = _unwrapDataMap(invoiceRes.data);
-      invoiceUrl = (map?['invoiceUrl'] ?? '').toString().trim();
-      if (invoiceUrl.isEmpty) {
-        throw const PaymentException(
-          'Invoice PDF URL is unavailable for this transaction.',
-        );
-      }
-    } on PaymentException {
-      rethrow;
-    } on DioException catch (e) {
-      throw _toPaymentException(
-        e,
-        fallbackMessage: 'Could not retrieve receipt PDF. Please try again.',
-      );
     }
 
     final safeId = trimmedId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
@@ -350,34 +348,80 @@ class DioPaymentRepository implements PaymentRepository {
         '${receiptsDir.path}/TalentGraph-Receipt-${safeId.isNotEmpty ? safeId : 'payment'}.pdf';
     final file = File(filePath);
 
+    final List<int> primaryBytes;
     try {
-      // Use plain client so backend Bearer tokens are never sent to external storage URLs.
-      await _dioClient.plain.download(
-        invoiceUrl,
-        filePath,
+      final response = await _dioClient.authed.get<List<int>>(
+        '/payments/${Uri.encodeComponent(trimmedId)}/invoice',
+        queryParameters: const {'download': '1'},
         options: Options(
+          responseType: ResponseType.bytes,
           headers: const {'Accept': 'application/pdf'},
           receiveTimeout: const Duration(seconds: 30),
         ),
       );
-      if (!await file.exists() || await file.length() == 0) {
-        await _deleteIfExists(file);
-        throw const PaymentException(
-          'Downloaded receipt PDF was empty. Please try again.',
-        );
-      }
-      return filePath;
+      primaryBytes = response.data ?? const <int>[];
     } on PaymentException {
       rethrow;
     } on DioException catch (e) {
-      await _deleteIfExists(file);
       throw _toPaymentException(
         e,
-        fallbackMessage: 'Could not download receipt PDF. Please try again.',
+        fallbackMessage: 'Could not retrieve receipt PDF. Please try again.',
       );
-    } catch (e) {
+    }
+
+    List<int> pdfBytes;
+    if (_isPdfBytes(primaryBytes)) {
+      pdfBytes = primaryBytes;
+    } else {
+      // Legacy backend fallback: ?download=1 ignored, returned JSON with invoiceUrl.
+      String invoiceUrl;
+      try {
+        final decoded = jsonDecode(utf8.decode(primaryBytes));
+        final map = _unwrapDataMap(decoded);
+        invoiceUrl = (map?['invoiceUrl'] ?? '').toString().trim();
+      } catch (_) {
+        invoiceUrl = '';
+      }
+      if (invoiceUrl.isEmpty) {
+        throw const PaymentException(
+          'Could not download receipt PDF. Please try again.',
+        );
+      }
+
+      try {
+        // Use plain client so backend Bearer tokens are never sent to external storage URLs.
+        final externalRes = await _dioClient.plain.get<List<int>>(
+          invoiceUrl,
+          options: Options(
+            responseType: ResponseType.bytes,
+            headers: const {'Accept': 'application/pdf'},
+            receiveTimeout: const Duration(seconds: 30),
+          ),
+        );
+        pdfBytes = externalRes.data ?? const <int>[];
+      } on DioException catch (e) {
+        throw _toPaymentException(
+          e,
+          fallbackMessage: 'Could not download receipt PDF. Please try again.',
+          isExternalDownload: true,
+        );
+      }
+
+      if (!_isPdfBytes(pdfBytes)) {
+        throw const PaymentException(
+          'Could not download receipt PDF. Please try again.',
+        );
+      }
+    }
+
+    try {
+      await file.writeAsBytes(pdfBytes, flush: true);
+      return filePath;
+    } catch (_) {
       await _deleteIfExists(file);
-      throw PaymentException('Could not save receipt PDF: $e');
+      throw const PaymentException(
+        'Could not save receipt PDF on this device. Please try again.',
+      );
     }
   }
 
@@ -428,14 +472,26 @@ class DioPaymentRepository implements PaymentRepository {
   Never _toPaymentException(
     DioException e, {
     required String fallbackMessage,
+    bool isExternalDownload = false,
   }) {
     if (e.error is StaleSessionException) {
       throw e;
     }
 
     final statusCode = e.response?.statusCode;
+    if (isExternalDownload && (statusCode == 401 || statusCode == 403)) {
+      throw PaymentException(fallbackMessage, statusCode: statusCode);
+    }
+
     String? serverMessage;
-    final rawBody = e.response?.data;
+    dynamic rawBody = e.response?.data;
+    if (rawBody is List<int>) {
+      try {
+        rawBody = jsonDecode(utf8.decode(rawBody));
+      } catch (_) {
+        rawBody = null;
+      }
+    }
     if (rawBody is Map) {
       final msg = rawBody['message'];
       if (msg is String && msg.trim().isNotEmpty) {
@@ -476,7 +532,7 @@ class DioPaymentRepository implements PaymentRepository {
 
     if (statusCode != null && statusCode >= 500) {
       throw PaymentException(
-        serverMessage ?? 'Server error. Please try again shortly.',
+        'Server error. Please try again shortly.',
         statusCode: statusCode,
       );
     }
@@ -492,7 +548,7 @@ class DioPaymentRepository implements PaymentRepository {
     }
 
     throw PaymentException(
-      serverMessage ?? fallbackMessage,
+      fallbackMessage,
       statusCode: statusCode,
     );
   }
@@ -540,14 +596,25 @@ final bkashWebAuthLauncherProvider =
               ),
     );
 
+/// Maps OpenFilex results to safe user-facing messages without leaking local paths.
+String sanitizeOpenFileError(ResultType type, [String? rawMessage]) =>
+    switch (type) {
+      ResultType.noAppToOpen =>
+        'No PDF viewer app is installed to open this receipt.',
+      ResultType.permissionDenied =>
+        'Permission denied while opening the receipt PDF.',
+      ResultType.fileNotFound =>
+        'Receipt PDF file could not be found. Please download it again.',
+      ResultType.error => 'Could not open receipt PDF on this device.',
+      ResultType.done => '',
+    };
+
 final receiptFileOpenerProvider = Provider<Future<void> Function(String path)>(
   (ref) => (String filePath) async {
     final result = await OpenFilex.open(filePath, type: 'application/pdf');
     if (result.type != ResultType.done) {
       throw PaymentException(
-        result.message.isNotEmpty
-            ? result.message
-            : 'No PDF viewer available to open this receipt.',
+        sanitizeOpenFileError(result.type, result.message),
       );
     }
   },

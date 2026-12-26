@@ -114,3 +114,21 @@ export const assertAnswerSubmitWindow = (
     );
   }
 };
+
+/**
+ * Prevents publishing marks while an assessment's scheduled window is still open.
+ */
+export const assertAssessmentWindowEndedForPublish = (
+  endsAtInput: Date | string | null | undefined,
+  now: Date = new Date(),
+): void => {
+  if (!endsAtInput) return;
+  const endsAt = endsAtInput instanceof Date ? endsAtInput : new Date(endsAtInput);
+  if (Number.isNaN(endsAt.getTime())) return;
+  if (now.getTime() < endsAt.getTime()) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Cannot publish marks before the assessment window ends.",
+    );
+  }
+};

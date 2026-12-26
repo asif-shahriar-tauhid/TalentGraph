@@ -142,6 +142,16 @@ export type Transaction = Prisma.TransactionModel
  */
 export type Notification = Prisma.NotificationModel
 /**
+ * Model PushSubscription
+ * 
+ */
+export type PushSubscription = Prisma.PushSubscriptionModel
+/**
+ * Model EmailDelivery
+ * 
+ */
+export type EmailDelivery = Prisma.EmailDeliveryModel
+/**
  * Model BackgroundJob
  * 
  */

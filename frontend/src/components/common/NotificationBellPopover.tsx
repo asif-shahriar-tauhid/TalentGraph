@@ -2,6 +2,8 @@
 
 import {
   Bell,
+  BellOff,
+  BellRing,
   Check,
   CheckCheck,
   ExternalLink,
@@ -17,6 +19,13 @@ import {
   useNotifications,
   useUnreadNotificationCount,
 } from "@/hooks";
+import {
+  DESKTOP_ALERTS_CHANGED_EVENT,
+  type DesktopAlertStatus,
+  disableDesktopAlerts,
+  enableDesktopAlerts,
+  getDesktopAlertStatus,
+} from "@/lib/browserNotifications";
 import type { NotificationItem, UserRole } from "@/types";
 
 interface NotificationBellPopoverProps {
@@ -42,6 +51,9 @@ export function NotificationBellPopover({
 }: NotificationBellPopoverProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const [alertStatus, setAlertStatus] =
+    useState<DesktopAlertStatus>("unsupported");
+  const [alertBusy, setAlertBusy] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const unreadQuery = useUnreadNotificationCount(enabled);
@@ -52,6 +64,24 @@ export function NotificationBellPopover({
 
   const unreadCount = unreadQuery.data?.data?.unreadCount ?? 0;
   const notifications = listQuery.data?.data ?? [];
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    const syncAlertStatus = () => {
+      void getDesktopAlertStatus().then((status) => {
+        if (active) setAlertStatus(status);
+      });
+    };
+    if (isOpen) {
+      syncAlertStatus();
+    }
+    window.addEventListener(DESKTOP_ALERTS_CHANGED_EVENT, syncAlertStatus);
+    return () => {
+      active = false;
+      window.removeEventListener(DESKTOP_ALERTS_CHANGED_EVENT, syncAlertStatus);
+    };
+  }, [enabled, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -93,6 +123,34 @@ export function NotificationBellPopover({
       window.open(target, "_blank", "noopener,noreferrer");
     }
   };
+
+  const handleToggleDesktopAlerts = async () => {
+    if (alertBusy || alertStatus === "unsupported" || alertStatus === "denied") {
+      return;
+    }
+    setAlertBusy(true);
+    try {
+      const nextStatus =
+        alertStatus === "disabled"
+          ? await enableDesktopAlerts()
+          : await disableDesktopAlerts();
+      setAlertStatus(nextStatus);
+    } finally {
+      setAlertBusy(false);
+    }
+  };
+
+  const alertCopy =
+    alertStatus === "background"
+      ? "Desktop alerts on (even when closed)"
+      : alertStatus === "tab-only"
+        ? "Tab alerts on (open tab)"
+        : alertStatus === "denied"
+          ? "Blocked in browser settings"
+          : "Get Windows / Linux desktop alerts";
+
+  const alertsActive =
+    alertStatus === "background" || alertStatus === "tab-only";
 
   return (
     <div className="relative" ref={containerRef}>
@@ -146,6 +204,46 @@ export function NotificationBellPopover({
               Mark all read
             </button>
           </div>
+
+          {alertStatus !== "unsupported" && (
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 text-[11px] dark:border-white/[0.06] dark:bg-[#121417]">
+              <div className="flex min-w-0 items-center gap-1.5 text-slate-600 dark:text-zinc-300">
+                {alertsActive ? (
+                  <BellRing
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  />
+                ) : alertStatus === "denied" ? (
+                  <BellOff
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                  />
+                ) : (
+                  <Bell
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-[#E85D04] dark:text-[#F97316]"
+                  />
+                )}
+                <span className="truncate">{alertCopy}</span>
+              </div>
+              {alertStatus !== "denied" && (
+                <button
+                  className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    alertsActive
+                      ? "border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-white/15 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10"
+                      : "bg-[#F97316] text-[#090D16] hover:bg-[#E85D04] hover:text-white"
+                  }`}
+                  disabled={alertBusy}
+                  onClick={() => {
+                    void handleToggleDesktopAlerts();
+                  }}
+                  type="button"
+                >
+                  {alertBusy ? "..." : alertsActive ? "Turn off" : "Enable"}
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="max-h-96 overflow-y-auto divide-y divide-slate-200 dark:divide-white/[0.06]">
             {listQuery.isLoading ? (

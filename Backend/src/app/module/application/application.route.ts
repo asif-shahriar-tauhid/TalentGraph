@@ -21,6 +21,13 @@ const compareCandidatesRateLimit = rateLimit({
   ipMax: 15,
   identity: (req) => req.user?.userId,
 });
+const bulkCvZipRateLimit = rateLimit({
+  name: "application-bulk-cv-zip",
+  windowSeconds: 15 * 60,
+  max: 15,
+  ipMax: 30,
+  identity: (req) => req.user?.userId,
+});
 
 applicationRouter.post(
   "/",
@@ -76,6 +83,13 @@ recruiterApplicationRouter.get(
   auth("RECRUITER", "SUB_RECRUITER"),
   recruiterApplicantsRateLimit,
   ApplicationController.getJobApplicantsForRecruiter,
+);
+
+recruiterApplicationRouter.get(
+  "/jobs/:jobId/cvs/zip",
+  auth("RECRUITER", "SUB_RECRUITER"),
+  bulkCvZipRateLimit,
+  ApplicationController.downloadJobApplicantCvsZip,
 );
 
 recruiterApplicationRouter.post(

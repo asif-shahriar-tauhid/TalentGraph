@@ -463,6 +463,20 @@ class FakeBackendAdapter implements HttpClientAdapter {
       );
     }
 
+    if (req.method == 'GET' && path == '/notifications/unread-count') {
+      final unreadCount =
+          notifications.where((n) => n['isRead'] != true).length;
+      return FakeHttpReply(
+        statusCode: 200,
+        body: {
+          'success': true,
+          'statusCode': 200,
+          'message': 'Unread notification count retrieved successfully.',
+          'data': {'unreadCount': unreadCount},
+        },
+      );
+    }
+
     final readMatch = RegExp(r'^/notifications/([^/]+)/read$').firstMatch(path);
     if (req.method == 'PATCH' && readMatch != null) {
       final id = readMatch.group(1)!;

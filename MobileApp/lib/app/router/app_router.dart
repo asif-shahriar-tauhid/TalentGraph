@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,9 +13,11 @@ import 'package:talentgraph/features/applications/presentation/applied_jobs_scre
 import 'package:talentgraph/features/applications/presentation/skill_percentiles_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_center_screen.dart';
 import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
+import 'package:talentgraph/features/notifications/presentation/unread_notifications_controller.dart';
 import 'package:talentgraph/features/profile/presentation/edit_candidate_profile_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
+import 'package:talentgraph/shared/widgets/notification_bell_icon.dart';
 import 'package:talentgraph/shared/widgets/primary_button.dart';
 import 'package:talentgraph/shared/widgets/tg_app_bar.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
@@ -70,6 +73,56 @@ String? redirectFor(String currentLocation, AuthState authState) {
   }
 }
 
+final scaffoldMessengerKeyProvider =
+    Provider<GlobalKey<ScaffoldMessengerState>>(
+      (ref) => GlobalKey<ScaffoldMessengerState>(),
+    );
+
+class _SnackBarClearingNavigatorObserver extends NavigatorObserver {
+  _SnackBarClearingNavigatorObserver(this._messengerKey);
+
+  final GlobalKey<ScaffoldMessengerState> _messengerKey;
+  bool _clearScheduled = false;
+
+  void _clearSnackBars() {
+    if (_clearScheduled) return;
+    _clearScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _clearScheduled = false;
+      final messenger = _messengerKey.currentState;
+      if (messenger != null && messenger.mounted) {
+        messenger.clearSnackBars();
+      }
+    });
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null) {
+      _clearSnackBars();
+    }
+    super.didPush(route, previousRoute);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _clearSnackBars();
+    super.didPop(route, previousRoute);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _clearSnackBars();
+    super.didRemove(route, previousRoute);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _clearSnackBars();
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+  }
+}
+
 final goRouterProvider = Provider<GoRouter>((ref) {
   // GoRouter is constructed once per container. Auth changes only notify
   // its refreshListenable so redirect re-evaluates (e.g. cached session
@@ -80,9 +133,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable.notify();
   });
 
+  final messengerKey = ref.watch(scaffoldMessengerKeyProvider);
+
   final router = GoRouter(
     initialLocation: '/welcome',
     refreshListenable: refreshListenable,
+    observers: [_SnackBarClearingNavigatorObserver(messengerKey)],
     redirect: (context, state) {
       final authState = ref.read(authControllerProvider);
       return redirectFor(state.matchedLocation, authState);
@@ -90,7 +146,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/welcome',
-        builder: (context, state) => const WelcomeScreen(),
+        pageBuilder:
+            (context, state) => const NoTransitionPage(child: WelcomeScreen()),
       ),
       GoRoute(
         path: '/oauth',
@@ -182,18 +239,46 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class _StatefulAppShell extends StatelessWidget {
+class _StatefulAppShell extends ConsumerStatefulWidget {
   const _StatefulAppShell({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  @override
+  ConsumerState<_StatefulAppShell> createState() => _StatefulAppShellState();
+}
+
+class _StatefulAppShellState extends ConsumerState<_StatefulAppShell>
+    with WidgetsBindingObserver {
   static const MethodChannel _lifecycleChannel = MethodChannel(
     'com.groupf.talentgraph/app_lifecycle',
   );
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(unreadNotificationsProvider.notifier).refresh();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
     final currentIndex = navigationShell.currentIndex;
+    final hasUnread = ref.watch(unreadNotificationsProvider) > 0;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -214,25 +299,32 @@ class _StatefulAppShell extends StatelessWidget {
         bottomNavigationBar: NavigationBar(
           selectedIndex: currentIndex,
           onDestinationSelected: (index) {
+            ref.read(unreadNotificationsProvider.notifier).refresh();
             navigationShell.goBranch(
               index,
               initialLocation: index == currentIndex,
             );
           },
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.work_outline),
               selectedIcon: Icon(Icons.work),
               label: 'Jobs',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment),
               label: 'Assessments',
             ),
             NavigationDestination(
-              icon: Icon(Icons.notifications_outlined),
-              selectedIcon: Icon(Icons.notifications),
+              icon: NotificationBellIcon(
+                icon: Icons.notifications_outlined,
+                hasUnread: hasUnread,
+              ),
+              selectedIcon: NotificationBellIcon(
+                icon: Icons.notifications,
+                hasUnread: hasUnread,
+              ),
               label: 'Notifications',
             ),
           ],
@@ -248,7 +340,6 @@ class WelcomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authControllerProvider);
-    debugPrint('>>> 3. WelcomeScreen build | authState=$authState');
     final controller = ref.read(authControllerProvider.notifier);
     final tokens = Theme.of(context).extension<TgColors>()!;
 
@@ -629,12 +720,11 @@ class WelcomeScreen extends ConsumerWidget {
   ) {
     switch (authState) {
       case AuthBootstrapping():
-        return const Center(
-          child: SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+      case AuthSignedIn():
+        return const PrimaryButton(
+          label: 'Checking session…',
+          loading: true,
+          onPressed: null,
         );
       case AuthSignedOut():
         return Column(
@@ -687,8 +777,6 @@ class WelcomeScreen extends ConsumerWidget {
           loading: true,
           onPressed: null,
         );
-      case AuthSignedIn():
-        return const SizedBox.shrink();
     }
   }
 }

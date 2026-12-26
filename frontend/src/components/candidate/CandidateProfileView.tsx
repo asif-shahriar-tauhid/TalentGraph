@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   CloudUpload,
+  Download,
   ExternalLink,
   FileText,
   GraduationCap,
@@ -32,8 +33,22 @@ import {
   type FormEvent,
 } from "react";
 import { getGithubAuthUrl } from "@/api/auth.api";
+import {
+  downloadCandidateProfileCv,
+  openCandidateProfileCv,
+} from "@/api/candidate.api";
 import { GithubIcon } from "@/asset/svg/GithubIcon";
 import { UserAvatar } from "@/components/common/UserAvatar";
+import {
+  linksRecordToRows,
+  MAX_PLATFORM_NAME_LENGTH,
+  MAX_PROFILE_LINK_URL_LENGTH,
+  MAX_PROFILE_LINKS,
+  parseProfileCvDisplay,
+  PROFILE_LINK_PRESETS,
+  validateAndBuildProfileLinks,
+  type ProfileLinkRow,
+} from "@/lib/candidateProfile";
 import { normalizeHttpUrl } from "@/lib/url";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
@@ -59,9 +74,6 @@ const MAX_SELECTED_REPOS = 6;
 interface ProfileDraft {
   name: string;
   headline: string;
-  github: string;
-  linkedin: string;
-  portfolio: string;
 }
 
 interface RepoDraftItem {
@@ -136,6 +148,11 @@ export function CandidateProfileView() {
   const [educationOverrides, setEducationOverrides] = useState<
     EducationItem[] | null
   >(null);
+  const [linkRowsOverride, setLinkRowsOverride] = useState<
+    ProfileLinkRow[] | null
+  >(null);
+  const [linksError, setLinksError] = useState("");
+  const nextLinkIdRef = useRef(1);
   const [showProfilePreview, setShowProfilePreview] = useState(false);
 
   const [educationDraft, setEducationDraft] = useState({
@@ -150,6 +167,9 @@ export function CandidateProfileView() {
 
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [cvError, setCvError] = useState("");
+  const [cvActionPending, setCvActionPending] = useState<
+    "view" | "download" | null
+  >(null);
   const cvInputRef = useRef<HTMLInputElement>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
@@ -166,10 +186,6 @@ export function CandidateProfileView() {
     () => ({
       name: draftOverrides?.name ?? remoteProfile?.name ?? user?.name ?? "",
       headline: draftOverrides?.headline ?? remoteProfile?.headline ?? "",
-      github: draftOverrides?.github ?? remoteProfile?.links?.github ?? "",
-      linkedin: draftOverrides?.linkedin ?? remoteProfile?.links?.linkedin ?? "",
-      portfolio:
-        draftOverrides?.portfolio ?? remoteProfile?.links?.portfolio ?? "",
     }),
     [draftOverrides, remoteProfile, user?.name],
   );
@@ -180,8 +196,15 @@ export function CandidateProfileView() {
     [educationOverrides, remoteProfile?.education],
   );
 
+  const linkRows = useMemo(
+    () => linkRowsOverride ?? linksRecordToRows(remoteProfile?.links),
+    [linkRowsOverride, remoteProfile?.links],
+  );
+
   const isProfileDirty =
-    draftOverrides !== null || educationOverrides !== null;
+    draftOverrides !== null ||
+    educationOverrides !== null ||
+    linkRowsOverride !== null;
 
   const repoList = useMemo<RepoDraftItem[]>(() => {
     const remote = (reposRes?.data ?? []).map((repo) => ({
@@ -227,10 +250,40 @@ export function CandidateProfileView() {
     activeSyncJob?.status === "PENDING" ||
     activeSyncJob?.status === "PROCESSING";
   const verifiedSkills = remoteProfile?.verifiedSkills ?? [];
-  const cvUrl = cvStatusRes?.data?.cvUrl || remoteProfile?.cvUrl || "";
+  const cvUrl = (remoteProfile?.cvUrl || cvStatusRes?.data?.cvUrl || "").trim();
+  const cvDisplay = useMemo(
+    () => parseProfileCvDisplay(cvUrl, draft.name || user?.name),
+    [cvUrl, draft.name, user?.name],
+  );
 
   const updateField = (field: keyof ProfileDraft, value: string) => {
     setDraftOverrides((prev) => ({ ...(prev ?? {}), [field]: value }));
+  };
+
+  const addLinkRow = () => {
+    if (linkRows.length >= MAX_PROFILE_LINKS) return;
+    const newId = `link-new-${nextLinkIdRef.current}`;
+    nextLinkIdRef.current += 1;
+    setLinkRowsOverride([...linkRows, { id: newId, platform: "", url: "" }]);
+    setLinksError("");
+  };
+
+  const updateLinkRow = (
+    rowId: string,
+    field: "platform" | "url",
+    value: string,
+  ) => {
+    setLinkRowsOverride(
+      linkRows.map((row) =>
+        row.id === rowId ? { ...row, [field]: value } : row,
+      ),
+    );
+    if (linksError) setLinksError("");
+  };
+
+  const removeLinkRow = (rowId: string) => {
+    setLinkRowsOverride(linkRows.filter((row) => row.id !== rowId));
+    if (linksError) setLinksError("");
   };
 
   const handleSaveProfile = async (event?: FormEvent<HTMLFormElement>) => {
@@ -243,13 +296,16 @@ export function CandidateProfileView() {
       return;
     }
 
-    const linksPayload: Record<string, string> = {};
-    const github = normalizeHttpUrl(draft.github);
-    const linkedin = normalizeHttpUrl(draft.linkedin);
-    const portfolio = normalizeHttpUrl(draft.portfolio);
-    if (github) linksPayload.github = github;
-    if (linkedin) linksPayload.linkedin = linkedin;
-    if (portfolio) linksPayload.portfolio = portfolio;
+    const { links: linksPayload, error: linkValidationError } =
+      validateAndBuildProfileLinks(linkRows);
+    if (linkValidationError) {
+      setLinksError(linkValidationError);
+      gooeyToast.error("Invalid Portfolio Link", {
+        description: linkValidationError,
+      });
+      return;
+    }
+    setLinksError("");
 
     try {
       const ops: Promise<unknown>[] = [];
@@ -266,8 +322,46 @@ export function CandidateProfileView() {
       await Promise.all(ops);
       setDraftOverrides(null);
       setEducationOverrides(null);
+      setLinkRowsOverride(null);
+      setLinksError("");
     } catch {
       // Toasts are handled inside hooks
+    }
+  };
+
+  const handleViewCv = async () => {
+    if (!cvUrl || cvActionPending) return;
+    setCvActionPending("view");
+    try {
+      const outcome = await openCandidateProfileCv();
+      if (outcome === "downloaded") {
+        gooeyToast.success("CV Downloaded", {
+          description: "DOCX files open in your document editor after download.",
+        });
+      }
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Could not open your CV.";
+      gooeyToast.error("Failed to Open CV", { description: message });
+    } finally {
+      setCvActionPending(null);
+    }
+  };
+
+  const handleDownloadCv = async () => {
+    if (!cvUrl || cvActionPending) return;
+    setCvActionPending("download");
+    try {
+      const fileName = await downloadCandidateProfileCv();
+      gooeyToast.success("CV Downloaded", {
+        description: `Saved ${fileName} to your device.`,
+      });
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Could not download your CV.";
+      gooeyToast.error("Failed to Download CV", { description: message });
+    } finally {
+      setCvActionPending(null);
     }
   };
 
@@ -816,44 +910,114 @@ export function CandidateProfileView() {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Link2
-                      aria-hidden="true"
-                      className="size-4 text-[#E85D04] dark:text-[#F97316]"
-                    />
-                    <h3 className="text-sm font-semibold">
-                      Public Portfolio Links
-                    </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Link2
+                        aria-hidden="true"
+                        className="size-4 text-[#E85D04] dark:text-[#F97316]"
+                      />
+                      <h3 className="text-sm font-semibold">
+                        Public Portfolio Links
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-slate-600 dark:text-zinc-400">
+                        {linkRows.length} / {MAX_PROFILE_LINKS}
+                      </span>
+                      <button
+                        className={`${secondaryButtonClass} min-h-8 px-2.5 py-1 text-xs`}
+                        disabled={linkRows.length >= MAX_PROFILE_LINKS}
+                        onClick={addLinkRow}
+                        type="button"
+                      >
+                        <Plus aria-hidden="true" className="size-3.5" />
+                        Add link
+                      </button>
+                    </div>
                   </div>
-                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      aria-label="GitHub profile URL"
-                      className={inputClass}
-                      inputMode="url"
-                      onChange={(e) => updateField("github", e.target.value)}
-                      placeholder="https://github.com/username"
-                      type="text"
-                      value={draft.github}
-                    />
-                    <input
-                      aria-label="LinkedIn profile URL"
-                      className={inputClass}
-                      inputMode="url"
-                      onChange={(e) => updateField("linkedin", e.target.value)}
-                      placeholder="https://linkedin.com/in/username"
-                      type="text"
-                      value={draft.linkedin}
-                    />
-                    <input
-                      aria-label="Portfolio or website URL"
-                      className={`${inputClass} sm:col-span-2`}
-                      inputMode="url"
-                      onChange={(e) => updateField("portfolio", e.target.value)}
-                      placeholder="https://your-portfolio.dev"
-                      type="text"
-                      value={draft.portfolio}
-                    />
-                  </div>
+                  <datalist id="profile-link-platforms">
+                    {PROFILE_LINK_PRESETS.map((preset) => (
+                      <option key={preset} value={preset} />
+                    ))}
+                  </datalist>
+                  {linkRows.length === 0 ? (
+                    <p
+                      className={`rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] px-3 py-3 text-center text-xs dark:border-white/15 dark:bg-[#0B0C0E] ${quietTextClass}`}
+                    >
+                      No links added yet. Click &ldquo;Add link&rdquo; to add
+                      GitHub, LinkedIn, Facebook, Portfolio, or any custom
+                      platform.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {linkRows.map((row, idx) => (
+                        <div
+                          className="grid min-w-0 grid-cols-1 items-end gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] dark:border-white/[0.08] dark:bg-[#0B0C0E]"
+                          key={row.id}
+                        >
+                          <div className="min-w-0">
+                            <label
+                              className={fieldLabelClass}
+                              htmlFor={`profile-link-platform-${row.id}`}
+                            >
+                              Platform name
+                            </label>
+                            <input
+                              className={inputClass}
+                              id={`profile-link-platform-${row.id}`}
+                              list="profile-link-platforms"
+                              maxLength={MAX_PLATFORM_NAME_LENGTH}
+                              onChange={(e) =>
+                                updateLinkRow(row.id, "platform", e.target.value)
+                              }
+                              placeholder="e.g. GitHub, Facebook"
+                              type="text"
+                              value={row.platform}
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <label
+                              className={fieldLabelClass}
+                              htmlFor={`profile-link-url-${row.id}`}
+                            >
+                              Link URL
+                            </label>
+                            <input
+                              className={inputClass}
+                              id={`profile-link-url-${row.id}`}
+                              inputMode="url"
+                              maxLength={MAX_PROFILE_LINK_URL_LENGTH}
+                              onChange={(e) =>
+                                updateLinkRow(row.id, "url", e.target.value)
+                              }
+                              placeholder="https://..."
+                              type="text"
+                              value={row.url}
+                            />
+                          </div>
+                          <button
+                            aria-label={`Remove ${row.platform.trim() || `link ${idx + 1}`}`}
+                            className="inline-flex h-[38px] w-full shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-slate-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] sm:w-[38px] dark:border-white/10 dark:bg-[#121417] dark:text-zinc-400 dark:hover:border-red-500/40 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+                            onClick={() => removeLinkRow(row.id)}
+                            type="button"
+                          >
+                            <Trash2 aria-hidden="true" className="size-4" />
+                            <span className="ml-1.5 text-xs font-medium sm:sr-only">
+                              Remove
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {linksError && (
+                    <p
+                      className="text-xs font-medium text-red-700 dark:text-red-300"
+                      role="alert"
+                    >
+                      {linksError}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-white/10">
@@ -901,13 +1065,13 @@ export function CandidateProfileView() {
                   </Link>
                   <span
                     className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                      cvStatusValue === "COMPLETED"
-                        ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-                        : cvStatusValue === "FAILED"
-                          ? "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200"
-                          : cvStatusValue === "PENDING" ||
-                              cvStatusValue === "PROCESSING"
-                            ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                      cvStatusValue === "FAILED"
+                        ? "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200"
+                        : cvStatusValue === "PENDING" ||
+                            cvStatusValue === "PROCESSING"
+                          ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"
+                          : cvStatusValue === "COMPLETED" || cvUrl
+                            ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
                             : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
                     }`}
                   >
@@ -919,7 +1083,7 @@ export function CandidateProfileView() {
                         : cvStatusValue === "FAILED"
                           ? "Parse failed"
                           : cvUrl
-                            ? "Uploaded"
+                            ? "Active CV"
                             : "No CV uploaded"}
                   </span>
                 </div>
@@ -932,13 +1096,20 @@ export function CandidateProfileView() {
                       <FileText aria-hidden="true" className="size-5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="break-all text-sm font-semibold">
-                        Active CV Document
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="break-words text-sm font-semibold">
+                          {cvDisplay.fileName}
+                        </p>
+                        {cvDisplay.format && (
+                          <span className="inline-flex shrink-0 items-center rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-200">
+                            {cvDisplay.format}
+                          </span>
+                        )}
+                      </div>
                       <p className={quietTextClass}>
                         {cvStatusRes?.data?.updatedAt
                           ? `Updated ${new Date(cvStatusRes.data.updatedAt).toLocaleString()}`
-                          : "Stored on your candidate profile"}
+                          : "Active CV saved to your profile"}
                       </p>
                       {cvStatusRes?.data?.errorSummary && (
                         <p className="mt-1 text-xs text-red-700 dark:text-red-300">
@@ -947,15 +1118,40 @@ export function CandidateProfileView() {
                       )}
                     </div>
                   </div>
-                  <a
-                    className={secondaryButtonClass}
-                    href={cvUrl}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    <ExternalLink aria-hidden="true" className="size-4" />
-                    View CV
-                  </a>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      className={secondaryButtonClass}
+                      disabled={cvActionPending !== null}
+                      onClick={() => void handleViewCv()}
+                      type="button"
+                    >
+                      {cvActionPending === "view" ? (
+                        <LoaderCircle
+                          aria-hidden="true"
+                          className="size-4 animate-spin"
+                        />
+                      ) : (
+                        <ExternalLink aria-hidden="true" className="size-4" />
+                      )}
+                      View CV
+                    </button>
+                    <button
+                      className={secondaryButtonClass}
+                      disabled={cvActionPending !== null}
+                      onClick={() => void handleDownloadCv()}
+                      type="button"
+                    >
+                      {cvActionPending === "download" ? (
+                        <LoaderCircle
+                          aria-hidden="true"
+                          className="size-4 animate-spin"
+                        />
+                      ) : (
+                        <Download aria-hidden="true" className="size-4" />
+                      )}
+                      Download
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="mb-4 rounded-lg border border-dashed border-slate-300 bg-[#F8FAFC] px-4 py-5 text-center dark:border-white/15 dark:bg-[#0B0C0E]">
@@ -1483,6 +1679,31 @@ export function CandidateProfileView() {
                           )}
                       </li>
                     ))}
+                  </ul>
+                </div>
+              )}
+              {linkRows.some((r) => r.platform.trim() && r.url.trim()) && (
+                <div>
+                  <h3 className="font-semibold">Public links</h3>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {linkRows
+                      .filter((r) => r.platform.trim() && r.url.trim())
+                      .map((row) => (
+                        <li key={row.id}>
+                          <a
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#B94F0B] hover:underline dark:border-white/10 dark:bg-[#0B0C0E] dark:text-orange-300"
+                            href={normalizeHttpUrl(row.url)}
+                            rel="noreferrer"
+                            target="_blank"
+                          >
+                            {row.platform.trim()}
+                            <ExternalLink
+                              aria-hidden="true"
+                              className="size-3 shrink-0"
+                            />
+                          </a>
+                        </li>
+                      ))}
                   </ul>
                 </div>
               )}

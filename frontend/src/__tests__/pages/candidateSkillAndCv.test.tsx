@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CandidateSkillGraphView } from "@/components/candidate/CandidateSkillGraphView";
 import { CvBuilderView } from "@/components/candidate/cv-builder/CvBuilderView";
+import type { JobSkillGapResponse } from "@/types";
 import {
   createMockCandidateUser,
   createMockCvBootstrapData,
@@ -100,6 +101,107 @@ describe("Candidate SkillGraph and CV Builder", () => {
 
       render(<CandidateSkillGraphView />);
       expect(screen.getByText(/No verified skills yet/i)).toBeInTheDocument();
+    });
+
+    it("renders job skill gap cards without recommendation boxes", () => {
+      const mockGapData: JobSkillGapResponse = {
+        job: {
+          id: "job-gap-1",
+          title: "Senior Full-Stack Engineer",
+          companyName: "Northstar Labs",
+        },
+        summary: {
+          totalRequirements: 2,
+          metRequirements: 1,
+          missingEvidenceCount: 1,
+          hasEnoughCohortData: true,
+        },
+        gaps: [
+          {
+            skillId: "skill-ts",
+            skillName: "TypeScript",
+            category: "Languages",
+            weight: 30,
+            minThreshold: 70,
+            isPreferred: false,
+            candidateScore: 84,
+            isVerified: true,
+            evidenceCount: 3,
+            metThreshold: true,
+            gap: 0,
+            recommendation: "Continue contributing TypeScript PRs.",
+            percentile: {
+              skillId: "skill-ts",
+              skillName: "TypeScript",
+              percentile: 78,
+              isAvailable: true,
+              eligibleCohortSize: 25,
+              minCohortRequired: 10,
+            },
+          },
+          {
+            skillId: "skill-docker",
+            skillName: "Docker",
+            category: "DevOps",
+            weight: 20,
+            minThreshold: 60,
+            isPreferred: false,
+            candidateScore: 0,
+            isVerified: false,
+            evidenceCount: 0,
+            metThreshold: false,
+            gap: 60,
+            recommendation: "Add Dockerized projects to GitHub.",
+            percentile: {
+              skillId: "skill-docker",
+              skillName: "Docker",
+              percentile: null,
+              isAvailable: false,
+              eligibleCohortSize: 0,
+              minCohortRequired: 10,
+              badge: "Unverified",
+            },
+          },
+        ],
+      };
+
+      hooks.useSkillGapsForJob.mockReturnValue(
+        createQueryMock(wrapApiResponse(mockGapData)),
+      );
+
+      render(<CandidateSkillGraphView />);
+
+      expect(
+        screen.getByRole("heading", { name: "Job Skill Gap & Evidence Roadmap" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Target: Senior Full-Stack Engineer"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Verified evidence status and anonymized cohort percentiles for the selected job opening.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Grounded recommendations/i),
+      ).not.toBeInTheDocument();
+
+      expect(screen.getByText("TypeScript (30% weight)")).toBeInTheDocument();
+      expect(screen.getByText("Docker (20% weight)")).toBeInTheDocument();
+      expect(screen.getByText("Verified Evidence")).toBeInTheDocument();
+      expect(screen.getByText("No Verified Evidence")).toBeInTheDocument();
+      expect(screen.getByText("Verified Score: 84 / 100")).toBeInTheDocument();
+      expect(screen.getByText("Verified Score: --")).toBeInTheDocument();
+      expect(screen.getByText("Ahead of 78% of peers")).toBeInTheDocument();
+      expect(screen.getByText("Unverified")).toBeInTheDocument();
+
+      expect(screen.queryByText(/Recommendation:/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Continue contributing TypeScript PRs."),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Add Dockerized projects to GitHub."),
+      ).not.toBeInTheDocument();
     });
   });
 

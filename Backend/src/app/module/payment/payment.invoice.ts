@@ -1,10 +1,14 @@
 import httpStatus from "http-status";
 import PDFDocument from "pdfkit";
-import config from "../../config";
-import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
-import { transporter } from "../../lib/nodemailer";
+import {
+  cloudinary,
+  deleteFromCloudinary,
+  parseCloudinaryAssetFromUrl,
+  uploadToCloudinary,
+} from "../../lib/cloudinary";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
+import { EmailService } from "../email/email.service";
 import { PAYMENT_PLANS, type PaymentPlanCode, formatMoney } from "./payment.plans";
 
 export interface InvoiceData {
@@ -22,6 +26,9 @@ export interface InvoiceData {
   payerEmail: string;
   companyName?: string | null;
   paidAt: string;
+  userId?: string | null;
+  ownerType?: "CANDIDATE" | "COMPANY";
+  validUntilText?: string | null;
 }
 
 export interface InvoiceStorage {
@@ -112,13 +119,16 @@ export const buildInvoiceData = async (paymentId: string): Promise<InvoiceData> 
   const tx = await prisma.transaction.findUnique({
     where: { id: paymentId },
     include: {
-      candidate: { include: { user: { select: { name: true, email: true } } } },
+      candidate: { include: { user: { select: { id: true, name: true, email: true } } } },
       company: {
         include: {
           recruiters: {
-            include: { user: { select: { name: true, email: true, role: true } } },
+            include: { user: { select: { id: true, name: true, email: true, role: true } } },
           },
         },
+      },
+      subscription: {
+        select: { currentPeriodEnd: true },
       },
     },
   });
@@ -134,6 +144,16 @@ export const buildInvoiceData = async (paymentId: string): Promise<InvoiceData> 
 
   const payerName = tx.candidate?.user.name ?? primaryRecruiter?.user.name ?? "TalentGraph Customer";
   const payerEmail = tx.candidate?.user.email ?? primaryRecruiter?.user.email ?? "";
+  const userId = tx.candidate?.user.id ?? primaryRecruiter?.user.id ?? tx.initiatedByUserId ?? null;
+  const ownerType: "CANDIDATE" | "COMPANY" = tx.companyId ? "COMPANY" : "CANDIDATE";
+  const validUntilText = tx.subscription?.currentPeriodEnd
+    ? tx.subscription.currentPeriodEnd.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
 
   return {
     paymentId: tx.id,
@@ -150,6 +170,9 @@ export const buildInvoiceData = async (paymentId: string): Promise<InvoiceData> 
     payerEmail,
     companyName: tx.company?.name ?? null,
     paidAt: (tx.completedAt ?? tx.updatedAt).toISOString(),
+    userId,
+    ownerType,
+    validUntilText,
   };
 };
 
@@ -193,43 +216,88 @@ export const generateAndPersistInvoice = async (
 
 export const emailInvoiceReceipt = async (
   data: InvoiceData,
-  pdfBuffer: Buffer,
+  pdfBuffer?: Buffer | null,
 ): Promise<boolean> => {
-  if (!config.smtp_user || !config.smtp_password || !data.payerEmail) {
+  if (!data.payerEmail) {
     return false;
   }
 
-  await transporter.sendMail({
-    from: config.email_sender,
+  const invoiceUrl =
+    data.ownerType === "COMPANY" ? "/recruiter/billing" : "/candidate/subscription";
+
+  const result = await EmailService.sendPaymentReceipt({
+    userId: data.userId ?? null,
     to: data.payerEmail,
-    subject: `TalentGraph Payment Receipt — ${data.merchantInvoiceNumber}`,
-    text: [
-      `Hello ${data.payerName},`,
-      "",
-      `Your payment for ${data.planName} has been confirmed.`,
-      `Amount: ${data.currency} ${formatMoney(data.amount)}`,
-      `bKash Transaction ID: ${data.gatewayTransactionId ?? "N/A"}`,
-      `Invoice Number: ${data.merchantInvoiceNumber}`,
-      "",
-      "Your PDF receipt is attached.",
-    ].join("\n"),
-    attachments: [
-      {
-        filename: `${data.merchantInvoiceNumber}.pdf`,
-        content: pdfBuffer,
-        contentType: "application/pdf",
-      },
-    ],
+    recipientName: data.payerName,
+    planName: data.planName,
+    invoiceNumber: data.merchantInvoiceNumber,
+    amountFormatted: `${data.currency} ${formatMoney(data.amount)}`,
+    validUntilText: data.validUntilText ?? null,
+    invoiceUrl,
+    idempotencyKey: `payment_receipt:${data.paymentId}`,
+    attachments:
+      pdfBuffer && Buffer.isBuffer(pdfBuffer)
+        ? [
+            {
+              filename: sanitizeInvoiceFilename(data.merchantInvoiceNumber),
+              content: pdfBuffer,
+              contentType: "application/pdf",
+            },
+          ]
+        : undefined,
   });
 
-  return true;
+  return result.status === "SENT";
 };
 
-export const getOrCreateInvoice = async (
+const isPdfBuffer = (buffer: Buffer): boolean =>
+  buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+
+export const sanitizeInvoiceFilename = (merchantInvoiceNumber: string): string => {
+  const base = merchantInvoiceNumber
+    .replace(/\.pdf$/i, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^[_-]+|[_-]+$/g, "")
+    .slice(0, 80);
+  return `${base || "invoice"}.pdf`;
+};
+
+export const buildInvoiceDownloadPath = (paymentId: string): string =>
+  `/api/v1/payments/${encodeURIComponent(paymentId)}/invoice?download=1`;
+
+const resolveInvoiceUrl = (url: string, paymentId: string): string => {
+  const asset = parseCloudinaryAssetFromUrl(url);
+  if (!asset || asset.resourceType !== "raw") {
+    return url;
+  }
+
+  const cld = cloudinary.config();
+  if (
+    !cld.cloud_name ||
+    !cld.api_key ||
+    !cld.api_secret ||
+    asset.cloudName !== cld.cloud_name
+  ) {
+    return buildInvoiceDownloadPath(paymentId);
+  }
+
+  try {
+    const signed = cloudinary.utils.private_download_url(asset.publicId, "", {
+      resource_type: "raw",
+      type: asset.deliveryType,
+      expires_at: Math.floor(Date.now() / 1000) + 300,
+    });
+    return signed || buildInvoiceDownloadPath(paymentId);
+  } catch (err) {
+    console.warn(`[payment] Failed to sign invoice URL for ${paymentId}:`, err);
+    return buildInvoiceDownloadPath(paymentId);
+  }
+};
+
+const findAuthorizedCompletedTransaction = async (
   paymentId: string,
   user: { userId: string; role: string },
-  storage: InvoiceStorage = defaultInvoiceStorage,
-): Promise<{ paymentId: string; invoiceUrl: string; invoicePublicId: string | null }> => {
+) => {
   const tx = await prisma.transaction.findFirst({
     where: {
       OR: [
@@ -269,18 +337,65 @@ export const getOrCreateInvoice = async (
     );
   }
 
+  return tx;
+};
+
+export const getOrCreateInvoice = async (
+  paymentId: string,
+  user: { userId: string; role: string },
+  storage: InvoiceStorage = defaultInvoiceStorage,
+): Promise<{ paymentId: string; invoiceUrl: string; invoicePublicId: string | null }> => {
+  const tx = await findAuthorizedCompletedTransaction(paymentId, user);
+
   if (tx.invoiceUrl) {
     return {
       paymentId: tx.id,
-      invoiceUrl: tx.invoiceUrl,
+      invoiceUrl: resolveInvoiceUrl(tx.invoiceUrl, tx.id),
       invoicePublicId: tx.invoicePublicId,
     };
   }
 
-  const generated = await generateAndPersistInvoice(tx.id, storage);
-  return {
-    paymentId: tx.id,
-    invoiceUrl: generated.invoiceUrl,
-    invoicePublicId: generated.invoicePublicId,
-  };
+  try {
+    const generated = await generateAndPersistInvoice(tx.id, storage);
+    return {
+      paymentId: tx.id,
+      invoiceUrl: resolveInvoiceUrl(generated.invoiceUrl, tx.id),
+      invoicePublicId: generated.invoicePublicId,
+    };
+  } catch (err) {
+    console.warn(`[payment] Failed to upload invoice for ${tx.id}; falling back to direct download:`, err);
+    return {
+      paymentId: tx.id,
+      invoiceUrl: buildInvoiceDownloadPath(tx.id),
+      invoicePublicId: null,
+    };
+  }
+};
+
+export const getInvoicePdf = async (
+  paymentId: string,
+  user: { userId: string; role: string },
+): Promise<{ paymentId: string; filename: string; pdfBuffer: Buffer }> => {
+  const tx = await findAuthorizedCompletedTransaction(paymentId, user);
+  const filename = sanitizeInvoiceFilename(tx.merchantInvoiceNumber);
+
+  let pdfBuffer: Buffer;
+  try {
+    pdfBuffer = await generateInvoicePdf(await buildInvoiceData(tx.id));
+  } catch (err) {
+    console.warn(`[payment] Failed to generate invoice PDF for ${tx.id}:`, err);
+    throw new AppError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Unable to generate invoice PDF.",
+    );
+  }
+
+  if (pdfBuffer.length === 0 || !isPdfBuffer(pdfBuffer)) {
+    throw new AppError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Unable to generate invoice PDF.",
+    );
+  }
+
+  return { paymentId: tx.id, filename, pdfBuffer };
 };

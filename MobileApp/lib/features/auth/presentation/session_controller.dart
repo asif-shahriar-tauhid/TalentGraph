@@ -79,8 +79,8 @@ class SessionController extends Notifier<int> {
   ///    are discarded.
   /// 2. Best-effort server logout sending refreshToken via plain client.
   /// 3. Clears local tokens even if offline.
-  /// 4. Runs all registered feature cleanup hooks (bookmarks, premium, caches).
-  /// 5. Transitions auth state to signed out.
+  /// 4. Transitions auth state to signed out before cleanup invalidations run.
+  /// 5. Runs all registered feature cleanup hooks (bookmarks, premium, caches).
   Future<void> signOut({String? notice, bool revokeOnServer = true}) {
     final existing = _activeSignOut;
     if (existing != null) {
@@ -112,7 +112,7 @@ class SessionController extends Notifier<int> {
     }
 
     await auth.clearLocalSessionTokens();
-    await ref.read(sessionCleanupRegistryProvider).runCleanups(ref);
     auth.markSignedOut(notice: notice);
+    await ref.read(sessionCleanupRegistryProvider).runCleanups(ref);
   }
 }

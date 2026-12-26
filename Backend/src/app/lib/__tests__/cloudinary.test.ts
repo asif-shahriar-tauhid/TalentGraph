@@ -2,7 +2,9 @@ import "../../../test/setup";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  buildRawCvPublicId,
   detectDownloadedFileMetadata,
+  downloadCloudinaryOrRemoteFile,
   parseCloudinaryAssetFromUrl,
 } from "../cloudinary";
 
@@ -77,6 +79,27 @@ describe("parseCloudinaryAssetFromUrl", () => {
   });
 });
 
+describe("buildRawCvPublicId", () => {
+  it("preserves exact .pdf and .docx extensions and sanitizes filenames", () => {
+    const pdfId = buildRawCvPublicId("Ada Lovelace CV (2026)!.pdf", "pdf", "a1b2c3d4");
+    assert.equal(pdfId, "Ada_Lovelace_CV_2026_a1b2c3d4.pdf");
+
+    const docxId = buildRawCvPublicId("my/folder/Resume.docx", ".docx", "99ff0011");
+    assert.equal(docxId, "Resume_99ff0011.docx");
+  });
+
+  it("avoids double extensions, defaults empty names, and generates unique ids", () => {
+    const id1 = buildRawCvPublicId("candidate.pdf", ".pdf");
+    const id2 = buildRawCvPublicId("candidate.pdf", ".pdf");
+    assert.match(id1, /^candidate_[a-f0-9]{8}\.pdf$/);
+    assert.match(id2, /^candidate_[a-f0-9]{8}\.pdf$/);
+    assert.notEqual(id1, id2);
+
+    const fallback = buildRawCvPublicId("!!!", "docx", "deadbeef");
+    assert.equal(fallback, "Candidate_CV_deadbeef.docx");
+  });
+});
+
 describe("detectDownloadedFileMetadata", () => {
   it("detects PDF magic bytes and produces clean .pdf filename", () => {
     const pdfBuf = Buffer.from("%PDF-1.7\n...");
@@ -123,5 +146,28 @@ describe("detectDownloadedFileMetadata", () => {
     assert.equal(byHeader.contentType, "application/pdf");
     assert.equal(byHeader.extension, ".pdf");
     assert.equal(byHeader.filename, "Applicant_CV_2026.pdf");
+  });
+});
+
+describe("downloadCloudinaryOrRemoteFile", () => {
+  it("passes an AbortSignal timeout to fetch", async () => {
+    const origFetch = globalThis.fetch;
+    let receivedSignal: AbortSignal | undefined | null;
+    globalThis.fetch = async (_input, init) => {
+      receivedSignal = init?.signal;
+      return new Response(Buffer.from("%PDF-1.7\nok"), {
+        status: 200,
+        headers: { "content-type": "application/pdf" },
+      });
+    };
+    try {
+      const result = await downloadCloudinaryOrRemoteFile(
+        "https://cdn.example.com/invoices/test.pdf",
+      );
+      assert.equal(receivedSignal instanceof AbortSignal, true);
+      assert.equal(result.contentType, "application/pdf");
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

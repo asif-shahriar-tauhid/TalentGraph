@@ -79,6 +79,8 @@ Future<ProviderContainer> bootstrapAppContainer({
       ...extraOverrides,
     ],
   );
+  // Start token lookup in parallel with theme initialization to reduce welcome flash.
+  container.read(authControllerProvider);
   await container.read(themeControllerProvider.notifier).init();
   return container;
 }
@@ -101,9 +103,11 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goRouter = ref.watch(goRouterProvider);
+    final scaffoldMessengerKey = ref.watch(scaffoldMessengerKeyProvider);
     final themeMode = ref.watch(themeControllerProvider);
 
     return MaterialApp.router(
+      scaffoldMessengerKey: scaffoldMessengerKey,
       routerConfig: goRouter,
       title: 'TalentGraph',
       theme: lightTheme,

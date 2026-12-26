@@ -20,8 +20,18 @@ const requestCompanyInfoZodSchema = z.object({
     .max(1000, "Requested information details cannot exceed 1000 characters"),
 });
 
+const moderateJobZodSchema = z.object({
+  action: z.enum(["APPROVE", "REQUEST_REVISION", "SUSPEND"]),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Moderation justification must be at least 5 characters")
+    .max(1000, "Moderation justification cannot exceed 1000 characters"),
+});
+
 export const AdminValidation = {
   verifyCompanyZodSchema,
   rejectCompanyZodSchema,
   requestCompanyInfoZodSchema,
+  moderateJobZodSchema,
 };

@@ -24,8 +24,60 @@ describe("CandidateProfileValidation.updateCandidateProfileZodSchema", () => {
     }
   });
 
+  it("accepts custom platform link names (e.g. Facebook, Codeforces, LeetCode)", () => {
+    const res = CandidateProfileValidation.updateCandidateProfileZodSchema.safeParse({
+      links: {
+        GitHub: "https://github.com/octocat",
+        Facebook: "https://facebook.com/octocat",
+        Codeforces: "https://codeforces.com/profile/octocat",
+        "X / Twitter": "https://x.com/octocat",
+        "  LeetCode  ": "https://leetcode.com/octocat",
+      },
+    });
+    assert.equal(res.success, true);
+    if (res.success) {
+      assert.deepEqual(res.data.links, {
+        GitHub: "https://github.com/octocat",
+        Facebook: "https://facebook.com/octocat",
+        Codeforces: "https://codeforces.com/profile/octocat",
+        "X / Twitter": "https://x.com/octocat",
+        LeetCode: "https://leetcode.com/octocat",
+      });
+    }
+  });
+
+  it("rejects case-insensitive duplicate platform keys and forbidden prototype keys", () => {
+    const dup = CandidateProfileValidation.updateCandidateProfileZodSchema.safeParse({
+      links: {
+        Facebook: "https://facebook.com/one",
+        facebook: "https://facebook.com/two",
+      },
+    });
+    assert.equal(dup.success, false);
+
+    const protoKey = JSON.parse(
+      '{"links":{"__proto__":"https://example.com"}}',
+    ) as unknown;
+    assert.equal(
+      CandidateProfileValidation.updateCandidateProfileZodSchema.safeParse(protoKey).success,
+      false,
+    );
+    assert.equal(
+      CandidateProfileValidation.updateCandidateProfileZodSchema.safeParse({
+        links: { constructor: "https://example.com" },
+      }).success,
+      false,
+    );
+  });
+
   it("rejects javascript: or malformed URLs in links", () => {
-    for (const bad of ["javascript:alert(1)", "ftp://example.com", "not-a-url"]) {
+    for (const bad of [
+      "javascript:alert(1)",
+      "ftp://example.com",
+      "not-a-url",
+      "https://notahost",
+      "https://example.com/with space",
+    ]) {
       const res = CandidateProfileValidation.updateCandidateProfileZodSchema.safeParse({
         links: { website: bad },
       });

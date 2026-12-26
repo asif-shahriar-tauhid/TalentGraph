@@ -12,6 +12,7 @@ import {
   GitBranch,
   Link2,
   LockKeyhole,
+  Mail,
   Search,
   Shield,
   SlidersHorizontal,
@@ -26,11 +27,13 @@ import {
   useCandidateApplications,
   useCandidateProfile,
   useDeleteNotification,
+  useEmailPreferences,
   useGithubSyncStatus,
   useMarkAllNotificationsAsRead,
   useMarkNotificationAsRead,
   useNotifications,
   useUnreadNotificationCount,
+  useUpdateEmailPreferences,
 } from "@/hooks";
 import type { NotificationItem } from "@/types";
 
@@ -133,6 +136,13 @@ export function CandidateNotificationsView() {
   const profileQuery = useCandidateProfile();
   const syncStatusQuery = useGithubSyncStatus();
   const applicationsQuery = useCandidateApplications({ limit: 50 });
+  const emailPrefsQuery = useEmailPreferences();
+  const updateEmailPrefsMutation = useUpdateEmailPreferences();
+  const jobDigestEnabled = Boolean(
+    emailPrefsQuery.data?.data?.jobRecommendationEmailsEnabled,
+  );
+  const lastJobDigestSentAt =
+    emailPrefsQuery.data?.data?.lastJobDigestSentAt ?? null;
 
   const notifications = useMemo(
     () => notificationsQuery.data?.data ?? [],
@@ -651,6 +661,86 @@ export function CandidateNotificationsView() {
                   </span>
                 </div>
               </div>
+            </section>
+
+            <section
+              aria-labelledby="email-prefs-heading"
+              className={`${cardClassName} flex flex-col gap-3`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Mail
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-[#E85D04] dark:text-[#F97316]"
+                  />
+                  <h2
+                    className="text-sm font-bold text-[#090D16] dark:text-slate-100"
+                    id="email-prefs-heading"
+                  >
+                    Job recommendation emails
+                  </h2>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    jobDigestEnabled
+                      ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300"
+                  }`}
+                >
+                  {jobDigestEnabled ? "Opted in" : "Off"}
+                </span>
+              </div>
+
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                Opt in to receive a digest of open roles matching your verified
+                skills (max once per 7 days). Unsubscribe anytime.
+              </p>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg bg-[#F8FAFC] px-3 py-2.5 dark:bg-[#0B0C0E]">
+                <span className="text-xs font-semibold text-[#090D16] dark:text-slate-200">
+                  Weekly role digest
+                </span>
+                <button
+                  aria-checked={jobDigestEnabled}
+                  aria-label="Toggle job recommendation emails"
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] disabled:cursor-not-allowed disabled:opacity-50 ${
+                    jobDigestEnabled
+                      ? "border-[#E85D04] bg-[#F97316]"
+                      : "border-slate-300 bg-slate-200 dark:border-white/20 dark:bg-white/10"
+                  }`}
+                  disabled={
+                    emailPrefsQuery.isLoading ||
+                    emailPrefsQuery.isError ||
+                    updateEmailPrefsMutation.isPending
+                  }
+                  onClick={() =>
+                    updateEmailPrefsMutation.mutate({
+                      jobRecommendationEmailsEnabled: !jobDigestEnabled,
+                    })
+                  }
+                  role="switch"
+                  type="button"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${
+                      jobDigestEnabled ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {emailPrefsQuery.isError && (
+                <p className="text-xs text-rose-700 dark:text-rose-300">
+                  Could not load email preferences right now.
+                </p>
+              )}
+
+              {lastJobDigestSentAt && (
+                <p className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                  Last digest sent: {formatTimestamp(lastJobDigestSentAt)}
+                </p>
+              )}
             </section>
 
             <section

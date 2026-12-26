@@ -112,9 +112,10 @@ class AssessmentCenterItem {
         windowSubtitle = windowText;
       }
     } else if (stage == CandidateAssessmentStage.readyToStart) {
+      final questionWord = o.questionCount == 1 ? 'Question' : 'Questions';
       scheduledLabel =
           o.questionCount > 0 && o.durationMinutes > 0
-              ? 'Ready to start · ${o.questionCount} Questions · ${o.durationMinutes} min'
+              ? 'Ready to start · ${o.questionCount} $questionWord · ${o.durationMinutes} min'
               : 'Assessment ready · Tap to begin';
     }
 

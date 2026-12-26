@@ -369,10 +369,14 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<TgColors>()!;
     final jobsAsync = ref.watch(jobsListProvider);
+    final applicationsAsync = ref.watch(applicationsListProvider);
     final appliedJobIds = ref.watch(appliedJobIdsProvider);
     final loadedJobs = jobsAsync.value ?? const <JobBriefModel>[];
     final filteredJobs = _filteredJobs(loadedJobs);
     final savedCount = loadedJobs.where((j) => j.isBookmarked).length;
+    final showAppliedCount =
+        !(applicationsAsync.isLoading && !applicationsAsync.hasValue);
+    final showSavedCount = !(jobsAsync.isLoading && !jobsAsync.hasValue);
 
     return Scaffold(
       backgroundColor: tokens.canvas,
@@ -401,11 +405,17 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                       jobsAsync,
                       loadedJobs,
                       appliedCount: appliedJobIds.length,
+                      showAppliedCount: showAppliedCount,
                     ),
                     const SizedBox(height: 16),
                     _buildSearchRow(context, tokens, loadedJobs),
                     const SizedBox(height: 16),
-                    _buildFeedTabs(context, tokens, savedCount),
+                    _buildFeedTabs(
+                      context,
+                      tokens,
+                      savedCount,
+                      showSavedCount: showSavedCount,
+                    ),
                     const SizedBox(height: 16),
                     _buildActiveFilterChips(context, tokens, loadedJobs),
                     const SizedBox(height: 24),
@@ -464,6 +474,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     AsyncValue<List<JobBriefModel>> jobsAsync,
     List<JobBriefModel> loadedJobs, {
     required int appliedCount,
+    required bool showAppliedCount,
   }) {
     final String subtitle;
     if (jobsAsync.isLoading && !jobsAsync.hasValue) {
@@ -501,7 +512,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
           alignment: Alignment.centerLeft,
           child: ActionChip(
             avatar: const Icon(Icons.assignment_outlined, size: 16),
-            label: Text('Applied ($appliedCount)'),
+            label: Text(showAppliedCount ? 'Applied ($appliedCount)' : 'Applied'),
             onPressed: () => context.push('/applied-jobs'),
           ),
         ),
@@ -617,8 +628,9 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   Widget _buildFeedTabs(
     BuildContext context,
     TgColors tokens,
-    int savedCount,
-  ) {
+    int savedCount, {
+    required bool showSavedCount,
+  }) {
     final tabs = const ['All Jobs', 'Recommended', 'Saved Jobs'];
 
     return Column(
@@ -664,7 +676,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                           color: isActive ? tokens.text : tokens.textSecondary,
                         ),
                       ),
-                      if (index == 2) ...[
+                      if (index == 2 && showSavedCount) ...[
                         const SizedBox(width: 6),
                         Container(
                           width: 16,
