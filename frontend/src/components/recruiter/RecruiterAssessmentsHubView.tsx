@@ -27,7 +27,11 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useAssessmentTemplates, useTemplateAttempts } from "@/hooks";
+import {
+  useAssessmentTemplates,
+  usePublishTemplateScores,
+  useTemplateAttempts,
+} from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import type {
   AssessmentTemplateSummary,
@@ -336,6 +340,10 @@ function AssessmentTemplateCard({
   const snapshotCount = template.snapshotCount ?? 0;
   const flagCount = template.flagCount ?? 0;
   const pendingReviewCount = template.pendingReviewCount ?? 0;
+  const completedAttemptCount = template.completedAttemptCount ?? 0;
+  const publishedScoreCount = template.publishedScoreCount ?? 0;
+  const allCompletedPublished =
+    completedAttemptCount > 0 && publishedScoreCount >= completedAttemptCount;
 
   return (
     <article className={`${panelClass} flex flex-col justify-between gap-4`}>
@@ -384,6 +392,27 @@ function AssessmentTemplateCard({
                 Max {template.maxPossibleScore} pts
               </span>
             )}
+          {completedAttemptCount > 0 && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${
+                allCompletedPublished
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-300"
+                  : "border-amber-300/70 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200"
+              }`}
+            >
+              {allCompletedPublished ? (
+                <>
+                  <Eye aria-hidden="true" className="size-3" />
+                  All Published
+                </>
+              ) : (
+                <>
+                  <EyeOff aria-hidden="true" className="size-3" />
+                  Published {publishedScoreCount} / {completedAttemptCount}
+                </>
+              )}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -450,14 +479,42 @@ function TemplateAttemptsView({ templateId }: { templateId: string }) {
     isError,
     refetch,
   } = useTemplateAttempts(templateId, Boolean(user));
+  const publishTemplateMutation = usePublishTemplateScores();
   const [activeFilter, setActiveFilter] = useState<AttemptFilter>("ALL");
   const [search, setSearch] = useState("");
+  const [nowMs] = useState(() => Date.now());
+  const [confirmPublishAction, setConfirmPublishAction] = useState<
+    "publish" | "unpublish" | null
+  >(null);
 
   const template = response?.data?.template;
   const attempts = useMemo(
     () => response?.data?.attempts ?? [],
     [response?.data?.attempts],
   );
+
+  const completedAttempts = useMemo(
+    () =>
+      attempts.filter(
+        (a) => a.status === "COMPLETED" || a.status === "REVIEWED",
+      ),
+    [attempts],
+  );
+  const publishedCount = useMemo(
+    () => completedAttempts.filter((a) => a.isScorePublished).length,
+    [completedAttempts],
+  );
+  const allCompletedPublished =
+    completedAttempts.length > 0 && publishedCount === completedAttempts.length;
+  const endsAtMs = template?.endsAt ? new Date(template.endsAt).getTime() : null;
+  const isWindowStillOpen = Boolean(
+    endsAtMs !== null && Number.isFinite(endsAtMs) && nowMs < endsAtMs,
+  );
+  const publishDisabledReason = isWindowStillOpen
+    ? "Marks can be published after the assessment window ends"
+    : completedAttempts.length === 0
+      ? "No completed attempts available to publish"
+      : undefined;
 
   const filterCounts = useMemo(() => {
     return {
@@ -606,32 +663,161 @@ function TemplateAttemptsView({ templateId }: { templateId: string }) {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200 pt-3 dark:border-white/[0.08]">
-              <span className="mr-1 font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                Attached Jobs:
-              </span>
-              {template.jobs.length > 0 ? (
-                template.jobs.map((job) => (
-                  <span
-                    key={job.id}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-200"
-                  >
-                    <BriefcaseBusiness
-                      aria-hidden="true"
-                      className="size-3 text-slate-500 dark:text-zinc-400"
-                    />
-                    <span>{job.title}</span>
-                    <span className="font-mono text-[10px] uppercase text-slate-500 dark:text-zinc-400">
-                      {job.status}
-                    </span>
-                  </span>
-                ))
-              ) : (
-                <span className="text-xs text-slate-500 dark:text-zinc-400">
-                  No jobs currently attached
+            <div className="flex flex-col gap-3 border-t border-slate-200 pt-3 dark:border-white/[0.08] lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Attached Jobs:
                 </span>
-              )}
+                {template.jobs.length > 0 ? (
+                  template.jobs.map((job) => (
+                    <span
+                      key={job.id}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-medium text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-zinc-200"
+                    >
+                      <BriefcaseBusiness
+                        aria-hidden="true"
+                        className="size-3 text-slate-500 dark:text-zinc-400"
+                      />
+                      <span>{job.title}</span>
+                      <span className="font-mono text-[10px] uppercase text-slate-500 dark:text-zinc-400">
+                        {job.status}
+                      </span>
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-slate-500 dark:text-zinc-400">
+                    No jobs currently attached
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center lg:justify-end">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-semibold ${
+                    allCompletedPublished
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-300"
+                      : "border-amber-300/70 bg-amber-50 text-amber-800 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200"
+                  }`}
+                >
+                  {allCompletedPublished ? (
+                    <Eye aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    <EyeOff aria-hidden="true" className="size-3.5" />
+                  )}
+                  <span>
+                    {publishedCount} / {completedAttempts.length} Published
+                  </span>
+                </span>
+
+                {allCompletedPublished ? (
+                  <button
+                    className={quietButtonClass}
+                    disabled={publishTemplateMutation.isPending}
+                    onClick={() => setConfirmPublishAction("unpublish")}
+                    type="button"
+                  >
+                    {publishTemplateMutation.isPending ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-3.5 animate-spin"
+                      />
+                    ) : (
+                      <EyeOff aria-hidden="true" className="size-3.5" />
+                    )}
+                    <span>Hide All Marks</span>
+                  </button>
+                ) : (
+                  <button
+                    className={`${primaryCtaClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                    disabled={
+                      isWindowStillOpen ||
+                      completedAttempts.length === 0 ||
+                      publishTemplateMutation.isPending
+                    }
+                    onClick={() => setConfirmPublishAction("publish")}
+                    title={publishDisabledReason}
+                    type="button"
+                  >
+                    {publishTemplateMutation.isPending ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-3.5 animate-spin"
+                      />
+                    ) : (
+                      <Eye aria-hidden="true" className="size-3.5" />
+                    )}
+                    <span>Publish All Marks</span>
+                  </button>
+                )}
+              </div>
             </div>
+
+            {!allCompletedPublished && isWindowStillOpen && (
+              <p className="rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-[#44301B] dark:bg-[#2C2114] dark:text-amber-200">
+                Marks can be published after the assessment window ends.
+              </p>
+            )}
+
+            {confirmPublishAction !== null && (
+              <div
+                aria-labelledby="bulk-publish-confirm-title"
+                className="flex flex-col gap-3 rounded-lg border border-orange-300/70 bg-orange-50 p-3.5 text-xs text-[#090D16] dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-zinc-100 sm:flex-row sm:items-center sm:justify-between"
+                role="region"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p
+                    className="font-semibold"
+                    id="bulk-publish-confirm-title"
+                  >
+                    {confirmPublishAction === "publish"
+                      ? `Publish marks for all ${completedAttempts.length} completed attempt${completedAttempts.length === 1 ? "" : "s"}?`
+                      : `Hide marks for all ${publishedCount} published attempt${publishedCount === 1 ? "" : "s"}?`}
+                  </p>
+                  <p className="text-slate-700 dark:text-zinc-300">
+                    {confirmPublishAction === "publish"
+                      ? "Candidates with unpublished completed attempts will immediately see their marks and receive an in-app notification."
+                      : "Candidates will no longer be able to view their assessment marks until you publish them again."}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    className={quietButtonClass}
+                    disabled={publishTemplateMutation.isPending}
+                    onClick={() => setConfirmPublishAction(null)}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className={`${primaryCtaClass} disabled:cursor-not-allowed disabled:opacity-50`}
+                    disabled={publishTemplateMutation.isPending}
+                    onClick={() => {
+                      publishTemplateMutation.mutate(
+                        {
+                          templateId,
+                          payload: {
+                            publish: confirmPublishAction === "publish",
+                          },
+                        },
+                        {
+                          onSettled: () => setConfirmPublishAction(null),
+                        },
+                      );
+                    }}
+                    type="button"
+                  >
+                    {publishTemplateMutation.isPending && (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="size-3.5 animate-spin"
+                      />
+                    )}
+                    <span>Confirm</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className={`${panelClass} space-y-4`}>

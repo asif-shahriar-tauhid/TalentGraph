@@ -20,6 +20,11 @@ recruiterRouter.get(
   "/templates/:templateId/attempts",
   AssessmentController.listTemplateAttempts,
 );
+recruiterRouter.patch(
+  "/templates/:templateId/publish-scores",
+  validateRequest(AssessmentValidation.publishScoreZodSchema),
+  AssessmentController.publishTemplateScores,
+);
 recruiterRouter.get("/templates/:templateId", AssessmentController.getTemplateById);
 recruiterRouter.patch(
   "/templates/:templateId",

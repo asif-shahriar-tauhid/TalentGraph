@@ -65,7 +65,11 @@ app.use(
       callback(new AppError(httpStatus.FORBIDDEN, `Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
-    exposedHeaders: ["Content-Disposition"],
+    exposedHeaders: [
+      "Content-Disposition",
+      "X-CV-Included-Count",
+      "X-CV-Skipped-Count",
+    ],
   }),
 );
 

@@ -3,12 +3,14 @@ import type {
   ApiResponse,
   AssessmentTemplateItem,
   AssessmentTemplateSummary,
+  CandidateAttemptResult,
   CreateAssessmentTemplatePayload,
   CreateRecruiterIntegrityFlagPayload,
   DeleteAssessmentTemplateResponse,
   DeleteRecruiterIntegrityFlagResponse,
   PublishAttemptScorePayload,
   PublishAttemptScoreResponse,
+  PublishTemplateScoresResponse,
   RecruiterAttemptDetail,
   RecruiterIntegrityFlagItem,
   RecruiterTemplateAttemptsResponse,
@@ -138,6 +140,30 @@ export const publishAttemptScore = async (
     {
       method: "PATCH",
       body: payload,
+    },
+  );
+};
+
+export const publishTemplateScores = async (
+  templateId: string,
+  payload: PublishAttemptScorePayload,
+): Promise<ApiResponse<PublishTemplateScoresResponse>> => {
+  return apiClient(
+    `/recruiter/assessments/templates/${encodeURIComponent(templateId)}/publish-scores`,
+    {
+      method: "PATCH",
+      body: payload,
+    },
+  );
+};
+
+export const getCandidateAttemptResult = async (
+  attemptId: string,
+): Promise<ApiResponse<CandidateAttemptResult>> => {
+  return apiClient(
+    `/candidate/assessments/attempts/${encodeURIComponent(attemptId)}`,
+    {
+      method: "GET",
     },
   );
 };

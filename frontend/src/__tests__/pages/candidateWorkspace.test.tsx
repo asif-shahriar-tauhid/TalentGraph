@@ -91,7 +91,7 @@ describe("Candidate workspace pages", () => {
   });
 
   describe("CandidateDashboardView", () => {
-    it("renders KPI summary cards, SkillGraph skills, and triggers Sync Repositories", async () => {
+    it("renders KPI summary cards and triggers Sync Repositories", async () => {
       const user = userEvent.setup();
       const syncMutation = createMutationMock();
       hooks.useSyncGithubRepos.mockReturnValue(syncMutation);
@@ -99,8 +99,12 @@ describe("Candidate workspace pages", () => {
       render(<CandidateDashboardView />);
 
       expect(screen.getByText("Monthly GitHub Sync Quota")).toBeInTheDocument();
-      expect(screen.getByText("TypeScript")).toBeInTheDocument();
-      expect(screen.getByText("React")).toBeInTheDocument();
+      expect(screen.getByText("1 / 3 Used")).toBeInTheDocument();
+      expect(screen.getByText("SkillGraph Demonstrations")).toBeInTheDocument();
+      expect(screen.getByText("2 Verified")).toBeInTheDocument();
+      expect(
+        screen.getByText("Verified in your SkillGraph"),
+      ).toBeInTheDocument();
 
       const syncBtn = screen.getByRole("button", { name: /sync repositories/i });
       await user.click(syncBtn);
@@ -127,10 +131,61 @@ describe("Candidate workspace pages", () => {
       ).not.toBeInTheDocument();
     });
 
+    it("shows progressive profile readiness with and without a CV", () => {
+      hooks.useCandidateProfile.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse(
+            createMockCandidateProfile({
+              cvUrl: "",
+              verifiedSkills: [
+                {
+                  id: "skill-ts",
+                  name: "TypeScript",
+                  category: "Language",
+                  overallScore: 88,
+                  evidenceCount: 4,
+                },
+              ],
+            }),
+          ),
+        ),
+      );
+      hooks.useCandidateCVStatus.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse(createMockCVStatus({ status: "NOT_UPLOADED", cvUrl: null })),
+        ),
+      );
+
+      const { rerender } = render(<CandidateDashboardView />);
+      expect(screen.getByText("75% Ready")).toBeInTheDocument();
+      expect(screen.getByText("Add CV")).toBeInTheDocument();
+
+      hooks.useCandidateProfile.mockReturnValue(
+        createQueryMock(wrapApiResponse(createMockCandidateProfile())),
+      );
+      hooks.useCandidateCVStatus.mockReturnValue(
+        createQueryMock(wrapApiResponse(createMockCVStatus({ status: "COMPLETED" }))),
+      );
+      rerender(<CandidateDashboardView />);
+      expect(screen.getByText("100% Ready")).toBeInTheDocument();
+      expect(screen.getByText("CV verified · Profile complete")).toBeInTheDocument();
+    });
+
     it("shows empty verified-skills state and disables sync on status error", () => {
       hooks.useCandidateProfile.mockReturnValue(
         createQueryMock(
           wrapApiResponse(createMockCandidateProfile({ verifiedSkills: [] })),
+        ),
+      );
+      hooks.useCandidateSkillGraph.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse(
+            createMockSkillGraphData({
+              totalSkills: 0,
+              verifiedSkillsCount: 0,
+              nodes: [],
+            }),
+          ),
         ),
       );
       hooks.useGithubSyncStatus.mockReturnValue(
@@ -142,8 +197,13 @@ describe("Candidate workspace pages", () => {
 
       render(<CandidateDashboardView />);
 
+      expect(screen.getByText("0 Verified")).toBeInTheDocument();
+      expect(screen.getByText("No linked demonstrations")).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /GitHub sync quota could not be loaded/i,
+      );
       expect(
-        screen.getByText(/No verified repository commits linked yet/i),
+        screen.getByText(/No active job applications yet/i),
       ).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /sync repositories/i }),
@@ -182,6 +242,86 @@ describe("Candidate workspace pages", () => {
 
       const { container } = render(<CandidateProfileView />);
       expect(container.firstChild).not.toBeNull();
+    });
+
+    it("supports dynamic platform + URL portfolio links and validates duplicates", async () => {
+      const user = userEvent.setup();
+      const updateCandidateMutation = createMutationMock();
+      hooks.useUpdateCandidateProfile.mockReturnValue(updateCandidateMutation);
+
+      render(<CandidateProfileView />);
+
+      expect(screen.getByDisplayValue("GitHub")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("LinkedIn")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /add link/i }));
+      const platformInputs = screen.getAllByLabelText("Platform name");
+      const urlInputs = screen.getAllByLabelText("Link URL");
+      expect(platformInputs).toHaveLength(3);
+
+      await user.type(platformInputs[2], "Facebook");
+      await user.type(urlInputs[2], "facebook.com/fasiha");
+
+      await user.click(screen.getByRole("button", { name: /save profile details/i }));
+      expect(updateCandidateMutation.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          links: {
+            GitHub: "https://github.com/fasiha",
+            LinkedIn: "https://linkedin.com/in/fasiha",
+            Facebook: "https://facebook.com/fasiha",
+          },
+        }),
+      );
+
+      // Duplicate platform should be rejected
+      await user.click(screen.getByRole("button", { name: /add link/i }));
+      const nextPlatforms = screen.getAllByLabelText("Platform name");
+      const nextUrls = screen.getAllByLabelText("Link URL");
+      expect(nextPlatforms).toHaveLength(3);
+      expect(nextUrls).toHaveLength(3);
+      const addedIdx = nextPlatforms.length - 1;
+      await user.type(nextPlatforms[addedIdx], "github");
+      await user.type(nextUrls[addedIdx], "https://github.com/other");
+
+      updateCandidateMutation.mutateAsync.mockClear();
+      await user.click(screen.getByRole("button", { name: /save profile details/i }));
+      expect(updateCandidateMutation.mutateAsync).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(/Duplicate platform/i);
+    });
+
+    it("displays Active CV cleanly with filename, format badge, and View/Download buttons when saved from CV Builder", () => {
+      hooks.useCandidateProfile.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse(
+            createMockCandidateProfile({
+              cvUrl:
+                "https://res.cloudinary.com/demo/raw/upload/v1/candidate_cvs/Fasiha_Rahman_CV_a1b2c3d4.pdf",
+            }),
+          ),
+        ),
+      );
+      hooks.useCandidateCVStatus.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse(
+            createMockCVStatus({
+              jobId: null,
+              status: "NOT_UPLOADED",
+              cvUrl:
+                "https://res.cloudinary.com/demo/raw/upload/v1/candidate_cvs/Fasiha_Rahman_CV_a1b2c3d4.pdf",
+              createdAt: null,
+              updatedAt: null,
+            }),
+          ),
+        ),
+      );
+
+      render(<CandidateProfileView />);
+      expect(screen.getByText("Active CV")).toBeInTheDocument();
+      expect(screen.getByText("Fasiha_Rahman_CV.pdf")).toBeInTheDocument();
+      expect(screen.getByText("PDF")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /view cv/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /download/i })).toBeInTheDocument();
+      expect(screen.queryByText("No CV uploaded")).not.toBeInTheDocument();
     });
   });
 });

@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   Award,
   BookOpen,
-  BrainCircuit,
   ChartNoAxesColumn,
   ChevronDown,
   ChevronUp,
@@ -591,11 +590,7 @@ export function CandidateSkillGraphView() {
     isLoading: isGraphLoading,
     isError: isGraphError,
   } = useCandidateSkillGraph(Boolean(user));
-  const {
-    data: syncStatus,
-    isError: isSyncStatusError,
-    isLoading: isSyncStatusLoading,
-  } = useGithubSyncStatus(Boolean(user));
+  const { data: syncStatus } = useGithubSyncStatus(Boolean(user));
   const { mutate: triggerSync, isPending: isSyncPending } =
     useSyncGithubRepos();
 
@@ -611,7 +606,6 @@ export function CandidateSkillGraphView() {
   const [sortOrder, setSortOrder] = useState<"relevance" | "name">("relevance");
   const [isEmptyStateExpanded, setIsEmptyStateExpanded] = useState(false);
   const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
-  const [analysisMessage, setAnalysisMessage] = useState("");
 
   useEffect(() => {
     const scrollToMatrix = () => {
@@ -635,12 +629,6 @@ export function CandidateSkillGraphView() {
   const isSyncActive =
     activeSyncJob?.status === "PENDING" ||
     activeSyncJob?.status === "PROCESSING";
-  const canStartSync =
-    !isSyncStatusLoading &&
-    !isSyncStatusError &&
-    quotaRemaining > 0 &&
-    !isSyncPending &&
-    !isSyncActive;
 
   const categories = useMemo(() => {
     const unique = Array.from(
@@ -697,30 +685,6 @@ export function CandidateSkillGraphView() {
         )
       : 0;
 
-  const handleAnalyze = () => {
-    setAnalysisMessage("");
-    if (!canStartSync) {
-      setAnalysisMessage(
-        isSyncStatusError
-          ? "GitHub sync status could not be loaded. Try again shortly."
-          : isSyncStatusLoading
-            ? "Checking your repository sync availability..."
-            : quotaRemaining <= 0
-              ? "Your GitHub sync quota is used for this month. You can still upload a CV from your profile."
-              : "A repository sync is already in progress.",
-      );
-      return;
-    }
-
-    triggerSync(undefined, {
-      onSuccess: () => {
-        setAnalysisMessage(
-          "Proofline analysis has been queued. Your SkillGraph will update when processing completes.",
-        );
-      },
-    });
-  };
-
   return (
     <div className="min-w-0 space-y-4 overflow-x-clip sm:space-y-5">
       <header className="flex min-w-0 flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
@@ -758,23 +722,6 @@ export function CandidateSkillGraphView() {
         >
           <Button
             type="button"
-            onClick={handleAnalyze}
-            disabled={isSyncPending || isSyncActive}
-            className="gap-2 bg-[#F97316] text-xs font-semibold text-zinc-950 hover:bg-[#E85D04] disabled:opacity-60 dark:text-[#18181B]"
-          >
-            {isSyncPending || isSyncActive ? (
-              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-            ) : (
-              <BrainCircuit aria-hidden="true" className="size-4" />
-            )}
-            {isSyncPending
-              ? "Queuing..."
-              : isSyncActive
-                ? "Syncing..."
-                : "Analyze Prooflines"}
-          </Button>
-          <Button
-            type="button"
             variant="outline"
             onClick={() => triggerSync()}
             disabled={isSyncPending || isSyncActive || quotaRemaining <= 0}
@@ -791,15 +738,6 @@ export function CandidateSkillGraphView() {
         </div>
       </header>
 
-      {analysisMessage && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-white/10 dark:bg-[#14171a] dark:text-slate-200"
-        >
-          {analysisMessage}
-        </p>
-      )}
       <GitHubSyncStatusBanner activeJob={activeSyncJob} />
       {isGraphError && (
         <p
@@ -1211,7 +1149,7 @@ export function CandidateSkillGraphView() {
                 Job Skill Gap &amp; Evidence Roadmap
               </h2>
               <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-                Grounded recommendations and anonymized cohort percentiles for
+                Verified evidence status and anonymized cohort percentiles for
                 the selected job opening.
               </p>
             </div>
@@ -1226,7 +1164,7 @@ export function CandidateSkillGraphView() {
             {gapData.gaps.map((gap) => (
               <article
                 key={gap.skillId}
-                className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#0B0C0E]"
+                className="flex min-w-0 flex-col justify-between gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#0B0C0E]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-start gap-2">
@@ -1251,7 +1189,7 @@ export function CandidateSkillGraphView() {
                       : "No Verified Evidence"}
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-zinc-400">
                   <span>
                     {gap.isVerified
                       ? `Verified Score: ${Math.round(gap.candidateScore)} / 100`
@@ -1266,14 +1204,6 @@ export function CandidateSkillGraphView() {
                   >
                     {formatPercentileBadge(gap.percentile)}
                   </span>
-                </div>
-                <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#141414]">
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Recommendation:
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
-                    {gap.recommendation}
-                  </p>
                 </div>
               </article>
             ))}

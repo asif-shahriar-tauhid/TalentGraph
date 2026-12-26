@@ -601,7 +601,7 @@ export default function BdtSubscriptionsPage() {
                   className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     planFilter === id
                       ? "bg-[#D4621A] font-semibold text-[#090D16] shadow-sm"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:text-white"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-[#090D16] dark:border-white/[0.08] dark:bg-[#161619] dark:text-[#A1A1AA] dark:hover:border-[#3F3F46] dark:hover:bg-[#222227] dark:hover:text-white"
                   }`}
                   key={id}
                   onClick={() => setPlanFilter(id)}

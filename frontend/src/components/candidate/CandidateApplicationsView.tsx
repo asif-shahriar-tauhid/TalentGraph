@@ -365,7 +365,7 @@ export function CandidateApplicationsView() {
               <button
                 type="button"
                 onClick={() => setIsNewestFirst((v) => !v)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-200"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-slate-200 dark:hover:bg-white/10"
               >
                 <ArrowDownUp aria-hidden="true" className="size-4" />
                 {isNewestFirst ? "Newest First" : "Oldest First"}
@@ -432,6 +432,11 @@ export function CandidateApplicationsView() {
             ) : (
               visibleApplications.map((app: CandidateApplicationItem, index: number) => {
                 const activeStage = getStageIndex(app.status);
+                const latestAttempt = app.assessmentAttempts?.[0];
+                const hasPublishedScore = Boolean(
+                  latestAttempt?.isScorePublished &&
+                    latestAttempt.totalScore !== null,
+                );
                 return (
                   <article key={app.id} className={cardClassName}>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -447,6 +452,19 @@ export function CandidateApplicationsView() {
                           <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-800 dark:bg-[#0B0C0E] dark:text-zinc-200">
                             {Math.round(app.matchScore)}% Match
                           </span>
+                          {hasPublishedScore &&
+                            latestAttempt &&
+                            latestAttempt.totalScore !== null && (
+                              <Link
+                                className="rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-300 dark:hover:bg-[#1A3527]"
+                                href="/candidate/assessments"
+                              >
+                                Assessment: {latestAttempt.totalScore}
+                                {app.job.assessment?.maxPossibleScore
+                                  ? ` / ${app.job.assessment.maxPossibleScore}`
+                                  : " pts"}
+                              </Link>
+                            )}
                         </div>
                         <h2 className="truncate text-base font-bold text-slate-900 dark:text-white sm:text-lg">
                           {app.job.title}

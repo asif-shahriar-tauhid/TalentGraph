@@ -405,13 +405,13 @@ export function DashboardSidebar({
             }}
             aria-label={
               isCandidateQuotaError
-                ? "AST sync quota unavailable — Open Evidence Matrix"
-                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used — Open Evidence Matrix`
+                ? "GitHub sync quota unavailable — Open Evidence Matrix"
+                : `GitHub sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used — Open Evidence Matrix`
             }
             title={
               isCandidateQuotaError
-                ? "AST sync quota unavailable — Open Evidence Matrix"
-                : `AST sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used — Open Evidence Matrix`
+                ? "GitHub sync quota unavailable — Open Evidence Matrix"
+                : `GitHub sync quota: ${candidateQuotaUsed} of ${candidateQuotaTotal} used — Open Evidence Matrix`
             }
             className={cn(
               "mx-2 my-3 block cursor-pointer rounded-lg border border-slate-200 bg-[#F8FAFC] p-2 transition-colors hover:border-orange-400/60 hover:bg-orange-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 dark:border-[#1F2329] dark:bg-[#121417] dark:hover:border-orange-500/40 dark:hover:bg-[#181B20]",
@@ -438,7 +438,7 @@ export function DashboardSidebar({
                   className="size-2 shrink-0 rounded-full bg-emerald-500"
                 />
                 <span className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                  AST v2.4 Grounded
+                  GitHub Syncs
                 </span>
               </span>
               <span
