@@ -1,6 +1,7 @@
 import apiClient from "@/lib/apiClient";
 import type {
   ApiResponse,
+  EmailPreferencesResponse,
   MarkAllReadResponse,
   NotificationFilter,
   NotificationItem,
@@ -76,5 +77,22 @@ export const unsubscribeWebPush = async (
   return apiClient("/notifications/push/unsubscribe", {
     method: "POST",
     body: { endpoint },
+  });
+};
+
+export const getEmailPreferences = async (): Promise<
+  ApiResponse<EmailPreferencesResponse>
+> => {
+  return apiClient("/email-preferences", {
+    method: "GET",
+  });
+};
+
+export const updateEmailPreferences = async (payload: {
+  jobRecommendationEmailsEnabled: boolean;
+}): Promise<ApiResponse<EmailPreferencesResponse>> => {
+  return apiClient("/email-preferences", {
+    method: "PATCH",
+    body: payload,
   });
 };

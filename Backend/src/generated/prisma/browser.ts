@@ -123,6 +123,11 @@ export type Notification = Prisma.NotificationModel
  */
 export type PushSubscription = Prisma.PushSubscriptionModel
 /**
+ * Model EmailDelivery
+ * 
+ */
+export type EmailDelivery = Prisma.EmailDeliveryModel
+/**
  * Model BackgroundJob
  * 
  */

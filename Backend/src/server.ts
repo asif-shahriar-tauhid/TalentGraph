@@ -8,6 +8,7 @@ import {
   startCvParsingWorker,
   stopCvParsingWorker,
 } from "./app/module/candidateProfile/cv.worker";
+import { startEmailWorkers, stopEmailWorkers } from "./app/module/email/email.worker";
 import {
   startGithubSyncWorker,
   stopGithubSyncWorker,
@@ -26,6 +27,7 @@ const shutdown = async (signal: string, exitCode = 0) => {
   console.log(`${signal} received: shutting down gracefully...`);
   stopGithubSyncWorker();
   stopCvParsingWorker();
+  stopEmailWorkers();
 
   // Hard stop if something hangs (open keep-alive connections, stuck queries, ...).
   const forceExit = setTimeout(() => {
@@ -65,6 +67,7 @@ const main = async () => {
       console.log(`Server listening on port ${PORT}`);
       startGithubSyncWorker();
       startCvParsingWorker();
+      startEmailWorkers();
       if (config.smtp_user && config.smtp_password) {
         void transporter
           .verify()

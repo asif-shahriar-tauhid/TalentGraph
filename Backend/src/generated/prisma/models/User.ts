@@ -42,6 +42,8 @@ export type UserMinAggregateOutputType = {
   isAssessmentBanned: boolean | null
   isDeleted: boolean | null
   deletedAt: Date | null
+  jobRecommendationEmailsEnabled: boolean | null
+  lastJobDigestSentAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -64,6 +66,8 @@ export type UserMaxAggregateOutputType = {
   isAssessmentBanned: boolean | null
   isDeleted: boolean | null
   deletedAt: Date | null
+  jobRecommendationEmailsEnabled: boolean | null
+  lastJobDigestSentAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -86,6 +90,8 @@ export type UserCountAggregateOutputType = {
   isAssessmentBanned: number
   isDeleted: number
   deletedAt: number
+  jobRecommendationEmailsEnabled: number
+  lastJobDigestSentAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -110,6 +116,8 @@ export type UserMinAggregateInputType = {
   isAssessmentBanned?: true
   isDeleted?: true
   deletedAt?: true
+  jobRecommendationEmailsEnabled?: true
+  lastJobDigestSentAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -132,6 +140,8 @@ export type UserMaxAggregateInputType = {
   isAssessmentBanned?: true
   isDeleted?: true
   deletedAt?: true
+  jobRecommendationEmailsEnabled?: true
+  lastJobDigestSentAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -154,6 +164,8 @@ export type UserCountAggregateInputType = {
   isAssessmentBanned?: true
   isDeleted?: true
   deletedAt?: true
+  jobRecommendationEmailsEnabled?: true
+  lastJobDigestSentAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -249,6 +261,8 @@ export type UserGroupByOutputType = {
   isAssessmentBanned: boolean
   isDeleted: boolean
   deletedAt: Date | null
+  jobRecommendationEmailsEnabled: boolean
+  lastJobDigestSentAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
@@ -292,12 +306,15 @@ export type UserWhereInput = {
   isAssessmentBanned?: Prisma.BoolFilter<"User"> | boolean
   isDeleted?: Prisma.BoolFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFilter<"User"> | boolean
+  lastJobDigestSentAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   candidateProfile?: Prisma.XOR<Prisma.CandidateProfileNullableScalarRelationFilter, Prisma.CandidateProfileWhereInput> | null
   recruiterProfile?: Prisma.XOR<Prisma.RecruiterProfileNullableScalarRelationFilter, Prisma.RecruiterProfileWhereInput> | null
   notifications?: Prisma.NotificationListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  emailDeliveries?: Prisma.EmailDeliveryListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -318,12 +335,15 @@ export type UserOrderByWithRelationInput = {
   isAssessmentBanned?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  jobRecommendationEmailsEnabled?: Prisma.SortOrder
+  lastJobDigestSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   candidateProfile?: Prisma.CandidateProfileOrderByWithRelationInput
   recruiterProfile?: Prisma.RecruiterProfileOrderByWithRelationInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
   pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
+  emailDeliveries?: Prisma.EmailDeliveryOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -347,12 +367,15 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   isAssessmentBanned?: Prisma.BoolFilter<"User"> | boolean
   isDeleted?: Prisma.BoolFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFilter<"User"> | boolean
+  lastJobDigestSentAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   candidateProfile?: Prisma.XOR<Prisma.CandidateProfileNullableScalarRelationFilter, Prisma.CandidateProfileWhereInput> | null
   recruiterProfile?: Prisma.XOR<Prisma.RecruiterProfileNullableScalarRelationFilter, Prisma.RecruiterProfileWhereInput> | null
   notifications?: Prisma.NotificationListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  emailDeliveries?: Prisma.EmailDeliveryListRelationFilter
 }, "id" | "email" | "githubId" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
@@ -373,6 +396,8 @@ export type UserOrderByWithAggregationInput = {
   isAssessmentBanned?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  jobRecommendationEmailsEnabled?: Prisma.SortOrder
+  lastJobDigestSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -401,6 +426,8 @@ export type UserScalarWhereWithAggregatesInput = {
   isAssessmentBanned?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   isDeleted?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  lastJobDigestSentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
@@ -423,12 +450,15 @@ export type UserCreateInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -449,12 +479,15 @@ export type UserUncheckedCreateInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -475,12 +508,15 @@ export type UserUpdateInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -501,12 +537,15 @@ export type UserUncheckedUpdateInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -527,6 +566,8 @@ export type UserCreateManyInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -549,6 +590,8 @@ export type UserUpdateManyMutationInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -571,6 +614,8 @@ export type UserUncheckedUpdateManyInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -578,6 +623,11 @@ export type UserUncheckedUpdateManyInput = {
 export type UserScalarRelationFilter = {
   is?: Prisma.UserWhereInput
   isNot?: Prisma.UserWhereInput
+}
+
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -598,6 +648,8 @@ export type UserCountOrderByAggregateInput = {
   isAssessmentBanned?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
+  jobRecommendationEmailsEnabled?: Prisma.SortOrder
+  lastJobDigestSentAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -620,6 +672,8 @@ export type UserMaxOrderByAggregateInput = {
   isAssessmentBanned?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
+  jobRecommendationEmailsEnabled?: Prisma.SortOrder
+  lastJobDigestSentAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -642,6 +696,8 @@ export type UserMinOrderByAggregateInput = {
   isAssessmentBanned?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
+  jobRecommendationEmailsEnabled?: Prisma.SortOrder
+  lastJobDigestSentAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -702,6 +758,22 @@ export type UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPushSubscriptionsInput, Prisma.UserUpdateWithoutPushSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
 }
 
+export type UserCreateNestedOneWithoutEmailDeliveriesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutEmailDeliveriesInput, Prisma.UserUncheckedCreateWithoutEmailDeliveriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutEmailDeliveriesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutEmailDeliveriesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutEmailDeliveriesInput, Prisma.UserUncheckedCreateWithoutEmailDeliveriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutEmailDeliveriesInput
+  upsert?: Prisma.UserUpsertWithoutEmailDeliveriesInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutEmailDeliveriesInput, Prisma.UserUpdateWithoutEmailDeliveriesInput>, Prisma.UserUncheckedUpdateWithoutEmailDeliveriesInput>
+}
+
 export type EnumRoleFieldUpdateOperationsInput = {
   set?: $Enums.Role
 }
@@ -732,11 +804,14 @@ export type UserCreateWithoutCandidateProfileInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCandidateProfileInput = {
@@ -757,11 +832,14 @@ export type UserUncheckedCreateWithoutCandidateProfileInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCandidateProfileInput = {
@@ -798,11 +876,14 @@ export type UserUpdateWithoutCandidateProfileInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCandidateProfileInput = {
@@ -823,11 +904,14 @@ export type UserUncheckedUpdateWithoutCandidateProfileInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRecruiterProfileInput = {
@@ -848,11 +932,14 @@ export type UserCreateWithoutRecruiterProfileInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRecruiterProfileInput = {
@@ -873,11 +960,14 @@ export type UserUncheckedCreateWithoutRecruiterProfileInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRecruiterProfileInput = {
@@ -914,11 +1004,14 @@ export type UserUpdateWithoutRecruiterProfileInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRecruiterProfileInput = {
@@ -939,11 +1032,14 @@ export type UserUncheckedUpdateWithoutRecruiterProfileInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -964,11 +1060,14 @@ export type UserCreateWithoutNotificationsInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -989,11 +1088,14 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -1030,11 +1132,14 @@ export type UserUpdateWithoutNotificationsInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -1055,11 +1160,14 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPushSubscriptionsInput = {
@@ -1080,11 +1188,14 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
@@ -1105,11 +1216,14 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPushSubscriptionsInput = {
@@ -1146,11 +1260,14 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
@@ -1171,11 +1288,142 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutEmailDeliveriesInput = {
+  id?: string
+  name: string
+  email: string
+  password?: string | null
+  role?: $Enums.Role
+  status?: $Enums.UserStatus
+  authProvider?: $Enums.AuthProvider
+  emailVerified?: boolean
+  needPasswordChange?: boolean
+  githubId?: string | null
+  githubToken?: string | null
+  googleId?: string | null
+  imageUrl?: string
+  imagePublicId?: string
+  isAssessmentBanned?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
+  recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutEmailDeliveriesInput = {
+  id?: string
+  name: string
+  email: string
+  password?: string | null
+  role?: $Enums.Role
+  status?: $Enums.UserStatus
+  authProvider?: $Enums.AuthProvider
+  emailVerified?: boolean
+  needPasswordChange?: boolean
+  githubId?: string | null
+  githubToken?: string | null
+  googleId?: string | null
+  imageUrl?: string
+  imagePublicId?: string
+  isAssessmentBanned?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
+  recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutEmailDeliveriesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutEmailDeliveriesInput, Prisma.UserUncheckedCreateWithoutEmailDeliveriesInput>
+}
+
+export type UserUpsertWithoutEmailDeliveriesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutEmailDeliveriesInput, Prisma.UserUncheckedUpdateWithoutEmailDeliveriesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutEmailDeliveriesInput, Prisma.UserUncheckedCreateWithoutEmailDeliveriesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutEmailDeliveriesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutEmailDeliveriesInput, Prisma.UserUncheckedUpdateWithoutEmailDeliveriesInput>
+}
+
+export type UserUpdateWithoutEmailDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  authProvider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
+  recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutEmailDeliveriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  authProvider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
+  recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1186,11 +1434,13 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
 export type UserCountOutputType = {
   notifications: number
   pushSubscriptions: number
+  emailDeliveries: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
   pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
+  emailDeliveries?: boolean | UserCountOutputTypeCountEmailDeliveriesArgs
 }
 
 /**
@@ -1217,6 +1467,13 @@ export type UserCountOutputTypeCountPushSubscriptionsArgs<ExtArgs extends runtim
   where?: Prisma.PushSubscriptionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountEmailDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EmailDeliveryWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1236,12 +1493,15 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   candidateProfile?: boolean | Prisma.User$candidateProfileArgs<ExtArgs>
   recruiterProfile?: boolean | Prisma.User$recruiterProfileArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  emailDeliveries?: boolean | Prisma.User$emailDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1263,6 +1523,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1285,6 +1547,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1307,16 +1571,19 @@ export type UserSelectScalar = {
   isAssessmentBanned?: boolean
   isDeleted?: boolean
   deletedAt?: boolean
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "role" | "status" | "authProvider" | "emailVerified" | "needPasswordChange" | "githubId" | "githubToken" | "googleId" | "imageUrl" | "imagePublicId" | "isAssessmentBanned" | "isDeleted" | "deletedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "role" | "status" | "authProvider" | "emailVerified" | "needPasswordChange" | "githubId" | "githubToken" | "googleId" | "imageUrl" | "imagePublicId" | "isAssessmentBanned" | "isDeleted" | "deletedAt" | "jobRecommendationEmailsEnabled" | "lastJobDigestSentAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   candidateProfile?: boolean | Prisma.User$candidateProfileArgs<ExtArgs>
   recruiterProfile?: boolean | Prisma.User$recruiterProfileArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  emailDeliveries?: boolean | Prisma.User$emailDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1329,6 +1596,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     recruiterProfile: Prisma.$RecruiterProfilePayload<ExtArgs> | null
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
     pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
+    emailDeliveries: Prisma.$EmailDeliveryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1348,6 +1616,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     isAssessmentBanned: boolean
     isDeleted: boolean
     deletedAt: Date | null
+    jobRecommendationEmailsEnabled: boolean
+    lastJobDigestSentAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["user"]>
@@ -1748,6 +2018,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   recruiterProfile<T extends Prisma.User$recruiterProfileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recruiterProfileArgs<ExtArgs>>): Prisma.Prisma__RecruiterProfileClient<runtime.Types.Result.GetResult<Prisma.$RecruiterProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  emailDeliveries<T extends Prisma.User$emailDeliveriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$emailDeliveriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailDeliveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1794,6 +2065,8 @@ export interface UserFieldRefs {
   readonly isAssessmentBanned: Prisma.FieldRef<"User", 'Boolean'>
   readonly isDeleted: Prisma.FieldRef<"User", 'Boolean'>
   readonly deletedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly jobRecommendationEmailsEnabled: Prisma.FieldRef<"User", 'Boolean'>
+  readonly lastJobDigestSentAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
 }
@@ -2272,6 +2545,30 @@ export type User$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.PushSubscriptionScalarFieldEnum | Prisma.PushSubscriptionScalarFieldEnum[]
+}
+
+/**
+ * User.emailDeliveries
+ */
+export type User$emailDeliveriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EmailDelivery
+   */
+  select?: Prisma.EmailDeliverySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EmailDelivery
+   */
+  omit?: Prisma.EmailDeliveryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EmailDeliveryInclude<ExtArgs> | null
+  where?: Prisma.EmailDeliveryWhereInput
+  orderBy?: Prisma.EmailDeliveryOrderByWithRelationInput | Prisma.EmailDeliveryOrderByWithRelationInput[]
+  cursor?: Prisma.EmailDeliveryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EmailDeliveryScalarFieldEnum | Prisma.EmailDeliveryScalarFieldEnum[]
 }
 
 /**

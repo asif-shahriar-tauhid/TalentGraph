@@ -17,6 +17,7 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
+import { EmailService, isEmailEnabled } from "../email/email.service";
 import { NotificationService } from "../notification/notification.service";
 import {
   getCandidateIntegrityHistory,
@@ -89,7 +90,7 @@ const parsePagination = (pageRaw?: string | number, limitRaw?: string | number) 
 const getCandidateProfileOrCreate = async (userId: string) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, isDeleted: true },
+    select: { id: true, name: true, email: true, isDeleted: true },
   });
 
   if (!user || user.isDeleted) {
@@ -120,7 +121,7 @@ const getCandidateProfileOrCreate = async (userId: string) => {
     });
   }
 
-  return profile;
+  return Object.assign(profile, { userEmail: (user as { email?: string }).email });
 };
 
 const getRecruiterCompanyId = async (userId: string) => {
@@ -474,6 +475,22 @@ const applyToJob = async (
   }
 
   await NotificationService.sendMany(notifications);
+
+  const candidateEmail = profile.userEmail?.trim();
+  if (isEmailEnabled() && candidateEmail) {
+    void EmailService.sendApplicationReceived({
+      userId,
+      to: candidateEmail,
+      recipientName: profile.name,
+      jobTitle: job.title,
+      companyName: job.company.name,
+      hasAssessment: Boolean(effectiveAssessmentId),
+      targetUrl: effectiveAssessmentId
+        ? "/candidate/assessments"
+        : "/candidate/applications",
+      idempotencyKey: `app_received:${application.id}`,
+    }).catch(() => {});
+  }
 
   return application;
 };
@@ -1114,6 +1131,36 @@ const updateApplicationStatus = async (
     message: `Your application to ${txResult.companyName} for ${txResult.jobTitle} is now ${payload.status}.`,
     targetUrl: "/candidate/applications",
   });
+
+  if (
+    isEmailEnabled() &&
+    (payload.status === "SHORTLISTED" ||
+      payload.status === "INTERVIEW" ||
+      payload.status === "REJECTED")
+  ) {
+    void (async () => {
+      const candidateUser = await prisma.user.findUnique({
+        where: { id: txResult.candidateUserId },
+        select: { email: true, name: true },
+      });
+      if (!candidateUser?.email) return;
+
+      await EmailService.sendApplicationStatusUpdate({
+        userId: txResult.candidateUserId,
+        to: candidateUser.email,
+        recipientName: candidateUser.name,
+        jobTitle: txResult.jobTitle,
+        companyName: txResult.companyName,
+        status: payload.status,
+        targetUrl: "/candidate/applications",
+        browseJobsUrl: "/candidate/jobs",
+        idempotencyKey: `app_status:${applicationId}:${payload.status}`,
+      });
+    })().catch((err) => {
+      const code = (err as { code?: string; name?: string })?.code ?? "UNKNOWN";
+      console.warn(`[application] Failed to dispatch app_status email (code=${code}).`);
+    });
+  }
 
   return txResult.updated;
 };

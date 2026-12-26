@@ -27,3 +27,8 @@ export interface PushSubscriptionPayload {
   };
   userAgent?: string;
 }
+
+export interface EmailPreferencesResponse {
+  jobRecommendationEmailsEnabled: boolean;
+  lastJobDigestSentAt: string | null;
+}

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import path from "path";
 import dotenv from "dotenv";
 import { z } from "zod";
@@ -134,6 +135,12 @@ export const parseDurationToMs = (raw: string | undefined, fallbackMs: number): 
   return value * (multipliers[unit] ?? 1000);
 };
 
+const parsePositiveInt = (raw: string | undefined, fallback: number): number => {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 1) return fallback;
+  return Math.floor(num);
+};
+
 const envSchema = z.object({
   NODE_ENV: z.string().default("development"),
   PORT: z.coerce.number().default(5000),
@@ -177,6 +184,43 @@ const vapidPublicKey = (process.env.VAPID_PUBLIC_KEY || "").trim();
 const vapidPrivateKey = (process.env.VAPID_PRIVATE_KEY || "").trim();
 const vapidSubject =
   (process.env.VAPID_SUBJECT || "").trim() || "mailto:admin@talentgraph.app";
+
+const smtpUser = process.env.SMTP_USER;
+const smtpPassword = process.env.SMTP_PASSWORD;
+const emailFrom = (
+  process.env.EMAIL_FROM ||
+  process.env.EMAIL_SENDER ||
+  (smtpUser ? `TalentGraph <${smtpUser}>` : "TalentGraph <no-reply@talentgraph.app>")
+).trim();
+const emailSupportAddress =
+  (process.env.EMAIL_SUPPORT_ADDRESS || "").trim() || "support@talentgraph.app";
+const emailNotificationsEnabled = parseChatbotEnabled(
+  process.env.EMAIL_NOTIFICATIONS_ENABLED,
+);
+const jobDigestWorkerEnabled =
+  (process.env.JOB_DIGEST_WORKER_ENABLED ?? "").trim().toLowerCase() === "true";
+const jobDigestIntervalDays = parsePositiveInt(process.env.JOB_DIGEST_INTERVAL_DAYS, 7);
+const subscriptionExpiryReminderDays = parsePositiveInt(
+  process.env.SUBSCRIPTION_EXPIRY_REMINDER_DAYS,
+  3,
+);
+const rawEmailUnsubscribeSecret = (process.env.EMAIL_UNSUBSCRIBE_SECRET || "").trim();
+const hasValidEmailUnsubscribeSecret =
+  Boolean(rawEmailUnsubscribeSecret) && !PLACEHOLDER.test(rawEmailUnsubscribeSecret);
+const emailUnsubscribeSecret = hasValidEmailUnsubscribeSecret
+  ? rawEmailUnsubscribeSecret
+  : isProduction
+    ? ""
+    : crypto
+        .createHmac("sha256", env.JWT_REFRESH_SECRET)
+        .update("talentgraph:email-unsubscribe:dev")
+        .digest("hex");
+
+if (isProduction && jobDigestWorkerEnabled && !emailUnsubscribeSecret) {
+  console.warn(
+    "[config] EMAIL_UNSUBSCRIBE_SECRET is not set in production; job-recommendation digest emails will be disabled.",
+  );
+}
 
 if (isProduction) {
   const problems: string[] = [];
@@ -263,9 +307,16 @@ export default {
   redis_password: process.env.REDIS_PASSWORD,
   redis_host: process.env.REDIS_HOST || "localhost",
   redis_port: Number(process.env.REDIS_PORT) || 6379,
-  smtp_user: process.env.SMTP_USER,
-  smtp_password: process.env.SMTP_PASSWORD,
-  email_sender: process.env.EMAIL_SENDER || "TalentGraph <no-reply@talentgraph.com>",
+  smtp_user: smtpUser,
+  smtp_password: smtpPassword,
+  email_from: emailFrom,
+  email_sender: emailFrom,
+  email_support_address: emailSupportAddress,
+  email_unsubscribe_secret: emailUnsubscribeSecret,
+  email_notifications_enabled: emailNotificationsEnabled,
+  job_digest_worker_enabled: jobDigestWorkerEnabled,
+  job_digest_interval_days: jobDigestIntervalDays,
+  subscription_expiry_reminder_days: subscriptionExpiryReminderDays,
   github_client_id: process.env.GITHUB_CLIENT_ID || "",
   github_client_secret: process.env.GITHUB_CLIENT_SECRET || "",
   github_callback_url: process.env.GITHUB_CALLBACK_URL || "",

@@ -392,6 +392,20 @@ model PushSubscription {
   @@index([userId])
 }
 
+model EmailDelivery {
+  id             String   @id @default(uuid())
+  userId         String?
+  recipientEmail String
+  template       String
+  idempotencyKey String   @unique
+  status         String   // "SENT" | "FAILED" | "SKIPPED" | "PENDING"
+  metadata       Json?
+  sentAt         DateTime @default(now())
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, template, sentAt])
+}
+
 model BackgroundJob {
   id             String              @id @default(uuid())
   type           String

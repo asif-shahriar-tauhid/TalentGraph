@@ -72,6 +72,7 @@ export const ModelName = {
   Transaction: 'Transaction',
   Notification: 'Notification',
   PushSubscription: 'PushSubscription',
+  EmailDelivery: 'EmailDelivery',
   BackgroundJob: 'BackgroundJob',
   CandidateComparison: 'CandidateComparison',
   User: 'User'
@@ -434,6 +435,20 @@ export const PushSubscriptionScalarFieldEnum = {
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
 
 
+export const EmailDeliveryScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  recipientEmail: 'recipientEmail',
+  template: 'template',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  metadata: 'metadata',
+  sentAt: 'sentAt'
+} as const
+
+export type EmailDeliveryScalarFieldEnum = (typeof EmailDeliveryScalarFieldEnum)[keyof typeof EmailDeliveryScalarFieldEnum]
+
+
 export const BackgroundJobScalarFieldEnum = {
   id: 'id',
   type: 'type',
@@ -491,6 +506,8 @@ export const UserScalarFieldEnum = {
   isAssessmentBanned: 'isAssessmentBanned',
   isDeleted: 'isDeleted',
   deletedAt: 'deletedAt',
+  jobRecommendationEmailsEnabled: 'jobRecommendationEmailsEnabled',
+  lastJobDigestSentAt: 'lastJobDigestSentAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

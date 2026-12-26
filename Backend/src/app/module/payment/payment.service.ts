@@ -9,9 +9,10 @@ import { AppError } from "../../utils/AppError";
 import { getDhakaMonthDetails } from "../github/github.helpers";
 import { NotificationService } from "../notification/notification.service";
 import {
-  type InvoiceData,
+  buildInvoiceData,
   emailInvoiceReceipt,
   generateAndPersistInvoice,
+  generateInvoicePdf,
 } from "./payment.invoice";
 import {
   CHECKOUT_SESSION_TTL_MS,
@@ -42,10 +43,26 @@ export interface PaymentServiceDeps {
   generateAndEmailInvoice?: (paymentId: string) => Promise<void>;
 }
 
-const DEFAULT_INVOICE_SIDE_EFFECT = async (paymentId: string): Promise<void> => {
-  const generated: { data: InvoiceData; pdfBuffer: Buffer } =
-    await generateAndPersistInvoice(paymentId);
-  await emailInvoiceReceipt(generated.data, generated.pdfBuffer);
+export const DEFAULT_INVOICE_SIDE_EFFECT = async (paymentId: string): Promise<void> => {
+  const data = await buildInvoiceData(paymentId);
+  let pdfBuffer: Buffer | null = null;
+  try {
+    pdfBuffer = await generateInvoicePdf(data);
+  } catch (err) {
+    const code = (err as { code?: string; name?: string })?.code ?? "PDF_ERROR";
+    console.warn(`[payment] Failed to build invoice PDF for ${paymentId} (code=${code}); sending receipt link only.`);
+  }
+
+  if (pdfBuffer) {
+    try {
+      await generateAndPersistInvoice(paymentId);
+    } catch (err) {
+      const code = (err as { code?: string; name?: string })?.code ?? "UPLOAD_ERROR";
+      console.warn(`[payment] Failed to persist invoice PDF for ${paymentId} (code=${code}).`);
+    }
+  }
+
+  await emailInvoiceReceipt(data, pdfBuffer);
 };
 
 const isPrismaErrorCode = (err: unknown, code: string): boolean =>
