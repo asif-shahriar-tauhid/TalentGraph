@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/domain/tg_enums.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
@@ -19,11 +20,13 @@ import 'package:talentgraph/features/auth/data/auth_repository.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
+import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/auth/presentation/session_controller.dart';
 import 'package:talentgraph/features/profile/domain/candidate_profile_models.dart';
 import 'package:talentgraph/features/profile/presentation/candidate_profile_controller.dart';
 import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
+import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 import 'package:talentgraph/features/subscription/subscription_controller.dart';
 import 'package:talentgraph/main.dart';
 
@@ -759,6 +762,176 @@ void main() {
         final profileB = await container.read(candidateProfileProvider.future);
         expect(profileB.id, 'cand_b');
         expect(profileB.name, 'Account B');
+      },
+    );
+
+    test(
+      'AuthController.onUnauthorized is a no-op when already signed out',
+      () async {
+        final tokenStore = _MemoryTokenStore();
+        final container = ProviderContainer(
+          overrides: [
+            ...buildAppProviderOverrides(),
+            tokenStoreProvider.overrideWithValue(tokenStore),
+            authControllerProvider.overrideWith(_TestAuthController.new),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final authController = container.read(authControllerProvider.notifier);
+        authController.setStateForTesting(const AuthSignedOut());
+
+        await authController.onUnauthorized();
+
+        final state = container.read(authControllerProvider);
+        expect(state, isA<AuthSignedOut>());
+        expect((state as AuthSignedOut).notice, isNull);
+      },
+    );
+
+    testWidgets(
+      'manual Log out from TgAppBar with delayed 401 never sends zombie request and lands on /welcome',
+      (tester) async {
+        final tokenStore = _MemoryTokenStore();
+        await tokenStore.writeAccessToken('valid-at');
+        await tokenStore.writeRefreshToken('valid-rt');
+
+        final appsStarted = Completer<void>();
+        final apps401Gate = Completer<void>();
+        final unauthedRequests = <String>[];
+
+        final container = ProviderContainer(
+          overrides: [
+            ...buildAppProviderOverrides(),
+            tokenStoreProvider.overrideWithValue(tokenStore),
+            authControllerProvider.overrideWith(_TestAuthController.new),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final authController = container.read(authControllerProvider.notifier);
+        authController.dioClient.plain.httpClientAdapter = _StubHttpAdapter(
+          (options) async => _jsonBody({'success': true, 'data': null}, 200),
+        );
+        authController.dioClient.authed.httpClientAdapter = _StubHttpAdapter((
+          options,
+        ) async {
+          if (options.headers['Authorization'] == null) {
+            unauthedRequests.add(options.path);
+          }
+          if (options.path.contains('/applications')) {
+            if (!appsStarted.isCompleted) appsStarted.complete();
+            await apps401Gate.future;
+            return _jsonBody({'success': false, 'message': 'Unauthorized'}, 401);
+          }
+          return _jsonBody({'success': true, 'data': []}, 200);
+        });
+        authController.setRepositoryForTesting(
+          AuthRepository(
+            api: AuthApi(authController.dioClient),
+            tokenStore: tokenStore,
+          ),
+        );
+
+        const user = TalentGraphUser(
+          id: 'u-logout',
+          name: 'Logout Candidate',
+          email: 'logout@example.com',
+          role: 'CANDIDATE',
+          status: 'ACTIVE',
+        );
+        container.read(sessionControllerProvider.notifier).beginSession(user);
+        authController.setStateForTesting(const AuthSignedIn(user));
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(container: container, child: const MyApp()),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(JobsDiscoveryScreen), findsOneWidget);
+        expect(appsStarted.isCompleted, isTrue);
+
+        // User opens Account sheet and taps Log out while /applications is in flight.
+        await tester.tap(find.byTooltip('Account'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Log out'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Log out'));
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        // Now release the delayed 401 from the old session.
+        apps401Gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(unauthedRequests, isEmpty);
+        expect(find.byType(WelcomeScreen), findsOneWidget);
+        expect(find.byType(OAuthStatusScreen), findsNothing);
+        final finalState = container.read(authControllerProvider);
+        expect(finalState, isA<AuthSignedOut>());
+        expect((finalState as AuthSignedOut).notice, isNull);
+      },
+    );
+
+    testWidgets(
+      'genuine 401 session expiry routes directly to /oauth-status without flashing /welcome',
+      (tester) async {
+        final tokenStore = _MemoryTokenStore();
+        await tokenStore.writeAccessToken('expired-at');
+        await tokenStore.writeRefreshToken('expired-rt');
+
+        final container = ProviderContainer(
+          overrides: [
+            ...buildAppProviderOverrides(),
+            tokenStoreProvider.overrideWithValue(tokenStore),
+            authControllerProvider.overrideWith(_TestAuthController.new),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final authController = container.read(authControllerProvider.notifier);
+        authController.dioClient.plain.httpClientAdapter = _StubHttpAdapter(
+          (options) async =>
+              _jsonBody({'success': false, 'message': 'Refresh expired'}, 401),
+        );
+        authController.dioClient.authed.httpClientAdapter = _StubHttpAdapter(
+          (options) async =>
+              _jsonBody({'success': false, 'message': 'Unauthorized'}, 401),
+        );
+        authController.setRepositoryForTesting(
+          AuthRepository(
+            api: AuthApi(authController.dioClient),
+            tokenStore: tokenStore,
+          ),
+        );
+
+        const user = TalentGraphUser(
+          id: 'u-expired',
+          name: 'Expired Candidate',
+          email: 'expired@example.com',
+          role: 'CANDIDATE',
+          status: 'ACTIVE',
+        );
+        container.read(sessionControllerProvider.notifier).beginSession(user);
+        authController.setStateForTesting(const AuthSignedIn(user));
+
+        final visitedLocations = <String>[];
+        final router = container.read(goRouterProvider);
+        router.routerDelegate.addListener(() {
+          visitedLocations.add(
+            router.routerDelegate.currentConfiguration.uri.toString(),
+          );
+        });
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(container: container, child: const MyApp()),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(OAuthStatusScreen), findsOneWidget);
+        expect(find.byType(WelcomeScreen), findsNothing);
+        expect(find.text(AuthStrings.unauthorized), findsOneWidget);
+        expect(visitedLocations, isNot(contains('/welcome')));
       },
     );
   });

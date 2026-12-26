@@ -106,13 +106,15 @@ class _SubscriptionComparisonScreenState
 
   void _showErrorSnackBar(String message) {
     final tokens = Theme.of(context).extension<TgColors>()!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: tokens.destructive,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: tokens.destructive,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   String _formatDate(DateTime dt) {
@@ -843,11 +845,17 @@ class _SubscriptionComparisonScreenState
                   icon:
                       isDownloading
                           ? SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: tokens.brand,
+                            width: 16,
+                            height: 16,
+                            child: Center(
+                              child: SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.8,
+                                  color: tokens.brand,
+                                ),
+                              ),
                             ),
                           )
                           : const Icon(Icons.picture_as_pdf_outlined, size: 16),
@@ -863,9 +871,8 @@ class _SubscriptionComparisonScreenState
                     side: BorderSide(color: tokens.border),
                     minimumSize: const Size(0, 36),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 14,
                       vertical: 8,
                     ),
                   ),

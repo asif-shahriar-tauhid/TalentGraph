@@ -201,11 +201,43 @@ void main() {
     expect(result.subscription!.status, 'ACTIVE');
   });
 
-  test('downloadReceiptPdf fetches invoiceUrl via authed and downloads PDF via plain', () async {
+  test('downloadReceiptPdf requests ?download=1 with Accept: application/pdf and writes direct PDF bytes', () async {
+    final pdfBytes = utf8.encode('%PDF-1.4\n%TalentGraph Receipt\n%%EOF');
+    var plainCalled = false;
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((options) async {
+      expect(options.method, 'GET');
+      expect(options.path, '/payments/pay-direct-1/invoice');
+      expect(options.queryParameters['download'], '1');
+      expect(options.headers['Authorization'], 'Bearer test-access-token');
+      expect(options.headers['Accept'], 'application/pdf');
+      return ResponseBody.fromBytes(
+        pdfBytes,
+        200,
+        headers: const {
+          Headers.contentTypeHeader: ['application/pdf'],
+        },
+      );
+    });
+    dioClient.plain.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      plainCalled = true;
+      throw StateError('plain client must not be called for direct PDF stream');
+    });
+
+    final savedPath = await repository.downloadReceiptPdf('pay-direct-1');
+
+    final file = File(savedPath);
+    expect(plainCalled, isFalse);
+    expect(file.existsSync(), isTrue);
+    expect(file.readAsBytesSync(), pdfBytes);
+    expect(savedPath, endsWith('TalentGraph-Receipt-pay-direct-1.pdf'));
+  });
+
+  test('downloadReceiptPdf falls back to invoiceUrl via plain when backend returns legacy JSON', () async {
     final pdfBytes = utf8.encode('%PDF-1.4\n%TalentGraph Receipt\n%%EOF');
     dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((options) async {
       expect(options.method, 'GET');
       expect(options.path, '/payments/pay-success-1/invoice');
+      expect(options.queryParameters['download'], '1');
       expect(options.headers['Authorization'], 'Bearer test-access-token');
       return _jsonResponse({
         'success': true,
@@ -234,6 +266,103 @@ void main() {
     expect(file.existsSync(), isTrue);
     expect(file.readAsBytesSync(), pdfBytes);
     expect(savedPath, endsWith('TalentGraph-Receipt-pay-success-1.pdf'));
+  });
+
+  test('downloadReceiptPdf rejects non-PDF HTML/JSON error body instead of saving corrupted .pdf', () async {
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return ResponseBody.fromString(
+        '<html><body>Error</body></html>',
+        200,
+        headers: const {
+          Headers.contentTypeHeader: ['text/html'],
+        },
+      );
+    });
+
+    await expectLater(
+      () => repository.downloadReceiptPdf('pay-html-1'),
+      throwsA(
+        isA<PaymentException>().having(
+          (e) => e.message,
+          'message',
+          'Could not download receipt PDF. Please try again.',
+        ),
+      ),
+    );
+    expect(
+      File('${tempDir.path}/receipts/TalentGraph-Receipt-pay-html-1.pdf')
+          .existsSync(),
+      isFalse,
+    );
+
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return _jsonResponse({
+        'success': true,
+        'data': {
+          'invoiceUrl': 'https://res.cloudinary.com/demo/raw/upload/bad.pdf',
+        },
+      });
+    });
+    dioClient.plain.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return ResponseBody.fromString(
+        '<html><body>404 Not Found</body></html>',
+        200,
+        headers: const {
+          Headers.contentTypeHeader: ['text/html'],
+        },
+      );
+    });
+
+    await expectLater(
+      () => repository.downloadReceiptPdf('pay-html-2'),
+      throwsA(isA<PaymentException>()),
+    );
+    expect(
+      File('${tempDir.path}/receipts/TalentGraph-Receipt-pay-html-2.pdf')
+          .existsSync(),
+      isFalse,
+    );
+  });
+
+  test('downloadReceiptPdf maps external plain 401/403 to generic error, never session expired', () async {
+    for (final status in [401, 403]) {
+      dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+        return _jsonResponse({
+          'success': true,
+          'data': {
+            'invoiceUrl': 'https://res.cloudinary.com/demo/raw/upload/private.pdf',
+          },
+        });
+      });
+      dioClient.plain.httpClientAdapter = _StubHttpClientAdapter((_) async {
+        return ResponseBody.fromString(
+          'Unauthorized',
+          status,
+          headers: const {
+            Headers.contentTypeHeader: ['text/plain'],
+          },
+        );
+      });
+
+      await expectLater(
+        () => repository.downloadReceiptPdf('pay-ext-$status'),
+        throwsA(
+          isA<PaymentException>()
+              .having(
+                (e) => e.message,
+                'message',
+                'Could not download receipt PDF. Please try again.',
+              )
+              .having((e) => e.isUnauthorized, 'isUnauthorized', isFalse)
+              .having((e) => e.statusCode, 'statusCode', status),
+        ),
+      );
+      expect(
+        File('${tempDir.path}/receipts/TalentGraph-Receipt-pay-ext-$status.pdf')
+            .existsSync(),
+        isFalse,
+      );
+    }
   });
 
   test('downloadReceiptPdf maps 400/403/404 from /invoice to PaymentException', () async {

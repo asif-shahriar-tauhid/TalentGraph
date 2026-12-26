@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,6 +71,56 @@ String? redirectFor(String currentLocation, AuthState authState) {
   }
 }
 
+final scaffoldMessengerKeyProvider =
+    Provider<GlobalKey<ScaffoldMessengerState>>(
+      (ref) => GlobalKey<ScaffoldMessengerState>(),
+    );
+
+class _SnackBarClearingNavigatorObserver extends NavigatorObserver {
+  _SnackBarClearingNavigatorObserver(this._messengerKey);
+
+  final GlobalKey<ScaffoldMessengerState> _messengerKey;
+  bool _clearScheduled = false;
+
+  void _clearSnackBars() {
+    if (_clearScheduled) return;
+    _clearScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _clearScheduled = false;
+      final messenger = _messengerKey.currentState;
+      if (messenger != null && messenger.mounted) {
+        messenger.clearSnackBars();
+      }
+    });
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null) {
+      _clearSnackBars();
+    }
+    super.didPush(route, previousRoute);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _clearSnackBars();
+    super.didPop(route, previousRoute);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _clearSnackBars();
+    super.didRemove(route, previousRoute);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _clearSnackBars();
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+  }
+}
+
 final goRouterProvider = Provider<GoRouter>((ref) {
   // GoRouter is constructed once per container. Auth changes only notify
   // its refreshListenable so redirect re-evaluates (e.g. cached session
@@ -80,9 +131,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable.notify();
   });
 
+  final messengerKey = ref.watch(scaffoldMessengerKeyProvider);
+
   final router = GoRouter(
     initialLocation: '/welcome',
     refreshListenable: refreshListenable,
+    observers: [_SnackBarClearingNavigatorObserver(messengerKey)],
     redirect: (context, state) {
       final authState = ref.read(authControllerProvider);
       return redirectFor(state.matchedLocation, authState);
@@ -90,7 +144,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/welcome',
-        builder: (context, state) => const WelcomeScreen(),
+        pageBuilder:
+            (context, state) => const NoTransitionPage(child: WelcomeScreen()),
       ),
       GoRoute(
         path: '/oauth',
@@ -248,7 +303,6 @@ class WelcomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authControllerProvider);
-    debugPrint('>>> 3. WelcomeScreen build | authState=$authState');
     final controller = ref.read(authControllerProvider.notifier);
     final tokens = Theme.of(context).extension<TgColors>()!;
 
@@ -629,12 +683,11 @@ class WelcomeScreen extends ConsumerWidget {
   ) {
     switch (authState) {
       case AuthBootstrapping():
-        return const Center(
-          child: SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+      case AuthSignedIn():
+        return const PrimaryButton(
+          label: 'Checking session…',
+          loading: true,
+          onPressed: null,
         );
       case AuthSignedOut():
         return Column(
@@ -687,8 +740,6 @@ class WelcomeScreen extends ConsumerWidget {
           loading: true,
           onPressed: null,
         );
-      case AuthSignedIn():
-        return const SizedBox.shrink();
     }
   }
 }
