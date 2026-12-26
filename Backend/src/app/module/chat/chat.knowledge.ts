@@ -1,4 +1,8 @@
 import {
+  AI_QUIZ_FREE_TIER_MAX_QUESTIONS,
+  AI_QUIZ_PAID_TIER_MAX_QUESTIONS,
+} from "../assessment/assessment.helpers";
+import {
   FREE_MONTHLY_CV_LIMIT,
   MAX_CV_REPOS,
   PREMIUM_MONTHLY_CV_LIMIT,
@@ -74,7 +78,8 @@ export const buildPlatformKnowledge = (): string => {
     "  - `Company Profile` (`/recruiter/company`): `Create Company` / `Save Changes`, submit verification evidence (`Submit for Admin Verification`; company must be `VERIFIED` to publish active jobs), and manage sub-recruiters (`Create Sub-Recruiter`).",
     "  - `Job Management` (`/recruiter/jobs`, `/recruiter/jobs/new`, `/recruiter/jobs/[jobId]/edit`): `Create Job`, configure skill weights/thresholds, attach assessment templates, preview, and `Publish job`.",
     "  - `Applicants & Rankings` (`/recruiter/applicants`, `/recruiter/jobs/[jobId]/applicants`, `/recruiter/candidates/[candidateId]`, `/recruiter/jobs/[jobId]/candidates/[candidateId]`, `/recruiter/jobs/[jobId]/candidates/compare`): Match-ranked applicants, SkillGraph & clickable GitHub proofline inspection, and side-by-side comparison.",
-    "  - `Assessment Review` (`/recruiter/assessments`, `/recruiter/assessments/[assessmentId]/review`): Manage templates, inspect webcam snapshots/audio logs/integrity flags, and finalize review verdicts.",
+    "  - `Assessment Review` (`/recruiter/assessments`, `/recruiter/assessments/[assessmentId]/review`): Manage templates, inspect webcam snapshots/audio logs/integrity flags, and finalize review verdicts. Recruiters can attach, switch, detach, or create assessments **after** a job is posted (from `/recruiter/jobs/[jobId]/applicants`, `/recruiter/jobs/[jobId]/edit`, or `/recruiter/assessments` → `New Assessment`) as long as `0` candidates have started taking the exam; attaching an assessment notifies existing active applicants automatically.",
+    `  - **AI Quiz Generator ("Generate with AI")**: Inside the assessment builder, recruiters can draft editable 4-option MCQ questions (only the correct option receives marks; wrong options are set to \`0\`), up to **${AI_QUIZ_FREE_TIER_MAX_QUESTIONS} questions on Free** and **${AI_QUIZ_PAID_TIER_MAX_QUESTIONS} questions on Paid recruiter plans** (\`Starter\`, \`Pay-Per-Job\`, \`Growth\`).`,
     "  - `Hiring Pipeline` (`/recruiter/pipeline`, `/recruiter/jobs/[jobId]/pipeline`, `/recruiter/jobs/[jobId]/pipeline/offer`): Manage shortlisted/interview stages and formal offers.",
     "  - `Billing & Plans` (`/recruiter/billing`): Subscribe/renew via bKash (`Recruiter Starter`, `Recruiter Growth`, `Pay Per Job Campaign`) and view invoices.",
     "  - `Recruiter Settings` (`/recruiter/settings`): Workspace and account settings.",
@@ -138,6 +143,7 @@ export const buildPlatformKnowledge = (): string => {
     "",
     "### Subscription & bKash Plans",
     `- Candidate Free Tier (FREE, CANDIDATE): 0 BDT | ${freeSyncLimit} GitHub syncs/month | ${FREE_MONTHLY_CV_LIMIT} AI CV generations/month.`,
+    `- Recruiter Free Tier (FREE, RECRUITER): 0 BDT | AI Quiz Generator (up to ${AI_QUIZ_FREE_TIER_MAX_QUESTIONS} questions per assessment).`,
     ...planLines,
     "- Payments use bKash Tokenized Checkout. After completing or returning from bKash, check `/billing/result` to confirm payment status.",
     "- Candidate payments never affect SkillGraph scores or recruiter visibility, and employer-required assessments are always 100% free.",

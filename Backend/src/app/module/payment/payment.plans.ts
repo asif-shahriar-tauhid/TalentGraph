@@ -45,7 +45,8 @@ export const PAYMENT_PLANS: Record<PaymentPlanCode, PaymentPlanDefinition> = {
   RECRUITER_STARTER: {
     planCode: "RECRUITER_STARTER",
     name: "Recruiter Starter",
-    description: "30-day hiring plan with up to 2 concurrent active jobs (soft limit).",
+    description:
+      "30-day hiring plan with up to 2 concurrent active jobs (soft limit) and AI Quiz Generator (up to 20 questions per assessment).",
     targetTier: "STARTER",
     ownerRole: "RECRUITER",
     amountBdt: 2000,
@@ -60,7 +61,8 @@ export const PAYMENT_PLANS: Record<PaymentPlanCode, PaymentPlanDefinition> = {
   RECRUITER_GROWTH: {
     planCode: "RECRUITER_GROWTH",
     name: "Recruiter Growth",
-    description: "30-day hiring plan with expanded active job capacity (soft limit: 10).",
+    description:
+      "30-day hiring plan with expanded active job capacity (soft limit: 10) and AI Quiz Generator (up to 20 questions per assessment).",
     targetTier: "GROWTH",
     ownerRole: "RECRUITER",
     amountBdt: 5000,
@@ -75,7 +77,8 @@ export const PAYMENT_PLANS: Record<PaymentPlanCode, PaymentPlanDefinition> = {
   RECRUITER_PAY_PER_JOB: {
     planCode: "RECRUITER_PAY_PER_JOB",
     name: "Pay Per Job Campaign",
-    description: "One-time 60-day campaign credit for a single job opening.",
+    description:
+      "One-time 60-day campaign credit for a single job opening with AI Quiz Generator (up to 20 questions per assessment).",
     targetTier: "PAY_PER_JOB",
     ownerRole: "RECRUITER",
     amountBdt: 2500,

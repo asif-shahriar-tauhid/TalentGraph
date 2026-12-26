@@ -57,6 +57,7 @@ const plans: Plan[] = [
       "Evidence-linked AI explanations",
       "Basic hiring dashboard",
       "One assessment workflow",
+      "AI Quiz Generator (up to 20 questions per assessment)",
     ],
   },
   {
@@ -72,6 +73,7 @@ const plans: Plan[] = [
       "Advanced candidate comparisons",
       "Detailed SkillGraphs & AST evidence",
       "Enhanced hiring reporting",
+      "AI Quiz Generator (up to 20 questions per assessment)",
     ],
   },
   {
@@ -87,6 +89,7 @@ const plans: Plan[] = [
       "Stacks alongside active monthly tiers",
       "Advanced candidate comparisons",
       "Detailed SkillGraphs & enhanced reporting",
+      "AI Quiz Generator (up to 20 questions per assessment)",
     ],
   },
 ];
@@ -155,6 +158,12 @@ export default function RecruiterBillingPage() {
   const activeJobsCount = entitlements?.jobSlots.activeJobsCount ?? 0;
   const softLimit = entitlements?.jobSlots.softLimit ?? null;
   const payPerJobCredits = entitlements?.payPerJobCreditsRemaining ?? 0;
+  const isPaidAiTier =
+    tier === "STARTER" ||
+    tier === "GROWTH" ||
+    tier === "PAY_PER_JOB" ||
+    tier === "PRO" ||
+    tier === "TEAM";
 
   const allPayments = useMemo(() => paymentsRes?.data ?? [], [paymentsRes?.data]);
 
@@ -852,6 +861,32 @@ export default function RecruiterBillingPage() {
                     <p className="mt-0.5 text-slate-600 dark:text-zinc-400">
                       Each credit remains valid for 60 days from purchase.
                     </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-zinc-100 p-3 dark:border-white/[0.08] dark:bg-[#171A1F]">
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className={`mt-0.5 size-4 shrink-0 ${
+                      isPaidAiTier
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-amber-700 dark:text-amber-400"
+                    }`}
+                  />
+                  <div className="min-w-0 text-xs">
+                    <p className="font-semibold text-zinc-950 dark:text-white">
+                      AI Quiz Generator
+                    </p>
+                    <p className="mt-0.5 font-medium text-zinc-800 dark:text-zinc-200">
+                      {isPaidAiTier
+                        ? "Up to 20 questions per assessment"
+                        : "Up to 10 questions per assessment"}
+                    </p>
+                    {!isPaidAiTier && (
+                      <p className="mt-0.5 text-slate-600 dark:text-zinc-400">
+                        Free tier includes AI Quiz Generator (up to 10 questions
+                        per assessment). Paid plans unlock up to 20.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

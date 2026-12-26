@@ -150,10 +150,8 @@ describe("AssessmentTemplateForm + AiQuizGeneratorPanel", () => {
     expect(screen.getByRole("button", { name: "15" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "20" })).toBeDisabled();
 
-    await user.type(
-      screen.getByLabelText(/quiz topic & requirements/i),
-      "TypeScript generics and Node.js REST API security",
-    );
+    await user.click(screen.getByLabelText(/quiz topic & requirements/i));
+    await user.paste("TypeScript generics and Node.js REST API security");
 
     const countInput = screen.getByLabelText(/questions \(1–10\)/i);
     await user.clear(countInput);
@@ -206,8 +204,8 @@ describe("AssessmentTemplateForm + AiQuizGeneratorPanel", () => {
     expect(pill20).toBeEnabled();
     await user.click(pill20);
 
-    await user.type(
-      screen.getByLabelText(/quiz topic & requirements/i),
+    await user.click(screen.getByLabelText(/quiz topic & requirements/i));
+    await user.paste(
       "Senior TypeScript, Node.js, and PostgreSQL architecture screening",
     );
 
@@ -276,10 +274,8 @@ describe("AssessmentTemplateForm + AiQuizGeneratorPanel", () => {
     );
     await screen.findByText(/Free Plan · Up to 10 AI questions/i);
 
-    await user.type(
-      screen.getByLabelText(/quiz topic & requirements/i),
-      "TypeScript narrowing and database query optimization",
-    );
+    await user.click(screen.getByLabelText(/quiz topic & requirements/i));
+    await user.paste("TypeScript narrowing and database query optimization");
 
     const countInput = screen.getByLabelText(/questions \(1–10\)/i);
     await user.clear(countInput);
@@ -327,12 +323,11 @@ describe("AssessmentTemplateForm + AiQuizGeneratorPanel", () => {
       "AI Question 1: How does TypeScript narrowing work?",
     );
     await user.clear(q1Input);
-    await user.type(q1Input, "Edited Question 1: Explain discriminated unions.");
+    await user.click(q1Input);
+    await user.paste("Edited Question 1: Explain discriminated unions.");
 
-    await user.type(
-      screen.getByLabelText(/assessment title/i),
-      "Backend AI Quiz",
-    );
+    await user.click(screen.getByLabelText(/assessment title/i));
+    await user.paste("Backend AI Quiz");
     await user.type(
       screen.getByLabelText(/mandatory start date/i),
       "2099-05-01T10:00",
@@ -380,10 +375,8 @@ describe("AssessmentTemplateForm + AiQuizGeneratorPanel", () => {
     });
 
     // Write an existing question so the Replace / Append toggle appears
-    await user.type(
-      screen.getByLabelText(/question prompt/i),
-      "Existing manual question about hooks?",
-    );
+    await user.click(screen.getByLabelText(/question prompt/i));
+    await user.paste("Existing manual question about hooks?");
 
     await user.click(
       screen.getByRole("button", { name: /generate with ai/i }),
