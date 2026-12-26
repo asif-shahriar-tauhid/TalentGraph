@@ -7,6 +7,7 @@ import {
   Camera,
   Check,
   CircleHelp,
+  Copy,
   ExternalLink,
   FileCheck2,
   Info,
@@ -72,9 +73,7 @@ export default function RecruiterCompanyPage() {
   const company = companyRes?.data;
   const hasCompany = Boolean(company);
 
-  const { data: subRecruitersRes } = useGetMySubRecruiters(
-    Boolean(isPrimaryRecruiter && hasCompany),
-  );
+  const { data: subRecruitersRes } = useGetMySubRecruiters(Boolean(hasCompany));
   const { mutate: createCompany, isPending: isCreatingCompany } =
     useCreateCompany();
   const { mutate: updateCompany, isPending: isUpdatingCompany } =
@@ -95,6 +94,12 @@ export default function RecruiterCompanyPage() {
   } | null>(null);
   const [search, setSearch] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [provisionedCreds, setProvisionedCreds] = useState<{
+    name: string;
+    email: string;
+    temporaryPassword: string;
+  } | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
   const [securityInfoOpen, setSecurityInfoOpen] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -192,6 +197,27 @@ export default function RecruiterCompanyPage() {
     );
   };
 
+  const closeInviteModal = () => {
+    setInviteOpen(false);
+    setProvisionedCreds(null);
+    setCopiedCreds(false);
+  };
+
+  const handleCopyCredentials = async () => {
+    if (!provisionedCreds || typeof navigator === "undefined" || !navigator.clipboard) return;
+    const loginUrl = `${window.location.origin}/login`;
+    const text = [
+      `TalentGraph Sub-Recruiter Access`,
+      `Name: ${provisionedCreds.name}`,
+      `Email: ${provisionedCreds.email}`,
+      `Temporary Password: ${provisionedCreds.temporaryPassword}`,
+      `Sign in at: ${loginUrl} (expand "Sub-Recruiter & Admin sign-in")`,
+    ].join("\n");
+    await navigator.clipboard.writeText(text);
+    setCopiedCreds(true);
+    window.setTimeout(() => setCopiedCreds(false), 2000);
+  };
+
   const handleInviteRecruiter = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formEl = event.currentTarget;
@@ -207,7 +233,8 @@ export default function RecruiterCompanyPage() {
       { name, email, temporaryPassword },
       {
         onSuccess: () => {
-          setInviteOpen(false);
+          setProvisionedCreds({ name, email, temporaryPassword });
+          setCopiedCreds(false);
           formEl.reset();
         },
       },
@@ -511,8 +538,9 @@ export default function RecruiterCompanyPage() {
                   </h2>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Sub-recruiters share your company workspace for job posting
-                  and applicant review.
+                  {isPrimaryRecruiter
+                    ? "Sub-recruiters share your company workspace for job posting and applicant review."
+                    : "View-only team directory. Only primary recruiters can provision or remove sub-recruiters."}
                 </p>
               </div>
               {isPrimaryRecruiter && hasCompany && (
@@ -565,7 +593,12 @@ export default function RecruiterCompanyPage() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {member.needPasswordChange && (
+                        <span className="inline-flex items-center rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                          Password Change Pending
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono text-xs text-emerald-800 dark:border-[#1A3D2C] dark:bg-[#13281E] dark:text-emerald-300">
                         {member.status}
                       </span>
@@ -778,7 +811,7 @@ export default function RecruiterCompanyPage() {
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setInviteOpen(false);
+            if (e.target === e.currentTarget) closeInviteModal();
           }}
         >
           <section
@@ -793,21 +826,65 @@ export default function RecruiterCompanyPage() {
                   className="text-base font-semibold text-foreground"
                   id="invite-recruiter-title"
                 >
-                  Provision Sub-Recruiter
+                  {provisionedCreds
+                    ? "Sub-Recruiter Provisioned"
+                    : "Provision Sub-Recruiter"}
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Creates an active Sub-Recruiter account linked to your company.
+                  {provisionedCreds
+                    ? "Share these one-time credentials with the new sub-recruiter."
+                    : "Creates an active Sub-Recruiter account linked to your company."}
                 </p>
               </div>
               <button
                 aria-label="Close invite form"
                 className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary"
-                onClick={() => setInviteOpen(false)}
+                onClick={closeInviteModal}
                 type="button"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
             </div>
+            {provisionedCreds ? (
+              <div className="space-y-4">
+                <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+                  <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 font-mono">
+                    <span className="text-amber-800 dark:text-amber-300">Name:</span>
+                    <span className="break-words font-semibold">{provisionedCreds.name}</span>
+                    <span className="text-amber-800 dark:text-amber-300">Email:</span>
+                    <span className="break-all font-semibold">{provisionedCreds.email}</span>
+                    <span className="text-amber-800 dark:text-amber-300">Password:</span>
+                    <span className="break-all font-semibold">{provisionedCreds.temporaryPassword}</span>
+                  </div>
+                  <p className="border-t border-amber-300/70 pt-2 text-[11px] leading-relaxed dark:border-amber-500/20">
+                    Sign in at <span className="font-mono font-semibold">/login</span> → expand{" "}
+                    <span className="font-semibold">&ldquo;Sub-Recruiter &amp; Admin sign-in&rdquo;</span>.
+                    They will be prompted to change this password in Settings.
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2 border-t border-border pt-4">
+                  <button
+                    className={buttonSecondaryClass}
+                    onClick={handleCopyCredentials}
+                    type="button"
+                  >
+                    {copiedCreds ? (
+                      <Check aria-hidden="true" className="size-4 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Copy aria-hidden="true" className="size-4" />
+                    )}
+                    {copiedCreds ? "Copied" : "Copy Credentials"}
+                  </button>
+                  <button
+                    className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#F97316] px-4 text-xs font-semibold text-[#18181B] hover:bg-[#EA580C]"
+                    onClick={closeInviteModal}
+                    type="button"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
             <form className="space-y-4" onSubmit={handleInviteRecruiter}>
               <div>
                 <label
@@ -860,7 +937,7 @@ export default function RecruiterCompanyPage() {
               <div className="flex justify-end gap-2 border-t border-border pt-4">
                 <button
                   className={buttonSecondaryClass}
-                  onClick={() => setInviteOpen(false)}
+                  onClick={closeInviteModal}
                   type="button"
                 >
                   Cancel
@@ -877,6 +954,7 @@ export default function RecruiterCompanyPage() {
                 </button>
               </div>
             </form>
+            )}
           </section>
         </div>
       )}

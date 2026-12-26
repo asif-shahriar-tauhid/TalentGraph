@@ -285,7 +285,7 @@ export default function LoginPage() {
                     aria-hidden="true"
                     className="size-4 text-[#D4621A]"
                   />
-                  <span>Admin sign-in</span>
+                  <span>Sub-Recruiter &amp; Admin sign-in</span>
                 </span>
                 <ChevronDown
                   aria-hidden="true"
@@ -304,7 +304,7 @@ export default function LoginPage() {
                       className="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200"
                       htmlFor="adminEmail"
                     >
-                      Admin Email
+                      Work or Admin Email
                     </label>
                     <div className="relative">
                       <ShieldCheck
@@ -324,7 +324,7 @@ export default function LoginPage() {
                           setEmail(event.target.value);
                           setEmailError("");
                         }}
-                        placeholder="admin@talentgraph.com"
+                        placeholder="subrecruiter@company.com"
                         required
                         type="email"
                         value={email}
@@ -342,7 +342,7 @@ export default function LoginPage() {
                         className="mt-1.5 text-xs leading-relaxed text-zinc-500"
                         id="adminEmailHelperText"
                       >
-                        Restricted to System Administrators.
+                        For provisioned Sub-Recruiters and System Administrators.
                       </p>
                     )}
                   </div>
@@ -411,7 +411,7 @@ export default function LoginPage() {
                         className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
                       />
                     ) : null}
-                    {isLoginPending ? "Signing in…" : "Sign In as Admin"}
+                    {isLoginPending ? "Signing in…" : "Sign In"}
                     {!isLoginPending && (
                       <ArrowRight aria-hidden="true" className="size-4" />
                     )}

@@ -203,6 +203,9 @@ export const useChangePassword = () => {
   return useMutation({
     mutationFn: (payload: ChangePasswordPayload) => changePassword(payload),
     onSuccess: (response) => {
+      if (response?.data?.accessToken) {
+        syncClientAuthCookie(response.data.accessToken);
+      }
       queryClient.invalidateQueries({ queryKey: ["user"] });
       gooeyToast.success("Password Changed", {
         description:
