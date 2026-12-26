@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, useContext } from "react";
 import { useGetME, useLogout } from "@/hooks/auth.hooks";
+import { disableDesktopAlerts } from "@/lib/browserNotifications";
 import type { User, UserRole } from "@/types/auth.types";
 
 interface AuthContextType {
@@ -27,7 +28,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isAuthLoading = isLoading || (isFetching && !user);
 
   const logout = () => {
-    logoutMutate();
+    const cleanup = disableDesktopAlerts().catch(() => undefined);
+    const timeout = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 1_500);
+    });
+    void Promise.race([cleanup, timeout]).finally(() => {
+      logoutMutate();
+    });
   };
 
   return (

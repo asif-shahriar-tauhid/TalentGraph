@@ -82,6 +82,7 @@ abstract class AssessmentsRepository {
 
 abstract class NotificationsRepository {
   Future<List<NotificationItemModel>> listNotifications();
+  Future<int> getUnreadCount();
   Future<void> markRead(String id);
   Future<void> markAllRead();
 }

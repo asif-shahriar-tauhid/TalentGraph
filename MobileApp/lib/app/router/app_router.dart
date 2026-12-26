@@ -13,9 +13,11 @@ import 'package:talentgraph/features/applications/presentation/applied_jobs_scre
 import 'package:talentgraph/features/applications/presentation/skill_percentiles_screen.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_center_screen.dart';
 import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
+import 'package:talentgraph/features/notifications/presentation/unread_notifications_controller.dart';
 import 'package:talentgraph/features/profile/presentation/edit_candidate_profile_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 import 'package:talentgraph/features/subscription/presentation/subscription_comparison_screen.dart';
+import 'package:talentgraph/shared/widgets/notification_bell_icon.dart';
 import 'package:talentgraph/shared/widgets/primary_button.dart';
 import 'package:talentgraph/shared/widgets/tg_app_bar.dart';
 import 'package:talentgraph/shared/widgets/theme_toggle.dart';
@@ -237,18 +239,46 @@ final goRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class _StatefulAppShell extends StatelessWidget {
+class _StatefulAppShell extends ConsumerStatefulWidget {
   const _StatefulAppShell({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
+  @override
+  ConsumerState<_StatefulAppShell> createState() => _StatefulAppShellState();
+}
+
+class _StatefulAppShellState extends ConsumerState<_StatefulAppShell>
+    with WidgetsBindingObserver {
   static const MethodChannel _lifecycleChannel = MethodChannel(
     'com.groupf.talentgraph/app_lifecycle',
   );
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(unreadNotificationsProvider.notifier).refresh();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
     final currentIndex = navigationShell.currentIndex;
+    final hasUnread = ref.watch(unreadNotificationsProvider) > 0;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
@@ -269,25 +299,32 @@ class _StatefulAppShell extends StatelessWidget {
         bottomNavigationBar: NavigationBar(
           selectedIndex: currentIndex,
           onDestinationSelected: (index) {
+            ref.read(unreadNotificationsProvider.notifier).refresh();
             navigationShell.goBranch(
               index,
               initialLocation: index == currentIndex,
             );
           },
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.work_outline),
               selectedIcon: Icon(Icons.work),
               label: 'Jobs',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment),
               label: 'Assessments',
             ),
             NavigationDestination(
-              icon: Icon(Icons.notifications_outlined),
-              selectedIcon: Icon(Icons.notifications),
+              icon: NotificationBellIcon(
+                icon: Icons.notifications_outlined,
+                hasUnread: hasUnread,
+              ),
+              selectedIcon: NotificationBellIcon(
+                icon: Icons.notifications,
+                hasUnread: hasUnread,
+              ),
               label: 'Notifications',
             ),
           ],

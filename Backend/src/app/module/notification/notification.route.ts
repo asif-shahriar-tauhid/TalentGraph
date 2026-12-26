@@ -10,6 +10,10 @@ router.use(auth());
 router.get("/", NotificationController.listNotifications);
 router.get("/unread-count", NotificationController.getUnreadCount);
 
+router.get("/push/vapid-public-key", NotificationController.getPushPublicKey);
+router.post("/push/subscribe", NotificationController.subscribePush);
+router.post("/push/unsubscribe", NotificationController.unsubscribePush);
+
 router.patch("/read-all", NotificationController.markAllAsRead);
 router.post("/read-all", NotificationController.markAllAsRead);
 

@@ -38,6 +38,33 @@ class DioNotificationsRepository implements NotificationsRepository {
   }
 
   @override
+  Future<int> getUnreadCount() async {
+    final response = await _dioClient.authed.get<dynamic>(
+      '/notifications/unread-count',
+    );
+    final raw = response.data;
+    dynamic value;
+    if (raw is Map) {
+      final data = raw['data'];
+      if (data is Map && data['unreadCount'] != null) {
+        value = data['unreadCount'];
+      } else {
+        value = raw['unreadCount'];
+      }
+    }
+    if (value is int) return value < 0 ? 0 : value;
+    if (value is num) {
+      final parsed = value.toInt();
+      return parsed < 0 ? 0 : parsed;
+    }
+    if (value is String) {
+      final parsed = int.tryParse(value) ?? 0;
+      return parsed < 0 ? 0 : parsed;
+    }
+    return 0;
+  }
+
+  @override
   Future<void> markRead(String id) async {
     await _dioClient.authed.patch<dynamic>('/notifications/$id/read');
   }

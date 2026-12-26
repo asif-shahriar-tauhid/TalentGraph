@@ -69,10 +69,58 @@ const deleteNotification = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getPushPublicKey = catchAsync(async (_req: Request, res: Response) => {
+  const result = NotificationService.getPushPublicKey();
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "VAPID public key retrieved successfully.",
+    data: result,
+  });
+});
+
+const subscribePush = catchAsync(async (req: Request, res: Response) => {
+  const body =
+    req.body && typeof req.body === "object"
+      ? {
+          ...req.body,
+          userAgent:
+            req.body.userAgent ?? req.get("user-agent")?.slice(0, 512),
+        }
+      : req.body;
+
+  const result = await NotificationService.subscribePush(req.user!.userId, body);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Push subscription saved successfully.",
+    data: result,
+  });
+});
+
+const unsubscribePush = catchAsync(async (req: Request, res: Response) => {
+  const result = await NotificationService.unsubscribePush(
+    req.user!.userId,
+    req.body?.endpoint,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Push subscription removed successfully.",
+    data: result,
+  });
+});
+
 export const NotificationController = {
   listNotifications,
   getUnreadCount,
   markAsRead,
   markAllAsRead,
   deleteNotification,
+  getPushPublicKey,
+  subscribePush,
+  unsubscribePush,
 };

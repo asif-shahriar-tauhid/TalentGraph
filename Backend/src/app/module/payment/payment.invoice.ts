@@ -1,15 +1,14 @@
 import httpStatus from "http-status";
 import PDFDocument from "pdfkit";
-import config from "../../config";
 import {
   cloudinary,
   deleteFromCloudinary,
   parseCloudinaryAssetFromUrl,
   uploadToCloudinary,
 } from "../../lib/cloudinary";
-import { transporter } from "../../lib/nodemailer";
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
+import { EmailService } from "../email/email.service";
 import { PAYMENT_PLANS, type PaymentPlanCode, formatMoney } from "./payment.plans";
 
 export interface InvoiceData {
@@ -27,6 +26,9 @@ export interface InvoiceData {
   payerEmail: string;
   companyName?: string | null;
   paidAt: string;
+  userId?: string | null;
+  ownerType?: "CANDIDATE" | "COMPANY";
+  validUntilText?: string | null;
 }
 
 export interface InvoiceStorage {
@@ -117,13 +119,16 @@ export const buildInvoiceData = async (paymentId: string): Promise<InvoiceData> 
   const tx = await prisma.transaction.findUnique({
     where: { id: paymentId },
     include: {
-      candidate: { include: { user: { select: { name: true, email: true } } } },
+      candidate: { include: { user: { select: { id: true, name: true, email: true } } } },
       company: {
         include: {
           recruiters: {
-            include: { user: { select: { name: true, email: true, role: true } } },
+            include: { user: { select: { id: true, name: true, email: true, role: true } } },
           },
         },
+      },
+      subscription: {
+        select: { currentPeriodEnd: true },
       },
     },
   });
@@ -139,6 +144,16 @@ export const buildInvoiceData = async (paymentId: string): Promise<InvoiceData> 
 
   const payerName = tx.candidate?.user.name ?? primaryRecruiter?.user.name ?? "TalentGraph Customer";
   const payerEmail = tx.candidate?.user.email ?? primaryRecruiter?.user.email ?? "";
+  const userId = tx.candidate?.user.id ?? primaryRecruiter?.user.id ?? tx.initiatedByUserId ?? null;
+  const ownerType: "CANDIDATE" | "COMPANY" = tx.companyId ? "COMPANY" : "CANDIDATE";
+  const validUntilText = tx.subscription?.currentPeriodEnd
+    ? tx.subscription.currentPeriodEnd.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
 
   return {
     paymentId: tx.id,
@@ -155,6 +170,9 @@ export const buildInvoiceData = async (paymentId: string): Promise<InvoiceData> 
     payerEmail,
     companyName: tx.company?.name ?? null,
     paidAt: (tx.completedAt ?? tx.updatedAt).toISOString(),
+    userId,
+    ownerType,
+    validUntilText,
   };
 };
 
@@ -198,36 +216,38 @@ export const generateAndPersistInvoice = async (
 
 export const emailInvoiceReceipt = async (
   data: InvoiceData,
-  pdfBuffer: Buffer,
+  pdfBuffer?: Buffer | null,
 ): Promise<boolean> => {
-  if (!config.smtp_user || !config.smtp_password || !data.payerEmail) {
+  if (!data.payerEmail) {
     return false;
   }
 
-  await transporter.sendMail({
-    from: config.email_sender,
+  const invoiceUrl =
+    data.ownerType === "COMPANY" ? "/recruiter/billing" : "/candidate/subscription";
+
+  const result = await EmailService.sendPaymentReceipt({
+    userId: data.userId ?? null,
     to: data.payerEmail,
-    subject: `TalentGraph Payment Receipt — ${data.merchantInvoiceNumber}`,
-    text: [
-      `Hello ${data.payerName},`,
-      "",
-      `Your payment for ${data.planName} has been confirmed.`,
-      `Amount: ${data.currency} ${formatMoney(data.amount)}`,
-      `bKash Transaction ID: ${data.gatewayTransactionId ?? "N/A"}`,
-      `Invoice Number: ${data.merchantInvoiceNumber}`,
-      "",
-      "Your PDF receipt is attached.",
-    ].join("\n"),
-    attachments: [
-      {
-        filename: `${data.merchantInvoiceNumber}.pdf`,
-        content: pdfBuffer,
-        contentType: "application/pdf",
-      },
-    ],
+    recipientName: data.payerName,
+    planName: data.planName,
+    invoiceNumber: data.merchantInvoiceNumber,
+    amountFormatted: `${data.currency} ${formatMoney(data.amount)}`,
+    validUntilText: data.validUntilText ?? null,
+    invoiceUrl,
+    idempotencyKey: `payment_receipt:${data.paymentId}`,
+    attachments:
+      pdfBuffer && Buffer.isBuffer(pdfBuffer)
+        ? [
+            {
+              filename: sanitizeInvoiceFilename(data.merchantInvoiceNumber),
+              content: pdfBuffer,
+              contentType: "application/pdf",
+            },
+          ]
+        : undefined,
   });
 
-  return true;
+  return result.status === "SENT";
 };
 
 const isPdfBuffer = (buffer: Buffer): boolean =>
