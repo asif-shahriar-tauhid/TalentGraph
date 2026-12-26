@@ -35,6 +35,9 @@ describe("AdminService", () => {
   const origJobCount = prisma.job.count;
   const origBgFind = prisma.backgroundJob.findUnique;
   const origBgUpdate = prisma.backgroundJob.update;
+  const origAttemptFindMany = prisma.assessmentAttempt.findMany;
+  const origAttemptCount = prisma.assessmentAttempt.count;
+  const origUserCount = prisma.user.count;
   const origTransaction = prisma.$transaction;
   const origSendMail = transporter.sendMail;
 
@@ -45,6 +48,9 @@ describe("AdminService", () => {
     (prisma.job as any).count = origJobCount;
     (prisma.backgroundJob as any).findUnique = origBgFind;
     (prisma.backgroundJob as any).update = origBgUpdate;
+    (prisma.assessmentAttempt as any).findMany = origAttemptFindMany;
+    (prisma.assessmentAttempt as any).count = origAttemptCount;
+    (prisma.user as any).count = origUserCount;
     (prisma as any).$transaction = origTransaction;
     (transporter as any).sendMail = origSendMail;
   });
@@ -144,6 +150,86 @@ describe("AdminService", () => {
     assert.equal(updateData.attemptToken, null);
     assert.equal(updateData.leaseExpiresAt, null);
     assert.equal(updateData.heartbeatAt, null);
+  });
+
+  it("includes ordered snapshots and audioSnapshots alongside counts in listIntegrityAudits", async () => {
+    let capturedArgs: any = null;
+    const mockAudit = {
+      id: "attempt-1",
+      snapshots: [
+        {
+          id: "snap-1",
+          imageUrl: "https://res.cloudinary.com/demo/image/upload/snap-1.jpg",
+          elapsedSecs: 15,
+          timestamp: new Date("2026-12-26T10:00:15Z"),
+        },
+      ],
+      audioSnapshots: [
+        {
+          id: "audio-1",
+          audioUrl: "https://res.cloudinary.com/demo/video/upload/audio-1.m4a",
+          durationSecs: 10,
+          elapsedSecs: 30,
+          timestamp: new Date("2026-12-26T10:00:30Z"),
+        },
+      ],
+      _count: {
+        integrityFlags: 1,
+        snapshots: 1,
+        audioSnapshots: 1,
+      },
+    };
+
+    (prisma.assessmentAttempt as any).findMany = async (args: any) => {
+      capturedArgs = args;
+      return [mockAudit];
+    };
+    (prisma.assessmentAttempt as any).count = async () => 1;
+    (prisma.user as any).count = async () => 2;
+
+    const result = await AdminService.listIntegrityAudits({});
+
+    assert.deepEqual(capturedArgs.include.snapshots, {
+      select: {
+        id: true,
+        imageUrl: true,
+        elapsedSecs: true,
+        timestamp: true,
+      },
+      orderBy: [{ elapsedSecs: "asc" }, { timestamp: "asc" }],
+    });
+    assert.deepEqual(capturedArgs.include.audioSnapshots, {
+      select: {
+        id: true,
+        audioUrl: true,
+        durationSecs: true,
+        elapsedSecs: true,
+        timestamp: true,
+      },
+      orderBy: [{ elapsedSecs: "asc" }, { timestamp: "asc" }],
+    });
+    assert.deepEqual(capturedArgs.include._count, {
+      select: {
+        integrityFlags: true,
+        snapshots: true,
+        audioSnapshots: true,
+      },
+    });
+    assert.equal(
+      result.audits[0].snapshots[0].imageUrl,
+      "https://res.cloudinary.com/demo/image/upload/snap-1.jpg",
+    );
+    assert.equal(
+      result.audits[0].audioSnapshots[0].audioUrl,
+      "https://res.cloudinary.com/demo/video/upload/audio-1.m4a",
+    );
+    assert.equal(result.summary.bannedCandidatesCount, 2);
+    assert.deepEqual(result.meta, {
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+    });
   });
 
   it("evaluates automated job compliance checks accurately", () => {

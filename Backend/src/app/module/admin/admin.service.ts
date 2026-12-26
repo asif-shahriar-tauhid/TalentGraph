@@ -353,6 +353,25 @@ const listIntegrityAudits = async (filters: IIntegrityAuditFilter) => {
             },
           },
         },
+        snapshots: {
+          select: {
+            id: true,
+            imageUrl: true,
+            elapsedSecs: true,
+            timestamp: true,
+          },
+          orderBy: [{ elapsedSecs: "asc" }, { timestamp: "asc" }],
+        },
+        audioSnapshots: {
+          select: {
+            id: true,
+            audioUrl: true,
+            durationSecs: true,
+            elapsedSecs: true,
+            timestamp: true,
+          },
+          orderBy: [{ elapsedSecs: "asc" }, { timestamp: "asc" }],
+        },
         _count: {
           select: {
             integrityFlags: true,
