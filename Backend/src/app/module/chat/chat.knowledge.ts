@@ -143,7 +143,7 @@ export const buildPlatformKnowledge = (): string => {
     "- Candidate payments never affect SkillGraph scores or recruiter visibility, and employer-required assessments are always 100% free.",
     "",
     "### Assessments & Integrity Monitoring",
-    "- Proctored assessments must be opened and completed in the **TalentGraph Mobile App** (download via `Assessment Center` `/candidate/assessments` -> `Download Mobile App`).",
+    "- Proctored assessments must be opened and completed in the **TalentGraph Mobile App** (download directly at https://github.com/asif-shahriar-tauhid/TalentGraph/releases/download/V1.5/app-release.apk or via `Assessment Center` `/candidate/assessments` -> `Download Mobile App`).",
     "- Assessments are timed and use webcam snapshot and audio integrity checks; recruiters review attempts, snapshots, audio logs, and integrity flags.",
     "- TalentGraph Assistant is hidden on `/candidate/assessments` and automatically paused while a candidate has an active (`STARTED`) proctored assessment.",
     "",

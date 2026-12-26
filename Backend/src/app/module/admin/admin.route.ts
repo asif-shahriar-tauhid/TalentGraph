@@ -40,9 +40,15 @@ router.post(
   AdminController.updateUserAssessmentBan,
 );
 
-// ─── Background Jobs & System Health ─────────────────────────────────────────
+// ─── Background Jobs, Jobs Moderation & System Health ────────────────────────
 router.get("/jobs/background", AdminController.listBackgroundJobs);
 router.post("/jobs/background/:id/retry", AdminController.retryBackgroundJob);
+router.get("/jobs", AdminController.listJobsForModeration);
+router.patch(
+  "/jobs/:id/moderate",
+  validateRequest(AdminValidation.moderateJobZodSchema),
+  AdminController.moderateJob,
+);
 router.get("/monitoring/health", AdminController.getSystemHealth);
 
 export const AdminRoutes = router;

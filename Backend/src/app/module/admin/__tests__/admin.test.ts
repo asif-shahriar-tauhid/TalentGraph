@@ -30,6 +30,9 @@ describe("AdminValidation", () => {
 
 describe("AdminService", () => {
   const origCompanyFind = prisma.company.findUnique;
+  const origJobFindMany = prisma.job.findMany;
+  const origJobFindUnique = prisma.job.findUnique;
+  const origJobCount = prisma.job.count;
   const origBgFind = prisma.backgroundJob.findUnique;
   const origBgUpdate = prisma.backgroundJob.update;
   const origTransaction = prisma.$transaction;
@@ -37,6 +40,9 @@ describe("AdminService", () => {
 
   afterEach(() => {
     (prisma.company as any).findUnique = origCompanyFind;
+    (prisma.job as any).findMany = origJobFindMany;
+    (prisma.job as any).findUnique = origJobFindUnique;
+    (prisma.job as any).count = origJobCount;
     (prisma.backgroundJob as any).findUnique = origBgFind;
     (prisma.backgroundJob as any).update = origBgUpdate;
     (prisma as any).$transaction = origTransaction;
@@ -138,5 +144,150 @@ describe("AdminService", () => {
     assert.equal(updateData.attemptToken, null);
     assert.equal(updateData.leaseExpiresAt, null);
     assert.equal(updateData.heartbeatAt, null);
+  });
+
+  it("evaluates automated job compliance checks accurately", () => {
+    const clean = AdminService.evaluateJobCompliance({
+      description: "Build resilient Node.js APIs with automated tests.",
+      eligibilityNotes: "Remote friendly.",
+      closesAt: new Date("2099-01-01T00:00:00.000Z"),
+      company: { verificationStatus: "VERIFIED" },
+      requirements: [{ weight: 60 }, { weight: 40 }],
+    });
+    assert.deepEqual(clean.flags, []);
+    assert.equal(clean.companyVerified, true);
+    assert.equal(clean.weightsValid, true);
+    assert.equal(clean.hasExternalLinks, false);
+
+    const flagged = AdminService.evaluateJobCompliance({
+      description: "Apply via https://spam.example/fee to proceed.",
+      eligibilityNotes: null,
+      closesAt: new Date("2020-01-01T00:00:00.000Z"),
+      company: { verificationStatus: "PENDING" },
+      requirements: [{ weight: 50 }],
+    });
+    assert.deepEqual(
+      flagged.flags.sort(),
+      ["EXTERNAL_LINKS", "INVALID_WEIGHTS", "UNVERIFIED_COMPANY"],
+    );
+    assert.equal(flagged.deadlineOpen, false);
+  });
+
+  it("lists jobs with compliance flags and validates status filter", async () => {
+    await assert.rejects(
+      AdminService.listJobsForModeration({ status: "BOGUS" as any }),
+      (e: AppError) => e.statusCode === 400,
+    );
+
+    (prisma.job as any).findMany = async () => [
+      {
+        id: "job-1",
+        title: "Backend Engineer",
+        description: "See https://example.com/apply",
+        status: "DRAFT",
+        eligibilityNotes: null,
+        closesAt: null,
+        company: {
+          id: "c1",
+          name: "Unverified Co",
+          website: "",
+          verificationStatus: "PENDING",
+        },
+        recruiter: {
+          id: "r1",
+          name: "Rec",
+          user: { id: "u1", email: "rec@example.com", status: "ACTIVE" },
+        },
+        requirements: [{ weight: 60, minThreshold: 50, isPreferred: false, skill: { name: "Node.js" } }],
+        _count: { applications: 2, requirements: 1 },
+      },
+    ];
+    let countCall = 0;
+    (prisma.job as any).count = async () => [1, 3, 2, 1, 6][countCall++] ?? 0;
+
+    const result = await AdminService.listJobsForModeration({ status: "DRAFT" });
+    assert.equal(result.jobs.length, 1);
+    assert.equal(result.summary.activeJobs, 3);
+    assert.equal(result.summary.unverifiedCompanyDrafts, 2);
+    assert.equal(result.summary.archivedOrClosed, 1);
+    assert.equal(result.summary.totalJobs, 6);
+    assert.equal(result.summary.flaggedOnPage, 1);
+    assert.ok(result.jobs[0]!.compliance.flags.includes("UNVERIFIED_COMPANY"));
+  });
+
+  it("moderates jobs: blocks APPROVE on unverified company, publishes verified, suspends to ARCHIVED and requests revision to DRAFT", async () => {
+    let lastStatusUpdate: string | null = null;
+    let notifiedCount = 0;
+    (transporter as any).sendMail = async () => ({});
+
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        job: {
+          update: async ({ data }: any) => {
+            lastStatusUpdate = data.status;
+            return { id: "job-1", title: "Role", status: data.status, updatedAt: new Date() };
+          },
+        },
+        notification: {
+          createMany: async ({ data }: any) => {
+            notifiedCount = data.length;
+            return { count: data.length };
+          },
+        },
+      });
+
+    (prisma.job as any).findUnique = async () => ({
+      id: "job-1",
+      title: "Role",
+      status: "DRAFT",
+      company: {
+        id: "c1",
+        name: "Acme",
+        verificationStatus: "PENDING",
+        recruiters: [{ user: { id: "u1", email: "a@acme.test", isDeleted: false, status: "ACTIVE" } }],
+      },
+      recruiter: { user: { id: "u1", email: "a@acme.test", isDeleted: false, status: "ACTIVE" } },
+      _count: { requirements: 1 },
+    });
+
+    await assert.rejects(
+      AdminService.moderateJob("job-1", { action: "APPROVE", reason: "Looks fine" }),
+      (e: AppError) => e.statusCode === 400,
+    );
+
+    const revRes = await AdminService.moderateJob("job-1", {
+      action: "REQUEST_REVISION",
+      reason: "Clarify requirements",
+    });
+    assert.equal(revRes.job.status, "DRAFT");
+    assert.equal(lastStatusUpdate, "DRAFT");
+    assert.equal(notifiedCount, 1);
+
+    const suspRes = await AdminService.moderateJob("job-1", {
+      action: "SUSPEND",
+      reason: "Policy violation",
+    });
+    assert.equal(suspRes.job.status, "ARCHIVED");
+    assert.equal(lastStatusUpdate, "ARCHIVED");
+
+    (prisma.job as any).findUnique = async () => ({
+      id: "job-1",
+      title: "Role",
+      status: "DRAFT",
+      company: {
+        id: "c1",
+        name: "Acme",
+        verificationStatus: "VERIFIED",
+        recruiters: [{ user: { id: "u1", email: "a@acme.test", isDeleted: false, status: "ACTIVE" } }],
+      },
+      recruiter: { user: { id: "u2", email: "b@acme.test", isDeleted: false, status: "ACTIVE" } },
+      _count: { requirements: 2 },
+    });
+    const appRes = await AdminService.moderateJob("job-1", {
+      action: "APPROVE",
+      reason: "Approved after review",
+    });
+    assert.equal(appRes.job.status, "ACTIVE");
+    assert.equal(notifiedCount, 2);
   });
 });

@@ -2,6 +2,8 @@ import apiClient from "@/lib/apiClient";
 import type {
   AdminCompanyVerificationDetail,
   AdminCompanyVerificationItem,
+  AdminJobModerationFilter,
+  AdminJobModerationListResponse,
   ApiResponse,
   BackgroundJobFilter,
   BackgroundJobItem,
@@ -9,6 +11,7 @@ import type {
   CompanyVerificationFilter,
   IntegrityAuditFilter,
   IntegrityAuditListResponse,
+  ModerateJobPayload,
   RejectCompanyPayload,
   RequestCompanyInfoPayload,
   SystemHealthResponse,
@@ -106,5 +109,30 @@ export const getSystemHealth = async (): Promise<
 > => {
   return apiClient("/admin/monitoring/health", {
     method: "GET",
+  });
+};
+
+export const listAdminJobs = async (
+  filters?: AdminJobModerationFilter,
+): Promise<ApiResponse<AdminJobModerationListResponse>> => {
+  return apiClient("/admin/jobs", {
+    method: "GET",
+    query: buildQueryParams(filters),
+  });
+};
+
+export const moderateAdminJob = async (
+  jobId: string,
+  payload: ModerateJobPayload,
+): Promise<
+  ApiResponse<{
+    job: { id: string; title: string; status: string; updatedAt: string };
+    action: ModerateJobPayload["action"];
+    notifiedRecruiters: number;
+  }>
+> => {
+  return apiClient(`/admin/jobs/${encodeURIComponent(jobId)}/moderate`, {
+    method: "PATCH",
+    body: payload,
   });
 };

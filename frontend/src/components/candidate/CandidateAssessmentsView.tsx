@@ -19,12 +19,9 @@ import {
   useCandidateAttemptResult,
 } from "@/hooks";
 import { getApiErrorMessage } from "@/hooks/hookUtils";
+import { MOBILE_APP_DOWNLOAD_URL } from "@/lib/url";
 import { useAuth } from "@/providers/authProvider";
 import type { CandidateApplicationItem } from "@/types";
-
-const MOBILE_APP_DOWNLOAD_URL =
-  process.env.NEXT_PUBLIC_MOBILE_APP_DOWNLOAD_URL?.trim() ||
-  "https://github.com/asif-shahriar-tauhid/TalentGraph/releases/tag/v1.0%2C1";
 
 function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
