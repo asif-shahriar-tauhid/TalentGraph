@@ -20,9 +20,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { RecruiterThroughputChart } from "@/components/recruiter/RecruiterThroughputChart";
 import { useMyCompany, useRecruiterDashboard, useRecruiterJobs } from "@/hooks";
 import { downloadCsv } from "@/lib/csv";
-import { computeDaysRemaining, formatRelativeTime } from "@/lib/recruiterDashboard";
+import {
+  computeDaysRemaining,
+  formatRelativeTime,
+  normalizeThroughputSeries,
+} from "@/lib/recruiterDashboard";
 import { useAuth } from "@/providers/authProvider";
 import type { RecruiterDashboardEvent } from "@/types";
 
@@ -148,22 +153,10 @@ const EVENT_ICON_MAP: Record<RecruiterDashboardEvent["kind"], LucideIcon> = {
   APPLICATION: Users,
 };
 
-const chartX = [70, 170, 270, 370, 470, 570, 670];
-const chartY = [20, 52, 84, 116, 148];
 const panelClass =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#121417] sm:p-5";
 const quietButtonClass =
   "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#090D16] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4621A] dark:border-white/[0.08] dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#20242B]";
-
-function chartPolyline(values: number[], maxVal = 40) {
-  const safeMax = Math.max(40, maxVal);
-  return values
-    .map((value, index) => {
-      const y = 148 - (Math.min(value, safeMax) / safeMax) * 128;
-      return `${chartX[index]},${y}`;
-    })
-    .join(" ");
-}
 
 export default function RecruiterDashboardPage() {
   const { user } = useAuth();
@@ -286,13 +279,12 @@ export default function RecruiterDashboardPage() {
   const [search, setSearch] = useState("");
   const [jobWindow, setJobWindow] = useState<JobWindow>("All");
   const chart = data.throughput[timeframe];
+  const normalizedChart = useMemo(
+    () => normalizeThroughputSeries(chart, timeframe, nowMs),
+    [chart, timeframe, nowMs],
+  );
   const normalizedSearch = search.trim().toLowerCase();
   const pipelineTotal = data.pipeline.reduce((total, stage) => total + stage.count, 0);
-  const hasThroughputData =
-    chart.approvedTotal > 0 ||
-    chart.flaggedTotal > 0 ||
-    chart.approved.some((value) => value > 0) ||
-    chart.flagged.some((value) => value > 0);
 
   const filteredJobs = useMemo(
     () =>
@@ -556,37 +548,31 @@ export default function RecruiterDashboardPage() {
               </div>
             </div>
 
-            <div className="relative my-1 h-44 w-full min-w-0">
-              <ThroughputChart
-                data={chart}
+            <div className="my-1 w-full min-w-0">
+              <RecruiterThroughputChart
+                key={timeframe}
+                nowMs={nowMs}
+                series={chart}
                 timeframe={timeframe}
-                isEmpty={!hasThroughputData}
               />
-              {!hasThroughputData && (
-                <p className="pointer-events-none absolute inset-x-10 top-1/2 -translate-y-1/2 text-center text-xs leading-relaxed text-muted-foreground sm:text-xs">
-                  No evaluation telemetry yet — metrics will populate automatically
-                  once jobs &amp; candidates are connected.
-                </p>
-              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs dark:border-[#222227]">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <LegendItem
-                  color="#E56218"
                   label="Approved & Ranked"
-                  value={chart.approvedTotal}
+                  value={normalizedChart.approvedTotal}
+                  variant="approved"
                 />
                 <LegendItem
-                  color="#F43F5E"
                   label="Flagged for Review"
-                  value={chart.flaggedTotal}
-                  line
+                  value={normalizedChart.flaggedTotal}
+                  variant="flagged"
                 />
               </div>
               <span className="font-mono text-xs text-muted-foreground">
-                {hasThroughputData
-                  ? `${chart.approvedTotal + chart.flaggedTotal} evaluated (${timeframe})`
+                {normalizedChart.hasData
+                  ? `${normalizedChart.totalEvaluated} evaluated (${timeframe})`
                   : "No trend data"}
               </span>
             </div>
@@ -966,123 +952,32 @@ function MetricCard({
   );
 }
 
-function ThroughputChart({
-  data,
-  timeframe,
-  isEmpty,
-}: {
-  data: ThroughputSeries;
-  timeframe: Timeframe;
-  isEmpty: boolean;
-}) {
-  const maxVal = Math.max(40, ...data.approved, ...data.flagged);
-  return (
-    <svg
-      aria-label={`Candidate evaluation throughput for the last ${timeframe}`}
-      className="size-full overflow-visible"
-      preserveAspectRatio="xMidYMid meet"
-      role="img"
-      viewBox="0 0 760 176"
-    >
-      {chartY.slice(0, 4).map((y, index) => (
-        <g key={y}>
-          <line
-            className="stroke-slate-200 dark:stroke-[#25252A]"
-            strokeDasharray="3,3"
-            strokeWidth="1"
-            x1="40"
-            x2="750"
-            y1={y}
-            y2={y}
-          />
-          <text
-            fill="#71717A"
-            fontFamily="monospace"
-            fontSize="10"
-            textAnchor="end"
-            x="32"
-            y={y + 4}
-          >
-            {Math.round(maxVal - (index * maxVal) / 4)}
-          </text>
-        </g>
-      ))}
-      <line
-        className="stroke-slate-300 dark:stroke-[#2A2A30]"
-        strokeWidth="1.5"
-        x1="40"
-        x2="750"
-        y1="148"
-        y2="148"
-      />
-      <text
-        fill="#71717A"
-        fontFamily="monospace"
-        fontSize="10"
-        textAnchor="end"
-        x="32"
-        y="152"
-      >
-        0
-      </text>
-      <polyline
-        fill="none"
-        points={chartPolyline(data.approved, maxVal)}
-        stroke="#E56218"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-      <polyline
-        fill="none"
-        points={chartPolyline(data.flagged, maxVal)}
-        stroke="#F43F5E"
-        strokeDasharray="2,2"
-        strokeLinejoin="round"
-        strokeWidth="1.5"
-      />
-      {data.labels.map((label, index) => (
-        <text
-          fill="#71717A"
-          fontFamily="monospace"
-          fontSize="10"
-          key={label}
-          textAnchor="middle"
-          x={chartX[index]}
-          y="166"
-        >
-          {label}
-        </text>
-      ))}
-      {isEmpty && (
-        <title>
-          No evaluation telemetry yet. Approved and flagged counts are zero.
-        </title>
-      )}
-    </svg>
-  );
-}
-
 function LegendItem({
-  color,
   label,
   value,
-  line = false,
+  variant,
 }: {
-  color: string;
   label: string;
   value: number;
-  line?: boolean;
+  variant: "approved" | "flagged";
 }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span
-        aria-hidden="true"
-        className={`inline-block ${line ? "h-0.5 w-2.5" : "size-2.5 rounded-full"}`}
-        style={{ backgroundColor: color }}
-      />
+      {variant === "approved" ? (
+        <span
+          aria-hidden="true"
+          className="inline-block size-2.5 shrink-0 rounded-full bg-[#E85D04] dark:bg-[#F97316]"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="inline-block w-3.5 shrink-0 border-t-2 border-dashed border-[#E11D48] dark:border-[#FB7185]"
+        />
+      )}
       <span className="text-foreground">{label}:</span>
-      <span className="font-mono font-medium text-foreground">{value}</span>
+      <span className="font-mono font-medium tabular-nums text-foreground">
+        {value}
+      </span>
     </span>
   );
 }
