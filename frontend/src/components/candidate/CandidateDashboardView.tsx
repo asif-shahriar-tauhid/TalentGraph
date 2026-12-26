@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Briefcase,
   CheckCircle2,
+  Download,
   FileCheck2,
   GitBranch,
   Info,
@@ -27,6 +28,7 @@ import {
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import { computeCandidateProfileReadiness } from "@/lib/candidateProfile";
+import { MOBILE_APP_DOWNLOAD_URL } from "@/lib/url";
 
 const cardClassName =
   "min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-5 lg:p-6 dark:border-white/[0.08] dark:bg-[#121417]";
@@ -227,21 +229,40 @@ export function CandidateDashboardView() {
               assessments are completed in the TalentGraph Mobile App after an
               invitation is assigned.
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck
-                  aria-hidden="true"
-                  className="size-3.5 text-emerald-700 dark:text-emerald-400"
-                />
-                Mobile app required
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Info
-                  aria-hidden="true"
-                  className="size-3.5 text-[#D4621A]"
-                />
-                No exam slot assigned
-              </span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className="size-3.5 text-emerald-700 dark:text-emerald-400"
+                  />
+                  Mobile app required
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Info
+                    aria-hidden="true"
+                    className="size-3.5 text-[#D4621A]"
+                  />
+                  No exam slot assigned
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                render={
+                  <a
+                    download="TalentGraph.apk"
+                    href={MOBILE_APP_DOWNLOAD_URL}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  />
+                }
+                nativeButton={false}
+                className="w-full shrink-0 gap-1.5 border-slate-200 bg-white text-xs text-[#090D16] hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#121417] dark:text-white dark:hover:bg-white/[0.06] sm:w-auto"
+              >
+                <Download aria-hidden="true" className="size-3.5" />
+                <span>Download App (APK)</span>
+              </Button>
             </div>
           </div>
         </div>
