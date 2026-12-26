@@ -305,7 +305,7 @@ export function CandidateDashboardView() {
           detail={
             isSyncStatusError
               ? "Quota data could not be loaded"
-              : "AST sync quota"
+              : "GitHub sync quota"
           }
           icon={GitBranch}
         />
