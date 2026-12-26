@@ -18,6 +18,21 @@ export const formatUniqueTarget = (target: unknown): string => {
   return "unique field";
 };
 
+const PG_SQLSTATE_REGEX = /^(08|22|23|28|3D|42|53|57|XX)[0-9A-Z]{3}$/;
+const SOCKET_ERROR_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EPIPE"]);
+
+const isPrismaErrorName = (err: any, name: string): boolean => err?.name === name;
+
+const isRawDatabaseError = (err: any): boolean => {
+  if (err?.name === "DatabaseError") return true;
+  if (typeof err?.code !== "string") return false;
+  return (
+    typeof err?.severity === "string" ||
+    typeof err?.routine === "string" ||
+    PG_SQLSTATE_REGEX.test(err.code)
+  );
+};
+
 export const globalErrorHandler = (
   err: any,
   req: Request,
@@ -25,7 +40,7 @@ export const globalErrorHandler = (
   _next: NextFunction,
 ) => {
   let statusCode: number = httpStatus.INTERNAL_SERVER_ERROR;
-  let message: string = err?.message || "Internal Server Error";
+  let message = "Internal Server Error";
   let errorSources: Array<{ path: string | number; message: string }> = [];
 
   if (err instanceof AppError) {
@@ -41,17 +56,23 @@ export const globalErrorHandler = (
   } else if (err instanceof multer.MulterError) {
     const mapped = MULTER_MESSAGES[err.code];
     statusCode = mapped?.status ?? httpStatus.BAD_REQUEST;
-    message = mapped?.message ?? err.message;
+    message = mapped?.message ?? "File upload error.";
   } else if (err?.type === "entity.parse.failed") {
     statusCode = httpStatus.BAD_REQUEST;
     message = "Malformed JSON in request body.";
   } else if (err?.type === "entity.too.large") {
     statusCode = httpStatus.REQUEST_ENTITY_TOO_LARGE;
     message = "Request body is too large.";
-  } else if (err instanceof Prisma.PrismaClientValidationError) {
+  } else if (
+    err instanceof Prisma.PrismaClientValidationError ||
+    isPrismaErrorName(err, "PrismaClientValidationError")
+  ) {
     statusCode = httpStatus.BAD_REQUEST;
     message = "Incorrect field types or missing required fields in database query.";
-  } else if (err instanceof Prisma.PrismaClientKnownRequestError) {
+  } else if (
+    err instanceof Prisma.PrismaClientKnownRequestError ||
+    isPrismaErrorName(err, "PrismaClientKnownRequestError")
+  ) {
     if (err.code === "P2002") {
       statusCode = httpStatus.CONFLICT;
       message = `Duplicate key error: Field (${formatUniqueTarget(err.meta?.target)}) already exists.`;
@@ -61,15 +82,43 @@ export const globalErrorHandler = (
     } else if (err.code === "P2025") {
       statusCode = httpStatus.NOT_FOUND;
       message = "Record not found.";
+    } else {
+      statusCode = httpStatus.INTERNAL_SERVER_ERROR;
+      message = "A database error occurred. Please try again shortly.";
     }
-  } else if (err instanceof Prisma.PrismaClientInitializationError) {
+  } else if (
+    err instanceof Prisma.PrismaClientInitializationError ||
+    isPrismaErrorName(err, "PrismaClientInitializationError")
+  ) {
     if (err.errorCode === "P1000") {
       statusCode = httpStatus.SERVICE_UNAVAILABLE;
       message = "Service temporarily unavailable. Please try again shortly.";
     } else if (err.errorCode === "P1001") {
       statusCode = httpStatus.SERVICE_UNAVAILABLE;
       message = "Cannot reach database server. Please check connectivity.";
+    } else {
+      statusCode = httpStatus.SERVICE_UNAVAILABLE;
+      message = "Database service temporarily unavailable. Please try again shortly.";
     }
+  } else if (typeof err?.name === "string" && err.name.startsWith("PrismaClient")) {
+    statusCode = httpStatus.INTERNAL_SERVER_ERROR;
+    message = "A database error occurred. Please try again shortly.";
+  } else if (isRawDatabaseError(err)) {
+    const code = typeof err?.code === "string" ? err.code : "";
+    const isUnavailable =
+      code.startsWith("08") ||
+      code.startsWith("28") ||
+      code.startsWith("53") ||
+      code.startsWith("57");
+    statusCode = isUnavailable
+      ? httpStatus.SERVICE_UNAVAILABLE
+      : httpStatus.INTERNAL_SERVER_ERROR;
+    message = isUnavailable
+      ? "Database service temporarily unavailable. Please try again shortly."
+      : "A database error occurred. Please try again shortly.";
+  } else if (typeof err?.code === "string" && SOCKET_ERROR_CODES.has(err.code)) {
+    statusCode = httpStatus.SERVICE_UNAVAILABLE;
+    message = "Service temporarily unavailable. Please try again shortly.";
   } else if (err?.name === "JsonWebTokenError") {
     statusCode = httpStatus.UNAUTHORIZED;
     message = "Invalid token. Please authenticate.";
@@ -78,14 +127,9 @@ export const globalErrorHandler = (
     message = "Token has expired. Please log in again.";
   }
 
-  const isDev = config.node_env === "development";
-
+  // Always log full error + stack server-side; never expose raw internals, DB errors, paths, or stacks in HTTP responses.
   if (statusCode >= 500) {
     console.error("[500 Error]", req.method, req.originalUrl, err?.message, err?.stack);
-    // Never leak internals of unexpected errors outside development.
-    if (!(err instanceof AppError) && !isDev) {
-      message = "Internal Server Error";
-    }
   } else if (config.node_env !== "production") {
     console.error("[GlobalError]", err);
   }
@@ -95,7 +139,5 @@ export const globalErrorHandler = (
     statusCode,
     message,
     errorSources: errorSources.length > 0 ? errorSources : undefined,
-    stack: isDev ? err?.stack : undefined,
-    error: isDev ? err : undefined,
   });
 };

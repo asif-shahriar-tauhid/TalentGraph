@@ -140,6 +140,14 @@ class _SubscriptionComparisonScreenState
     final tokens = Theme.of(context).extension<TgColors>()!;
     final subState = ref.watch(subscriptionControllerProvider);
     final isPremium = subState.isPremium;
+    final hasExpiredPremium =
+        !isPremium &&
+        ((subState.subscription != null &&
+                !subState.subscription!.isActivePremium &&
+                subState.subscription!.tier == 'PREMIUM') ||
+            subState.transactions.any((tx) => tx.isSuccess));
+    final expiredPeriodEnd =
+        hasExpiredPremium ? subState.subscription?.currentPeriodEnd : null;
 
     return PopScope(
       canPop: true,
@@ -168,7 +176,13 @@ class _SubscriptionComparisonScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildFreePlanCard(context, tokens, isPremium),
+                _buildFreePlanCard(
+                  context,
+                  tokens,
+                  isPremium,
+                  hasExpiredPremium: hasExpiredPremium,
+                  expiredPeriodEnd: expiredPeriodEnd,
+                ),
                 const SizedBox(height: 24),
                 _buildPremiumPlanCard(context, tokens, subState),
                 const SizedBox(height: 28),
@@ -184,8 +198,10 @@ class _SubscriptionComparisonScreenState
   Widget _buildFreePlanCard(
     BuildContext context,
     TgColors tokens,
-    bool isPremium,
-  ) {
+    bool isPremium, {
+    bool hasExpiredPremium = false,
+    DateTime? expiredPeriodEnd,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final badgeBg =
         isPremium
@@ -312,6 +328,56 @@ class _SubscriptionComparisonScreenState
                     height: 1.45,
                   ),
                 ),
+                if (hasExpiredPremium) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: tokens.surfaceContainer,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: tokens.warning.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 18,
+                          color: tokens.warning,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Premium Expired (Not Renewed)',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: tokens.text,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                expiredPeriodEnd != null
+                                    ? 'Previous period ended on ${_formatDate(expiredPeriodEnd)}. Your account is on Candidate Free; past receipts remain downloadable below.'
+                                    : 'Your previous Premium plan was not renewed. Your account is on Candidate Free; past receipts remain downloadable below.',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: tokens.textSecondary,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Divider(height: 1, color: tokens.border),
                 const SizedBox(height: 16),

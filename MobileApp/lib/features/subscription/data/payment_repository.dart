@@ -208,10 +208,12 @@ class PaymentTransactionsResult {
   const PaymentTransactionsResult({
     required this.transactions,
     this.subscription,
+    this.tier,
   });
 
   final List<PaymentTransactionModel> transactions;
   final SubscriptionInfoModel? subscription;
+  final String? tier;
 }
 
 abstract class PaymentRepository {
@@ -283,12 +285,18 @@ class DioPaymentRepository implements PaymentRepository {
       final transactions = _unwrapTransactionList(response.data);
 
       SubscriptionInfoModel? subscription;
+      String? tier;
       try {
         final entResponse = await _dioClient.authed.get<dynamic>(
           '/payments/entitlements',
         );
         final entMap = _unwrapDataMap(entResponse.data);
-        final rawSub = entMap?['activeSubscription'];
+        final rawTier = entMap?['tier']?.toString().trim().toUpperCase();
+        if (rawTier != null && rawTier.isNotEmpty) {
+          tier = rawTier;
+        }
+        final rawSub =
+            entMap?['activeSubscription'] ?? entMap?['lastSubscription'];
         if (rawSub is Map) {
           subscription = SubscriptionInfoModel.fromMap(
             Map<String, dynamic>.from(rawSub),
@@ -302,6 +310,7 @@ class DioPaymentRepository implements PaymentRepository {
       return PaymentTransactionsResult(
         transactions: transactions,
         subscription: subscription,
+        tier: tier,
       );
     } on PaymentException {
       rethrow;
@@ -408,9 +417,11 @@ class DioPaymentRepository implements PaymentRepository {
     try {
       await file.writeAsBytes(pdfBytes, flush: true);
       return filePath;
-    } catch (e) {
+    } catch (_) {
       await _deleteIfExists(file);
-      throw PaymentException('Could not save receipt PDF: $e');
+      throw const PaymentException(
+        'Could not save receipt PDF on this device. Please try again.',
+      );
     }
   }
 
@@ -521,7 +532,7 @@ class DioPaymentRepository implements PaymentRepository {
 
     if (statusCode != null && statusCode >= 500) {
       throw PaymentException(
-        serverMessage ?? 'Server error. Please try again shortly.',
+        'Server error. Please try again shortly.',
         statusCode: statusCode,
       );
     }
@@ -537,7 +548,7 @@ class DioPaymentRepository implements PaymentRepository {
     }
 
     throw PaymentException(
-      serverMessage ?? fallbackMessage,
+      fallbackMessage,
       statusCode: statusCode,
     );
   }
@@ -585,14 +596,25 @@ final bkashWebAuthLauncherProvider =
               ),
     );
 
+/// Maps OpenFilex results to safe user-facing messages without leaking local paths.
+String sanitizeOpenFileError(ResultType type, [String? rawMessage]) =>
+    switch (type) {
+      ResultType.noAppToOpen =>
+        'No PDF viewer app is installed to open this receipt.',
+      ResultType.permissionDenied =>
+        'Permission denied while opening the receipt PDF.',
+      ResultType.fileNotFound =>
+        'Receipt PDF file could not be found. Please download it again.',
+      ResultType.error => 'Could not open receipt PDF on this device.',
+      ResultType.done => '',
+    };
+
 final receiptFileOpenerProvider = Provider<Future<void> Function(String path)>(
   (ref) => (String filePath) async {
     final result = await OpenFilex.open(filePath, type: 'application/pdf');
     if (result.type != ResultType.done) {
       throw PaymentException(
-        result.message.isNotEmpty
-            ? result.message
-            : 'No PDF viewer available to open this receipt.',
+        sanitizeOpenFileError(result.type, result.message),
       );
     }
   },

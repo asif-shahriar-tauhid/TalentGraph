@@ -1,4 +1,6 @@
-import apiClient from "@/lib/apiClient";
+import apiClient, { attemptTokenRefresh, getBaseUrl } from "@/lib/apiClient";
+import { getClientAuthToken } from "@/lib/authUtils";
+import { fetchInvoicePdfBlob } from "@/lib/paymentInvoice";
 import type {
   AdminPaymentSummary,
   AdminPaymentView,
@@ -62,6 +64,18 @@ export const getPaymentInvoice = async (
 ): Promise<ApiResponse<PaymentInvoiceResult>> => {
   return apiClient(`/payments/${encodeURIComponent(paymentId)}/invoice`, {
     method: "GET",
+  });
+};
+
+export const downloadPaymentInvoicePdf = async (
+  paymentId: string,
+): Promise<{ blob: Blob; filename: string }> => {
+  return fetchInvoicePdfBlob({
+    paymentId,
+    baseUrl: getBaseUrl(),
+    getToken: getClientAuthToken,
+    refreshToken:
+      typeof window !== "undefined" ? attemptTokenRefresh : undefined,
   });
 };
 

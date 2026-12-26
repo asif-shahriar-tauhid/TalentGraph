@@ -31,10 +31,12 @@ class _FakePaymentRepository implements PaymentRepository {
   _FakePaymentRepository({
     this.transactions = const [],
     this.subscription,
+    this.tier,
   });
 
   final List<PaymentTransactionModel> transactions;
   final SubscriptionInfoModel? subscription;
+  final String? tier;
   final List<String> downloadedTxIds = [];
 
   @override
@@ -54,6 +56,7 @@ class _FakePaymentRepository implements PaymentRepository {
     return PaymentTransactionsResult(
       transactions: transactions,
       subscription: subscription,
+      tier: tier,
     );
   }
 
@@ -238,6 +241,71 @@ void main() {
       expect(repo.downloadedTxIds, ['tx-paid-1', 'tx-paid-1']);
       expect(openedPaths, ['/tmp/TalentGraph-Receipt-tx-paid-1.pdf']);
       expect(sharedPaths, ['/tmp/TalentGraph-Receipt-tx-paid-1.pdf']);
+    },
+  );
+
+  testWidgets(
+    'SubscriptionComparisonScreen shows Expired / Not Renewed and keeps past COMPLETED receipts downloadable',
+    (WidgetTester tester) async {
+      final paidTx = _tx(
+        id: 'tx-old-paid',
+        status: 'COMPLETED',
+        invoice: 'TG-INV-OLD',
+        trxId: 'BKHOLD',
+      );
+      final repo = _FakePaymentRepository(
+        tier: 'FREE',
+        transactions: [paidTx],
+        subscription: SubscriptionInfoModel(
+          id: 'sub-exp',
+          tier: 'PREMIUM',
+          status: 'CANCELED',
+          gateway: 'BKASH',
+          currentPeriodEnd: DateTime(2026, 12, 20),
+        ),
+      );
+      final openedPaths = <String>[];
+
+      final container = ProviderContainer(
+        overrides: [
+          paymentRepositoryProvider.overrideWithValue(repo),
+          authControllerProvider.overrideWith(
+            () => _TestAuthController(_makeUser(plan: SubscriptionPlan.premium)),
+          ),
+          receiptFileOpenerProvider.overrideWithValue((path) async {
+            openedPaths.add(path);
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: darkTheme,
+            home: const SubscriptionComparisonScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Premium Expired (Not Renewed)'), findsOneWidget);
+      expect(find.textContaining('20 Dec 2026'), findsOneWidget);
+      expect(find.text('Premium Active'), findsNothing);
+      expect(find.text(AuthStrings.payWithBkash), findsOneWidget);
+      expect(find.textContaining('TG-INV-OLD'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('PDF'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+
+      expect(repo.downloadedTxIds, ['tx-old-paid']);
+      expect(openedPaths, ['/tmp/TalentGraph-Receipt-tx-old-paid.pdf']);
     },
   );
 }

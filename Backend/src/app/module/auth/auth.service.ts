@@ -10,9 +10,11 @@ import { OTP_EXPIRY_SECONDS, generateOtp, storeOtp, verifyOtp } from "../../lib/
 import { SessionService } from "../../lib/session";
 import { prisma } from "../../lib/prisma";
 import { redisClient } from "../../lib/redis";
+import { type Clock, systemClock } from "../../shared/clock";
 import { AppError } from "../../utils/AppError";
 import { encryptToken } from "../../lib/tokenCrypto";
 import { jwtUtils } from "../../utils/jwt";
+import { syncExpiredSubscriptionsForCandidate } from "../payment/payment.service";
 import type {
   IChangePasswordPayload,
   IConnectGithubPayload,
@@ -545,7 +547,7 @@ const changePassword = async (requestUser: IRequestUser, payload: IChangePasswor
   return SessionService.issueTokens(user);
 };
 
-const getMe = async (requestUser: IRequestUser) => {
+const getMe = async (requestUser: IRequestUser, deps?: { clock?: Clock }) => {
   const user = await prisma.user.findUnique({
     where: { id: requestUser.userId },
     include: {
@@ -560,6 +562,18 @@ const getMe = async (requestUser: IRequestUser) => {
 
   if (!user) {
     throw new AppError(httpStatus.NOT_FOUND, "User profile not found.");
+  }
+
+  if (
+    user.candidateProfile &&
+    user.candidateProfile.subscriptionTier !== "FREE" &&
+    typeof prisma.subscription?.findMany === "function"
+  ) {
+    const now = (deps?.clock ?? systemClock).now();
+    user.candidateProfile.subscriptionTier = await syncExpiredSubscriptionsForCandidate(
+      user.candidateProfile.id,
+      now,
+    );
   }
 
   const { password, githubToken: _gh, ...userData } = user;

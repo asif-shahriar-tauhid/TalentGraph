@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/core/storage/token_store.dart';
 import 'package:talentgraph/features/subscription/data/payment_repository.dart';
@@ -384,6 +385,125 @@ void main() {
           ),
         ),
       );
+    }
+  });
+
+  test('downloadReceiptPdf enforces PDF magic-byte boundaries (0B, 4B, 5B)', () async {
+    // 0B rejected
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return ResponseBody.fromBytes(
+        const <int>[],
+        200,
+        headers: const {Headers.contentTypeHeader: ['application/pdf']},
+      );
+    });
+    await expectLater(
+      () => repository.downloadReceiptPdf('pay-0b'),
+      throwsA(isA<PaymentException>()),
+    );
+    expect(
+      File('${tempDir.path}/receipts/TalentGraph-Receipt-pay-0b.pdf').existsSync(),
+      isFalse,
+    );
+
+    // 4B "%PDF" rejected
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return ResponseBody.fromBytes(
+        utf8.encode('%PDF'),
+        200,
+        headers: const {Headers.contentTypeHeader: ['application/pdf']},
+      );
+    });
+    await expectLater(
+      () => repository.downloadReceiptPdf('pay-4b'),
+      throwsA(isA<PaymentException>()),
+    );
+    expect(
+      File('${tempDir.path}/receipts/TalentGraph-Receipt-pay-4b.pdf').existsSync(),
+      isFalse,
+    );
+
+    // 5B "%PDF-" accepted and saved
+    final fiveBytes = utf8.encode('%PDF-');
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return ResponseBody.fromBytes(
+        fiveBytes,
+        200,
+        headers: const {Headers.contentTypeHeader: ['application/pdf']},
+      );
+    });
+    final savedPath = await repository.downloadReceiptPdf('pay-5b');
+    expect(File(savedPath).existsSync(), isTrue);
+    expect(File(savedPath).readAsBytesSync(), fiveBytes);
+  });
+
+  test('downloadReceiptPdf sanitizes HTTP 500 Prisma/DB messages', () async {
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return _jsonResponse(
+        {
+          'success': false,
+          'message': 'PrismaClientKnownRequestError: postgres://secret /srv/app/db.ts',
+        },
+        statusCode: 500,
+      );
+    });
+
+    await expectLater(
+      () => repository.downloadReceiptPdf('pay-500'),
+      throwsA(
+        isA<PaymentException>()
+            .having((e) => e.statusCode, 'statusCode', 500)
+            .having(
+              (e) => e.message,
+              'message',
+              'Server error. Please try again shortly.',
+            ),
+      ),
+    );
+  });
+
+  test('downloadReceiptPdf sanitizes local file-save errors without leaking paths', () async {
+    final receiptsDir = Directory('${tempDir.path}/receipts')..createSync();
+    Directory('${receiptsDir.path}/TalentGraph-Receipt-pay-save-fail.pdf').createSync();
+    dioClient.authed.httpClientAdapter = _StubHttpClientAdapter((_) async {
+      return ResponseBody.fromBytes(
+        utf8.encode('%PDF-1.4\nbody'),
+        200,
+        headers: const {Headers.contentTypeHeader: ['application/pdf']},
+      );
+    });
+
+    await expectLater(
+      () => repository.downloadReceiptPdf('pay-save-fail'),
+      throwsA(
+        isA<PaymentException>()
+            .having(
+              (e) => e.message,
+              'message',
+              'Could not save receipt PDF on this device. Please try again.',
+            )
+            .having(
+              (e) => e.message.contains(tempDir.path),
+              'containsTempPath',
+              isFalse,
+            ),
+      ),
+    );
+  });
+
+  test('sanitizeOpenFileError never leaks local Android paths', () {
+    const leaky =
+        'File /data/user/0/com.talentgraph/app_flutter/receipts/receipt.pdf does not exist';
+    for (final entry in [
+      (ResultType.fileNotFound, 'Receipt PDF file could not be found. Please download it again.'),
+      (ResultType.noAppToOpen, 'No PDF viewer app is installed to open this receipt.'),
+      (ResultType.permissionDenied, 'Permission denied while opening the receipt PDF.'),
+      (ResultType.error, 'Could not open receipt PDF on this device.'),
+    ]) {
+      final msg = sanitizeOpenFileError(entry.$1, leaky);
+      expect(msg, entry.$2);
+      expect(msg.contains('/data/user/0'), isFalse);
+      expect(msg.contains('receipt.pdf'), isFalse);
     }
   });
 }

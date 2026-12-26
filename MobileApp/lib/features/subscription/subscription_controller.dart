@@ -116,7 +116,11 @@ class SubscriptionController extends Notifier<SubscriptionState> {
       if (!ref.mounted || ref.read(sessionControllerProvider) != epoch) return;
 
       final activeFromSub = result.subscription?.isActivePremium ?? false;
-      final nextIsPremium = activeFromSub ? true : state.isPremium;
+      final nextIsPremium = switch (result.tier) {
+        'PREMIUM' => true,
+        'FREE' => false,
+        _ => result.subscription != null ? activeFromSub : state.isPremium,
+      };
       state = state.copyWith(
         transactions: result.transactions,
         subscription: result.subscription,
