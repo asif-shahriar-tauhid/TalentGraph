@@ -19,6 +19,7 @@ model User {
   candidateProfile   CandidateProfile?
   recruiterProfile   RecruiterProfile?
   notifications      Notification[]
+  pushSubscriptions  PushSubscription[]
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 }

@@ -173,6 +173,10 @@ const bkashCallbackUrl =
 const mobilePaymentCallbackUrl =
   (process.env.MOBILE_PAYMENT_CALLBACK_URL || "").trim() ||
   "talentgraph://payment/callback";
+const vapidPublicKey = (process.env.VAPID_PUBLIC_KEY || "").trim();
+const vapidPrivateKey = (process.env.VAPID_PRIVATE_KEY || "").trim();
+const vapidSubject =
+  (process.env.VAPID_SUBJECT || "").trim() || "mailto:admin@talentgraph.app";
 
 if (isProduction) {
   const problems: string[] = [];
@@ -293,4 +297,7 @@ export default {
   chatbot_enabled: parseChatbotEnabled(process.env.CHATBOT_ENABLED),
   gemini_chat_models: parseCsvList(process.env.GEMINI_CHAT_MODELS, DEFAULT_GEMINI_CHAT_MODELS),
   token_encryption_key: tokenEncryptionKey,
+  vapid_public_key: vapidPublicKey,
+  vapid_private_key: vapidPrivateKey,
+  vapid_subject: vapidSubject,
 };

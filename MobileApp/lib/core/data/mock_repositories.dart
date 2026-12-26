@@ -326,6 +326,10 @@ class MockNotificationsRepository implements NotificationsRepository {
       List.of(_items);
 
   @override
+  Future<int> getUnreadCount() async =>
+      _items.where((n) => !n.isRead).length;
+
+  @override
   Future<void> markRead(String id) async {
     final i = _items.indexWhere((n) => n.id == id);
     if (i < 0) return;

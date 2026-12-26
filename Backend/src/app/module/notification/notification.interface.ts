@@ -12,3 +12,12 @@ export interface INotificationFilterRequest {
   isRead?: string;
   category?: string;
 }
+
+export interface IPushSubscriptionInput {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  userAgent?: string;
+}

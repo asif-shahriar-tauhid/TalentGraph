@@ -26,7 +26,7 @@ export const useUnreadNotificationCount = (enabled = true) => {
     queryKey: ["notifications-unread-count"],
     queryFn: () => getUnreadNotificationCount(),
     enabled,
-    refetchInterval: enabled ? 60_000 : false,
+    refetchInterval: enabled ? 15_000 : false,
   });
 };
 
