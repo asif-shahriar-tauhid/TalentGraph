@@ -87,6 +87,32 @@ export interface RequestCompanyInfoPayload {
   reason: string;
 }
 
+export interface IntegrityAuditSnapshot {
+  id: string;
+  imageUrl?: string | null;
+  url?: string | null;
+  elapsedSecs?: number | null;
+  timestamp?: string | null;
+}
+
+export interface IntegrityAuditAudioSnapshot {
+  id: string;
+  audioUrl?: string | null;
+  url?: string | null;
+  durationSecs?: number | null;
+  elapsedSecs?: number | null;
+  timestamp?: string | null;
+}
+
+export interface IntegrityAuditFlag {
+  id: string;
+  type?: string;
+  description?: string;
+  timestamp?: string | null;
+  snapshot?: IntegrityAuditSnapshot | null;
+  audioSnapshot?: IntegrityAuditAudioSnapshot | null;
+}
+
 export interface IntegrityAuditItem {
   id: string;
   applicationId: string;
@@ -116,6 +142,14 @@ export interface IntegrityAuditItem {
       };
     };
   };
+  snapshots?: IntegrityAuditSnapshot[];
+  audioSnapshots?: IntegrityAuditAudioSnapshot[];
+  integrityFlags?: IntegrityAuditFlag[];
+  proctoring?: {
+    snapshots?: IntegrityAuditSnapshot[];
+    audioSnapshots?: IntegrityAuditAudioSnapshot[];
+    integrityFlags?: IntegrityAuditFlag[];
+  } | null;
   _count: {
     integrityFlags: number;
     snapshots: number;
