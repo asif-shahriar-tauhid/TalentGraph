@@ -9,6 +9,7 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
+import { NotificationService } from "../notification/notification.service";
 import { syncExpiredSubscriptionsForCompany } from "../payment/payment.service";
 import {
   extractSkillsDeterministically,
@@ -20,10 +21,13 @@ import {
 } from "./job.helpers";
 import type {
   ICreateJobPayload,
+  IJobAssessmentSummary,
   IParseJDPayload,
   IPublicJobFilter,
   IRecruiterJobFilter,
   ISetJobRequirementsPayload,
+  IUpdateJobAssessmentPayload,
+  IUpdateJobAssessmentResult,
   IUpdateJobPayload,
 } from "./job.interface";
 
@@ -106,6 +110,38 @@ const parseEnumFilter = <T extends string>(
   return [...unique];
 };
 
+const JOB_ASSESSMENT_SUMMARY_SELECT = {
+  id: true,
+  title: true,
+  description: true,
+  overallDurationSecs: true,
+  startsAt: true,
+  endsAt: true,
+  _count: { select: { questions: true } },
+} as const;
+
+const formatAssessmentSummary = (template: {
+  id: string;
+  title: string;
+  description: string;
+  overallDurationSecs: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  _count?: { questions: number };
+}): IJobAssessmentSummary => {
+  const questionCount = template._count?.questions ?? 0;
+  return {
+    id: template.id,
+    title: template.title,
+    description: template.description,
+    overallDurationSecs: template.overallDurationSecs,
+    startsAt: template.startsAt,
+    endsAt: template.endsAt,
+    questionCount,
+    _count: { questions: questionCount },
+  };
+};
+
 const JOB_DETAIL_INCLUDE = {
   company: {
     select: {
@@ -118,15 +154,7 @@ const JOB_DETAIL_INCLUDE = {
     },
   },
   assessment: {
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      overallDurationSecs: true,
-      startsAt: true,
-      endsAt: true,
-      _count: { select: { questions: true } },
-    },
+    select: JOB_ASSESSMENT_SUMMARY_SELECT,
   },
   requirements: {
     include: {
@@ -497,8 +525,24 @@ const getRecruiterJobs = async (userId: string, filters: IRecruiterJobFilter) =>
     prisma.job.count({ where }),
   ]);
 
+  const attemptCountByJobId = new Map<string, number>();
+  if (jobs.length > 0) {
+    const jobIds = jobs.map((job) => job.id);
+    const attempts = await prisma.assessmentAttempt.findMany({
+      where: { application: { jobId: { in: jobIds } } },
+      select: { application: { select: { jobId: true } } },
+    });
+    for (const attempt of attempts) {
+      const jId = attempt.application.jobId;
+      attemptCountByJobId.set(jId, (attemptCountByJobId.get(jId) ?? 0) + 1);
+    }
+  }
+
   return {
-    jobs,
+    jobs: jobs.map((job) => ({
+      ...job,
+      assessmentAttemptCount: attemptCountByJobId.get(job.id) ?? 0,
+    })),
     meta: {
       page,
       limit,
@@ -519,7 +563,11 @@ const getRecruiterJobById = async (userId: string, jobId: string) => {
     throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
   }
 
-  return job;
+  const assessmentAttemptCount = await prisma.assessmentAttempt.count({
+    where: { application: { jobId: job.id } },
+  });
+
+  return { ...job, assessmentAttemptCount };
 };
 
 const updateJob = async (
@@ -619,6 +667,242 @@ const updateJob = async (
   });
 
   return updated;
+};
+
+const updateJobAssessment = async (
+  userId: string,
+  jobId: string,
+  payload: IUpdateJobAssessmentPayload,
+  deps?: { clock?: Clock },
+): Promise<IUpdateJobAssessmentResult> => {
+  const recruiter = await prisma.recruiterProfile.findUnique({
+    where: { userId },
+    select: { id: true, companyId: true },
+  });
+
+  if (!recruiter || !recruiter.companyId) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You must be linked to a company profile before managing job assessments.",
+    );
+  }
+
+  const now = (deps?.clock ?? systemClock).now();
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    const lockedRows = await tx.$queryRaw<
+      Array<{
+        id: string;
+        companyId: string;
+        title: string;
+        status: JobStatus;
+        assessmentId: string | null;
+      }>
+    >`
+      SELECT "id", "companyId", "title", "status"::text AS "status", "assessmentId"
+      FROM "Job"
+      WHERE "id" = ${jobId}
+      FOR UPDATE
+    `;
+
+    const lockedJob = lockedRows[0];
+    if (!lockedJob) {
+      throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
+    }
+    if (lockedJob.companyId !== recruiter.companyId) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "You do not have permission to manage assessments for this job.",
+      );
+    }
+
+    if (lockedJob.status !== "ACTIVE" && lockedJob.status !== "DRAFT") {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Assessments can only be attached or updated on active or draft jobs.",
+      );
+    }
+
+    if (payload.assessmentId === lockedJob.assessmentId) {
+      let assessment: IJobAssessmentSummary | null = null;
+      if (lockedJob.assessmentId !== null) {
+        const existingTemplate = await tx.assessmentTemplate.findUnique({
+          where: { id: lockedJob.assessmentId },
+          select: JOB_ASSESSMENT_SUMMARY_SELECT,
+        });
+        if (existingTemplate) {
+          assessment = formatAssessmentSummary(existingTemplate);
+        }
+      }
+
+      return {
+        jobId: lockedJob.id,
+        jobTitle: lockedJob.title,
+        assessmentId: lockedJob.assessmentId,
+        assessment,
+        promotedApplicantCount: 0,
+        revertedApplicantCount: 0,
+        recipientUserIds: [] as string[],
+      };
+    }
+
+    const attemptCount = await tx.assessmentAttempt.count({
+      where: { application: { jobId: lockedJob.id } },
+    });
+    if (attemptCount > 0) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Cannot change or detach the assessment once candidates have started taking it.",
+      );
+    }
+
+    if (payload.assessmentId !== null) {
+      const template = await tx.assessmentTemplate.findUnique({
+        where: { id: payload.assessmentId },
+        select: {
+          id: true,
+          companyId: true,
+          title: true,
+          description: true,
+          overallDurationSecs: true,
+          startsAt: true,
+          endsAt: true,
+          _count: { select: { questions: true } },
+        },
+      });
+      if (!template) {
+        throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+      }
+      if (template.companyId !== recruiter.companyId) {
+        throw new AppError(
+          httpStatus.FORBIDDEN,
+          "You do not have permission to attach an assessment template from another company.",
+        );
+      }
+      if ((template._count?.questions ?? 0) < 1) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "Assessment template must contain at least one question before it can be attached to a job.",
+        );
+      }
+      if (
+        lockedJob.status === "ACTIVE" &&
+        template.endsAt &&
+        new Date(template.endsAt).getTime() <= now.getTime()
+      ) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "Cannot attach an assessment whose schedule window has already ended. Update its start time or create a new assessment.",
+        );
+      }
+
+      await tx.job.update({
+        where: { id: lockedJob.id },
+        data: { assessmentId: payload.assessmentId },
+      });
+
+      let promotedApplicantCount = 0;
+      const recipientUserIdSet = new Set<string>();
+
+      if (lockedJob.status === "ACTIVE") {
+        const eligibleApps = await tx.application.findMany({
+          where: {
+            jobId: lockedJob.id,
+            status: { in: ["APPLIED", "ASSESSMENT_PENDING"] },
+          },
+          select: {
+            id: true,
+            status: true,
+            candidate: { select: { userId: true } },
+          },
+        });
+
+        const appliedIds: string[] = [];
+        for (const app of eligibleApps) {
+          if (app.status === "APPLIED") {
+            appliedIds.push(app.id);
+          }
+          if (app.candidate?.userId) {
+            recipientUserIdSet.add(app.candidate.userId);
+          }
+        }
+
+        if (appliedIds.length > 0) {
+          const promoted = await tx.application.updateMany({
+            where: {
+              id: { in: appliedIds },
+              status: "APPLIED",
+            },
+            data: { status: "ASSESSMENT_PENDING" },
+          });
+          promotedApplicantCount = promoted.count;
+        }
+      }
+
+      return {
+        jobId: lockedJob.id,
+        jobTitle: lockedJob.title,
+        assessmentId: payload.assessmentId,
+        assessment: formatAssessmentSummary(template),
+        promotedApplicantCount,
+        revertedApplicantCount: 0,
+        recipientUserIds: [...recipientUserIdSet],
+      };
+    }
+
+    await tx.job.update({
+      where: { id: lockedJob.id },
+      data: { assessmentId: null },
+    });
+
+    const reverted = await tx.application.updateMany({
+      where: {
+        jobId: lockedJob.id,
+        status: "ASSESSMENT_PENDING",
+      },
+      data: { status: "APPLIED" },
+    });
+
+    return {
+      jobId: lockedJob.id,
+      jobTitle: lockedJob.title,
+      assessmentId: null,
+      assessment: null,
+      promotedApplicantCount: 0,
+      revertedApplicantCount: reverted.count,
+      recipientUserIds: [] as string[],
+    };
+  });
+
+  let notifiedApplicantCount = 0;
+  if (txResult.recipientUserIds.length > 0) {
+    try {
+      await NotificationService.sendMany(
+        txResult.recipientUserIds.map((recipientUserId) => ({
+          userId: recipientUserId,
+          category: "ASSESSMENT",
+          title: "Assessment Scheduled",
+          message: `An assessment has been scheduled for ${txResult.jobTitle}. Check the Assessment Center on web or mobile for schedule details.`,
+          targetUrl: "/candidate/assessments",
+        })),
+      );
+      notifiedApplicantCount = txResult.recipientUserIds.length;
+    } catch (err) {
+      console.error(
+        "[JobService] Failed to send assessment scheduled notifications:",
+        err,
+      );
+    }
+  }
+
+  return {
+    jobId: txResult.jobId,
+    assessmentId: txResult.assessmentId,
+    assessment: txResult.assessment,
+    promotedApplicantCount: txResult.promotedApplicantCount,
+    revertedApplicantCount: txResult.revertedApplicantCount,
+    notifiedApplicantCount,
+  };
 };
 
 const deleteOrArchiveJob = async (userId: string, jobId: string) => {
@@ -785,6 +1069,7 @@ export const JobService = {
   getRecruiterJobs,
   getRecruiterJobById,
   updateJob,
+  updateJobAssessment,
   deleteOrArchiveJob,
   setJobRequirements,
   getJobRequirements,

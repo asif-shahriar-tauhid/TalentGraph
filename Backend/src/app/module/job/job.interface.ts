@@ -41,6 +41,32 @@ export interface IUpdateJobPayload {
   closesAt?: string | Date | null;
 }
 
+export interface IUpdateJobAssessmentPayload {
+  assessmentId: string | null;
+}
+
+export interface IJobAssessmentSummary {
+  id: string;
+  title: string;
+  description: string;
+  overallDurationSecs: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  questionCount: number;
+  _count: {
+    questions: number;
+  };
+}
+
+export interface IUpdateJobAssessmentResult {
+  jobId: string;
+  assessmentId: string | null;
+  assessment: IJobAssessmentSummary | null;
+  promotedApplicantCount: number;
+  revertedApplicantCount: number;
+  notifiedApplicantCount: number;
+}
+
 export interface ISetJobRequirementsPayload {
   requirements: IJobSkillRequirementInput[];
 }
