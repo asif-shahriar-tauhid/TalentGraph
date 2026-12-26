@@ -34,6 +34,8 @@ const hooks = vi.hoisted(() => ({
   useCreateAssessmentTemplate: vi.fn(),
   useUpdateAssessmentTemplate: vi.fn(),
   useUpdateJobAssessment: vi.fn(),
+  useAiQuizLimits: vi.fn(),
+  useGenerateAiAssessmentQuestions: vi.fn(),
   useTemplateAttempts: vi.fn(),
   usePublishTemplateScores: vi.fn(),
   useInitiatePayment: vi.fn(),
@@ -93,6 +95,20 @@ describe("Recruiter review, pipeline, billing, and settings pages", () => {
     hooks.useCreateAssessmentTemplate.mockReturnValue(createMutationMock());
     hooks.useUpdateAssessmentTemplate.mockReturnValue(createMutationMock());
     hooks.useUpdateJobAssessment.mockReturnValue(createMutationMock());
+    hooks.useAiQuizLimits.mockReturnValue(
+      createQueryMock(
+        wrapApiResponse({
+          subscriptionTier: "FREE",
+          isPaidTier: false,
+          maxQuestions: 10,
+          freeTierMaxQuestions: 10,
+          paidTierMaxQuestions: 20,
+          defaultMarksPerQuestion: 1,
+          defaultTimeLimitSecs: 60,
+        }),
+      ),
+    );
+    hooks.useGenerateAiAssessmentQuestions.mockReturnValue(createMutationMock());
     hooks.useTemplateAttempts.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockTemplateAttempts())),
     );

@@ -23,6 +23,8 @@ const hooks = vi.hoisted(() => ({
   useAssessmentTemplates: vi.fn(),
   useUpdateJobAssessment: vi.fn(),
   useCreateAssessmentTemplate: vi.fn(),
+  useAiQuizLimits: vi.fn(),
+  useGenerateAiAssessmentQuestions: vi.fn(),
 }));
 
 vi.mock("@/providers/authProvider", () => ({
@@ -73,6 +75,20 @@ describe("JobEditWeightsView assessment section", () => {
     );
     hooks.useUpdateJobAssessment.mockReturnValue(createMutationMock());
     hooks.useCreateAssessmentTemplate.mockReturnValue(createMutationMock());
+    hooks.useAiQuizLimits.mockReturnValue(
+      createQueryMock(
+        wrapApiResponse({
+          subscriptionTier: "FREE",
+          isPaidTier: false,
+          maxQuestions: 10,
+          freeTierMaxQuestions: 10,
+          paidTierMaxQuestions: 20,
+          defaultMarksPerQuestion: 1,
+          defaultTimeLimitSecs: 60,
+        }),
+      ),
+    );
+    hooks.useGenerateAiAssessmentQuestions.mockReturnValue(createMutationMock());
   });
 
   it("renders the Assessment section and opens JobAssessmentManagerModal", async () => {

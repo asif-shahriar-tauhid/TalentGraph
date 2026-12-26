@@ -1,5 +1,8 @@
 import apiClient from "@/lib/apiClient";
 import type {
+  AiGenerateQuestionsPayload,
+  AiGenerateQuestionsResponse,
+  AiQuizLimitsResponse,
   ApiResponse,
   AssessmentTemplateItem,
   AssessmentTemplateSummary,
@@ -166,4 +169,21 @@ export const getCandidateAttemptResult = async (
       method: "GET",
     },
   );
+};
+
+export const getAiQuizLimits = async (): Promise<
+  ApiResponse<AiQuizLimitsResponse>
+> => {
+  return apiClient("/recruiter/assessments/ai-limits", {
+    method: "GET",
+  });
+};
+
+export const generateAiAssessmentQuestions = async (
+  payload: AiGenerateQuestionsPayload,
+): Promise<ApiResponse<AiGenerateQuestionsResponse>> => {
+  return apiClient("/recruiter/assessments/ai-generate-questions", {
+    method: "POST",
+    body: payload,
+  });
 };

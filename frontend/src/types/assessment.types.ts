@@ -1,3 +1,5 @@
+import type { SubscriptionTier } from "./auth.types";
+
 export interface AssessmentMcqOptionInput {
   id?: string;
   text: string;
@@ -340,4 +342,53 @@ export interface CandidateAttemptResult {
   totalQuestions: number;
   answeredCount: number;
   answers: CandidateAttemptAnswerItem[];
+}
+
+export type AiQuestionDifficulty = "EASY" | "MEDIUM" | "HARD" | "MIXED";
+
+export interface AiQuizLimitsResponse {
+  subscriptionTier: SubscriptionTier;
+  isPaidTier: boolean;
+  maxQuestions: number;
+  freeTierMaxQuestions: number;
+  paidTierMaxQuestions: number;
+  defaultMarksPerQuestion: number;
+  defaultTimeLimitSecs: number;
+}
+
+export interface AiGenerateQuestionsPayload {
+  prompt: string;
+  questionCount: number;
+  difficulty?: AiQuestionDifficulty;
+  marksPerQuestion?: number;
+  defaultTimeLimitSecs?: number;
+  jobId?: string;
+}
+
+export interface AiGeneratedMcqOption {
+  text: string;
+  marks: number;
+}
+
+export interface AiGeneratedMcqQuestion {
+  text: string;
+  timeLimitSecs: number;
+  options: AiGeneratedMcqOption[];
+}
+
+export interface AiGenerateQuestionsMeta {
+  subscriptionTier: SubscriptionTier;
+  isPaidTier: boolean;
+  maxQuestions: number;
+  requestedCount: number;
+  generatedCount: number;
+  difficulty: AiQuestionDifficulty;
+  marksPerQuestion: number;
+  provider: string;
+  model: string;
+}
+
+export interface AiGenerateQuestionsResponse {
+  questions: AiGeneratedMcqQuestion[];
+  meta: AiGenerateQuestionsMeta;
 }

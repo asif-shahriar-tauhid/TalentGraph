@@ -11,7 +11,14 @@ import {
 import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import { useCreateAssessmentTemplate } from "@/hooks";
-import type { AssessmentQuestionInput, AssessmentTemplateItem } from "@/types";
+import type {
+  AiGeneratedMcqQuestion,
+  AssessmentQuestionInput,
+  AssessmentTemplateItem,
+} from "@/types";
+import AiQuizGeneratorPanel, {
+  type AiQuizApplyMode,
+} from "./AiQuizGeneratorPanel";
 import {
   formatAssessmentDuration,
   formatAssessmentWindow,
@@ -78,6 +85,29 @@ export function createInitialAssessmentQuestions(): QuestionBuilderDraft[] {
       ],
     },
   ];
+}
+
+function hasRealQuestionContent(questions: QuestionBuilderDraft[]): boolean {
+  if (questions.length > 1) return true;
+  const first = questions[0];
+  if (!first) return false;
+  if (first.text.trim().length > 0) return true;
+  return first.options.some((opt) => opt.text.trim().length > 0);
+}
+
+function mapAiQuestionsToDrafts(
+  generated: AiGeneratedMcqQuestion[],
+): QuestionBuilderDraft[] {
+  return generated.map((question) => ({
+    key: nextKey("q"),
+    text: question.text,
+    timeLimitInput: String(question.timeLimitSecs),
+    options: question.options.map((option) => ({
+      key: nextKey("opt"),
+      text: option.text,
+      marksInput: String(option.marks),
+    })),
+  }));
 }
 
 export default function AssessmentTemplateForm({
@@ -151,6 +181,19 @@ export default function AssessmentTemplateForm({
     if (items.length === 0) return;
     setQuestions(items.slice(0, 100));
     setBuilderError(null);
+  };
+
+  const handleApplyAiQuestions = (
+    generated: AiGeneratedMcqQuestion[],
+    mode: AiQuizApplyMode,
+  ) => {
+    const mapped = mapAiQuestionsToDrafts(generated);
+    if (mapped.length === 0) return;
+    if (mode === "append") {
+      appendQuestions(mapped);
+    } else {
+      replaceQuestions(mapped);
+    }
   };
 
   const removeQuestion = (qKey: string) => {
@@ -378,7 +421,16 @@ export default function AssessmentTemplateForm({
         />
       </div>
 
-      {/* Extensible slot above the Questions list (e.g., AI Quiz Generator) */}
+      {/* Tiered AI Quiz Generator */}
+      <AiQuizGeneratorPanel
+        jobContext={jobContext}
+        hasExistingContent={hasRealQuestionContent(questions)}
+        existingQuestionCount={questions.length}
+        disabled={isBusy}
+        onApplyQuestions={handleApplyAiQuestions}
+      />
+
+      {/* Extensible slot above the Questions list */}
       {renderQuestionsHeaderSlot?.({
         questions,
         setQuestions,
@@ -490,69 +542,93 @@ export default function AssessmentTemplateForm({
                 </div>
 
                 <div className="space-y-2">
-                  {q.options.map((opt, optIdx) => (
-                    <div
-                      key={opt.key}
-                      className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-white/10 dark:bg-[#0B0C0E] sm:grid-cols-12 sm:items-end"
-                    >
-                      <div className="min-w-0 sm:col-span-8">
-                        <label
-                          htmlFor={`${formId}-opt-text-${opt.key}`}
-                          className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-zinc-400"
-                        >
-                          Option {optIdx + 1} Text *
-                        </label>
-                        <input
-                          id={`${formId}-opt-text-${opt.key}`}
-                          required
-                          disabled={isBusy}
-                          className={inputClass}
-                          value={opt.text}
-                          onChange={(e) => {
-                            updateOption(q.key, opt.key, {
-                              text: e.target.value,
-                            });
-                            setBuilderError(null);
-                          }}
-                          placeholder={`Option ${optIdx + 1}`}
-                        />
+                  {q.options.map((opt, optIdx) => {
+                    const parsedMarks =
+                      opt.marksInput.trim() === ""
+                        ? Number.NaN
+                        : Number(opt.marksInput);
+                    const isPositiveCorrect =
+                      Number.isFinite(parsedMarks) && parsedMarks > 0;
+
+                    return (
+                      <div
+                        key={opt.key}
+                        className={`grid grid-cols-1 gap-2 rounded-lg border p-2.5 sm:grid-cols-12 sm:items-end ${
+                          isPositiveCorrect
+                            ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-500/40 dark:bg-emerald-950/25"
+                            : "border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-[#0B0C0E]"
+                        }`}
+                      >
+                        <div className="min-w-0 sm:col-span-8">
+                          <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
+                            <label
+                              htmlFor={`${formId}-opt-text-${opt.key}`}
+                              className="block text-[11px] font-medium text-slate-600 dark:text-zinc-400"
+                            >
+                              Option {optIdx + 1} Text *
+                            </label>
+                            {isPositiveCorrect && (
+                              <span className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                <Check
+                                  aria-hidden="true"
+                                  className="size-2.5"
+                                />
+                                Correct Answer
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            id={`${formId}-opt-text-${opt.key}`}
+                            required
+                            disabled={isBusy}
+                            className={inputClass}
+                            value={opt.text}
+                            onChange={(e) => {
+                              updateOption(q.key, opt.key, {
+                                text: e.target.value,
+                              });
+                              setBuilderError(null);
+                            }}
+                            placeholder={`Option ${optIdx + 1}`}
+                          />
+                        </div>
+                        <div className="min-w-0 sm:col-span-3">
+                          <label
+                            htmlFor={`${formId}-opt-marks-${opt.key}`}
+                            className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-zinc-400"
+                          >
+                            Marks (supports negative)
+                          </label>
+                          <input
+                            id={`${formId}-opt-marks-${opt.key}`}
+                            type="number"
+                            step="any"
+                            required
+                            disabled={isBusy}
+                            className={inputClass}
+                            value={opt.marksInput}
+                            onChange={(e) => {
+                              updateOption(q.key, opt.key, {
+                                marksInput: e.target.value,
+                              });
+                              setBuilderError(null);
+                            }}
+                          />
+                        </div>
+                        <div className="flex justify-end sm:col-span-1">
+                          <button
+                            type="button"
+                            aria-label={`Remove option ${optIdx + 1}`}
+                            disabled={isBusy || q.options.length <= 2}
+                            onClick={() => removeOption(q.key, opt.key)}
+                            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-red-600 transition-colors hover:bg-red-50 disabled:opacity-40 dark:border-[#30343C] dark:bg-[#191C21] dark:text-red-400 dark:hover:bg-red-950/30"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="min-w-0 sm:col-span-3">
-                        <label
-                          htmlFor={`${formId}-opt-marks-${opt.key}`}
-                          className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-zinc-400"
-                        >
-                          Marks (supports negative)
-                        </label>
-                        <input
-                          id={`${formId}-opt-marks-${opt.key}`}
-                          type="number"
-                          step="any"
-                          required
-                          disabled={isBusy}
-                          className={inputClass}
-                          value={opt.marksInput}
-                          onChange={(e) => {
-                            updateOption(q.key, opt.key, {
-                              marksInput: e.target.value,
-                            });
-                            setBuilderError(null);
-                          }}
-                        />
-                      </div>
-                      <div className="flex justify-end sm:col-span-1">
-                        <button
-                          type="button"
-                          aria-label={`Remove option ${optIdx + 1}`}
-                          disabled={isBusy || q.options.length <= 2}
-                          onClick={() => removeOption(q.key, opt.key)}
-                          className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-red-600 transition-colors hover:bg-red-50 disabled:opacity-40 dark:border-[#30343C] dark:bg-[#191C21] dark:text-red-400 dark:hover:bg-red-950/30"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
