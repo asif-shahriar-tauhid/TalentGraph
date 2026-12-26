@@ -6,14 +6,14 @@ const candidatePlans = [
     price: "৳0",
     cadence: "forever",
     description:
-      "Essential AST verification, job applications, and employer-sponsored assessments.",
+      "Verified GitHub SkillGraph evidence (3 syncs/month), ATS CV Builder (3 AI generations/month), unlimited job applications, and employer-sponsored assessments.",
   },
   {
     name: "Candidate Premium",
     price: "৳299",
     cadence: "per month",
     description:
-      "On-demand practice sandboxes, advanced AST diagnostics, and personalized refactor roadmaps.",
+      "Expanded monthly quotas: 20 GitHub repository syncs and 6 AI ATS CV generations per month (30-day prepaid cycle via bKash).",
   },
 ];
 

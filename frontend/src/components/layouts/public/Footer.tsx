@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { ThemedShinyText } from "@/components/ui/shiny-text";
 import { SpecularLink } from "@/components/ui/specular-button";
+import { MOBILE_APP_DOWNLOAD_URL } from "@/lib/url";
 
 export function Footer() {
   return (
@@ -42,6 +43,15 @@ export function Footer() {
           <Link className="break-words transition-opacity hover:opacity-75" href="/terms">
             Legal Notice
           </Link>
+          <a
+            className="break-words transition-opacity hover:opacity-75"
+            download="TalentGraph.apk"
+            href={MOBILE_APP_DOWNLOAD_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Download Android App
+          </a>
           <Link
             className="break-words transition-opacity hover:opacity-75"
             href="mailto:team@talentgraph.io"

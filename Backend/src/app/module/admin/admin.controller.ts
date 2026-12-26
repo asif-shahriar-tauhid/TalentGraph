@@ -133,6 +133,35 @@ const getSystemHealth = catchAsync(async (_req: Request, res: Response) => {
   });
 });
 
+const listJobsForModeration = catchAsync(async (req: Request, res: Response) => {
+  const result = await AdminService.listJobsForModeration(req.query);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Jobs moderation queue retrieved successfully.",
+    data: {
+      jobs: result.jobs,
+      summary: result.summary,
+    },
+    meta: result.meta,
+  });
+});
+
+const moderateJob = catchAsync(async (req: Request, res: Response) => {
+  const result = await AdminService.moderateJob(
+    req.params.id as string,
+    req.body,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job moderation decision recorded successfully.",
+    data: result,
+  });
+});
+
 export const AdminController = {
   listCompanyVerifications,
   getCompanyVerificationDetail,
@@ -141,6 +170,8 @@ export const AdminController = {
   requestCompanyInfo,
   listIntegrityAudits,
   updateUserAssessmentBan,
+  listJobsForModeration,
+  moderateJob,
   listBackgroundJobs,
   retryBackgroundJob,
   getSystemHealth,

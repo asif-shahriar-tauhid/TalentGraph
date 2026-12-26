@@ -101,7 +101,10 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between">
+      <header
+        className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between"
+        data-tour="recruiter-pipeline-board"
+      >
         <div>
           <p className="font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
             RECRUITER / HIRING PIPELINE
@@ -137,7 +140,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
           {activeJobId && (
             <Link
               href={`/recruiter/jobs/${activeJobId}/applicants`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#1F242D]"
             >
               Ranked List View
             </Link>
@@ -154,6 +157,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
         </span>
       </div>
 
+      <div data-tour="recruiter-pipeline-stage-board" className="min-w-0">
       {isJobsLoading || isApplicantsLoading ? (
         <div className={`${panelClass} flex items-center justify-center gap-2 py-12 text-sm text-slate-600 dark:text-zinc-400`}>
           <LoaderCircle className="size-5 animate-spin text-[#F97316]" />
@@ -244,7 +248,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
                                   status: "REJECTED",
                                 })
                               }
-                              className="rounded border border-red-300 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-500/30 dark:text-red-300"
+                              className="rounded border border-red-300 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/15"
                             >
                               Reject
                             </button>
@@ -259,6 +263,7 @@ function HiringPipelineInner({ jobId }: HiringPipelineViewProps) {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

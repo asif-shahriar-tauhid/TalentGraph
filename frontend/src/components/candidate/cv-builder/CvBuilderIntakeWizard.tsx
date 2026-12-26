@@ -748,6 +748,7 @@ export function CvBuilderIntakeWizard({
       <nav
         aria-label="CV Builder intake sections"
         className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3"
+        data-tour="cv-builder-sections"
       >
         {sectionTabs.map((tab) => {
           const isActive = activeSection === tab.id;
@@ -2538,6 +2539,7 @@ export function CvBuilderIntakeWizard({
           )}
           <button
             type="submit"
+            data-tour="cv-generate-save-btn"
             disabled={isGenerating || isQuotaExhausted}
             className={primaryButtonClass}
           >

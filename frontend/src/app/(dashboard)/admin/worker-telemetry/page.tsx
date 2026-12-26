@@ -434,7 +434,7 @@ export default function WorkerTelemetryPage() {
                           {job.status === "FAILED" && (
                             <button
                               aria-label={`Retry failed job ${job.id}`}
-                              className="inline-flex h-8 items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                              className="inline-flex h-8 items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
                               disabled={retryMutation.isPending}
                               onClick={(event) => {
                                 event.stopPropagation();

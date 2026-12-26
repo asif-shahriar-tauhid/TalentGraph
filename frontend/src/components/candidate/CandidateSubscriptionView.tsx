@@ -20,6 +20,7 @@ import {
 import {
   useCandidateApplications,
   useCandidateProfile,
+  useCvBuilderBootstrap,
   useInitiatePayment,
   useMyPayments,
   useOpenPaymentInvoice,
@@ -33,59 +34,42 @@ const cardClassName =
 
 const freeEntitlements = [
   {
-    title: "Standard AST Code Parsing",
+    title: "GitHub Code Verification (3 syncs / month)",
     description:
-      "Up to 3 GitHub repository synchronizations per calendar month.",
+      "Sync up to 6 selected public repositories up to 3 times per calendar month using git-blame authorship isolation.",
   },
   {
-    title: "Reusable Proofline Profile & Dossier",
+    title: "ATS CV Builder (3 AI generations / month)",
     description:
-      "SHA-256 anchored candidate profile linkable across any employer.",
+      "Generate score-free ATS CVs from your profile and synced repos, with unlimited free edits, PDF/DOCX exports, and profile saves.",
+  },
+  {
+    title: "Verified SkillGraph & Evidence Dossier",
+    description:
+      "Full SkillGraph radar, 75/25 rubric + Git metrics breakdown, clickable GitHub prooflines, and job skill-gap percentiles.",
   },
   {
     title: "Unlimited Job Discovery & Applications",
     description:
-      "Zero monthly quota drain for job discovery, match scans, or submissions.",
+      "Zero monthly quota drain for browsing verified jobs, checking match scores, or submitting applications.",
   },
   {
     title: "Proctored Assessments (Always Free)",
-    description: "Official employer-required exams are 100% employer-sponsored.",
-  },
-  {
-    title: "Basic SkillGraph Radar",
-    description: "Top 5 demonstrated competencies extracted from AST ground truth.",
-  },
-  {
-    title: "Standard Cohort Percentiles",
-    description: "View unweighted percentile rank against applicant pools.",
+    description:
+      "Official employer-required mobile assessments are 100% employer-sponsored at zero candidate cost.",
   },
 ];
 
 const premiumFeatures = [
   {
-    title: "Expanded GitHub AST Sync Quota (20 / month)",
+    title: "Expanded GitHub Sync Quota (20 / month)",
     description:
-      "Run up to 20 monthly repository synchronizations compared to 3 on Free.",
+      "Run up to 20 monthly repository synchronizations compared to 3 on Free (resets on the 1st of each month, Asia/Dhaka).",
   },
   {
-    title: "Unlimited On-Demand Practice Sandboxes",
+    title: "Expanded ATS CV Builder Quota (6 AI generations / month)",
     description:
-      "Timed engineering katas (eBPF telemetry, Raft consensus, Kafka partition lags).",
-  },
-  {
-    title: "Deep AST Syntax Tree Breakdown",
-    description:
-      "Interactive syntax node offsets, cyclomatic complexity heatmaps & memory allocations.",
-  },
-  {
-    title: "Personalized Refactor Roadmap",
-    description:
-      "Concrete, line-by-line commit suggestions to systematically boost architecture quality.",
-  },
-  {
-    title: "Enhanced Career & Hub Analytics",
-    description:
-      "Multi-requisition percentile benchmarking across regional and global remote hubs.",
+      "Generate up to 6 tailored AI ATS CV drafts per month compared to 3 on Free, plus unlimited edits, PDF/DOCX downloads, and profile saves.",
   },
 ];
 
@@ -279,6 +263,7 @@ export function CandidateSubscriptionView() {
     { limit: 50 },
     Boolean(user),
   );
+  const { data: cvBootstrapRes } = useCvBuilderBootstrap(Boolean(user));
   const initiateMutation = useInitiatePayment();
   const invoiceMutation = useOpenPaymentInvoice();
 
@@ -298,6 +283,12 @@ export function CandidateSubscriptionView() {
     (isPremium ? 20 : 3);
   const syncPct =
     syncTotal > 0 ? Math.min(100, Math.round((syncUsed / syncTotal) * 100)) : 0;
+
+  const cvQuota = cvBootstrapRes?.data?.quota;
+  const cvUsed = cvQuota?.used ?? 0;
+  const cvTotal = cvQuota?.limit ?? (isPremium ? 6 : 3);
+  const cvPct =
+    cvTotal > 0 ? Math.min(100, Math.round((cvUsed / cvTotal) * 100)) : 0;
 
   const apps = appsRes?.data ?? [];
   const activeAppsCount = apps.filter((a) => a.status !== "REJECTED").length;
@@ -403,8 +394,8 @@ export function CandidateSubscriptionView() {
               <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 Payment never boosts your candidate SkillGraph, match score,
                 percentile rank, or recruiter visibility. Upgrading to Candidate
-                Premium unlocks expanded GitHub sync quota, deep-dive katas, and
-                advanced AST diagnostics.
+                Premium unlocks higher monthly quotas for GitHub repository
+                syncs (20/month) and AI ATS CV generations (6/month).
               </p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -417,6 +408,7 @@ export function CandidateSubscriptionView() {
         <section
           aria-label="Compare candidate subscription plans"
           className="grid min-w-0 grid-cols-1 items-stretch gap-4 lg:grid-cols-2 lg:gap-6"
+          data-tour="candidate-subscription-plans"
         >
           <article className={`${cardClassName} flex flex-col justify-between`}>
             <div className="flex min-w-0 flex-col gap-5">
@@ -451,9 +443,9 @@ export function CandidateSubscriptionView() {
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                Essential AST verification, unlimited job applications, and
-                official ground-truth technical credentials without financial
-                barriers.
+                Verified GitHub SkillGraph evidence, ATS CV Builder access,
+                unlimited job applications, and employer-sponsored assessments
+                without financial barriers.
               </p>
               <div className="h-px bg-slate-200 dark:bg-white/10" />
               <div>
@@ -497,7 +489,7 @@ export function CandidateSubscriptionView() {
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-300">
-                    Diagnostic Powerhouse
+                    Higher Monthly Quotas
                   </p>
                   <h2 className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100">
                     Candidate Premium
@@ -505,7 +497,7 @@ export function CandidateSubscriptionView() {
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-900 dark:bg-orange-500/20 dark:text-orange-200">
                   <Zap aria-hidden="true" className="size-3.5" />
-                  {isPremium ? "Active Plan" : "Advanced Diagnostics"}
+                  {isPremium ? "Active Plan" : "Expanded Quotas"}
                 </span>
               </div>
               <div className="flex flex-wrap items-baseline gap-2">
@@ -517,9 +509,9 @@ export function CandidateSubscriptionView() {
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                Deep-dive AST breakdown, expanded monthly sync quota, and repo
-                refactoring paths. Manual prepaid renewal extends your current
-                period by 30 days.
+                Higher monthly quotas for GitHub repository syncs (20/month) and
+                AI ATS CV generations (6/month). Manual prepaid renewal extends
+                your current period by 30 days.
               </p>
               <div className="h-px bg-slate-200 dark:bg-white/10" />
               <div>
@@ -595,18 +587,27 @@ export function CandidateSubscriptionView() {
               </span>
             </p>
           </div>
-          <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <QuotaCard
               color="orange"
               detail={`${syncPct}% used`}
               footnote="Resets monthly"
               icon={GitBranch}
-              label="GitHub AST Parsing"
+              label="GitHub Repository Syncs"
               percent={syncPct}
               value={`${syncUsed} / ${syncTotal} Syncs`}
             />
             <QuotaCard
               color="sky"
+              detail={`${cvPct}% used`}
+              footnote="Unlimited edits & exports"
+              icon={FileText}
+              label="ATS CV AI Generations"
+              percent={cvPct}
+              value={`${cvUsed} / ${cvTotal} Drafts`}
+            />
+            <QuotaCard
+              color="emerald"
               detail="Unlimited Quota"
               detailClassName="font-semibold text-emerald-700 dark:text-emerald-400"
               footnote="0% quota drain"

@@ -155,6 +155,33 @@ const downloadCandidateApplicationCv = catchAsync(
   },
 );
 
+const downloadJobApplicantCvsZip = catchAsync(
+  async (req: Request, res: Response) => {
+    const statusParam =
+      typeof req.query.status === "string" && req.query.status.trim().length > 0
+        ? req.query.status.trim()
+        : undefined;
+
+    const result = await ApplicationService.downloadJobApplicantCvsZip(
+      req.user!.userId,
+      req.params.jobId as string,
+      { status: statusParam },
+    );
+
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-CV-Included-Count", String(result.includedCount));
+    res.setHeader("X-CV-Skipped-Count", String(result.skippedCount));
+    res.setHeader("Content-Length", String(result.buffer.length));
+    res.status(httpStatus.OK).send(result.buffer);
+  },
+);
+
 const compareJobCandidates = catchAsync(
   async (req: Request, res: Response) => {
     const result = await ApplicationService.compareJobCandidates(
@@ -197,6 +224,7 @@ export const ApplicationController = {
   updateApplicationStatus,
   downloadRecruiterApplicationCv,
   downloadCandidateApplicationCv,
+  downloadJobApplicantCvsZip,
   compareJobCandidates,
   getRecruiterDashboard,
 };

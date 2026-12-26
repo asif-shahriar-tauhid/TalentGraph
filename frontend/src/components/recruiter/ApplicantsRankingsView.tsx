@@ -3,6 +3,7 @@
 import {
   ArrowDownToLine,
   ArrowRight,
+  Download,
   GitCompare,
   LoaderCircle,
   Search,
@@ -15,6 +16,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import {
   useCompareJobCandidates,
+  useDownloadJobApplicantCvsZip,
   useJobApplicants,
   useRecruiterJobs,
   useUpdateApplicationStatus,
@@ -135,6 +137,9 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
   const { mutate: updateStatus, isPending: isUpdatingStatus } =
     useUpdateApplicationStatus();
 
+  const { mutate: downloadAllCvs, isPending: isDownloadingCvs } =
+    useDownloadJobApplicantCvsZip();
+
   const {
     mutate: runCompareCandidates,
     reset: resetComparison,
@@ -242,13 +247,35 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
     ]);
   };
 
+  const handleDownloadAllCvs = () => {
+    if (!activeJobId || applicants.length === 0 || isDownloadingCvs) return;
+    const jobSlug =
+      (jobInfo?.title ?? "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 60) || "job";
+    const fallbackFileName = statusFilter
+      ? `${jobSlug}-${statusFilter.toLowerCase()}-applicant-cvs.zip`
+      : `${jobSlug}-applicant-cvs.zip`;
+
+    downloadAllCvs({
+      jobId: activeJobId,
+      status: statusFilter || undefined,
+      fallbackFileName,
+    });
+  };
+
   const compareErrorMessage = compareError
     ? getApiErrorMessage(compareError, "Could not compare the selected candidates.")
     : null;
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-5 overflow-x-clip">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between">
+      <header
+        className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-white/[0.08] lg:flex-row lg:items-end lg:justify-between"
+        data-tour="recruiter-applicants-rankings"
+      >
         <div>
           <p className="font-mono text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400">
             RECRUITER / APPLICANTS &amp; RANKINGS
@@ -289,9 +316,33 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
 
           <button
             type="button"
+            disabled={
+              !activeJobId || applicants.length === 0 || isDownloadingCvs
+            }
+            onClick={handleDownloadAllCvs}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-bold text-[#18181B] transition-colors hover:bg-[#E85D04] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isDownloadingCvs ? (
+              <>
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin"
+                />
+                Preparing ZIP...
+              </>
+            ) : (
+              <>
+                <Download aria-hidden="true" className="size-3.5" />
+                Download All CVs (ZIP)
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
             disabled={applicants.length === 0}
             onClick={exportCsv}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#1F242D]"
           >
             <ArrowDownToLine className="size-3.5" />
             Export CSV
@@ -299,7 +350,10 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
         </div>
       </header>
 
-      <section className={`${panelClass} space-y-3`}>
+      <section
+        className={`${panelClass} space-y-3`}
+        data-tour="recruiter-applicants-controls"
+      >
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
@@ -359,7 +413,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                 className={`inline-flex min-h-8 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                   activeSortBy === "overall"
                     ? "border-[#F97316] bg-[#FFF1E8] text-[#B94F0B] dark:border-[#F97316] dark:bg-[#F97316]/15 dark:text-[#FDBA74]"
-                    : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20"
+                    : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#171A1F]"
                 }`}
               >
                 Overall Weighted
@@ -381,7 +435,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                     className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                       isActive
                         ? "border-[#F97316] bg-[#FFF1E8] font-semibold text-[#B94F0B] dark:border-[#F97316] dark:bg-[#F97316]/15 dark:text-[#FDBA74]"
-                        : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20"
+                        : "border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300 hover:bg-slate-100 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#171A1F]"
                     }`}
                   >
                     <span>{req.skill.name}</span>
@@ -515,7 +569,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-white/10">
-                {applicants.map((applicant) => {
+                {applicants.map((applicant, index) => {
                   const isSelected = selectedCandidates.some(
                     (c) => c.candidateId === applicant.candidateId,
                   );
@@ -648,6 +702,11 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                       <td className="px-4 py-3.5">
                         <select
                           aria-label={`Stage for ${applicant.candidate.name}`}
+                          data-tour={
+                            index === 0
+                              ? "recruiter-applicant-stage-select"
+                              : undefined
+                          }
                           disabled={isUpdatingStatus}
                           value={applicant.status}
                           onChange={(e) => {

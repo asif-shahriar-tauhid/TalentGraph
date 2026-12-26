@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   applyToJob,
   compareJobCandidates,
+  downloadJobApplicantCvsZip,
   getApplicationPercentiles,
   getCandidateApplicationById,
   getCandidateApplications,
@@ -167,6 +168,56 @@ export const useCompareJobCandidates = () => {
         description: getApiErrorMessage(
           error,
           "Could not compare the selected candidates.",
+        ),
+      });
+    },
+  });
+};
+
+export const useDownloadJobApplicantCvsZip = () => {
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      status,
+      fallbackFileName,
+    }: {
+      jobId: string;
+      status?: string;
+      fallbackFileName?: string;
+    }) =>
+      downloadJobApplicantCvsZip(jobId, {
+        status,
+        fallbackFileName,
+      }),
+    onSuccess: ({ includedCount, skippedCount }) => {
+      const cvLabel = includedCount === 1 ? "CV" : "CVs";
+      if (skippedCount > 0) {
+        const skippedLabel =
+          skippedCount === 1 ? "applicant had" : "applicants had";
+        gooeyToast.success(
+          `Downloaded ${includedCount} applicant ${cvLabel} (.zip)`,
+          {
+            description: `${skippedCount} ${skippedLabel} no downloadable CV — see _download_summary.txt inside the archive.`,
+          },
+        );
+        return;
+      }
+
+      gooeyToast.success(
+        includedCount > 0
+          ? `Downloaded ${includedCount} applicant ${cvLabel} (.zip)`
+          : "Downloaded applicant CVs (.zip)",
+        {
+          description:
+            "All applicant CVs were packaged into a single ZIP archive.",
+        },
+      );
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("CV Download Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not download applicant CVs.",
         ),
       });
     },

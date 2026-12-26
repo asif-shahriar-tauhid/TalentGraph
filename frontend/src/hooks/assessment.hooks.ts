@@ -5,10 +5,12 @@ import {
   deleteAssessmentTemplate,
   deleteRecruiterIntegrityFlag,
   getAssessmentTemplateById,
+  getCandidateAttemptResult,
   getRecruiterAttemptDetail,
   getTemplateAttempts,
   listAssessmentTemplates,
   publishAttemptScore,
+  publishTemplateScores,
   reviewAttemptIntegrity,
   updateAssessmentTemplate,
 } from "@/api/assessment.api";
@@ -308,5 +310,64 @@ export const usePublishAttemptScore = () => {
         ),
       });
     },
+  });
+};
+
+export const usePublishTemplateScores = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      templateId,
+      payload,
+    }: {
+      templateId: string;
+      payload: PublishAttemptScorePayload;
+    }) => publishTemplateScores(templateId, payload),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template-attempts"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-attempt"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-job-attempts"],
+      });
+      const updatedCount = response.data?.updatedCount ?? 0;
+      gooeyToast.success(
+        variables.payload.publish ? "Marks Published" : "Marks Hidden",
+        {
+          description:
+            response.message ||
+            (variables.payload.publish
+              ? `Published marks for ${updatedCount} completed attempt${updatedCount === 1 ? "" : "s"}.`
+              : `Hidden marks for ${updatedCount} attempt${updatedCount === 1 ? "" : "s"}.`),
+        },
+      );
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Bulk Score Update Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not update score visibility for this assessment.",
+        ),
+      });
+    },
+  });
+};
+
+export const useCandidateAttemptResult = (
+  attemptId?: string | null,
+  enabled = true,
+) => {
+  return useQuery({
+    queryKey: ["candidate-assessment-attempt-result", attemptId],
+    queryFn: () => getCandidateAttemptResult(attemptId!),
+    enabled: Boolean(attemptId) && enabled,
+    retry: false,
   });
 };

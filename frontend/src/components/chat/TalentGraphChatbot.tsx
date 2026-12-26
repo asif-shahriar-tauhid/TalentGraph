@@ -25,7 +25,7 @@ import { SafeChatMessage } from "@/components/chat/SafeChatMessage";
 import { decodeJwtPayload, getClientAuthToken } from "@/lib/authUtils";
 import {
   extractChatRouteContext,
-  getInitialQuickPrompts,
+  getInitialQuickPromptGroups,
   isValidUuid,
   shouldHideChatbot,
 } from "@/lib/chatContext";
@@ -248,8 +248,8 @@ export function TalentGraphChatbot() {
   );
   const visibleError = thread.ownerKey === ownerKey ? thread.error : null;
 
-  const initialPrompts = useMemo(
-    () => getInitialQuickPrompts(currentRole, pathname),
+  const initialPromptGroups = useMemo(
+    () => getInitialQuickPromptGroups(currentRole, pathname),
     [currentRole, pathname],
   );
 
@@ -532,35 +532,78 @@ export function TalentGraphChatbot() {
             aria-atomic="false"
           >
             {visibleMessages.length === 0 ? (
-              <div className="flex h-full flex-col justify-between gap-4">
-                <div className="space-y-2 rounded-xl border border-border bg-card p-3.5">
+              <div className="flex flex-col gap-3.5">
+                <div className="space-y-1.5 rounded-xl border border-border bg-card p-3">
                   <p className="text-sm font-medium text-foreground">
                     How can I help with TalentGraph?
                   </p>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Ask in English, বাংলা, or Banglish about SkillGraph scores,
-                    GitHub prooflines, jobs, assessments, or bKash plans.
+                    Ask in English, বাংলা, or Banglish about SkillGraph 75/25
+                    scores, GitHub sync, ATS CV Builder, site navigation, jobs,
+                    assessments, or bKash plans.
                   </p>
                 </div>
 
-                <div className="space-y-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                    Suggested questions
-                  </p>
-                  <div className="flex flex-col gap-1.5">
-                    {initialPrompts.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        disabled={isSending}
-                        onClick={() => void sendPrompt(prompt)}
-                        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-left text-xs leading-snug text-foreground transition-colors hover:border-primary/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
-                      >
-                        {prompt}
-                      </button>
-                    ))}
+                {initialPromptGroups.onThisPage.length > 0 ? (
+                  <>
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        Essential for new users
+                      </p>
+                      <div className="flex flex-col gap-1.5">
+                        {initialPromptGroups.essentials.map((prompt) => (
+                          <button
+                            key={prompt}
+                            type="button"
+                            disabled={isSending}
+                            onClick={() => void sendPrompt(prompt)}
+                            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-left text-xs leading-snug text-foreground transition-colors hover:border-primary/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
+                          >
+                            {prompt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        On this page
+                      </p>
+                      <div className="flex flex-col gap-1.5">
+                        {initialPromptGroups.onThisPage.map((prompt) => (
+                          <button
+                            key={prompt}
+                            type="button"
+                            disabled={isSending}
+                            onClick={() => void sendPrompt(prompt)}
+                            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-left text-xs leading-snug text-foreground transition-colors hover:border-primary/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
+                          >
+                            {prompt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Suggested questions
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      {initialPromptGroups.essentials.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          disabled={isSending}
+                          onClick={() => void sendPrompt(prompt)}
+                          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-left text-xs leading-snug text-foreground transition-colors hover:border-primary/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 cursor-pointer"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             ) : (
               <div className="space-y-3">

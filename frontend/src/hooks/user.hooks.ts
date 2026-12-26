@@ -79,6 +79,10 @@ export const useUpdateProfile = () => {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["user"] });
       queryClient.invalidateQueries({ queryKey: ["candidate-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["candidate-dashboard"] });
+      queryClient.invalidateQueries({
+        queryKey: ["candidate", "cv-builder", "bootstrap"],
+      });
       gooeyToast.success("Profile Saved", {
         description: response.message || "Your profile name has been updated.",
       });

@@ -6,7 +6,11 @@ import { useEffect } from "react";
 import Logo from "@/asset/svg/Logo";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { getRoleDashboardUrl } from "@/lib/authUtils";
+import {
+  clearClientAuthCookie,
+  getClientAuthToken,
+  getRoleDashboardUrl,
+} from "@/lib/authUtils";
 import { useAuth } from "@/providers/authProvider";
 import type { UserRole } from "@/types/auth.types";
 
@@ -25,7 +29,7 @@ export function RoleGuard({
 }: RoleGuardProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, role, isAuthenticated, isLoading, logout, logoutPending } =
+  const { user, role, isAuthenticated, isLoading, isError, logout, logoutPending } =
     useAuth();
 
   const hasRequiredRole = Boolean(role && allowedRoles.includes(role));
@@ -37,10 +41,25 @@ export function RoleGuard({
     if (isLoading) return;
 
     if (!isAuthenticated || !user) {
+      const hadClientToken = Boolean(getClientAuthToken());
+      const shouldForceReauth = isError || hadClientToken;
+      if (hadClientToken) {
+        clearClientAuthCookie();
+      }
       const search =
         typeof window !== "undefined" ? window.location.search : "";
       const target = encodeURIComponent(`${pathname}${search}`);
-      router.replace(`/login?redirect=${target}`);
+      const loginHref = shouldForceReauth
+        ? `/login?redirect=${target}&reauth=1`
+        : `/login?redirect=${target}`;
+      router.replace(loginHref);
+
+      if (!shouldForceReauth) {
+        const fallbackTimer = setTimeout(() => {
+          router.replace(`/login?redirect=${target}&reauth=1`);
+        }, 600);
+        return () => clearTimeout(fallbackTimer);
+      }
       return;
     }
 
@@ -56,6 +75,7 @@ export function RoleGuard({
   }, [
     isLoading,
     isAuthenticated,
+    isError,
     user,
     hasRequiredRole,
     role,

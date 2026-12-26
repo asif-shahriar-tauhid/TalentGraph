@@ -1,6 +1,11 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import httpStatus from "http-status";
-import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
+import {
+  buildRawCvPublicId,
+  deleteFromCloudinary,
+  downloadCloudinaryOrRemoteFile,
+  uploadToCloudinary,
+} from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
 import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
@@ -273,6 +278,55 @@ const cleanupUnreferencedCvAsset = async (
   return true;
 };
 
+const resolveCvExtension = (file: Express.Multer.File): "pdf" | "docx" => {
+  if (
+    file.mimetype ===
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    return "docx";
+  }
+  if (file.mimetype === "application/pdf") {
+    return "pdf";
+  }
+  return (file.originalname || "").trim().toLowerCase().endsWith(".docx")
+    ? "docx"
+    : "pdf";
+};
+
+const derivePreferredCvName = (
+  cvUrl: string,
+  candidateName?: string | null,
+): string => {
+  const fallbackBase =
+    (candidateName || "")
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/_+/g, "_")
+      .replace(/^[_-]+|[_-]+$/g, "")
+      .slice(0, 60) || "Candidate";
+
+  let lastSegment = "";
+  try {
+    const parsed = new URL(cvUrl);
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    lastSegment = decodeURIComponent(parts[parts.length - 1] ?? "");
+  } catch {
+    const withoutQuery = cvUrl.split(/[?#]/)[0] ?? "";
+    const parts = withoutQuery.split("/").filter(Boolean);
+    lastSegment = parts[parts.length - 1] ?? "";
+  }
+
+  const extMatch = lastSegment.match(/^(.+)\.(pdf|docx|doc)$/i);
+  if (extMatch?.[1]) {
+    const cleaned = extMatch[1].replace(/_[0-9a-f]{8}$/i, "").trim();
+    if (cleaned) {
+      return cleaned;
+    }
+  }
+
+  return `${fallbackBase}_CV`;
+};
+
 const uploadCV = async (
   userId: string,
   file: Express.Multer.File,
@@ -315,8 +369,13 @@ const uploadCV = async (
   }
 
   // Upload outside any database transaction so we never hold locks across network calls.
+  const cvExtension = resolveCvExtension(file);
   const uploadResult = await storage.uploadRaw(file.buffer, "candidate_cvs", {
     resource_type: "raw",
+    public_id: buildRawCvPublicId(
+      file.originalname || "candidate_cv",
+      cvExtension,
+    ),
   });
 
   let txResult: {
@@ -435,11 +494,24 @@ const getCVStatus = async (userId: string) => {
     orderBy: { createdAt: "desc" },
   });
 
-  if (!latestJob) {
+  const activeCvUrl = profile.cvUrl?.trim() || "";
+  const latestPayload =
+    latestJob?.payload &&
+    typeof latestJob.payload === "object" &&
+    !Array.isArray(latestJob.payload)
+      ? (latestJob.payload as Record<string, unknown>)
+      : null;
+  const latestJobCvUrl =
+    typeof latestPayload?.cvUrl === "string" ? latestPayload.cvUrl.trim() : "";
+
+  if (
+    !latestJob ||
+    (activeCvUrl && latestJobCvUrl && latestJobCvUrl !== activeCvUrl)
+  ) {
     return {
       jobId: null,
       status: "NOT_UPLOADED",
-      cvUrl: profile.cvUrl || null,
+      cvUrl: activeCvUrl || null,
       errorSummary: null,
       createdAt: null,
       updatedAt: null,
@@ -454,6 +526,32 @@ const getCVStatus = async (userId: string) => {
     createdAt: latestJob.createdAt,
     updatedAt: latestJob.updatedAt,
   };
+};
+
+const getCandidateProfileCv = async (userId: string) => {
+  const profile = await prisma.candidateProfile.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      name: true,
+      cvUrl: true,
+    },
+  });
+
+  const activeCvUrl = profile?.cvUrl?.trim() || "";
+  if (!profile || !activeCvUrl) {
+    throw new AppError(httpStatus.NOT_FOUND, "No CV has been uploaded yet.");
+  }
+
+  const preferredName = derivePreferredCvName(activeCvUrl, profile.name);
+  try {
+    return await downloadCloudinaryOrRemoteFile(activeCvUrl, { preferredName });
+  } catch {
+    throw new AppError(
+      httpStatus.BAD_GATEWAY,
+      "Failed to retrieve candidate CV document.",
+    );
+  }
 };
 
 const getParsedCV = async (userId: string) => {
@@ -529,5 +627,6 @@ export const CandidateProfileService = {
   uploadCV,
   cleanupUnreferencedCvAsset,
   getCVStatus,
+  getCandidateProfileCv,
   getParsedCV,
 };

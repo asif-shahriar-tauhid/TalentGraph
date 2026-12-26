@@ -30,7 +30,7 @@ export const PAYMENT_PLANS: Record<PaymentPlanCode, PaymentPlanDefinition> = {
     planCode: "CANDIDATE_PREMIUM",
     name: "Candidate Premium",
     description:
-      "30-day access to expanded GitHub sync quota (20/month), deep AST diagnostics, and refactor roadmaps.",
+      "30-day access to expanded monthly quotas: 20 GitHub repository syncs and 6 AI ATS CV generations per month.",
     targetTier: "PREMIUM",
     ownerRole: "CANDIDATE",
     amountBdt: 299,

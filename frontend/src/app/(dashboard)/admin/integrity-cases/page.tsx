@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { downloadCsv } from "@/lib/csv";
 import {
   AlertTriangle,
@@ -8,21 +8,112 @@ import {
   Ban,
   Camera,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   FileSearch,
   Fingerprint,
+  Maximize2,
   Mic,
   RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck,
   Users,
+  X,
 } from "lucide-react";
 import {
   useAdminIntegrityAudits,
   useAdminUpdateAssessmentBan,
 } from "@/hooks";
-import type { IntegrityAuditItem, IntegrityReviewVerdict } from "@/types";
+import type {
+  IntegrityAuditAudioSnapshot,
+  IntegrityAuditItem,
+  IntegrityAuditSnapshot,
+  IntegrityReviewVerdict,
+} from "@/types";
+
+interface NormalizedSnapshotItem {
+  id: string;
+  url: string | null;
+  elapsedSecs: number | null;
+  timestamp: string | null;
+}
+
+interface NormalizedAudioItem {
+  id: string;
+  url: string | null;
+  durationSecs: number | null;
+  elapsedSecs: number | null;
+  timestamp: string | null;
+}
+
+function formatElapsedMmSs(seconds?: number | null): string {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
+    return "—";
+  }
+  const whole = Math.floor(seconds);
+  const mins = Math.floor(whole / 60);
+  const secs = whole % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function extractSnapshots(
+  audit: IntegrityAuditItem | null,
+): NormalizedSnapshotItem[] {
+  if (!audit) return [];
+  const byId = new Map<string, NormalizedSnapshotItem>();
+
+  const register = (snap?: IntegrityAuditSnapshot | null) => {
+    if (!snap?.id || byId.has(snap.id)) return;
+    const rawUrl = snap.imageUrl ?? snap.url ?? "";
+    const url = rawUrl.trim() || null;
+    byId.set(snap.id, {
+      id: snap.id,
+      url,
+      elapsedSecs: snap.elapsedSecs ?? null,
+      timestamp: snap.timestamp ?? null,
+    });
+  };
+
+  for (const snap of audit.snapshots ?? []) register(snap);
+  for (const snap of audit.proctoring?.snapshots ?? []) register(snap);
+  for (const flag of audit.integrityFlags ?? []) register(flag.snapshot);
+  for (const flag of audit.proctoring?.integrityFlags ?? []) {
+    register(flag.snapshot);
+  }
+
+  return Array.from(byId.values());
+}
+
+function extractAudioClips(
+  audit: IntegrityAuditItem | null,
+): NormalizedAudioItem[] {
+  if (!audit) return [];
+  const byId = new Map<string, NormalizedAudioItem>();
+
+  const register = (clip?: IntegrityAuditAudioSnapshot | null) => {
+    if (!clip?.id || byId.has(clip.id)) return;
+    const rawUrl = clip.audioUrl ?? clip.url ?? "";
+    const url = rawUrl.trim() || null;
+    byId.set(clip.id, {
+      id: clip.id,
+      url,
+      durationSecs: clip.durationSecs ?? null,
+      elapsedSecs: clip.elapsedSecs ?? null,
+      timestamp: clip.timestamp ?? null,
+    });
+  };
+
+  for (const clip of audit.audioSnapshots ?? []) register(clip);
+  for (const clip of audit.proctoring?.audioSnapshots ?? []) register(clip);
+  for (const flag of audit.integrityFlags ?? []) register(flag.audioSnapshot);
+  for (const flag of audit.proctoring?.integrityFlags ?? []) {
+    register(flag.audioSnapshot);
+  }
+
+  return Array.from(byId.values());
+}
 
 type VerdictTab = IntegrityReviewVerdict | "ALL";
 
@@ -64,6 +155,13 @@ export default function IntegrityCasesPage() {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [justification, setJustification] = useState("");
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [failedImageIds, setFailedImageIds] = useState<Record<string, true>>(
+    {},
+  );
+  const [failedAudioIds, setFailedAudioIds] = useState<Record<string, true>>(
+    {},
+  );
 
   const auditsQuery = useAdminIntegrityAudits({
     verdict: verdictTab === "ALL" ? undefined : verdictTab,
@@ -117,9 +215,45 @@ export default function IntegrityCasesPage() {
     return filteredAudits[0] ?? null;
   }, [filteredAudits, selectedId]);
 
+  const snapshots = useMemo(
+    () => extractSnapshots(selectedCase),
+    [selectedCase],
+  );
+  const audioClips = useMemo(
+    () => extractAudioClips(selectedCase),
+    [selectedCase],
+  );
+  const lightboxSnapshot =
+    lightboxIndex !== null ? (snapshots[lightboxIndex] ?? null) : null;
+
+  useEffect(() => {
+    if (lightboxIndex === null) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setLightboxIndex(null);
+      } else if (event.key === "ArrowLeft" && snapshots.length > 1) {
+        event.preventDefault();
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev - 1 + snapshots.length) % snapshots.length,
+        );
+      } else if (event.key === "ArrowRight" && snapshots.length > 1) {
+        event.preventDefault();
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev + 1) % snapshots.length,
+        );
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxIndex, snapshots.length]);
+
   const handleSelectCase = (id: string) => {
     setSelectedId(id);
     setJustification("");
+    setLightboxIndex(null);
+    setFailedImageIds({});
+    setFailedAudioIds({});
   };
 
   const handleToggleBan = (nextBanned: boolean) => {
@@ -655,17 +789,180 @@ export default function IntegrityCasesPage() {
                 </div>
               </div>
 
-              <div className="rounded-lg border border-dashed border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-zinc-400">
-                <p className="font-semibold text-[#090D16] dark:text-white">
-                  Media artifacts &amp; admin verdict API status
-                </p>
-                <p className="mt-1 leading-relaxed">
-                  The admin integrity audit endpoint currently returns aggregate
-                  flag/snapshot/audio counts and candidate ban state. Signed
-                  media URLs and standalone admin verdict overrides are not
-                  exposed by the backend admin API yet.
-                </p>
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="flex items-center gap-1.5 text-xs font-semibold text-[#090D16] dark:text-white">
+                    <Camera
+                      aria-hidden="true"
+                      className="size-3.5 text-[#D4621A]"
+                    />
+                    Camera Snapshots
+                  </h4>
+                  <span className="rounded border border-slate-200 bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-zinc-400">
+                    {snapshots.length > 0
+                      ? `${snapshots.length} frames`
+                      : `${selectedCase?._count.snapshots ?? 0} recorded`}
+                  </span>
+                </div>
+
+                {snapshots.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {snapshots.map((snap, index) => {
+                      const canDisplay =
+                        Boolean(snap.url) && !failedImageIds[snap.id];
+                      return (
+                        <div
+                          className="min-w-0 rounded-lg border border-slate-200 bg-[#F8FAFC] p-1.5 dark:border-white/[0.08] dark:bg-[#17171B]"
+                          key={snap.id}
+                        >
+                          {canDisplay ? (
+                            <button
+                              aria-label={`Enlarge camera snapshot #${index + 1}`}
+                              className="group relative block aspect-video w-full overflow-hidden rounded border border-slate-200 bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316] dark:border-white/[0.08] dark:bg-[#0B0C0E]"
+                              onClick={() => setLightboxIndex(index)}
+                              type="button"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                alt={`Camera snapshot #${index + 1} at ${formatElapsedMmSs(snap.elapsedSecs)}`}
+                                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                                loading="lazy"
+                                onError={() =>
+                                  setFailedImageIds((prev) => ({
+                                    ...prev,
+                                    [snap.id]: true,
+                                  }))
+                                }
+                                src={snap.url ?? undefined}
+                              />
+                              <span className="absolute left-1 top-1 rounded bg-black/75 px-1 py-0.5 font-mono text-[9px] font-semibold text-white">
+                                #{index + 1}
+                              </span>
+                              <span className="absolute bottom-1 right-1 rounded bg-black/75 p-0.5 text-white opacity-90 transition-opacity group-hover:opacity-100">
+                                <Maximize2
+                                  aria-hidden="true"
+                                  className="size-2.5"
+                                />
+                              </span>
+                            </button>
+                          ) : (
+                            <div className="flex aspect-video w-full flex-col items-center justify-center rounded border border-dashed border-slate-300 bg-white px-2 text-center dark:border-white/15 dark:bg-[#0B0C0E]">
+                              <Camera
+                                aria-hidden="true"
+                                className="size-4 text-slate-400 dark:text-zinc-500"
+                              />
+                              <span className="mt-1 text-[10px] font-medium text-slate-600 dark:text-zinc-400">
+                                Frame #{index + 1} unavailable
+                              </span>
+                            </div>
+                          )}
+                          <div className="mt-1 flex items-center justify-between gap-1 font-mono text-[10px] text-slate-600 dark:text-zinc-400">
+                            <span>{formatElapsedMmSs(snap.elapsedSecs)}</span>
+                            <span className="truncate">
+                              {formatDateTime(snap.timestamp)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (selectedCase?._count.snapshots ?? 0) === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-zinc-400">
+                    No camera snapshots recorded for this attempt.
+                  </p>
+                ) : null}
               </div>
+
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="flex items-center gap-1.5 text-xs font-semibold text-[#090D16] dark:text-white">
+                    <Mic
+                      aria-hidden="true"
+                      className="size-3.5 text-[#D4621A]"
+                    />
+                    Audio Clips
+                  </h4>
+                  <span className="rounded border border-slate-200 bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-zinc-400">
+                    {audioClips.length > 0
+                      ? `${audioClips.length} clips`
+                      : `${selectedCase?._count.audioSnapshots ?? 0} recorded`}
+                  </span>
+                </div>
+
+                {audioClips.length > 0 ? (
+                  <div className="space-y-2">
+                    {audioClips.map((clip, index) => {
+                      const canPlay =
+                        Boolean(clip.url) && !failedAudioIds[clip.id];
+                      return (
+                        <article
+                          className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-2.5 dark:border-white/[0.08] dark:bg-[#17171B]"
+                          key={clip.id}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                            <span className="font-mono font-semibold text-[#090D16] dark:text-white">
+                              Clip #{index + 1}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-slate-600 dark:text-zinc-400">
+                              {(clip.elapsedSecs !== null ||
+                                clip.durationSecs !== null) && (
+                                <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
+                                  {formatElapsedMmSs(clip.elapsedSecs)}
+                                  {clip.durationSecs !== null
+                                    ? ` · ${clip.durationSecs}s`
+                                    : ""}
+                                </span>
+                              )}
+                              <span>{formatDateTime(clip.timestamp)}</span>
+                            </div>
+                          </div>
+                          {canPlay ? (
+                            <audio
+                              aria-label={`Audio clip #${index + 1}`}
+                              className="mt-2 w-full max-w-full"
+                              controls
+                              onError={() =>
+                                setFailedAudioIds((prev) => ({
+                                  ...prev,
+                                  [clip.id]: true,
+                                }))
+                              }
+                              preload="metadata"
+                              src={clip.url ?? undefined}
+                            />
+                          ) : (
+                            <p className="mt-2 rounded border border-dashed border-slate-300 bg-white px-2.5 py-2 text-[11px] text-slate-600 dark:border-white/15 dark:bg-[#0B0C0E] dark:text-zinc-400">
+                              Audio clip unavailable — media URL missing or
+                              failed to load.
+                            </p>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (selectedCase?._count.audioSnapshots ?? 0) === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-zinc-400">
+                    No audio clips recorded for this attempt.
+                  </p>
+                ) : null}
+              </div>
+
+              {(!selectedCase ||
+                (selectedCase._count.snapshots > 0 && snapshots.length === 0) ||
+                (selectedCase._count.audioSnapshots > 0 &&
+                  audioClips.length === 0)) && (
+                <div className="rounded-lg border border-dashed border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-zinc-400">
+                  <p className="font-semibold text-[#090D16] dark:text-white">
+                    Media artifacts &amp; admin verdict API status
+                  </p>
+                  <p className="mt-1 leading-relaxed">
+                    The admin integrity audit endpoint currently returns
+                    aggregate flag/snapshot/audio counts and candidate ban
+                    state. Signed media URLs and standalone admin verdict
+                    overrides are not exposed by the backend admin API yet.
+                  </p>
+                </div>
+              )}
             </section>
 
             <section className="flex min-w-0 flex-col gap-3 p-4">
@@ -709,7 +1006,7 @@ export default function IntegrityCasesPage() {
 
               <div className="mt-auto grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
                   disabled={
                     !selectedCase ||
                     !isCandidateBanned ||
@@ -743,6 +1040,114 @@ export default function IntegrityCasesPage() {
           </div>
         </section>
       </div>
+
+      {lightboxSnapshot && lightboxIndex !== null && (
+        <div
+          aria-labelledby="admin-snapshot-lightbox-title"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-[1px]"
+          onClick={() => setLightboxIndex(null)}
+          role="dialog"
+        >
+          <div
+            className="flex max-h-[90svh] w-[calc(100vw-24px)] max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-[#090D16] shadow-2xl dark:border-white/[0.1] dark:bg-[#121417] dark:text-white"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-white/[0.08]">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3
+                  className="text-sm font-semibold"
+                  id="admin-snapshot-lightbox-title"
+                >
+                  Snapshot #{lightboxIndex + 1} of {snapshots.length}
+                </h3>
+                <span className="rounded border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 font-mono text-xs text-slate-700 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-zinc-300">
+                  {formatElapsedMmSs(lightboxSnapshot.elapsedSecs)}
+                </span>
+                <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
+                  {formatDateTime(lightboxSnapshot.timestamp)}
+                </span>
+              </div>
+              <button
+                aria-label="Close snapshot preview"
+                className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-white dark:hover:bg-[#202024]"
+                onClick={() => setLightboxIndex(null)}
+                type="button"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-black/90 p-3">
+              {lightboxSnapshot.url && !failedImageIds[lightboxSnapshot.id] ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  alt={`Full-size snapshot #${lightboxIndex + 1} at ${formatElapsedMmSs(lightboxSnapshot.elapsedSecs)}`}
+                  className="max-h-[68vh] w-auto max-w-full rounded object-contain"
+                  onError={() =>
+                    setFailedImageIds((prev) => ({
+                      ...prev,
+                      [lightboxSnapshot.id]: true,
+                    }))
+                  }
+                  src={lightboxSnapshot.url}
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-2 py-12 text-center text-zinc-300">
+                  <Camera aria-hidden="true" className="size-7 text-zinc-500" />
+                  <p className="text-xs">
+                    Snapshot media URL is missing or failed to load.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 dark:border-white/[0.08]">
+              <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
+                ID: {lightboxSnapshot.id}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {snapshots.length > 1 && (
+                  <>
+                    <button
+                      aria-label="Previous snapshot"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-white dark:hover:bg-[#202024]"
+                      onClick={() =>
+                        setLightboxIndex(
+                          (lightboxIndex - 1 + snapshots.length) %
+                            snapshots.length,
+                        )
+                      }
+                      type="button"
+                    >
+                      <ChevronLeft aria-hidden="true" className="size-3.5" />
+                      Prev
+                    </button>
+                    <button
+                      aria-label="Next snapshot"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-white dark:hover:bg-[#202024]"
+                      onClick={() =>
+                        setLightboxIndex((lightboxIndex + 1) % snapshots.length)
+                      }
+                      type="button"
+                    >
+                      Next
+                      <ChevronRight aria-hidden="true" className="size-3.5" />
+                    </button>
+                  </>
+                )}
+                <button
+                  className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#090D16] hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#17171B] dark:text-white dark:hover:bg-[#202024]"
+                  onClick={() => setLightboxIndex(null)}
+                  type="button"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="mt-auto flex flex-col gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-white/[0.08] dark:text-[#71717A] sm:flex-row sm:items-center sm:justify-between">
         <span className="flex items-center gap-2">

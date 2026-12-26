@@ -87,6 +87,32 @@ export interface RequestCompanyInfoPayload {
   reason: string;
 }
 
+export interface IntegrityAuditSnapshot {
+  id: string;
+  imageUrl?: string | null;
+  url?: string | null;
+  elapsedSecs?: number | null;
+  timestamp?: string | null;
+}
+
+export interface IntegrityAuditAudioSnapshot {
+  id: string;
+  audioUrl?: string | null;
+  url?: string | null;
+  durationSecs?: number | null;
+  elapsedSecs?: number | null;
+  timestamp?: string | null;
+}
+
+export interface IntegrityAuditFlag {
+  id: string;
+  type?: string;
+  description?: string;
+  timestamp?: string | null;
+  snapshot?: IntegrityAuditSnapshot | null;
+  audioSnapshot?: IntegrityAuditAudioSnapshot | null;
+}
+
 export interface IntegrityAuditItem {
   id: string;
   applicationId: string;
@@ -116,6 +142,14 @@ export interface IntegrityAuditItem {
       };
     };
   };
+  snapshots?: IntegrityAuditSnapshot[];
+  audioSnapshots?: IntegrityAuditAudioSnapshot[];
+  integrityFlags?: IntegrityAuditFlag[];
+  proctoring?: {
+    snapshots?: IntegrityAuditSnapshot[];
+    audioSnapshots?: IntegrityAuditAudioSnapshot[];
+    integrityFlags?: IntegrityAuditFlag[];
+  } | null;
   _count: {
     integrityFlags: number;
     snapshots: number;
@@ -182,4 +216,93 @@ export interface SystemHealthResponse {
     cloudinary: ComponentHealth;
     smtp: ComponentHealth;
   };
+}
+
+export type JobModerationAction = "APPROVE" | "REQUEST_REVISION" | "SUSPEND";
+export type JobComplianceFlag =
+  | "UNVERIFIED_COMPANY"
+  | "INVALID_WEIGHTS"
+  | "EXTERNAL_LINKS";
+export type AdminJobStatus =
+  | "DRAFT"
+  | "PENDING_VERIFICATION"
+  | "ACTIVE"
+  | "CLOSED"
+  | "ARCHIVED";
+
+export interface AdminJobCompliance {
+  companyVerified: boolean;
+  weightsValid: boolean;
+  weightSum: number;
+  hasExternalLinks: boolean;
+  deadlineOpen: boolean;
+  flags: JobComplianceFlag[];
+}
+
+export interface AdminJobModerationItem {
+  id: string;
+  title: string;
+  description: string;
+  status: AdminJobStatus;
+  workArrangement: string | null;
+  location: string | null;
+  jobType: string | null;
+  experienceLevel: string | null;
+  eligibilityNotes: string | null;
+  closesAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  company: {
+    id: string;
+    name: string;
+    website: string;
+    verificationStatus: CompanyVerificationStatus;
+  };
+  recruiter: {
+    id: string;
+    name: string;
+    user: {
+      id: string;
+      email: string;
+      status: "ACTIVE" | "BLOCKED" | "DELETED";
+    };
+  };
+  requirements: Array<{
+    weight: number;
+    minThreshold: number;
+    isPreferred: boolean;
+    skill: {
+      name: string;
+    };
+  }>;
+  _count: {
+    applications: number;
+    requirements: number;
+  };
+  compliance: AdminJobCompliance;
+}
+
+export interface AdminJobModerationSummary {
+  totalJobs: number;
+  activeJobs: number;
+  unverifiedCompanyDrafts: number;
+  archivedOrClosed: number;
+  flaggedOnPage: number;
+}
+
+export interface AdminJobModerationListResponse {
+  jobs: AdminJobModerationItem[];
+  summary: AdminJobModerationSummary;
+}
+
+export interface AdminJobModerationFilter {
+  status?: AdminJobStatus | "ALL";
+  searchTerm?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface ModerateJobPayload {
+  action: JobModerationAction;
+  reason: string;
 }

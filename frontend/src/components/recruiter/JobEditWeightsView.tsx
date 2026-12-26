@@ -49,7 +49,7 @@ const panelClass =
 const inputClass =
   "min-h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-[#090D16] outline-none focus:border-[#F97316] dark:border-[#30343C] dark:bg-[#111316] dark:text-white";
 const quietButtonClass =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#171A1F] dark:text-zinc-300";
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#171A1F] dark:text-zinc-300 dark:hover:bg-[#1F242D]";
 
 export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const { user } = useAuth();

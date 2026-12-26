@@ -24,14 +24,27 @@ export interface ApplicationCvBlobResult {
   contentType: string;
 }
 
+export interface DownloadJobApplicantCvsZipOptions {
+  status?: string;
+  fallbackFileName?: string;
+}
+
+export interface JobApplicantCvsZipResult {
+  fileName: string;
+  includedCount: number;
+  skippedCount: number;
+}
+
 function extractFilenameFromContentDisposition(
   header: string | null,
   contentType: string,
+  fallbackFilename?: string,
 ): string {
   const defaultFilename =
-    contentType.includes("wordprocessingml") || contentType.includes("msword")
+    fallbackFilename?.trim() ||
+    (contentType.includes("wordprocessingml") || contentType.includes("msword")
       ? "candidate-cv.docx"
-      : "candidate-cv.pdf";
+      : "candidate-cv.pdf");
 
   if (!header) return defaultFilename;
 
@@ -173,6 +186,91 @@ export const downloadApplicationCv = async (
   } finally {
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
   }
+};
+
+function parseCountHeader(header: string | null): number {
+  if (!header) return 0;
+  const parsed = Number.parseInt(header, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+export const downloadJobApplicantCvsZip = async (
+  jobId: string,
+  options?: DownloadJobApplicantCvsZipOptions,
+): Promise<JobApplicantCvsZipResult> => {
+  const baseUrl = getBaseUrl();
+  const encodedId = encodeURIComponent(jobId);
+  const query = new URLSearchParams();
+  if (options?.status?.trim()) {
+    query.set("status", options.status.trim());
+  }
+  const querySuffix = query.toString() ? `?${query.toString()}` : "";
+  const url = `${baseUrl}/recruiter/jobs/${encodedId}/cvs/zip${querySuffix}`;
+
+  const doFetch = async (tokenOverride?: string | null) => {
+    const headers = new Headers();
+    const token = tokenOverride ?? getClientAuthToken();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return fetch(url, {
+      method: "GET",
+      credentials: "include",
+      headers,
+    });
+  };
+
+  let response = await doFetch();
+
+  if (response.status === 401 && typeof window !== "undefined") {
+    const newAccessToken = await attemptTokenRefresh();
+    if (newAccessToken) {
+      response = await doFetch(newAccessToken);
+    }
+  }
+
+  if (!response.ok) {
+    let message = "";
+    try {
+      const parsed = (await response.json()) as { message?: string };
+      if (parsed?.message) message = parsed.message;
+    } catch {
+      // Ignore non-JSON error responses
+    }
+    throw new Error(
+      message || `Failed to download applicant CVs (HTTP ${response.status})`,
+    );
+  }
+
+  const contentType =
+    response.headers.get("content-type") || "application/zip";
+  const fileName = extractFilenameFromContentDisposition(
+    response.headers.get("content-disposition"),
+    contentType,
+    options?.fallbackFileName || "applicant-cvs.zip",
+  );
+  const includedCount = parseCountHeader(
+    response.headers.get("x-cv-included-count"),
+  );
+  const skippedCount = parseCountHeader(
+    response.headers.get("x-cv-skipped-count"),
+  );
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = fileName;
+    anchor.rel = "noopener noreferrer";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
+  }
+
+  return { fileName, includedCount, skippedCount };
 };
 
 export const applyToJob = async (payload: {
