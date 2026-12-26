@@ -15,6 +15,7 @@ import {
   parseJobDescription,
   setJobRequirements,
   updateJob,
+  updateJobAssessment,
 } from "@/api/job.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import type {
@@ -23,6 +24,7 @@ import type {
   PublicJobFilter,
   RecruiterJobFilter,
   SetJobRequirementsPayload,
+  UpdateJobAssessmentPayload,
   UpdateJobPayload,
 } from "@/types";
 import { getApiErrorMessage } from "./hookUtils";
@@ -145,6 +147,71 @@ export const useUpdateJob = () => {
     onError: (error: unknown) => {
       gooeyToast.error("Update Failed", {
         description: getApiErrorMessage(error, "Could not update job opening."),
+      });
+    },
+  });
+};
+
+export const useUpdateJobAssessment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      payload,
+    }: {
+      jobId: string;
+      payload: UpdateJobAssessmentPayload;
+    }) => updateJobAssessment(jobId, payload),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["recruiter-jobs"] });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-job", variables.jobId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
+      queryClient.invalidateQueries({
+        queryKey: ["public-job", variables.jobId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["job-applicants"] });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template-attempts"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+
+      if (variables.payload.assessmentId === null) {
+        const revertedCount = response.data?.revertedApplicantCount ?? 0;
+        gooeyToast.success("Assessment Detached", {
+          description:
+            revertedCount > 0
+              ? `Assessment detached. Reverted ${revertedCount} pending applicant${revertedCount === 1 ? "" : "s"} to APPLIED.`
+              : response.message || "Assessment detached from job.",
+        });
+        return;
+      }
+
+      const notifiedCount = response.data?.notifiedApplicantCount ?? 0;
+      const attachedTitle = response.data?.assessment?.title;
+      const description =
+        notifiedCount > 0
+          ? `Assessment attached. Notified ${notifiedCount} applicant${notifiedCount === 1 ? "" : "s"}.`
+          : attachedTitle
+            ? `"${attachedTitle}" attached to this job.`
+            : response.message || "Job assessment updated successfully.";
+
+      gooeyToast.success("Assessment Attached", { description });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Assessment Update Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not update job assessment.",
+        ),
       });
     },
   });

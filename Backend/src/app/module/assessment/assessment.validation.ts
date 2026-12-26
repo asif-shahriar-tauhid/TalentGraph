@@ -80,6 +80,33 @@ const publishScoreZodSchema = z.object({
   publish: z.boolean().default(true),
 });
 
+const aiGenerateQuestionsZodSchema = z.object({
+  prompt: z
+    .string()
+    .trim()
+    .min(10, "Prompt must be at least 10 characters")
+    .max(1500, "Prompt cannot exceed 1500 characters"),
+  questionCount: z
+    .number()
+    .int("questionCount must be an integer")
+    .min(1, "Must generate at least 1 question")
+    .max(20, "Maximum 20 questions can be generated per request"),
+  difficulty: z.enum(["EASY", "MEDIUM", "HARD", "MIXED"]).default("MIXED"),
+  marksPerQuestion: z
+    .number()
+    .finite("marksPerQuestion must be a valid number")
+    .min(0.5, "marksPerQuestion must be at least 0.5")
+    .max(100, "marksPerQuestion cannot exceed 100")
+    .default(1),
+  defaultTimeLimitSecs: z
+    .number()
+    .int("defaultTimeLimitSecs must be an integer")
+    .min(15, "Minimum default time limit is 15 seconds")
+    .max(600, "Maximum default time limit is 600 seconds")
+    .default(60),
+  jobId: z.string().uuid("Invalid jobId").optional(),
+});
+
 export const AssessmentValidation = {
   createTemplateZodSchema,
   updateTemplateZodSchema,
@@ -89,4 +116,5 @@ export const AssessmentValidation = {
   exitAttemptZodSchema,
   reviewAttemptZodSchema,
   publishScoreZodSchema,
+  aiGenerateQuestionsZodSchema,
 };

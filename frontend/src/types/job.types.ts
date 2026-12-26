@@ -44,6 +44,7 @@ export interface JobAssessmentSummary {
   overallDurationSecs: number;
   startsAt?: string | null;
   endsAt?: string | null;
+  questionCount?: number;
   _count?: {
     questions: number;
   };
@@ -57,6 +58,7 @@ export interface JobItem {
   description: string;
   status: JobStatus;
   assessmentId: string | null;
+  assessmentAttemptCount?: number;
   workArrangement: WorkArrangement | null;
   location: string | null;
   jobType: JobType | null;
@@ -102,6 +104,19 @@ export interface UpdateJobPayload {
   responsibilities?: string[];
   eligibilityNotes?: string | null;
   closesAt?: string | null;
+}
+
+export interface UpdateJobAssessmentPayload {
+  assessmentId: string | null;
+}
+
+export interface UpdateJobAssessmentResponse {
+  jobId: string;
+  assessmentId: string | null;
+  assessment: JobAssessmentSummary | null;
+  promotedApplicantCount: number;
+  revertedApplicantCount: number;
+  notifiedApplicantCount: number;
 }
 
 export interface SetJobRequirementsPayload {
