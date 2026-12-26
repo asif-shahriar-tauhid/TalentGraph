@@ -5,11 +5,13 @@ import {
   Building2,
   CreditCard,
   GitBranch,
+  KeyRound,
   LayoutDashboard,
   Settings,
   ShieldCheck,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layouts/dashboard";
 import { useMyCompany, useRecruiterDashboard } from "@/hooks";
@@ -124,6 +126,23 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
         },
       ]}
     >
+      {user?.needPasswordChange && (
+        <div
+          role="status"
+          className="mb-4 flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span className="flex items-center gap-2 font-medium">
+            <KeyRound aria-hidden="true" className="size-4 shrink-0" />
+            Temporary password active — please update your password to secure your account.
+          </span>
+          <Link
+            href="/recruiter/settings"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-semibold text-amber-950 transition-colors hover:bg-amber-100 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-100 dark:hover:bg-amber-500/30"
+          >
+            Update password
+          </Link>
+        </div>
+      )}
       {children}
     </DashboardShell>
   );
