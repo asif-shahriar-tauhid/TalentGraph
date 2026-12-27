@@ -603,12 +603,13 @@ const callGemini = async (params: {
   );
   const json = JSON.parse(rawBody) as {
     candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
     }>;
   };
 
   const text = json.candidates?.[0]?.content?.parts
-    ?.map((p) => p.text ?? "")
+    ?.filter((p) => p.thought !== true)
+    .map((p) => p.text ?? "")
     .join("")
     .trim();
 

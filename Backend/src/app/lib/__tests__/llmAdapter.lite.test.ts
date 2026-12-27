@@ -374,4 +374,45 @@ describe("LlmAdapter.generateLiteStructuredJson", () => {
       (err: unknown) => err instanceof LlmDeadlineExceededError,
     );
   });
+
+  it("filters out Gemini thought:true parts containing braces before JSON extraction", async () => {
+    const payload = {
+      summary: "Verified backend engineer.",
+      skills: ["TypeScript"],
+    };
+
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    thought: true,
+                    text: 'Let me think { not valid json: "oops" } first.',
+                  },
+                  {
+                    text: JSON.stringify(payload),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      )) as typeof fetch;
+
+    const result = await LlmAdapter.generateLiteStructuredJson({
+      systemPrompt: "Draft JSON summary.",
+      userPrompt: "Candidate skills: TypeScript",
+      schema: cvSummarySchema,
+    });
+
+    assert.deepEqual(result.data, payload);
+    assert.equal(result.provider, "gemini");
+  });
 });
