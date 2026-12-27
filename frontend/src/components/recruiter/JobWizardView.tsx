@@ -16,8 +16,15 @@ import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useCreateJob,
   useMyCompany,
+  usePaymentEntitlements,
   useSearchSkills,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
+import {
+  formatJobQuotaErrorMessage,
+  getCompanyQuotaState,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
 import { useAuth } from "@/providers/authProvider";
 import type {
   CanonicalSkill,
@@ -26,6 +33,7 @@ import type {
   WorkArrangement,
 } from "@/types";
 import AssessmentProtocolStep from "./AssessmentProtocolStep";
+import JobQuotaAlert from "./JobQuotaAlert";
 import {
   clampSkillWeight,
   clearJobWizardDraft,
@@ -56,8 +64,13 @@ export default function JobWizardView() {
   const router = useRouter();
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
+  const { data: entitlementsRes } = usePaymentEntitlements(Boolean(user));
   const { mutate: createJob, isPending: isCreatingJob } = useCreateJob();
 
+  const [submitError, setSubmitError] = useState<{
+    isQuota: boolean;
+    message: string;
+  } | null>(null);
   const [activeStep, setActiveStep] = useState(1);
   const [draft, setDraft] = useState<JobWizardDraft>(
     () => loadJobWizardDraft() ?? EMPTY_JOB_WIZARD_DRAFT,
@@ -72,6 +85,7 @@ export default function JobWizardView() {
 
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isCompanyVerified = company?.verificationStatus === "VERIFIED";
+  const quotaState = getCompanyQuotaState(entitlementsRes?.data);
   const getLiveWeight = (skill: { skillId: string; weight: number }): number => {
     const raw = weightInputs[skill.skillId];
     if (raw === undefined) return skill.weight;
@@ -164,6 +178,7 @@ export default function JobWizardView() {
   };
 
   const handleCreate = (targetStatus: "DRAFT" | "ACTIVE") => {
+    setSubmitError(null);
     const currentDraft = commitAllWeightInputs();
     if (currentDraft.title.trim().length < 3) {
       gooeyToast.error("Invalid Title", {
@@ -211,6 +226,15 @@ export default function JobWizardView() {
           clearJobWizardDraft();
           router.push("/recruiter/jobs");
         },
+        onError: (error: unknown) => {
+          const isQuota = isJobQuotaExceededError(error);
+          setSubmitError({
+            isQuota,
+            message: isQuota
+              ? formatJobQuotaErrorMessage(error)
+              : getApiErrorMessage(error, "Failed to save job opening."),
+          });
+        },
       },
     );
   };
@@ -256,6 +280,28 @@ export default function JobWizardView() {
           </button>
         </div>
       </header>
+
+      {submitError?.isQuota ? (
+        <JobQuotaAlert
+          variant="error"
+          message={submitError.message}
+          showDraftHint
+          onDismiss={() => setSubmitError(null)}
+        />
+      ) : submitError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-xs text-red-900 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-100"
+        >
+          {submitError.message}
+        </div>
+      ) : quotaState.isExhausted && quotaState.summaryMessage ? (
+        <JobQuotaAlert
+          variant="warning"
+          message={quotaState.summaryMessage}
+          showDraftHint
+        />
+      ) : null}
 
       <nav
         aria-label="Job creation steps"

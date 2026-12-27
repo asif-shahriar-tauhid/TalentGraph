@@ -3,12 +3,14 @@ import type {
   ExperienceLevel,
   JobStatus,
   JobType,
+  SubscriptionTier,
   WorkArrangement,
 } from "../../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
+import { getSoftActiveJobLimit } from "../payment/payment.plans";
 import { syncExpiredSubscriptionsForCompany } from "../payment/payment.service";
 import {
   extractSkillsDeterministically,
@@ -216,12 +218,14 @@ const enforcePublishGate = (
   }
 };
 
-const consumePayPerJobCreditIfApplicable = async (
-  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+type TransactionClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+const findUsablePayPerJobCreditSubscription = async (
+  tx: TransactionClient,
   companyId: string,
   now: Date,
 ) => {
-  const creditSub = await tx.subscription.findFirst({
+  return tx.subscription.findFirst({
     where: {
       companyId,
       tier: "PAY_PER_JOB",
@@ -232,12 +236,74 @@ const consumePayPerJobCreditIfApplicable = async (
     orderBy: { currentPeriodEnd: "asc" },
     select: { id: true },
   });
-  if (!creditSub) return;
+};
 
-  await tx.subscription.updateMany({
-    where: { id: creditSub.id, jobSlotCreditsRemaining: { gt: 0 } },
+const enforceActiveJobQuota = async (
+  tx: TransactionClient,
+  companyId: string,
+  subscriptionTier: SubscriptionTier | undefined | null,
+  now: Date,
+): Promise<{ creditSubscriptionId: string | null }> => {
+  const tier = subscriptionTier ?? "FREE";
+
+  if (tier === "PAY_PER_JOB") {
+    const creditSub = await findUsablePayPerJobCreditSubscription(
+      tx,
+      companyId,
+      now,
+    );
+    if (!creditSub) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "Job posting quota exhausted: you have 0 Pay Per Job credits remaining. Purchase a job credit or upgrade your plan in Billing & Plans to publish more openings.",
+      );
+    }
+    return { creditSubscriptionId: creditSub.id };
+  }
+
+  const activeLimit = getSoftActiveJobLimit(tier);
+  if (activeLimit === null) {
+    return { creditSubscriptionId: null };
+  }
+
+  const activeJobsCount = await tx.job.count({
+    where: { companyId, status: "ACTIVE" },
+  });
+  if (activeJobsCount < activeLimit) {
+    return { creditSubscriptionId: null };
+  }
+
+  const stackedCreditSub = await findUsablePayPerJobCreditSubscription(
+    tx,
+    companyId,
+    now,
+  );
+  if (stackedCreditSub) {
+    return { creditSubscriptionId: stackedCreditSub.id };
+  }
+
+  throw new AppError(
+    httpStatus.FORBIDDEN,
+    `Job posting quota exhausted: your ${tier} plan allows up to ${activeLimit} concurrent active jobs (${activeJobsCount}/${activeLimit} active). Archive an existing job or upgrade your plan in Billing & Plans to publish more openings.`,
+  );
+};
+
+const consumePayPerJobCreditById = async (
+  tx: TransactionClient,
+  companyId: string,
+  creditSubscriptionId: string,
+  now: Date,
+) => {
+  const decremented = await tx.subscription.updateMany({
+    where: { id: creditSubscriptionId, jobSlotCreditsRemaining: { gt: 0 } },
     data: { jobSlotCreditsRemaining: { decrement: 1 } },
   });
+  if (decremented.count === 0) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Job posting quota exhausted: you have 0 Pay Per Job credits remaining. Purchase a job credit or upgrade your plan in Billing & Plans to publish more openings.",
+    );
+  }
   await syncExpiredSubscriptionsForCompany(companyId, now, tx);
 };
 
@@ -286,10 +352,32 @@ const createJob = async (userId: string, payload: ICreateJobPayload) => {
       : {}),
   };
 
-  if (targetStatus === "ACTIVE" && recruiter.company.subscriptionTier === "PAY_PER_JOB") {
+  const tier = recruiter.company.subscriptionTier ?? "FREE";
+  const needsQuotaCheck =
+    targetStatus === "ACTIVE" &&
+    (tier === "PAY_PER_JOB" || getSoftActiveJobLimit(tier) !== null);
+
+  if (needsQuotaCheck) {
     return prisma.$transaction(async (tx) => {
-      const created = await tx.job.create({ data: jobData, include: JOB_DETAIL_INCLUDE });
-      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, new Date());
+      const now = new Date();
+      const { creditSubscriptionId } = await enforceActiveJobQuota(
+        tx,
+        recruiter.companyId,
+        tier,
+        now,
+      );
+      const created = await tx.job.create({
+        data: jobData,
+        include: JOB_DETAIL_INCLUDE,
+      });
+      if (creditSubscriptionId) {
+        await consumePayPerJobCreditById(
+          tx,
+          recruiter.companyId,
+          creditSubscriptionId,
+          now,
+        );
+      }
       return created;
     });
   }
@@ -575,6 +663,18 @@ const updateJob = async (
       }
     }
 
+    const isTransitioningToActive =
+      existing.status !== "ACTIVE" && payload.status === "ACTIVE";
+    const now = new Date();
+    const quotaResult = isTransitioningToActive
+      ? await enforceActiveJobQuota(
+          tx,
+          recruiter.companyId,
+          recruiter.company.subscriptionTier,
+          now,
+        )
+      : null;
+
     const updatedJob = await tx.job.update({
       where: { id: existing.id },
       data: {
@@ -607,12 +707,13 @@ const updateJob = async (
       include: JOB_DETAIL_INCLUDE,
     });
 
-    if (
-      existing.status !== "ACTIVE" &&
-      payload.status === "ACTIVE" &&
-      recruiter.company.subscriptionTier === "PAY_PER_JOB"
-    ) {
-      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, new Date());
+    if (quotaResult?.creditSubscriptionId) {
+      await consumePayPerJobCreditById(
+        tx,
+        recruiter.companyId,
+        quotaResult.creditSubscriptionId,
+        now,
+      );
     }
 
     return updatedJob;

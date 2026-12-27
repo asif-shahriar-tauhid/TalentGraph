@@ -16,6 +16,10 @@ import {
   updateJob,
 } from "@/api/job.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
+import {
+  formatJobQuotaErrorMessage,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
 import type {
   CreateJobPayload,
   PublicJobFilter,
@@ -83,11 +87,18 @@ export const useCreateJob = () => {
       queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
       gooeyToast.success("Job Saved", {
         description: response.message || "Job opening created successfully.",
       });
     },
     onError: (error: unknown) => {
+      if (isJobQuotaExceededError(error)) {
+        gooeyToast.error("Job Posting Quota Reached", {
+          description: formatJobQuotaErrorMessage(error),
+        });
+        return;
+      }
       gooeyToast.error("Could Not Save Job", {
         description: getApiErrorMessage(error, "Failed to create job opening."),
       });
@@ -116,11 +127,18 @@ export const useUpdateJob = () => {
         queryKey: ["public-job", variables.jobId],
       });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
       gooeyToast.success("Job Updated", {
         description: response.message || "Job opening updated successfully.",
       });
     },
     onError: (error: unknown) => {
+      if (isJobQuotaExceededError(error)) {
+        gooeyToast.error("Job Posting Quota Reached", {
+          description: formatJobQuotaErrorMessage(error),
+        });
+        return;
+      }
       gooeyToast.error("Update Failed", {
         description: getApiErrorMessage(error, "Could not update job opening."),
       });
@@ -173,6 +191,7 @@ export const useDeleteOrArchiveJob = () => {
       queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
       gooeyToast.success(
         response?.data?.deleted ? "Draft Deleted" : "Job Archived",
         {

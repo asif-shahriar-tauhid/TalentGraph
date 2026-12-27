@@ -23,9 +23,17 @@ import { useMemo, useState } from "react";
 import {
   useDeleteOrArchiveJob,
   useMyCompany,
+  usePaymentEntitlements,
   useRecruiterJobs,
   useUpdateJob,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
+import {
+  formatJobQuotaErrorMessage,
+  getCompanyQuotaState,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
+import JobQuotaAlert from "@/components/recruiter/JobQuotaAlert";
 import { useAuth } from "@/providers/authProvider";
 import { downloadCsv } from "@/lib/csv";
 import type { JobItem, JobStatus } from "@/types";
@@ -61,6 +69,7 @@ const STATUS_STYLES: Record<JobStatus, string> = {
 export default function RecruiterJobsPage() {
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
+  const { data: entitlementsRes } = usePaymentEntitlements(Boolean(user));
   const { data: jobsRes, isLoading, isError } = useRecruiterJobs(
     { limit: 100 },
     Boolean(user),
@@ -70,9 +79,14 @@ export default function RecruiterJobsPage() {
     useDeleteOrArchiveJob();
 
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
+  const quotaState = getCompanyQuotaState(entitlementsRes?.data);
   const canPublish = company?.verificationStatus === "VERIFIED";
   const allJobs = useMemo(() => jobsRes?.data ?? [], [jobsRes?.data]);
 
+  const [publishError, setPublishError] = useState<{
+    isQuota: boolean;
+    message: string;
+  } | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [levelFilter, setLevelFilter] = useState("ALL");
@@ -267,6 +281,26 @@ export default function RecruiterJobsPage() {
         </div>
       )}
 
+      {publishError?.isQuota ? (
+        <JobQuotaAlert
+          variant="error"
+          message={publishError.message}
+          onDismiss={() => setPublishError(null)}
+        />
+      ) : publishError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-100"
+        >
+          {publishError.message}
+        </div>
+      ) : quotaState.isExhausted && quotaState.summaryMessage ? (
+        <JobQuotaAlert
+          variant="warning"
+          message={quotaState.summaryMessage}
+        />
+      ) : null}
+
       <section
         className={`${panelClass} space-y-4`}
         data-tour="recruiter-jobs-controls"
@@ -437,12 +471,30 @@ export default function RecruiterJobsPage() {
                                   ? "Publish job"
                                   : "Company verification required"
                               }
-                              onClick={() =>
-                                updateJob({
-                                  jobId: job.id,
-                                  payload: { status: "ACTIVE" },
-                                })
-                              }
+                              onClick={() => {
+                                setPublishError(null);
+                                updateJob(
+                                  {
+                                    jobId: job.id,
+                                    payload: { status: "ACTIVE" },
+                                  },
+                                  {
+                                    onError: (error: unknown) => {
+                                      const isQuota =
+                                        isJobQuotaExceededError(error);
+                                      setPublishError({
+                                        isQuota,
+                                        message: isQuota
+                                          ? formatJobQuotaErrorMessage(error)
+                                          : getApiErrorMessage(
+                                              error,
+                                              "Could not publish job opening.",
+                                            ),
+                                      });
+                                    },
+                                  },
+                                );
+                              }}
                               className={quietButtonClass}
                             >
                               <CheckCircle2 className="size-3.5" />
