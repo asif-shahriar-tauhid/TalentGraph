@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { uploadAudio, uploadImage } from "../../lib/multer";
+import { rateLimit } from "../../lib/rateLimit";
 import { auth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { AssessmentController } from "./assessment.controller";
@@ -7,8 +8,23 @@ import { AssessmentValidation } from "./assessment.validation";
 
 // ─── Recruiter Routes (/api/v1/recruiter/assessments) ─────────────────────────
 const recruiterRouter = Router();
+const aiGenerateQuestionsRateLimit = rateLimit({
+  name: "assessment-ai-generate",
+  windowSeconds: 15 * 60,
+  max: 15,
+  ipMax: 30,
+  identity: (req) => req.user?.userId,
+});
 
 recruiterRouter.use(auth("RECRUITER", "SUB_RECRUITER"));
+
+recruiterRouter.get("/ai-limits", AssessmentController.getAiQuestionLimits);
+recruiterRouter.post(
+  "/ai-generate-questions",
+  validateRequest(AssessmentValidation.aiGenerateQuestionsZodSchema),
+  aiGenerateQuestionsRateLimit,
+  AssessmentController.generateAiQuestions,
+);
 
 recruiterRouter.post(
   "/templates",

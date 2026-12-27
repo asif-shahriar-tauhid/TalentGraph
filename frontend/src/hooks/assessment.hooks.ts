@@ -4,6 +4,8 @@ import {
   createRecruiterIntegrityFlag,
   deleteAssessmentTemplate,
   deleteRecruiterIntegrityFlag,
+  generateAiAssessmentQuestions,
+  getAiQuizLimits,
   getAssessmentTemplateById,
   getCandidateAttemptResult,
   getRecruiterAttemptDetail,
@@ -16,6 +18,7 @@ import {
 } from "@/api/assessment.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import type {
+  AiGenerateQuestionsPayload,
   CreateAssessmentTemplatePayload,
   CreateRecruiterIntegrityFlagPayload,
   PublishAttemptScorePayload,
@@ -369,5 +372,36 @@ export const useCandidateAttemptResult = (
     queryFn: () => getCandidateAttemptResult(attemptId!),
     enabled: Boolean(attemptId) && enabled,
     retry: false,
+  });
+};
+
+export const useAiQuizLimits = (enabled = true) => {
+  return useQuery({
+    queryKey: ["assessment-ai-limits"],
+    queryFn: () => getAiQuizLimits(),
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  });
+};
+
+export const useGenerateAiAssessmentQuestions = () => {
+  return useMutation({
+    mutationFn: (payload: AiGenerateQuestionsPayload) =>
+      generateAiAssessmentQuestions(payload),
+    onSuccess: (response) => {
+      const count = response.data?.questions?.length ?? 0;
+      gooeyToast.success("Questions Generated", {
+        description: `Generated ${count} question${count === 1 ? "" : "s"} — review and edit before saving.`,
+      });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("AI Generation Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not generate AI assessment questions. Please try again.",
+        ),
+      });
+    },
   });
 };

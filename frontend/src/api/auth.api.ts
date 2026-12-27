@@ -60,7 +60,7 @@ export const resetPassword = async (
 
 export const changePassword = async (
   payload: ChangePasswordPayload,
-): Promise<ApiResponse<null>> => {
+): Promise<ApiResponse<{ accessToken?: string; refreshToken?: string } | null>> => {
   return apiClient("/auth/change-password", {
     method: "POST",
     body: payload,

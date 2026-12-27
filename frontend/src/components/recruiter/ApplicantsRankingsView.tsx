@@ -3,9 +3,11 @@
 import {
   ArrowDownToLine,
   ArrowRight,
+  ClipboardList,
   Download,
   GitCompare,
   LoaderCircle,
+  Lock,
   Search,
   SlidersHorizontal,
   Users,
@@ -18,6 +20,7 @@ import {
   useCompareJobCandidates,
   useDownloadJobApplicantCvsZip,
   useJobApplicants,
+  useRecruiterJobById,
   useRecruiterJobs,
   useUpdateApplicationStatus,
 } from "@/hooks";
@@ -32,6 +35,9 @@ import type {
 } from "@/types";
 import CandidateComparisonModal from "./CandidateComparisonModal";
 import { CandidateIntegrityBadge } from "./CandidateIntegrityComponents";
+import JobAssessmentManagerModal, {
+  type JobAssessmentManagerJob,
+} from "./JobAssessmentManagerModal";
 
 export interface ApplicantsRankingsViewProps {
   jobId?: string;
@@ -119,6 +125,13 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
   const isCompareModalOpen =
     compareModalState.isOpen && compareModalState.jobId === activeJobId;
 
+  const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
+
+  const { data: recruiterJobRes } = useRecruiterJobById(
+    activeJobId || null,
+    Boolean(user && activeJobId),
+  );
+
   const {
     data: applicantsRes,
     isLoading: isApplicantsLoading,
@@ -149,6 +162,35 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
   } = useCompareJobCandidates();
 
   const jobInfo = applicantsRes?.data?.job;
+  const activeJobRecord =
+    recruiterJobRes?.data ?? jobs.find((j) => j.id === activeJobId) ?? null;
+
+  const managerJob = useMemo<JobAssessmentManagerJob | null>(() => {
+    if (activeJobRecord) {
+      return {
+        id: activeJobRecord.id,
+        title: activeJobRecord.title,
+        status: activeJobRecord.status,
+        assessmentId: activeJobRecord.assessmentId,
+        assessment: activeJobRecord.assessment,
+        assessmentAttemptCount: activeJobRecord.assessmentAttemptCount,
+        skills: activeJobRecord.requirements.map((r) => r.skill.name),
+      };
+    }
+    if (jobInfo) {
+      return {
+        id: jobInfo.id,
+        title: jobInfo.title,
+        status: jobInfo.status,
+        assessmentId: null,
+        assessment: null,
+        assessmentAttemptCount: 0,
+        skills: jobInfo.requirements.map((r) => r.skill.name),
+      };
+    }
+    return null;
+  }, [activeJobRecord, jobInfo]);
+
   const applicants = useMemo(
     () => applicantsRes?.data?.applicants ?? [],
     [applicantsRes?.data?.applicants],
@@ -300,6 +342,7 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
               onChange={(e) => {
                 setSelectedJobId(e.target.value);
                 setCompareModalState({ isOpen: false, jobId: "" });
+                setIsAssessmentModalOpen(false);
               }}
             >
               {jobs.length === 0 ? (
@@ -312,6 +355,40 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
                 ))
               )}
             </select>
+          )}
+
+          {activeJobId && (
+            <>
+              {managerJob?.assessmentId && (
+                <span className="inline-flex min-h-9 max-w-[220px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  {(managerJob.assessmentAttemptCount ?? 0) > 0 ? (
+                    <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+                  ) : (
+                    <ClipboardList
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0"
+                    />
+                  )}
+                  <span className="truncate">
+                    {managerJob.assessment?.title ?? "Assessment Linked"}
+                  </span>
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={!managerJob}
+                onClick={() => setIsAssessmentModalOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-[#171A1F] dark:text-white dark:hover:bg-[#1F242D]"
+              >
+                <ClipboardList
+                  aria-hidden="true"
+                  className="size-3.5 text-[#F97316]"
+                />
+                {managerJob?.assessmentId
+                  ? "Manage Assessment"
+                  : "Attach Assessment"}
+              </button>
+            </>
           )}
 
           <button
@@ -767,6 +844,12 @@ function ApplicantsRankingsInner({ jobId }: ApplicantsRankingsViewProps) {
         data={comparisonRes?.data ?? null}
         candidateALabel={selectedCandidates[0]?.name}
         candidateBLabel={selectedCandidates[1]?.name}
+      />
+
+      <JobAssessmentManagerModal
+        isOpen={isAssessmentModalOpen}
+        onClose={() => setIsAssessmentModalOpen(false)}
+        job={managerJob}
       />
     </div>
   );

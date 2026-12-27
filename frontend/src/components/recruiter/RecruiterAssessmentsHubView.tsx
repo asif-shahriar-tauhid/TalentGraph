@@ -22,15 +22,18 @@ import {
   ShieldAlert,
   ShieldCheck,
   Users,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   useAssessmentTemplates,
   usePublishTemplateScores,
+  useRecruiterJobs,
   useTemplateAttempts,
+  useUpdateJobAssessment,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
 import type {
@@ -39,6 +42,7 @@ import type {
   IntegrityReviewVerdict,
   RecruiterAttemptSummary,
 } from "@/types";
+import AssessmentTemplateForm from "./AssessmentTemplateForm";
 import {
   formatAssessmentDuration,
   formatAssessmentWindow,
@@ -130,6 +134,7 @@ function AssessmentsOverview() {
     refetch,
   } = useAssessmentTemplates(Boolean(user));
   const [search, setSearch] = useState("");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const templates = useMemo(() => templatesRes?.data ?? [], [templatesRes?.data]);
   const normalizedSearch = search.trim().toLowerCase();
@@ -198,6 +203,14 @@ function AssessmentsOverview() {
             >
               <RefreshCw aria-hidden="true" className="size-3.5" />
               Refresh
+            </button>
+            <button
+              className={primaryCtaClass}
+              onClick={() => setIsCreateModalOpen(true)}
+              type="button"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              New Assessment
             </button>
           </div>
         </div>
@@ -282,14 +295,24 @@ function AssessmentsOverview() {
               Create a job posting and configure a scheduled assessment template
               to begin reviewing candidate attempts and proctoring snapshots.
             </p>
-            <Link
-              className={`${primaryCtaClass} mt-5`}
-              data-tour="recruiter-assessments-empty-cta"
-              href="/recruiter/jobs/new"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              Create Job &amp; Assessment
-            </Link>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <button
+                className={primaryCtaClass}
+                onClick={() => setIsCreateModalOpen(true)}
+                type="button"
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                New Assessment
+              </button>
+              <Link
+                className={quietButtonClass}
+                data-tour="recruiter-assessments-empty-cta"
+                href="/recruiter/jobs/new"
+              >
+                <BriefcaseBusiness aria-hidden="true" className="size-3.5" />
+                Create Job &amp; Assessment
+              </Link>
+            </div>
           </div>
         </section>
       ) : !isError && filteredTemplates.length === 0 ? (
@@ -322,6 +345,177 @@ function AssessmentsOverview() {
           ))}
         </section>
       ) : null}
+
+      <CreateStandaloneAssessmentModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+      />
+    </div>
+  );
+}
+
+function CreateStandaloneAssessmentModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
+  if (!isOpen) return null;
+
+  return <CreateStandaloneAssessmentModalContent onClose={onClose} />;
+}
+
+function CreateStandaloneAssessmentModalContent({
+  onClose,
+}: {
+  onClose: () => void;
+}) {
+  const { user } = useAuth();
+  const selectId = useId();
+  const [selectedJobId, setSelectedJobId] = useState("");
+
+  const { data: jobsRes, isLoading: isJobsLoading } = useRecruiterJobs(
+    { limit: 50 },
+    Boolean(user),
+  );
+  const { mutate: updateJobAssessment, isPending: isAttaching } =
+    useUpdateJobAssessment();
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  const eligibleJobs = useMemo(
+    () =>
+      (jobsRes?.data ?? []).filter(
+        (job) =>
+          (job.status === "ACTIVE" || job.status === "DRAFT") &&
+          (job.assessmentAttemptCount ?? 0) === 0,
+      ),
+    [jobsRes?.data],
+  );
+
+  const selectedJob = eligibleJobs.find((j) => j.id === selectedJobId) ?? null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="standalone-assessment-modal-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-xs sm:p-4"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-[#090D16] shadow-2xl dark:border-white/[0.1] dark:bg-[#121417] dark:text-[#F5F5F5]"
+      >
+        <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 dark:border-white/[0.08] sm:px-5">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400">
+              ASSESSMENT HUB · NEW TEMPLATE
+            </p>
+            <h2
+              id="standalone-assessment-modal-title"
+              className="mt-0.5 flex flex-wrap items-center gap-2 text-lg font-bold text-[#090D16] dark:text-white"
+            >
+              <ClipboardList
+                aria-hidden="true"
+                className="size-4 shrink-0 text-[#F97316]"
+              />
+              <span>Create New Scheduled Assessment</span>
+            </h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Close new assessment modal"
+            onClick={onClose}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#090D16] transition-colors hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#0B0C0E] dark:text-white dark:hover:bg-[#1C1E24]"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </header>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
+            <label
+              htmlFor={selectId}
+              className="mb-1.5 block text-xs font-semibold text-[#090D16] dark:text-white"
+            >
+              Immediately attach to a job (optional)
+            </label>
+            <select
+              id={selectId}
+              disabled={isJobsLoading || isAttaching}
+              className={inputClass}
+              value={selectedJobId}
+              onChange={(e) => setSelectedJobId(e.target.value)}
+            >
+              <option value="">
+                {isJobsLoading
+                  ? "Loading eligible jobs..."
+                  : "Do not attach yet (save as reusable template)"}
+              </option>
+              {eligibleJobs.map((job) => (
+                <option key={job.id} value={job.id}>
+                  {job.title} ({job.status})
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-[11px] text-slate-600 dark:text-zinc-400">
+              Only ACTIVE or DRAFT jobs with no started assessment attempts are
+              listed here.
+            </p>
+          </div>
+
+          <AssessmentTemplateForm
+            submitLabel={
+              selectedJobId
+                ? "Create & Attach Assessment"
+                : "Create Assessment"
+            }
+            jobContext={
+              selectedJob
+                ? {
+                    id: selectedJob.id,
+                    title: selectedJob.title,
+                    skills: selectedJob.requirements.map((r) => r.skill.name),
+                  }
+                : undefined
+            }
+            isSubmittingExternal={isAttaching}
+            onCancel={onClose}
+            onCreated={(created) => {
+              if (selectedJobId) {
+                updateJobAssessment(
+                  {
+                    jobId: selectedJobId,
+                    payload: { assessmentId: created.id },
+                  },
+                  {
+                    onSuccess: () => onClose(),
+                  },
+                );
+                return;
+              }
+              onClose();
+            }}
+          />
+        </div>
+      </div>
     </div>
   );
 }

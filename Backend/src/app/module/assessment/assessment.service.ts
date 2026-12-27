@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
 import httpStatus from "http-status";
+import { z } from "zod";
 import type { Prisma } from "../../../generated/prisma/client";
 import { deleteFromCloudinary, uploadToCloudinary } from "../../lib/cloudinary";
 import { hasValidSignature } from "../../lib/fileSignature";
+import { LlmAdapter } from "../../lib/llmAdapter";
 import { AUDIO_MIME_TYPES, IMAGE_MIME_TYPES } from "../../lib/multer";
 import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
@@ -10,14 +12,19 @@ import { isJobOpen } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
 import { EmailService, isEmailEnabled } from "../email/email.service";
 import { NotificationService } from "../notification/notification.service";
+import { syncExpiredSubscriptionsForCompany } from "../payment/payment.service";
 import {
+  AI_QUIZ_DEFAULT_MARKS_PER_QUESTION,
+  AI_QUIZ_DEFAULT_TIME_LIMIT_SECS,
   assertAnswerSubmitWindow,
   assertAssessmentStartWindow,
   assertAssessmentWindowEndedForPublish,
   computeAssessmentEndsAt,
   computeAssessmentWindow,
   computeOverallDurationSecs,
+  normalizeGeneratedMcqQuestions,
   parseScheduleDateOrThrow,
+  resolveAiQuizTierLimits,
 } from "./assessment.helpers";
 import {
   PROCTORING_LIMITS,
@@ -29,6 +36,9 @@ import {
   isAttemptExpiredForLazyFinalize,
 } from "./assessment.stateMachine";
 import type {
+  IAiGenerateQuestionsPayload,
+  IAiGenerateQuestionsResponse,
+  IAiQuizLimitsResponse,
   IAttemptConfigSnapshot,
   ICreateIntegrityFlagPayload,
   ICreateRecruiterIntegrityFlagPayload,
@@ -2635,6 +2645,222 @@ const publishTemplateScores = async (
   };
 };
 
+// ─── AI Quiz Question Generator ───────────────────────────────────────────────
+
+export const buildAiQuizOutputSchema = (questionCount: number) =>
+  z.object({
+    questions: z
+      .array(
+        z.object({
+          text: z.string().trim().min(8).max(1500),
+          timeLimitSecs: z.number().int().min(15).max(600).optional(),
+          options: z
+            .array(z.string().trim().min(1).max(400))
+            .length(4)
+            .refine(
+              (opts) =>
+                new Set(opts.map((o) => o.trim().toLowerCase())).size === 4,
+              {
+                message: "All 4 options must be distinct (case-insensitive).",
+              },
+            ),
+          correctOptionIndex: z.number().int().min(0).max(3),
+        }),
+      )
+      .min(questionCount)
+      .max(questionCount + 5),
+  });
+
+const resolveRecruiterCompanyAiLimits = async (userId: string) => {
+  const recruiter = await getRecruiterProfileOrThrow(userId);
+  if (!recruiter.companyId) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You must be linked to a company profile to use AI assessment generation.",
+    );
+  }
+
+  await syncExpiredSubscriptionsForCompany(recruiter.companyId, getNow());
+
+  const company = await prisma.company.findUnique({
+    where: { id: recruiter.companyId },
+    select: { id: true, subscriptionTier: true },
+  });
+  if (!company) {
+    throw new AppError(httpStatus.FORBIDDEN, "Company profile not found.");
+  }
+
+  return {
+    recruiter,
+    companyId: recruiter.companyId,
+    limits: resolveAiQuizTierLimits(company.subscriptionTier),
+  };
+};
+
+const getAiQuestionLimits = async (
+  userId: string,
+): Promise<IAiQuizLimitsResponse> => {
+  const { limits } = await resolveRecruiterCompanyAiLimits(userId);
+  return limits;
+};
+
+const generateAiQuestions = async (
+  userId: string,
+  payload: IAiGenerateQuestionsPayload,
+): Promise<IAiGenerateQuestionsResponse> => {
+  const prompt = payload.prompt.trim();
+  const questionCount = payload.questionCount;
+  const difficulty = payload.difficulty ?? "MIXED";
+  const marksPerQuestion =
+    payload.marksPerQuestion ?? AI_QUIZ_DEFAULT_MARKS_PER_QUESTION;
+  const defaultTimeLimitSecs =
+    payload.defaultTimeLimitSecs ?? AI_QUIZ_DEFAULT_TIME_LIMIT_SECS;
+
+  const { companyId, limits } = await resolveRecruiterCompanyAiLimits(userId);
+
+  if (questionCount > limits.maxQuestions) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      `Your ${limits.subscriptionTier} plan allows generating up to ${limits.maxQuestions} AI questions per quiz. Upgrade to a paid recruiter plan to generate up to ${limits.paidTierMaxQuestions} questions.`,
+    );
+  }
+
+  let jobContextBlock = "";
+  let compactJobContextBlock = "";
+
+  if (payload.jobId) {
+    const job = await prisma.job.findUnique({
+      where: { id: payload.jobId },
+      select: {
+        id: true,
+        companyId: true,
+        title: true,
+        experienceLevel: true,
+        description: true,
+        requirements: {
+          select: {
+            weight: true,
+            isPreferred: true,
+            skill: { select: { name: true } },
+          },
+          orderBy: { weight: "desc" },
+        },
+      },
+    });
+
+    if (!job) {
+      throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
+    }
+    if (job.companyId !== companyId) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "You do not have permission to generate questions for a job from another company.",
+      );
+    }
+
+    const skillsList = job.requirements
+      .map(
+        (r) =>
+          `${r.skill.name} (weight ${r.weight}${r.isPreferred ? ", preferred" : ""})`,
+      )
+      .join(", ");
+    const descriptionSnippet = job.description.trim().slice(0, 400);
+
+    jobContextBlock = [
+      "Target Job Context:",
+      `- Title: ${job.title}`,
+      ...(job.experienceLevel
+        ? [`- Experience Level: ${job.experienceLevel}`]
+        : []),
+      ...(skillsList ? [`- Required Skills: ${skillsList}`] : []),
+      ...(descriptionSnippet ? [`- Summary: ${descriptionSnippet}`] : []),
+    ].join("\n");
+
+    compactJobContextBlock = [
+      `Target Job: ${job.title}`,
+      ...(skillsList ? [`Skills: ${skillsList}`] : []),
+    ].join("\n");
+  }
+
+  const systemPrompt = [
+    "You are an expert technical assessment author designing high-signal, unambiguous multiple-choice questions (MCQs) for software engineering hiring.",
+    "Output STRICT JSON matching the requested schema only, with no markdown code fences and no extra commentary.",
+    "Rules:",
+    "- Every question must be technically accurate, practical, and free of ambiguity or trick wording.",
+    "- Every question MUST have exactly 4 distinct options (no duplicates or near-duplicates, even ignoring letter case).",
+    "- Exactly ONE option must be unambiguously correct, identified by correctOptionIndex (0, 1, 2, or 3).",
+    "- Vary correctOptionIndex across questions so answers are well distributed.",
+    "- Provide a reasonable timeLimitSecs (integer between 15 and 600) per question.",
+  ].join("\n");
+
+  const userPrompt = [
+    `Generate exactly ${questionCount} multiple-choice technical screening question(s).`,
+    `Difficulty: ${difficulty}.`,
+    `Default time limit per question: ${defaultTimeLimitSecs} seconds.`,
+    ...(jobContextBlock ? ["", jobContextBlock] : []),
+    "",
+    `Recruiter Topic / Instructions:\n${prompt}`,
+    "",
+    "Return JSON in this exact shape:",
+    '{"questions":[{"text":"...","timeLimitSecs":60,"options":["Option A","Option B","Option C","Option D"],"correctOptionIndex":0}]}',
+  ].join("\n");
+
+  const compactUserPrompt = [
+    `Generate ${questionCount} MCQs. Difficulty: ${difficulty}. Default timeLimitSecs: ${defaultTimeLimitSecs}.`,
+    ...(compactJobContextBlock ? [compactJobContextBlock] : []),
+    `Topic: ${prompt}`,
+    'Schema: {"questions":[{"text":"...","timeLimitSecs":60,"options":["A","B","C","D"],"correctOptionIndex":0}]}',
+  ].join("\n");
+
+  const outputSchema = buildAiQuizOutputSchema(questionCount);
+
+  let llmResult;
+  try {
+    llmResult = await LlmAdapter.generateLiteStructuredJson({
+      systemPrompt,
+      userPrompt,
+      compactUserPrompt,
+      schema: outputSchema,
+      temperature: 0.4,
+      maxOutputTokens: questionCount > 10 ? 8192 : 4096,
+      timeoutMs: questionCount > 10 ? 25_000 : 18_000,
+      overallTimeoutMs: questionCount > 10 ? 60_000 : 40_000,
+      clock: serviceClock,
+    });
+  } catch (err) {
+    console.error(
+      "[AssessmentService] AI question generation failed:",
+      err instanceof Error ? err.message : String(err),
+    );
+    throw new AppError(
+      httpStatus.SERVICE_UNAVAILABLE,
+      "AI question generator is temporarily unavailable. Please try again in a moment or add questions manually.",
+    );
+  }
+
+  const questions = normalizeGeneratedMcqQuestions(
+    llmResult.data.questions,
+    marksPerQuestion,
+    defaultTimeLimitSecs,
+    questionCount,
+  );
+
+  return {
+    questions,
+    meta: {
+      subscriptionTier: limits.subscriptionTier,
+      isPaidTier: limits.isPaidTier,
+      maxQuestions: limits.maxQuestions,
+      requestedCount: questionCount,
+      generatedCount: questions.length,
+      difficulty,
+      marksPerQuestion,
+      provider: llmResult.provider,
+      model: llmResult.model,
+    },
+  };
+};
+
 export const AssessmentService = {
   // Recruiter Templates
   createTemplate,
@@ -2642,6 +2868,9 @@ export const AssessmentService = {
   getTemplateById,
   updateTemplate,
   deleteTemplate,
+  // AI Quiz Generator
+  getAiQuestionLimits,
+  generateAiQuestions,
   // Candidate Exam & Proctoring
   startAssessment,
   submitAnswer,

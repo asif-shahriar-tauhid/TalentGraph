@@ -1,7 +1,69 @@
 import httpStatus from "http-status";
+import type { SubscriptionTier } from "../../../generated/prisma/client";
 import { AppError } from "../../utils/AppError";
+import type {
+  IAiQuizLimitsResponse,
+  IGeneratedMcqQuestion,
+} from "./assessment.interface";
 
 export const ANSWER_SUBMIT_GRACE_MS = 5000;
+export const AI_QUIZ_FREE_TIER_MAX_QUESTIONS = 10;
+export const AI_QUIZ_PAID_TIER_MAX_QUESTIONS = 20;
+export const AI_QUIZ_DEFAULT_MARKS_PER_QUESTION = 1;
+export const AI_QUIZ_DEFAULT_TIME_LIMIT_SECS = 60;
+
+export const PAID_RECRUITER_AI_QUIZ_TIERS = new Set<SubscriptionTier>([
+  "STARTER",
+  "PAY_PER_JOB",
+  "GROWTH",
+  "PRO",
+  "TEAM",
+]);
+
+/**
+ * Resolves AI quiz generation question caps from a company's effective subscription tier.
+ */
+export const resolveAiQuizTierLimits = (
+  subscriptionTier: SubscriptionTier,
+): IAiQuizLimitsResponse => {
+  const isPaidTier = PAID_RECRUITER_AI_QUIZ_TIERS.has(subscriptionTier);
+  return {
+    subscriptionTier,
+    isPaidTier,
+    maxQuestions: isPaidTier
+      ? AI_QUIZ_PAID_TIER_MAX_QUESTIONS
+      : AI_QUIZ_FREE_TIER_MAX_QUESTIONS,
+    freeTierMaxQuestions: AI_QUIZ_FREE_TIER_MAX_QUESTIONS,
+    paidTierMaxQuestions: AI_QUIZ_PAID_TIER_MAX_QUESTIONS,
+    defaultMarksPerQuestion: AI_QUIZ_DEFAULT_MARKS_PER_QUESTION,
+    defaultTimeLimitSecs: AI_QUIZ_DEFAULT_TIME_LIMIT_SECS,
+  };
+};
+
+/**
+ * Deterministically normalizes LLM-generated MCQs so ONLY the single correct
+ * option receives `marksPerQuestion` and all other options strictly receive `0`.
+ */
+export const normalizeGeneratedMcqQuestions = (
+  rawQuestions: ReadonlyArray<{
+    text: string;
+    timeLimitSecs?: number;
+    options: readonly string[];
+    correctOptionIndex: number;
+  }>,
+  marksPerQuestion: number,
+  defaultTimeLimitSecs: number,
+  targetCount: number,
+): IGeneratedMcqQuestion[] => {
+  return rawQuestions.slice(0, targetCount).map((q) => ({
+    text: q.text.trim(),
+    timeLimitSecs: q.timeLimitSecs ?? defaultTimeLimitSecs,
+    options: q.options.map((optText, idx) => ({
+      text: optText.trim(),
+      marks: idx === q.correctOptionIndex ? marksPerQuestion : 0,
+    })),
+  }));
+};
 
 /**
  * Computes the exact assessment duration in seconds as the sum of all question time limits.

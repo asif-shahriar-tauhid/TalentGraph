@@ -36,6 +36,8 @@ const hooks = vi.hoisted(() => ({
   useMarkNotificationAsRead: vi.fn(),
   useMarkAllNotificationsAsRead: vi.fn(),
   useDeleteNotification: vi.fn(),
+  useEmailPreferences: vi.fn(),
+  useUpdateEmailPreferences: vi.fn(),
   useCandidateProfile: vi.fn(),
   useGithubPublicRepos: vi.fn(),
   useGithubSyncStatus: vi.fn(),
@@ -105,6 +107,15 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
     hooks.useMarkNotificationAsRead.mockReturnValue(createMutationMock());
     hooks.useMarkAllNotificationsAsRead.mockReturnValue(createMutationMock());
     hooks.useDeleteNotification.mockReturnValue(createMutationMock());
+    hooks.useEmailPreferences.mockReturnValue(
+      createQueryMock(
+        wrapApiResponse({
+          jobRecommendationEmailsEnabled: false,
+          lastJobDigestSentAt: null,
+        }),
+      ),
+    );
+    hooks.useUpdateEmailPreferences.mockReturnValue(createMutationMock());
     hooks.useCandidateProfile.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockCandidateProfile())),
     );

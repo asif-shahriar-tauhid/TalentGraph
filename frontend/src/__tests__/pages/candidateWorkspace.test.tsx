@@ -100,6 +100,7 @@ describe("Candidate workspace pages", () => {
 
       expect(screen.getByText("Monthly GitHub Sync Quota")).toBeInTheDocument();
       expect(screen.getByText("1 / 3 Used")).toBeInTheDocument();
+      expect(screen.getByText("GitHub sync quota")).toBeInTheDocument();
       expect(screen.getByText("SkillGraph Demonstrations")).toBeInTheDocument();
       expect(screen.getByText("2 Verified")).toBeInTheDocument();
       expect(

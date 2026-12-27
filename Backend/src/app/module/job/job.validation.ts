@@ -141,9 +141,19 @@ const parseJDZodSchema = z.object({
     .max(15000, "Job description cannot exceed 15,000 characters"),
 });
 
+const jobIdParamZodSchema = z.object({
+  jobId: z.string().uuid("jobId must be a valid UUID"),
+});
+
+const updateJobAssessmentZodSchema = z.object({
+  assessmentId: z.string().uuid("assessmentId must be a valid UUID").nullable(),
+});
+
 export const JobValidation = {
   createJobZodSchema,
   updateJobZodSchema,
+  jobIdParamZodSchema,
+  updateJobAssessmentZodSchema,
   setJobRequirementsZodSchema,
   parseJDZodSchema,
 };
