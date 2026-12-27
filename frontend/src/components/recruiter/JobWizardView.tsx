@@ -4,11 +4,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  LoaderCircle,
   Plus,
   Save,
   Search,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,7 +16,6 @@ import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useCreateJob,
   useMyCompany,
-  useParseJD,
   useSearchSkills,
 } from "@/hooks";
 import { useAuth } from "@/providers/authProvider";
@@ -59,7 +56,6 @@ export default function JobWizardView() {
   const router = useRouter();
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
-  const { mutate: parseJD, isPending: isParsingJD } = useParseJD();
   const { mutate: createJob, isPending: isCreatingJob } = useCreateJob();
 
   const [activeStep, setActiveStep] = useState(1);
@@ -128,47 +124,6 @@ export default function JobWizardView() {
     saveJobWizardDraft(nextDraft);
     setWeightInputs({});
     return nextDraft;
-  };
-
-  const handleParseJD = () => {
-    if (draft.description.trim().length < 20) {
-      gooeyToast.error("Description Too Short", {
-        description:
-          "Enter at least 20 characters in the job description before parsing.",
-      });
-      return;
-    }
-    parseJD(
-      {
-        title: draft.title.trim() || undefined,
-        description: draft.description.trim(),
-      },
-      {
-        onSuccess: (res) => {
-          const result = res.data;
-          const mappedSkills = result.suggestedRequirements.map((req) => ({
-            skillId: req.skillId,
-            name: req.skillName,
-            category: req.category,
-            isPreferred: req.isPreferred,
-            weight: req.suggestedWeight,
-            minimum: 0,
-          }));
-          const validExp = ["ENTRY", "MID", "SENIOR", "STAFF"].includes(
-            result.experienceLevel,
-          )
-            ? (result.experienceLevel as ExperienceLevel)
-            : draft.experienceLevel;
-          updateDraft({
-            experienceLevel: validExp,
-            skills: mappedSkills.length > 0 ? mappedSkills : draft.skills,
-          });
-          if (mappedSkills.length > 0) {
-            setWeightInputs({});
-          }
-        },
-      },
-    );
   };
 
   const addSkill = (skill: CanonicalSkill) => {
@@ -342,23 +297,10 @@ export default function JobWizardView() {
 
       {activeStep === 1 && (
         <section className={`${cardClass} space-y-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
+          <div className="border-b border-slate-200 pb-3 dark:border-white/10">
             <h2 className="text-base font-bold">
               Step 1: Role Scope &amp; Job Description
             </h2>
-            <button
-              type="button"
-              disabled={isParsingJD}
-              onClick={handleParseJD}
-              className={quietButtonClass}
-            >
-              {isParsingJD ? (
-                <LoaderCircle className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5 text-[#F97316]" />
-              )}
-              {isParsingJD ? "Parsing JD..." : "Parse JD for Skills"}
-            </button>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

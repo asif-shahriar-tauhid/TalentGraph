@@ -12,14 +12,12 @@ import {
   getPublicJobs,
   getRecruiterJobById,
   getRecruiterJobs,
-  parseJobDescription,
   setJobRequirements,
   updateJob,
 } from "@/api/job.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import type {
   CreateJobPayload,
-  ParseJDPayload,
   PublicJobFilter,
   RecruiterJobFilter,
   SetJobRequirementsPayload,
@@ -72,26 +70,6 @@ export const useRecruiterJobById = (jobId?: string | null, enabled = true) => {
     queryFn: () => getRecruiterJobById(jobId!),
     enabled: Boolean(jobId) && enabled,
     retry: false,
-  });
-};
-
-export const useParseJD = () => {
-  return useMutation({
-    mutationFn: (payload: ParseJDPayload) => parseJobDescription(payload),
-    onSuccess: (response) => {
-      gooeyToast.success("Job Description Parsed", {
-        description:
-          response.message || "Suggested skills and weights extracted.",
-      });
-    },
-    onError: (error: unknown) => {
-      gooeyToast.error("Parsing Failed", {
-        description: getApiErrorMessage(
-          error,
-          "Could not parse job description.",
-        ),
-      });
-    },
   });
 };
 
