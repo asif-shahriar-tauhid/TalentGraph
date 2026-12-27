@@ -4,11 +4,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  LoaderCircle,
   Plus,
   Save,
   Search,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,9 +16,15 @@ import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useCreateJob,
   useMyCompany,
-  useParseJD,
+  usePaymentEntitlements,
   useSearchSkills,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
+import {
+  formatJobQuotaErrorMessage,
+  getCompanyQuotaState,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
 import { useAuth } from "@/providers/authProvider";
 import type {
   CanonicalSkill,
@@ -29,6 +33,7 @@ import type {
   WorkArrangement,
 } from "@/types";
 import AssessmentProtocolStep from "./AssessmentProtocolStep";
+import JobQuotaAlert from "./JobQuotaAlert";
 import {
   clampSkillWeight,
   clearJobWizardDraft,
@@ -59,9 +64,13 @@ export default function JobWizardView() {
   const router = useRouter();
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
-  const { mutate: parseJD, isPending: isParsingJD } = useParseJD();
+  const { data: entitlementsRes } = usePaymentEntitlements(Boolean(user));
   const { mutate: createJob, isPending: isCreatingJob } = useCreateJob();
 
+  const [submitError, setSubmitError] = useState<{
+    isQuota: boolean;
+    message: string;
+  } | null>(null);
   const [activeStep, setActiveStep] = useState(1);
   const [draft, setDraft] = useState<JobWizardDraft>(
     () => loadJobWizardDraft() ?? EMPTY_JOB_WIZARD_DRAFT,
@@ -76,6 +85,7 @@ export default function JobWizardView() {
 
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isCompanyVerified = company?.verificationStatus === "VERIFIED";
+  const quotaState = getCompanyQuotaState(entitlementsRes?.data);
   const getLiveWeight = (skill: { skillId: string; weight: number }): number => {
     const raw = weightInputs[skill.skillId];
     if (raw === undefined) return skill.weight;
@@ -130,47 +140,6 @@ export default function JobWizardView() {
     return nextDraft;
   };
 
-  const handleParseJD = () => {
-    if (draft.description.trim().length < 20) {
-      gooeyToast.error("Description Too Short", {
-        description:
-          "Enter at least 20 characters in the job description before parsing.",
-      });
-      return;
-    }
-    parseJD(
-      {
-        title: draft.title.trim() || undefined,
-        description: draft.description.trim(),
-      },
-      {
-        onSuccess: (res) => {
-          const result = res.data;
-          const mappedSkills = result.suggestedRequirements.map((req) => ({
-            skillId: req.skillId,
-            name: req.skillName,
-            category: req.category,
-            isPreferred: req.isPreferred,
-            weight: req.suggestedWeight,
-            minimum: 0,
-          }));
-          const validExp = ["ENTRY", "MID", "SENIOR", "STAFF"].includes(
-            result.experienceLevel,
-          )
-            ? (result.experienceLevel as ExperienceLevel)
-            : draft.experienceLevel;
-          updateDraft({
-            experienceLevel: validExp,
-            skills: mappedSkills.length > 0 ? mappedSkills : draft.skills,
-          });
-          if (mappedSkills.length > 0) {
-            setWeightInputs({});
-          }
-        },
-      },
-    );
-  };
-
   const addSkill = (skill: CanonicalSkill) => {
     if (draft.skills.some((s) => s.skillId === skill.id)) {
       gooeyToast.error("Duplicate Skill", {
@@ -209,6 +178,7 @@ export default function JobWizardView() {
   };
 
   const handleCreate = (targetStatus: "DRAFT" | "ACTIVE") => {
+    setSubmitError(null);
     const currentDraft = commitAllWeightInputs();
     if (currentDraft.title.trim().length < 3) {
       gooeyToast.error("Invalid Title", {
@@ -256,6 +226,15 @@ export default function JobWizardView() {
           clearJobWizardDraft();
           router.push("/recruiter/jobs");
         },
+        onError: (error: unknown) => {
+          const isQuota = isJobQuotaExceededError(error);
+          setSubmitError({
+            isQuota,
+            message: isQuota
+              ? formatJobQuotaErrorMessage(error)
+              : getApiErrorMessage(error, "Failed to save job opening."),
+          });
+        },
       },
     );
   };
@@ -302,6 +281,28 @@ export default function JobWizardView() {
         </div>
       </header>
 
+      {submitError?.isQuota ? (
+        <JobQuotaAlert
+          variant="error"
+          message={submitError.message}
+          showDraftHint
+          onDismiss={() => setSubmitError(null)}
+        />
+      ) : submitError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-xs text-red-900 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-100"
+        >
+          {submitError.message}
+        </div>
+      ) : quotaState.isExhausted && quotaState.summaryMessage ? (
+        <JobQuotaAlert
+          variant="warning"
+          message={quotaState.summaryMessage}
+          showDraftHint
+        />
+      ) : null}
+
       <nav
         aria-label="Job creation steps"
         className="grid grid-cols-2 gap-2 sm:grid-cols-5"
@@ -342,23 +343,10 @@ export default function JobWizardView() {
 
       {activeStep === 1 && (
         <section className={`${cardClass} space-y-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
+          <div className="border-b border-slate-200 pb-3 dark:border-white/10">
             <h2 className="text-base font-bold">
               Step 1: Role Scope &amp; Job Description
             </h2>
-            <button
-              type="button"
-              disabled={isParsingJD}
-              onClick={handleParseJD}
-              className={quietButtonClass}
-            >
-              {isParsingJD ? (
-                <LoaderCircle className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5 text-[#F97316]" />
-              )}
-              {isParsingJD ? "Parsing JD..." : "Parse JD for Skills"}
-            </button>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

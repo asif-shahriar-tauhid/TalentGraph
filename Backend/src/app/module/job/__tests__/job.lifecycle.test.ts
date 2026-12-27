@@ -246,4 +246,142 @@ describe("Finding 13 (items 1-2): JobService isJobOpen, assessmentId lock, and p
     await JobService.updateJob("u1", "job-ppj", { status: "ACTIVE", title: "Retitled" });
     assert.equal(creditDecrements, 1);
   });
+
+  it("blocks STARTER ACTIVE publish at 2/2 quota (403) while still allowing DRAFT saves", async () => {
+    let createCalled = false;
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp-starter",
+      companyId: "c-starter",
+      company: {
+        id: "c-starter",
+        verificationStatus: "VERIFIED",
+        subscriptionTier: "STARTER",
+      },
+    });
+    (prisma.skill as any).findMany = async () => [{ id: "skill-1" }];
+    (prisma.job as any).create = async ({ data }: any) => {
+      createCalled = true;
+      return { id: "draft-1", ...data };
+    };
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        job: {
+          count: async () => 2,
+          create: async () => {
+            createCalled = true;
+            return { id: "should-not-create" };
+          },
+        },
+        subscription: {
+          findFirst: async () => null,
+        },
+      });
+
+    await assert.rejects(
+      JobService.createJob("u1", {
+        title: "Backend Engineer",
+        description: "Build reliable distributed APIs and data pipelines.",
+        status: "ACTIVE",
+        requirements: [{ skillId: "skill-1", weight: 100, minThreshold: 0 }],
+      }),
+      (e: unknown) =>
+        e instanceof AppError &&
+        e.statusCode === 403 &&
+        e.message.includes("Job posting quota exhausted"),
+    );
+    assert.equal(createCalled, false);
+
+    const draft = await JobService.createJob("u1", {
+      title: "Backend Engineer",
+      description: "Build reliable distributed APIs and data pipelines.",
+      status: "DRAFT",
+      requirements: [{ skillId: "skill-1", weight: 100, minThreshold: 0 }],
+    });
+    assert.equal(createCalled, true);
+    assert.equal(draft.status, "DRAFT");
+  });
+
+  it("allows STARTER publish at 2/2 active jobs when a stacked PAY_PER_JOB credit exists", async () => {
+    let creditDecrements = 0;
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp-starter",
+      companyId: "c-starter",
+      company: {
+        id: "c-starter",
+        verificationStatus: "VERIFIED",
+        subscriptionTier: "STARTER",
+      },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          { id: "job-stacked", status: "DRAFT", assessmentId: null },
+        ],
+        jobSkillRequirement: { count: async () => 1 },
+        job: {
+          count: async () => 2,
+          update: async ({ data }: any) => ({ id: "job-stacked", ...data }),
+        },
+        subscription: {
+          findFirst: async () => ({ id: "sub-stacked-ppj" }),
+          updateMany: async (args: any) => {
+            if (args.data?.jobSlotCreditsRemaining?.decrement === 1) {
+              creditDecrements += 1;
+            }
+            return { count: 1 };
+          },
+          findMany: async () => [],
+        },
+        company: {
+          update: async ({ data }: any) => data,
+        },
+      });
+
+    const updated = await JobService.updateJob("u1", "job-stacked", {
+      status: "ACTIVE",
+    });
+    assert.equal(updated.status, "ACTIVE");
+    assert.equal(creditDecrements, 1);
+  });
+
+  it("rejects PAY_PER_JOB DRAFT -> ACTIVE publish with 403 when 0 credits remain", async () => {
+    let updateCalled = false;
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp-ppj",
+      companyId: "c-ppj-empty",
+      company: {
+        id: "c-ppj-empty",
+        verificationStatus: "VERIFIED",
+        subscriptionTier: "PAY_PER_JOB",
+      },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          { id: "job-ppj-empty", status: "DRAFT", assessmentId: null },
+        ],
+        jobSkillRequirement: { count: async () => 1 },
+        job: {
+          update: async () => {
+            updateCalled = true;
+            return { id: "job-ppj-empty" };
+          },
+        },
+        subscription: {
+          findFirst: async () => null,
+        },
+      });
+
+    await assert.rejects(
+      JobService.updateJob("u1", "job-ppj-empty", { status: "ACTIVE" }),
+      (e: unknown) =>
+        e instanceof AppError &&
+        e.statusCode === 403 &&
+        e.message.includes("Job posting quota exhausted"),
+    );
+    assert.equal(updateCalled, false);
+  });
 });

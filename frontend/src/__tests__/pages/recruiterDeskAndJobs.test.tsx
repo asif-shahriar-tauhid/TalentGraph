@@ -7,6 +7,7 @@ import RecruiterJobsPage from "@/app/(dashboard)/recruiter/jobs/page";
 import {
   createMockRecruiterCompany,
   createMockRecruiterDashboard,
+  createMockRecruiterEntitlements,
   createMockRecruiterJobs,
   createMockRecruiterUser,
   createMutationMock,
@@ -18,6 +19,7 @@ const mockUser = createMockRecruiterUser();
 
 const hooks = vi.hoisted(() => ({
   useMyCompany: vi.fn(),
+  usePaymentEntitlements: vi.fn(),
   useRecruiterDashboard: vi.fn(),
   useRecruiterJobs: vi.fn(),
   useCreateCompany: vi.fn(),
@@ -52,6 +54,9 @@ describe("Recruiter desk, company, and jobs pages", () => {
 
     hooks.useMyCompany.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockRecruiterCompany())),
+    );
+    hooks.usePaymentEntitlements.mockReturnValue(
+      createQueryMock(wrapApiResponse(createMockRecruiterEntitlements())),
     );
     hooks.useRecruiterDashboard.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockRecruiterDashboard())),

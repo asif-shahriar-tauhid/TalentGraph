@@ -5,8 +5,6 @@ import type {
   DeleteJobResponse,
   JobItem,
   JobRequirementItem,
-  ParsedJDResult,
-  ParseJDPayload,
   PublicJobFilter,
   RecruiterJobFilter,
   SetJobRequirementsPayload,
@@ -15,15 +13,6 @@ import type {
   UpdateJobPayload,
 } from "@/types";
 import { buildQueryParams } from "./queryUtils";
-
-export const parseJobDescription = async (
-  payload: ParseJDPayload,
-): Promise<ApiResponse<ParsedJDResult>> => {
-  return apiClient("/jobs/parse-jd", {
-    method: "POST",
-    body: payload,
-  });
-};
 
 export const createJob = async (
   payload: CreateJobPayload,

@@ -18,12 +18,20 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   useMyCompany,
+  usePaymentEntitlements,
   useRecruiterJobById,
   useSearchSkills,
   useSetJobRequirements,
   useUpdateJob,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
+import {
+  formatJobQuotaErrorMessage,
+  getCompanyQuotaState,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
 import { useAuth } from "@/providers/authProvider";
+import JobQuotaAlert from "./JobQuotaAlert";
 import type {
   CanonicalSkill,
   ExperienceLevel,
@@ -61,6 +69,7 @@ const quietButtonClass =
 export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
+  const { data: entitlementsRes } = usePaymentEntitlements(Boolean(user));
   const { data: jobRes, isLoading, isError } = useRecruiterJobById(
     jobId,
     Boolean(user),
@@ -69,6 +78,10 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const { mutate: saveRequirements, isPending: isSavingReqs } =
     useSetJobRequirements();
 
+  const [saveError, setSaveError] = useState<{
+    isQuota: boolean;
+    message: string;
+  } | null>(null);
   const [skillSearch, setSkillSearch] = useState("");
   const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
   const { data: skillsRes } = useSearchSkills({
@@ -79,6 +92,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const job = jobRes?.data;
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isVerified = company?.verificationStatus === "VERIFIED";
+  const quotaState = getCompanyQuotaState(entitlementsRes?.data);
 
   const [metaOverrides, setMetaOverrides] = useState<{
     title?: string;
@@ -178,6 +192,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   };
 
   const handleSaveMetadata = () => {
+    setSaveError(null);
     updateJob(
       {
         jobId,
@@ -196,6 +211,15 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
       },
       {
         onSuccess: () => setMetaOverrides(null),
+        onError: (error: unknown) => {
+          const isQuota = isJobQuotaExceededError(error);
+          setSaveError({
+            isQuota,
+            message: isQuota
+              ? formatJobQuotaErrorMessage(error)
+              : getApiErrorMessage(error, "Could not update job opening."),
+          });
+        },
       },
     );
   };
@@ -295,6 +319,30 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
           </Link>
         </div>
       </header>
+
+      {saveError?.isQuota ? (
+        <JobQuotaAlert
+          variant="error"
+          message={saveError.message}
+          showDraftHint
+          onDismiss={() => setSaveError(null)}
+        />
+      ) : saveError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-xs text-red-900 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-100"
+        >
+          {saveError.message}
+        </div>
+      ) : job.status !== "ACTIVE" &&
+        quotaState.isExhausted &&
+        quotaState.summaryMessage ? (
+        <JobQuotaAlert
+          variant="warning"
+          message={quotaState.summaryMessage}
+          showDraftHint
+        />
+      ) : null}
 
       <section className={`${panelClass} space-y-4`}>
         <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-white/10">

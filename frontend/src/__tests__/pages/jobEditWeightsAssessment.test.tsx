@@ -5,6 +5,7 @@ import JobEditWeightsView from "@/components/recruiter/JobEditWeightsView";
 import {
   createMockAssessmentTemplates,
   createMockRecruiterCompany,
+  createMockRecruiterEntitlements,
   createMockRecruiterJobs,
   createMockRecruiterUser,
   createMutationMock,
@@ -16,6 +17,7 @@ const mockUser = createMockRecruiterUser();
 
 const hooks = vi.hoisted(() => ({
   useMyCompany: vi.fn(),
+  usePaymentEntitlements: vi.fn(),
   useRecruiterJobById: vi.fn(),
   useSearchSkills: vi.fn(),
   useUpdateJob: vi.fn(),
@@ -48,6 +50,9 @@ describe("JobEditWeightsView assessment section", () => {
 
     hooks.useMyCompany.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockRecruiterCompany())),
+    );
+    hooks.usePaymentEntitlements.mockReturnValue(
+      createQueryMock(wrapApiResponse(createMockRecruiterEntitlements())),
     );
     hooks.useRecruiterJobById.mockReturnValue(
       createQueryMock(
