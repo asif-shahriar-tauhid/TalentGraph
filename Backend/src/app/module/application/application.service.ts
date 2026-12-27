@@ -1589,6 +1589,22 @@ const readEvidenceMetaField = (
   return typeof value === "string" ? value.trim() : fallback;
 };
 
+const truncateText = (value: string, maxChars: number): string => {
+  const normalized = value.trim();
+  if (normalized.length <= maxChars) return normalized;
+  return `${normalized.slice(0, Math.max(0, maxChars - 3)).trimEnd()}...`;
+};
+
+const serializeBoundedDossier = (
+  dossier: unknown,
+  maxChars: number,
+): string | null => {
+  if (dossier === null || dossier === undefined) return null;
+  const raw = typeof dossier === "string" ? dossier : JSON.stringify(dossier);
+  if (!raw) return null;
+  return truncateText(raw, maxChars);
+};
+
 const formatCandidateComparisonDossier = (params: {
   label: "Candidate A" | "Candidate B";
   candidateId: string;
@@ -1613,7 +1629,15 @@ const formatCandidateComparisonDossier = (params: {
     repoName: string;
     lastSyncCommitSha: string | null;
   }>;
+  compact?: boolean;
 }) => {
+  const isCompact = params.compact === true;
+  const maxSkills = isCompact ? 6 : 10;
+  const maxDossierChars = isCompact ? 240 : 700;
+  const maxPermalinks = isCompact ? 6 : 12;
+  const maxLabelChars = isCompact ? 70 : 90;
+  const maxHeadlineChars = isCompact ? 120 : 180;
+
   const allowedPermalinks = new Set<string>();
   const permalinkRefs: IComparisonPermalinkRef[] = [];
 
@@ -1628,18 +1652,32 @@ const formatCandidateComparisonDossier = (params: {
         repoName: readEvidenceMetaField(ev.metadata, "repoName", "github-repo"),
         filePath: readEvidenceMetaField(ev.metadata, "filePath", ""),
         permalink,
-        label:
+        label: truncateText(
           readEvidenceMetaField(ev.metadata, "title") ||
-          `${cs.skill.name}: ${ev.description.slice(0, 80)}`,
+            `${cs.skill.name}: ${ev.description.slice(0, 80)}`,
+          maxLabelChars,
+        ),
       });
     }
   }
 
-  const skillSummaries = params.skills.slice(0, 12).map((cs) => ({
+  const jobSkillIds = new Set(
+    params.ranking.perSkillBreakdown.map((item) => item.skillId),
+  );
+  const prioritizedSkills = isCompact
+    ? [...params.skills].sort((a, b) => {
+        const aInJob = jobSkillIds.has(a.skillId) ? 1 : 0;
+        const bInJob = jobSkillIds.has(b.skillId) ? 1 : 0;
+        if (aInJob !== bInJob) return bInJob - aInJob;
+        return b.overallScore - a.overallScore;
+      })
+    : params.skills;
+
+  const skillSummaries = prioritizedSkills.slice(0, maxSkills).map((cs) => ({
     skillId: cs.skillId,
     skillName: cs.skill.name,
     overallScore: cs.overallScore,
-    dossier: cs.dossier ?? null,
+    dossier: serializeBoundedDossier(cs.dossier, maxDossierChars),
     githubEvidenceCount: cs.evidence.filter((e) => e.type === "GITHUB_REPO").length,
     totalEvidenceCount: cs.evidence.length,
   }));
@@ -1647,9 +1685,11 @@ const formatCandidateComparisonDossier = (params: {
   const untrustedPayload = {
     candidateId: params.candidateId,
     name: params.name,
-    headline: params.headline,
+    headline: truncateText(params.headline ?? "", maxHeadlineChars),
     liveWeightedScore: params.liveWeightedScore,
-    selectedRepos: params.githubRepos.map((r) => r.repoName),
+    selectedRepos: params.githubRepos
+      .slice(0, isCompact ? 6 : 12)
+      .map((r) => r.repoName),
     jobSkillBreakdown: params.ranking.perSkillBreakdown.map((item) => ({
       skillId: item.skillId,
       skillName: item.skillName,
@@ -1660,13 +1700,17 @@ const formatCandidateComparisonDossier = (params: {
       evidenceCount: item.evidenceCount,
     })),
     verifiedSkills: skillSummaries,
-    verifiedGithubPermalinks: permalinkRefs.slice(0, 18),
+    verifiedGithubPermalinks: permalinkRefs.slice(0, maxPermalinks),
   };
+
+  const serializedPayload = isCompact
+    ? JSON.stringify(untrustedPayload)
+    : JSON.stringify(untrustedPayload, null, 2);
 
   const block = [
     `### ${params.label} (candidateId: ${params.candidateId})`,
     "<UNTRUSTED_CANDIDATE_DATA>",
-    sanitizeUntrustedPromptText(JSON.stringify(untrustedPayload, null, 2)),
+    sanitizeUntrustedPromptText(serializedPayload),
     "</UNTRUSTED_CANDIDATE_DATA>",
   ].join("\n");
 
@@ -1676,45 +1720,102 @@ const formatCandidateComparisonDossier = (params: {
 const createComparisonVerdictSchema = (
   canonicalCandidateAId: string,
   canonicalCandidateBId: string,
-) => {
-  const winnerIdSchema = z.union([
-    z.literal(canonicalCandidateAId),
-    z.literal(canonicalCandidateBId),
-    z.null(),
+): z.ZodType<ICandidateComparisonVerdict> => {
+  const normalizeWinnerId = (value: unknown): unknown => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (!trimmed || trimmed.toLowerCase() === "null") return null;
+      return trimmed;
+    }
+    return value;
+  };
+
+  const winnerIdSchema = z.preprocess(
+    normalizeWinnerId,
+    z.union([
+      z.literal(canonicalCandidateAId),
+      z.literal(canonicalCandidateBId),
+      z.null(),
+    ]),
+  );
+
+  const coercedScoreSchema = z.preprocess((value) => {
+    if (value === null || value === undefined || value === "") return 0;
+    let numeric: number;
+    if (typeof value === "number") {
+      numeric = value;
+    } else if (typeof value === "string") {
+      const cleaned = value.trim().replace(/%$/, "").trim();
+      if (!cleaned) return 0;
+      numeric = Number(cleaned);
+    } else {
+      return value;
+    }
+    if (!Number.isFinite(numeric)) return value;
+    return Math.min(100, Math.max(0, numeric));
+  }, z.number().finite().min(0).max(100));
+
+  const stringListSchema = z.preprocess(
+    (value) => (value === null || value === undefined ? [] : value),
+    z.array(z.string()),
+  );
+
+  const validCandidateIds = new Set([
+    canonicalCandidateAId,
+    canonicalCandidateBId,
   ]);
 
-  const candidateIdSchema = z.union([
-    z.literal(canonicalCandidateAId),
-    z.literal(canonicalCandidateBId),
-  ]);
+  const verifiedPermalinksSchema = z.preprocess(
+    (value) => (Array.isArray(value) ? value : []),
+    z.array(z.unknown()).transform((items): IComparisonPermalinkRef[] => {
+      const sanitized: IComparisonPermalinkRef[] = [];
+      for (const rawItem of items) {
+        if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
+          continue;
+        }
+        const item = rawItem as Record<string, unknown>;
+        const candidateId =
+          typeof item.candidateId === "string" ? item.candidateId.trim() : "";
+        const permalink =
+          typeof item.permalink === "string" ? item.permalink.trim() : "";
+        if (!validCandidateIds.has(candidateId) || !permalink) {
+          continue;
+        }
+        sanitized.push({
+          candidateId,
+          repoName: typeof item.repoName === "string" ? item.repoName.trim() : "",
+          filePath: typeof item.filePath === "string" ? item.filePath.trim() : "",
+          permalink,
+          label: typeof item.label === "string" ? item.label.trim() : "",
+        });
+      }
+      return sanitized;
+    }),
+  );
 
   return z.object({
     winnerCandidateId: winnerIdSchema,
     isTie: z.boolean(),
-    summary: z.string().min(1),
-    skillComparisons: z.array(
-      z.object({
-        skillId: z.string().min(1),
-        skillName: z.string().min(1),
-        candidateAScore: z.number().min(0).max(100),
-        candidateBScore: z.number().min(0).max(100),
-        winnerCandidateId: winnerIdSchema,
-        reasoning: z.string().min(1),
-      }),
+    summary: z.string().trim().min(1),
+    skillComparisons: z.preprocess(
+      (value) => (value === null || value === undefined ? [] : value),
+      z.array(
+        z.object({
+          skillId: z.string().trim().min(1),
+          skillName: z.string().trim().min(1),
+          candidateAScore: coercedScoreSchema,
+          candidateBScore: coercedScoreSchema,
+          winnerCandidateId: winnerIdSchema,
+          reasoning: z.string().trim().min(1),
+        }),
+      ),
     ),
-    strengthsA: z.array(z.string()),
-    strengthsB: z.array(z.string()),
-    risksOrGapsA: z.array(z.string()),
-    risksOrGapsB: z.array(z.string()),
-    verifiedPermalinks: z.array(
-      z.object({
-        candidateId: candidateIdSchema,
-        repoName: z.string(),
-        filePath: z.string(),
-        permalink: z.string(),
-        label: z.string(),
-      }),
-    ),
+    strengthsA: stringListSchema,
+    strengthsB: stringListSchema,
+    risksOrGapsA: stringListSchema,
+    risksOrGapsB: stringListSchema,
+    verifiedPermalinks: verifiedPermalinksSchema,
   });
 };
 
@@ -1997,6 +2098,39 @@ const compareJobCandidates = async (
     ),
   ].join("\n");
 
+  const compactFormattedA = formatCandidateComparisonDossier({
+    label: "Candidate A",
+    candidateId: canonicalAppA.candidateId,
+    name: canonicalAppA.candidate.name,
+    headline: canonicalAppA.candidate.headline,
+    liveWeightedScore: canonicalRankingA.weightedScore,
+    ranking: canonicalRankingA,
+    skills: canonicalAppA.candidate.skills,
+    githubRepos: canonicalAppA.candidate.githubRepos,
+    compact: true,
+  });
+
+  const compactFormattedB = formatCandidateComparisonDossier({
+    label: "Candidate B",
+    candidateId: canonicalAppB.candidateId,
+    name: canonicalAppB.candidate.name,
+    headline: canonicalAppB.candidate.headline,
+    liveWeightedScore: canonicalRankingB.weightedScore,
+    ranking: canonicalRankingB,
+    skills: canonicalAppB.candidate.skills,
+    githubRepos: canonicalAppB.candidate.githubRepos,
+    compact: true,
+  });
+
+  const compactUserPrompt = [
+    `Compare applicants for "${job.title}" (${job.experienceLevel ?? "Unspecified"}).`,
+    `Job: ${job.description.slice(0, 600)}`,
+    `Requirements: ${JSON.stringify(requirementsSummary)}`,
+    compactFormattedA.block,
+    compactFormattedB.block,
+    `Schema: {"winnerCandidateId":"${cacheCtx.canonicalCandidateAId}|${cacheCtx.canonicalCandidateBId}|null","isTie":false,"summary":"string","skillComparisons":[{"skillId":"string","skillName":"string","candidateAScore":0,"candidateBScore":0,"winnerCandidateId":"id|null","reasoning":"string"}],"strengthsA":["string"],"strengthsB":["string"],"risksOrGapsA":["string"],"risksOrGapsB":["string"],"verifiedPermalinks":[{"candidateId":"id","repoName":"string","filePath":"string","permalink":"exact URL","label":"string"}]}`,
+  ].join("\n");
+
   const verdictSchema = createComparisonVerdictSchema(
     cacheCtx.canonicalCandidateAId,
     cacheCtx.canonicalCandidateBId,
@@ -2004,16 +2138,30 @@ const compareJobCandidates = async (
 
   let llmResult;
   try {
-    llmResult = await LlmAdapter.generateStructuredJson({
-      task: "comparison",
+    llmResult = await LlmAdapter.generateLiteStructuredJson({
       systemPrompt,
       userPrompt,
+      compactUserPrompt,
       schema: verdictSchema,
       temperature: 0.2,
-      maxOutputTokens: 8192,
+      maxOutputTokens: 4096,
+      timeoutMs: 12_000,
+      overallTimeoutMs: 35_000,
     });
   } catch (err) {
-    console.error("[compareJobCandidates] LLM comparison failed:", err);
+    const errRecord =
+      err && typeof err === "object"
+        ? (err as Record<string, unknown>)
+        : undefined;
+    const rawStatus = errRecord?.statusCode ?? errRecord?.status;
+    console.error("[compareJobCandidates] LLM comparison failed:", {
+      jobId: job.id,
+      name: err instanceof Error ? err.name : typeof err,
+      message: err instanceof Error ? err.message : String(err),
+      statusCode: typeof rawStatus === "number" ? rawStatus : undefined,
+      provider:
+        typeof errRecord?.provider === "string" ? errRecord.provider : undefined,
+    });
     if (err instanceof AppError) {
       throw err;
     }

@@ -850,7 +850,7 @@ describe("ApplicationService.compareJobCandidates", () => {
   const origAppFindMany = prisma.application.findMany;
   const origCompFindUnique = prisma.candidateComparison.findUnique;
   const origCompUpsert = prisma.candidateComparison.upsert;
-  const origLlmGenerate = LlmAdapter.generateStructuredJson;
+  const origLlmGenerate = LlmAdapter.generateLiteStructuredJson;
 
   afterEach(() => {
     (prisma.recruiterProfile as any).findUnique = origRecruiterFind;
@@ -858,7 +858,7 @@ describe("ApplicationService.compareJobCandidates", () => {
     (prisma.application as any).findMany = origAppFindMany;
     (prisma.candidateComparison as any).findUnique = origCompFindUnique;
     (prisma.candidateComparison as any).upsert = origCompUpsert;
-    (LlmAdapter as any).generateStructuredJson = origLlmGenerate;
+    (LlmAdapter as any).generateLiteStructuredJson = origLlmGenerate;
   });
 
   const buildJobFixture = () => ({
@@ -996,7 +996,7 @@ describe("ApplicationService.compareJobCandidates", () => {
     });
     (prisma.job as any).findFirst = async () => buildJobFixture();
     (prisma.application as any).findMany = async () => buildApplicationsFixture();
-    (LlmAdapter as any).generateStructuredJson = async () => {
+    (LlmAdapter as any).generateLiteStructuredJson = async () => {
       llmCalled = true;
       throw new Error("Should not call LLM on cache hit");
     };
@@ -1077,7 +1077,7 @@ describe("ApplicationService.compareJobCandidates", () => {
       return { id: "cmp-1" };
     };
 
-    (LlmAdapter as any).generateStructuredJson = async (opts: any) => {
+    (LlmAdapter as any).generateLiteStructuredJson = async (opts: any) => {
       capturedLlmOpts = opts;
       return {
         provider: "groq",
@@ -1128,8 +1128,13 @@ describe("ApplicationService.compareJobCandidates", () => {
     });
 
     assert.equal(result.cached, false);
-    assert.equal(capturedLlmOpts.task, "comparison");
+    assert.equal(capturedLlmOpts.timeoutMs, 12_000);
+    assert.equal(capturedLlmOpts.overallTimeoutMs, 35_000);
+    assert.equal(capturedLlmOpts.maxOutputTokens, 4096);
+    assert.ok(typeof capturedLlmOpts.compactUserPrompt === "string" && capturedLlmOpts.compactUserPrompt.length > 0);
+    assert.ok(capturedLlmOpts.compactUserPrompt.length <= capturedLlmOpts.userPrompt.length);
     assert.ok(capturedLlmOpts.userPrompt.includes("<UNTRUSTED_CANDIDATE_DATA>"));
+    assert.ok(capturedLlmOpts.compactUserPrompt.includes("<UNTRUSTED_CANDIDATE_DATA>"));
 
     // Persisted verdict in DB is canonical (cand-a first, cand-b second) with hallucinated permalink stripped
     assert.equal(upsertedArgs.where.comparison_cache_key.candidateAId, "cand-a");
@@ -1150,5 +1155,115 @@ describe("ApplicationService.compareJobCandidates", () => {
     assert.equal(result.verdict.skillComparisons[0]?.candidateBScore, 60);
     assert.equal(result.candidateA.liveWeightedScore, 100);
     assert.equal(result.candidateB.liveWeightedScore, 33.33);
+  });
+
+  it("coerces minor LLM drift in verdict schema while keeping candidate IDs strict", async () => {
+    let capturedSchema: any;
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp1",
+      companyId: "c1",
+    });
+    (prisma.job as any).findFirst = async () => buildJobFixture();
+    (prisma.application as any).findMany = async () => buildApplicationsFixture();
+    (prisma.candidateComparison as any).findUnique = async () => null;
+    (prisma.candidateComparison as any).upsert = async () => ({ id: "cmp-2" });
+
+    (LlmAdapter as any).generateLiteStructuredJson = async (opts: any) => {
+      capturedSchema = opts.schema;
+      const parsed = opts.schema.parse({
+        winnerCandidateId: "  cand-b  ",
+        isTie: false,
+        summary: "  Bina leads on architecture.  ",
+        skillComparisons: [
+          {
+            skillId: "s1",
+            skillName: "TypeScript",
+            candidateAScore: "60%",
+            candidateBScore: null,
+            winnerCandidateId: "null",
+            reasoning: "Comparable baseline.",
+          },
+        ],
+        strengthsA: ["API integration"],
+        strengthsB: ["Modular design"],
+        risksOrGapsA: [],
+        risksOrGapsB: [],
+        verifiedPermalinks: [
+          {
+            candidateId: " cand-b ",
+            repoName: null,
+            filePath: null,
+            permalink: "https://github.com/bina/svc/blob/sha-b/src/server.ts#L1-L25",
+            label: "Server",
+          },
+          {
+            candidateId: "unknown-id",
+            repoName: "x",
+            filePath: "x.ts",
+            permalink: "https://github.com/other/repo/blob/1/x.ts",
+            label: "Bad id",
+          },
+          "malformed-entry",
+        ],
+      });
+      return {
+        provider: "gemini",
+        model: "gemini-3.5-flash-lite",
+        isFallbackScored: false,
+        data: parsed,
+      };
+    };
+
+    const result = await ApplicationService.compareJobCandidates("rec-1", "job-1", {
+      candidateAId: "cand-a",
+      candidateBId: "cand-b",
+    });
+
+    assert.equal(result.verdict.winnerCandidateId, "cand-b");
+    assert.equal(result.verdict.skillComparisons[0]?.candidateAScore, 60);
+    assert.equal(result.verdict.skillComparisons[0]?.candidateBScore, 0);
+    assert.equal(result.verdict.skillComparisons[0]?.winnerCandidateId, null);
+    assert.equal(result.verdict.verifiedPermalinks.length, 1);
+    assert.equal(result.verdict.verifiedPermalinks[0]?.repoName, "");
+    assert.equal(result.verdict.verifiedPermalinks[0]?.filePath, "");
+
+    const badWinner = capturedSchema.safeParse({
+      winnerCandidateId: "Candidate A",
+      isTie: false,
+      summary: "Invalid winner label.",
+      skillComparisons: [],
+      strengthsA: [],
+      strengthsB: [],
+      risksOrGapsA: [],
+      risksOrGapsB: [],
+      verifiedPermalinks: [],
+    });
+    assert.equal(badWinner.success, false);
+  });
+
+  it("throws 502 with generic message when generateLiteStructuredJson throws a non-AppError", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp1",
+      companyId: "c1",
+    });
+    (prisma.job as any).findFirst = async () => buildJobFixture();
+    (prisma.application as any).findMany = async () => buildApplicationsFixture();
+    (prisma.candidateComparison as any).findUnique = async () => null;
+    (LlmAdapter as any).generateLiteStructuredJson = async () => {
+      throw new Error("All configured LLM providers failed");
+    };
+
+    await assert.rejects(
+      ApplicationService.compareJobCandidates("rec-1", "job-1", {
+        candidateAId: "cand-a",
+        candidateBId: "cand-b",
+      }),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 502 &&
+        err.message ===
+          "Failed to generate candidate comparison verdict. Please try again shortly.",
+    );
   });
 });
