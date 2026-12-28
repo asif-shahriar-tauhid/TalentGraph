@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
 import 'package:talentgraph/features/applications/presentation/talent_graph_palette.dart';
+import 'package:talentgraph/features/notifications/data/push_notification_service.dart';
 import 'package:talentgraph/features/notifications/presentation/unread_notifications_controller.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -171,6 +172,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(notificationsRefreshTickProvider, (prev, next) {
+      if (prev != null && next != prev && !_loading) {
+        _load();
+      }
+    });
+    ref.listen<int>(unreadNotificationsProvider, (prev, next) {
+      // Compare against _serverUnreadCount so _load()'s own setCount() doesn't re-trigger.
+      if (prev != null && next > _serverUnreadCount && !_loading) {
+        _load();
+      }
+    });
+
     final palette = TalentGraphPalette.of(context);
     final todayItems = _items.where((i) => _isToday(i.createdAt)).toList();
     final earlierItems = _items.where((i) => !_isToday(i.createdAt)).toList();

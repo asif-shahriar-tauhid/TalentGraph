@@ -314,6 +314,7 @@ export type UserWhereInput = {
   recruiterProfile?: Prisma.XOR<Prisma.RecruiterProfileNullableScalarRelationFilter, Prisma.RecruiterProfileWhereInput> | null
   notifications?: Prisma.NotificationListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  mobilePushTokens?: Prisma.MobilePushTokenListRelationFilter
   emailDeliveries?: Prisma.EmailDeliveryListRelationFilter
 }
 
@@ -343,6 +344,7 @@ export type UserOrderByWithRelationInput = {
   recruiterProfile?: Prisma.RecruiterProfileOrderByWithRelationInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
   pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
+  mobilePushTokens?: Prisma.MobilePushTokenOrderByRelationAggregateInput
   emailDeliveries?: Prisma.EmailDeliveryOrderByRelationAggregateInput
 }
 
@@ -375,6 +377,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   recruiterProfile?: Prisma.XOR<Prisma.RecruiterProfileNullableScalarRelationFilter, Prisma.RecruiterProfileWhereInput> | null
   notifications?: Prisma.NotificationListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  mobilePushTokens?: Prisma.MobilePushTokenListRelationFilter
   emailDeliveries?: Prisma.EmailDeliveryListRelationFilter
 }, "id" | "email" | "githubId" | "googleId">
 
@@ -458,6 +461,7 @@ export type UserCreateInput = {
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
@@ -487,6 +491,7 @@ export type UserUncheckedCreateInput = {
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -516,6 +521,7 @@ export type UserUpdateInput = {
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
@@ -545,6 +551,7 @@ export type UserUncheckedUpdateInput = {
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -758,6 +765,20 @@ export type UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPushSubscriptionsInput, Prisma.UserUpdateWithoutPushSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
 }
 
+export type UserCreateNestedOneWithoutMobilePushTokensInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMobilePushTokensInput, Prisma.UserUncheckedCreateWithoutMobilePushTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMobilePushTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutMobilePushTokensNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMobilePushTokensInput, Prisma.UserUncheckedCreateWithoutMobilePushTokensInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMobilePushTokensInput
+  upsert?: Prisma.UserUpsertWithoutMobilePushTokensInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMobilePushTokensInput, Prisma.UserUpdateWithoutMobilePushTokensInput>, Prisma.UserUncheckedUpdateWithoutMobilePushTokensInput>
+}
+
 export type UserCreateNestedOneWithoutEmailDeliveriesInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutEmailDeliveriesInput, Prisma.UserUncheckedCreateWithoutEmailDeliveriesInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutEmailDeliveriesInput
@@ -811,6 +832,7 @@ export type UserCreateWithoutCandidateProfileInput = {
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
@@ -839,6 +861,7 @@ export type UserUncheckedCreateWithoutCandidateProfileInput = {
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -883,6 +906,7 @@ export type UserUpdateWithoutCandidateProfileInput = {
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
@@ -911,6 +935,7 @@ export type UserUncheckedUpdateWithoutCandidateProfileInput = {
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -939,6 +964,7 @@ export type UserCreateWithoutRecruiterProfileInput = {
   candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
@@ -967,6 +993,7 @@ export type UserUncheckedCreateWithoutRecruiterProfileInput = {
   candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -1011,6 +1038,7 @@ export type UserUpdateWithoutRecruiterProfileInput = {
   candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
@@ -1039,6 +1067,7 @@ export type UserUncheckedUpdateWithoutRecruiterProfileInput = {
   candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -1067,6 +1096,7 @@ export type UserCreateWithoutNotificationsInput = {
   candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
@@ -1095,6 +1125,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -1139,6 +1170,7 @@ export type UserUpdateWithoutNotificationsInput = {
   candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
@@ -1167,6 +1199,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -1195,6 +1228,7 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
 }
 
@@ -1223,6 +1257,7 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedCreateNestedManyWithoutUserInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
 }
 
@@ -1267,6 +1302,7 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
 }
 
@@ -1295,6 +1331,139 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutMobilePushTokensInput = {
+  id?: string
+  name: string
+  email: string
+  password?: string | null
+  role?: $Enums.Role
+  status?: $Enums.UserStatus
+  authProvider?: $Enums.AuthProvider
+  emailVerified?: boolean
+  needPasswordChange?: boolean
+  githubId?: string | null
+  githubToken?: string | null
+  googleId?: string | null
+  imageUrl?: string
+  imagePublicId?: string
+  isAssessmentBanned?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  candidateProfile?: Prisma.CandidateProfileCreateNestedOneWithoutUserInput
+  recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutMobilePushTokensInput = {
+  id?: string
+  name: string
+  email: string
+  password?: string | null
+  role?: $Enums.Role
+  status?: $Enums.UserStatus
+  authProvider?: $Enums.AuthProvider
+  emailVerified?: boolean
+  needPasswordChange?: boolean
+  githubId?: string | null
+  githubToken?: string | null
+  googleId?: string | null
+  imageUrl?: string
+  imagePublicId?: string
+  isAssessmentBanned?: boolean
+  isDeleted?: boolean
+  deletedAt?: Date | string | null
+  jobRecommendationEmailsEnabled?: boolean
+  lastJobDigestSentAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  candidateProfile?: Prisma.CandidateProfileUncheckedCreateNestedOneWithoutUserInput
+  recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  emailDeliveries?: Prisma.EmailDeliveryUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutMobilePushTokensInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutMobilePushTokensInput, Prisma.UserUncheckedCreateWithoutMobilePushTokensInput>
+}
+
+export type UserUpsertWithoutMobilePushTokensInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutMobilePushTokensInput, Prisma.UserUncheckedUpdateWithoutMobilePushTokensInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutMobilePushTokensInput, Prisma.UserUncheckedCreateWithoutMobilePushTokensInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutMobilePushTokensInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutMobilePushTokensInput, Prisma.UserUncheckedUpdateWithoutMobilePushTokensInput>
+}
+
+export type UserUpdateWithoutMobilePushTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  authProvider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  candidateProfile?: Prisma.CandidateProfileUpdateOneWithoutUserNestedInput
+  recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  emailDeliveries?: Prisma.EmailDeliveryUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutMobilePushTokensInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  authProvider?: Prisma.EnumAuthProviderFieldUpdateOperationsInput | $Enums.AuthProvider
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  needPasswordChange?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  githubId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  githubToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imageUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  imagePublicId?: Prisma.StringFieldUpdateOperationsInput | string
+  isAssessmentBanned?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jobRecommendationEmailsEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastJobDigestSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  candidateProfile?: Prisma.CandidateProfileUncheckedUpdateOneWithoutUserNestedInput
+  recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
   emailDeliveries?: Prisma.EmailDeliveryUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -1324,6 +1493,7 @@ export type UserCreateWithoutEmailDeliveriesInput = {
   recruiterProfile?: Prisma.RecruiterProfileCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutEmailDeliveriesInput = {
@@ -1352,6 +1522,7 @@ export type UserUncheckedCreateWithoutEmailDeliveriesInput = {
   recruiterProfile?: Prisma.RecruiterProfileUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutEmailDeliveriesInput = {
@@ -1396,6 +1567,7 @@ export type UserUpdateWithoutEmailDeliveriesInput = {
   recruiterProfile?: Prisma.RecruiterProfileUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEmailDeliveriesInput = {
@@ -1424,6 +1596,7 @@ export type UserUncheckedUpdateWithoutEmailDeliveriesInput = {
   recruiterProfile?: Prisma.RecruiterProfileUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  mobilePushTokens?: Prisma.MobilePushTokenUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1434,12 +1607,14 @@ export type UserUncheckedUpdateWithoutEmailDeliveriesInput = {
 export type UserCountOutputType = {
   notifications: number
   pushSubscriptions: number
+  mobilePushTokens: number
   emailDeliveries: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
   pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
+  mobilePushTokens?: boolean | UserCountOutputTypeCountMobilePushTokensArgs
   emailDeliveries?: boolean | UserCountOutputTypeCountEmailDeliveriesArgs
 }
 
@@ -1465,6 +1640,13 @@ export type UserCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Ty
  */
 export type UserCountOutputTypeCountPushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.PushSubscriptionWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountMobilePushTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MobilePushTokenWhereInput
 }
 
 /**
@@ -1501,6 +1683,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   recruiterProfile?: boolean | Prisma.User$recruiterProfileArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  mobilePushTokens?: boolean | Prisma.User$mobilePushTokensArgs<ExtArgs>
   emailDeliveries?: boolean | Prisma.User$emailDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
@@ -1583,6 +1766,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   recruiterProfile?: boolean | Prisma.User$recruiterProfileArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  mobilePushTokens?: boolean | Prisma.User$mobilePushTokensArgs<ExtArgs>
   emailDeliveries?: boolean | Prisma.User$emailDeliveriesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1596,6 +1780,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     recruiterProfile: Prisma.$RecruiterProfilePayload<ExtArgs> | null
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
     pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
+    mobilePushTokens: Prisma.$MobilePushTokenPayload<ExtArgs>[]
     emailDeliveries: Prisma.$EmailDeliveryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -2018,6 +2203,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   recruiterProfile<T extends Prisma.User$recruiterProfileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recruiterProfileArgs<ExtArgs>>): Prisma.Prisma__RecruiterProfileClient<runtime.Types.Result.GetResult<Prisma.$RecruiterProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  mobilePushTokens<T extends Prisma.User$mobilePushTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$mobilePushTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MobilePushTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   emailDeliveries<T extends Prisma.User$emailDeliveriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$emailDeliveriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailDeliveryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2545,6 +2731,30 @@ export type User$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.PushSubscriptionScalarFieldEnum | Prisma.PushSubscriptionScalarFieldEnum[]
+}
+
+/**
+ * User.mobilePushTokens
+ */
+export type User$mobilePushTokensArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MobilePushToken
+   */
+  select?: Prisma.MobilePushTokenSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MobilePushToken
+   */
+  omit?: Prisma.MobilePushTokenOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MobilePushTokenInclude<ExtArgs> | null
+  where?: Prisma.MobilePushTokenWhereInput
+  orderBy?: Prisma.MobilePushTokenOrderByWithRelationInput | Prisma.MobilePushTokenOrderByWithRelationInput[]
+  cursor?: Prisma.MobilePushTokenWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MobilePushTokenScalarFieldEnum | Prisma.MobilePushTokenScalarFieldEnum[]
 }
 
 /**

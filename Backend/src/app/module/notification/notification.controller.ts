@@ -114,6 +114,48 @@ const unsubscribePush = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const registerDeviceToken = catchAsync(async (req: Request, res: Response) => {
+  const result = await NotificationService.registerDeviceToken(
+    req.user!.userId,
+    req.body,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Device push token registered successfully.",
+    data: result,
+  });
+});
+
+const unregisterDeviceToken = catchAsync(async (req: Request, res: Response) => {
+  const result = await NotificationService.unregisterDeviceToken(
+    req.user!.userId,
+    req.body?.token,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Device push token removed successfully.",
+    data: result,
+  });
+});
+
+const sendTestNotification = catchAsync(async (req: Request, res: Response) => {
+  const result = await NotificationService.sendTestNotification(
+    req.user!.userId,
+    req.body,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Test notification triggered.",
+    data: result,
+  });
+});
+
 export const NotificationController = {
   listNotifications,
   getUnreadCount,
@@ -123,4 +165,7 @@ export const NotificationController = {
   getPushPublicKey,
   subscribePush,
   unsubscribePush,
+  registerDeviceToken,
+  unregisterDeviceToken,
+  sendTestNotification,
 };

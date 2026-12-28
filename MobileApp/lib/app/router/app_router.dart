@@ -751,21 +751,7 @@ class WelcomeScreen extends ConsumerWidget {
             if (kDebugMode) ...[
               const SizedBox(height: 8),
               OutlinedButton(
-                onPressed: () {
-                  controller.setStateForTesting(
-                    const AuthSignedIn(
-                      TalentGraphUser(
-                        id: 'debug_1',
-                        name: 'Debug User',
-                        email: 'debug@example.com',
-                        role: 'CANDIDATE',
-                        status: 'ACTIVE',
-                        imageUrl: null,
-                        subscriptionPlan: SubscriptionPlan.free,
-                      ),
-                    ),
-                  );
-                },
+                onPressed: () => controller.signInAsDebugCandidate(),
                 child: const Text(AuthStrings.devBypassJobs),
               ),
             ],

@@ -72,6 +72,7 @@ export const ModelName = {
   Transaction: 'Transaction',
   Notification: 'Notification',
   PushSubscription: 'PushSubscription',
+  MobilePushToken: 'MobilePushToken',
   EmailDelivery: 'EmailDelivery',
   BackgroundJob: 'BackgroundJob',
   CandidateComparison: 'CandidateComparison',
@@ -433,6 +434,19 @@ export const PushSubscriptionScalarFieldEnum = {
 } as const
 
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const MobilePushTokenScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  token: 'token',
+  platform: 'platform',
+  deviceId: 'deviceId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MobilePushTokenScalarFieldEnum = (typeof MobilePushTokenScalarFieldEnum)[keyof typeof MobilePushTokenScalarFieldEnum]
 
 
 export const EmailDeliveryScalarFieldEnum = {

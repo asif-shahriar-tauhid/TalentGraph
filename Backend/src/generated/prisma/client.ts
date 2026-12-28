@@ -147,6 +147,11 @@ export type Notification = Prisma.NotificationModel
  */
 export type PushSubscription = Prisma.PushSubscriptionModel
 /**
+ * Model MobilePushToken
+ * 
+ */
+export type MobilePushToken = Prisma.MobilePushTokenModel
+/**
  * Model EmailDelivery
  * 
  */

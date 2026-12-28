@@ -342,6 +342,15 @@ class MockNotificationsRepository implements NotificationsRepository {
       _items[i] = _items[i].copyWith(isRead: true);
     }
   }
+
+  @override
+  Future<void> registerDeviceToken({
+    required String token,
+    required String platform,
+  }) async {}
+
+  @override
+  Future<void> unregisterDeviceToken({required String token}) async {}
 }
 
 class MockCandidateProfileRepository implements CandidateProfileRepository {

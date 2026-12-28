@@ -21,3 +21,9 @@ export interface IPushSubscriptionInput {
   };
   userAgent?: string;
 }
+
+export interface IMobilePushTokenInput {
+  token: string;
+  platform: "ANDROID" | "IOS";
+  deviceId?: string;
+}

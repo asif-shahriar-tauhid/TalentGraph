@@ -11,8 +11,17 @@ typedef SessionSignedInHook = void Function(Ref ref, TalentGraphUser user);
 /// Registry where feature modules register their own sign-out cleanup and
 /// sign-in sync callbacks so auth never imports feature internals.
 class SessionCleanupRegistry {
+  final Map<String, SessionCleanupHook> _preSignOut = {};
   final Map<String, SessionCleanupHook> _cleanups = {};
   final Map<String, SessionSignedInHook> _onSignedIn = {};
+
+  void registerPreSignOut(String id, SessionCleanupHook hook) {
+    _preSignOut[id] = hook;
+  }
+
+  void unregisterPreSignOut(String id) {
+    _preSignOut.remove(id);
+  }
 
   void registerCleanup(String id, SessionCleanupHook hook) {
     _cleanups[id] = hook;
@@ -28,6 +37,16 @@ class SessionCleanupRegistry {
 
   void unregisterOnSignedIn(String id) {
     _onSignedIn.remove(id);
+  }
+
+  Future<void> runPreSignOut(Ref ref) async {
+    for (final hook in _preSignOut.values.toList()) {
+      try {
+        await hook(ref);
+      } catch (e) {
+        debugPrint('SessionCleanupRegistry pre-sign-out error: ${e.runtimeType}');
+      }
+    }
   }
 
   Future<void> runCleanups(Ref ref) async {
@@ -103,6 +122,10 @@ class SessionController extends Notifier<int> {
     String? notice,
     required bool revokeOnServer,
   }) async {
+    // Run pre-sign-out hooks before advancing session or clearing JWTs so
+    // authenticated unregister calls (e.g. FCM device token) still have a Bearer token.
+    await ref.read(sessionCleanupRegistryProvider).runPreSignOut(ref);
+
     state = state + 1;
     final auth = ref.read(authControllerProvider.notifier);
     auth.dioClient.advanceSession();

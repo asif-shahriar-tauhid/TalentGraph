@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -10,6 +12,7 @@ import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/session_controller.dart';
+import 'package:talentgraph/features/notifications/data/push_notification_service.dart';
 import 'package:talentgraph/features/profile/presentation/candidate_profile_controller.dart';
 import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
 import 'package:talentgraph/features/subscription/subscription_controller.dart';
@@ -53,6 +56,16 @@ SessionCleanupRegistry createAppSessionCleanupRegistry({
     ref.invalidate(candidateProfileProvider);
   });
 
+  registry.registerOnSignedIn('push_notifications', (ref, user) {
+    unawaited(
+      ref.read(pushNotificationServiceProvider).syncTokenForSignedInUser(),
+    );
+  });
+
+  registry.registerPreSignOut('push_notifications', (ref) async {
+    await ref.read(pushNotificationServiceProvider).unregisterCurrentToken();
+  });
+
   return registry;
 }
 
@@ -88,6 +101,12 @@ Future<ProviderContainer> bootstrapAppContainer({
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final container = await bootstrapAppContainer();
+
+  try {
+    await container.read(pushNotificationServiceProvider).init();
+  } catch (e) {
+    debugPrint('[Push] Initialization failed: $e');
+  }
 
   runApp(
     UncontrolledProviderScope(
