@@ -19,8 +19,16 @@ import {
   useAssessmentTemplateById,
   useCreateJob,
   useMyCompany,
+  usePaymentEntitlements,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
+import {
+  formatJobQuotaErrorMessage,
+  getCompanyQuotaState,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
 import { useAuth } from "@/providers/authProvider";
+import JobQuotaAlert from "./JobQuotaAlert";
 import {
   clearJobWizardDraft,
   EMPTY_JOB_WIZARD_DRAFT,
@@ -38,7 +46,12 @@ export default function JobPreviewView() {
   const router = useRouter();
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
+  const { data: entitlementsRes } = usePaymentEntitlements(Boolean(user));
   const { mutate: createJob, isPending: isCreating } = useCreateJob();
+  const [submitError, setSubmitError] = useState<{
+    isQuota: boolean;
+    message: string;
+  } | null>(null);
   const [draft] = useState<JobWizardDraft>(
     () => loadJobWizardDraft() ?? EMPTY_JOB_WIZARD_DRAFT,
   );
@@ -71,11 +84,13 @@ export default function JobPreviewView() {
 
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isVerified = company?.verificationStatus === "VERIFIED";
+  const quotaState = getCompanyQuotaState(entitlementsRes?.data);
   const hasBasics =
     draft.title.trim().length >= 3 && draft.description.trim().length >= 20;
   const hasSkills = draft.skills.length > 0;
 
   const submitJob = (status: "DRAFT" | "ACTIVE") => {
+    setSubmitError(null);
     createJob(
       {
         title: draft.title.trim(),
@@ -100,6 +115,15 @@ export default function JobPreviewView() {
         onSuccess: () => {
           clearJobWizardDraft();
           router.push("/recruiter/jobs");
+        },
+        onError: (error: unknown) => {
+          const isQuota = isJobQuotaExceededError(error);
+          setSubmitError({
+            isQuota,
+            message: isQuota
+              ? formatJobQuotaErrorMessage(error)
+              : getApiErrorMessage(error, "Failed to save job opening."),
+          });
         },
       },
     );
@@ -145,6 +169,28 @@ export default function JobPreviewView() {
           </button>
         </div>
       </header>
+
+      {submitError?.isQuota ? (
+        <JobQuotaAlert
+          variant="error"
+          message={submitError.message}
+          showDraftHint
+          onDismiss={() => setSubmitError(null)}
+        />
+      ) : submitError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-xs text-red-900 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-100"
+        >
+          {submitError.message}
+        </div>
+      ) : quotaState.isExhausted && quotaState.summaryMessage ? (
+        <JobQuotaAlert
+          variant="warning"
+          message={quotaState.summaryMessage}
+          showDraftHint
+        />
+      ) : null}
 
       {!isVerified && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">

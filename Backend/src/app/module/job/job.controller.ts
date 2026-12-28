@@ -109,6 +109,24 @@ const updateJob = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const updateJobAssessment = catchAsync(async (req: Request, res: Response) => {
+  const result = await JobService.updateJobAssessment(
+    req.user!.userId,
+    req.params.jobId as string,
+    req.body,
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message:
+      result.assessmentId === null
+        ? "Assessment detached from job successfully."
+        : "Job assessment updated successfully.",
+    data: result,
+  });
+});
+
 const deleteOrArchiveJob = catchAsync(async (req: Request, res: Response) => {
   const result = await JobService.deleteOrArchiveJob(
     req.user!.userId,
@@ -163,6 +181,7 @@ export const JobController = {
   getRecruiterJobs,
   getRecruiterJobById,
   updateJob,
+  updateJobAssessment,
   deleteOrArchiveJob,
   setJobRequirements,
   getJobRequirements,

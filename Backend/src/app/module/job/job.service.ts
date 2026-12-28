@@ -3,6 +3,7 @@ import type {
   ExperienceLevel,
   JobStatus,
   JobType,
+  SubscriptionTier,
   WorkArrangement,
 } from "../../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
@@ -13,6 +14,8 @@ import {
   parseClosesAtInput,
 } from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
+import { NotificationService } from "../notification/notification.service";
+import { getSoftActiveJobLimit } from "../payment/payment.plans";
 import { syncExpiredSubscriptionsForCompany } from "../payment/payment.service";
 import {
   extractSkillsDeterministically,
@@ -24,10 +27,13 @@ import {
 } from "./job.helpers";
 import type {
   ICreateJobPayload,
+  IJobAssessmentSummary,
   IParseJDPayload,
   IPublicJobFilter,
   IRecruiterJobFilter,
   ISetJobRequirementsPayload,
+  IUpdateJobAssessmentPayload,
+  IUpdateJobAssessmentResult,
   IUpdateJobPayload,
 } from "./job.interface";
 
@@ -110,6 +116,38 @@ const parseEnumFilter = <T extends string>(
   return [...unique];
 };
 
+const JOB_ASSESSMENT_SUMMARY_SELECT = {
+  id: true,
+  title: true,
+  description: true,
+  overallDurationSecs: true,
+  startsAt: true,
+  endsAt: true,
+  _count: { select: { questions: true } },
+} as const;
+
+const formatAssessmentSummary = (template: {
+  id: string;
+  title: string;
+  description: string;
+  overallDurationSecs: number;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  _count?: { questions: number };
+}): IJobAssessmentSummary => {
+  const questionCount = template._count?.questions ?? 0;
+  return {
+    id: template.id,
+    title: template.title,
+    description: template.description,
+    overallDurationSecs: template.overallDurationSecs,
+    startsAt: template.startsAt,
+    endsAt: template.endsAt,
+    questionCount,
+    _count: { questions: questionCount },
+  };
+};
+
 const JOB_DETAIL_INCLUDE = {
   company: {
     select: {
@@ -122,15 +160,7 @@ const JOB_DETAIL_INCLUDE = {
     },
   },
   assessment: {
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      overallDurationSecs: true,
-      startsAt: true,
-      endsAt: true,
-      _count: { select: { questions: true } },
-    },
+    select: JOB_ASSESSMENT_SUMMARY_SELECT,
   },
   requirements: {
     include: {
@@ -220,15 +250,14 @@ const enforcePublishGate = (
   }
 };
 
-const PAY_PER_JOB_NO_CREDITS_MESSAGE =
-  "No active Pay-Per-Job slot credits remaining. Purchase a credit or upgrade your plan to publish.";
+type TransactionClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
-const consumePayPerJobCreditIfApplicable = async (
-  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+const findUsablePayPerJobCreditSubscription = async (
+  tx: TransactionClient,
   companyId: string,
   now: Date,
 ) => {
-  const creditSub = await tx.subscription.findFirst({
+  return tx.subscription.findFirst({
     where: {
       companyId,
       tier: "PAY_PER_JOB",
@@ -239,23 +268,79 @@ const consumePayPerJobCreditIfApplicable = async (
     orderBy: { currentPeriodEnd: "asc" },
     select: { id: true },
   });
-  if (!creditSub) {
-    throw new AppError(httpStatus.PAYMENT_REQUIRED, PAY_PER_JOB_NO_CREDITS_MESSAGE);
+};
+
+const enforceActiveJobQuota = async (
+  tx: TransactionClient,
+  companyId: string,
+  subscriptionTier: SubscriptionTier | undefined | null,
+  now: Date,
+): Promise<{ creditSubscriptionId: string | null }> => {
+  const tier = subscriptionTier ?? "FREE";
+
+  if (tier === "PAY_PER_JOB") {
+    const creditSub = await findUsablePayPerJobCreditSubscription(
+      tx,
+      companyId,
+      now,
+    );
+    if (!creditSub) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "Job posting quota exhausted: you have 0 Pay Per Job credits remaining. Purchase a job credit or upgrade your plan in Billing & Plans to publish more openings.",
+      );
+    }
+    return { creditSubscriptionId: creditSub.id };
   }
 
-  const res = await tx.subscription.updateMany({
+  const activeLimit = getSoftActiveJobLimit(tier);
+  if (activeLimit === null) {
+    return { creditSubscriptionId: null };
+  }
+
+  const activeJobsCount = await tx.job.count({
+    where: { companyId, status: "ACTIVE" },
+  });
+  if (activeJobsCount < activeLimit) {
+    return { creditSubscriptionId: null };
+  }
+
+  const stackedCreditSub = await findUsablePayPerJobCreditSubscription(
+    tx,
+    companyId,
+    now,
+  );
+  if (stackedCreditSub) {
+    return { creditSubscriptionId: stackedCreditSub.id };
+  }
+
+  throw new AppError(
+    httpStatus.FORBIDDEN,
+    `Job posting quota exhausted: your ${tier} plan allows up to ${activeLimit} concurrent active jobs (${activeJobsCount}/${activeLimit} active). Archive an existing job or upgrade your plan in Billing & Plans to publish more openings.`,
+  );
+};
+
+const consumePayPerJobCreditById = async (
+  tx: TransactionClient,
+  companyId: string,
+  creditSubscriptionId: string,
+  now: Date,
+) => {
+  const decremented = await tx.subscription.updateMany({
     where: {
-      id: creditSub.id,
+      id: creditSubscriptionId,
       status: "ACTIVE",
       currentPeriodEnd: { gt: now },
       jobSlotCreditsRemaining: { gt: 0 },
     },
     data: { jobSlotCreditsRemaining: { decrement: 1 } },
   });
-  if (res.count === 0) {
-    throw new AppError(httpStatus.PAYMENT_REQUIRED, PAY_PER_JOB_NO_CREDITS_MESSAGE);
+  if (decremented.count === 0) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Job posting quota exhausted: you have 0 Pay Per Job credits remaining. Purchase a job credit or upgrade your plan in Billing & Plans to publish more openings.",
+    );
   }
-
   await syncExpiredSubscriptionsForCompany(companyId, now, tx);
 };
 
@@ -311,10 +396,31 @@ const createJob = async (
       : {}),
   };
 
-  if (targetStatus === "ACTIVE" && recruiter.company.subscriptionTier === "PAY_PER_JOB") {
+  const tier = recruiter.company.subscriptionTier ?? "FREE";
+  const needsQuotaCheck =
+    targetStatus === "ACTIVE" &&
+    (tier === "PAY_PER_JOB" || getSoftActiveJobLimit(tier) !== null);
+
+  if (needsQuotaCheck) {
     return prisma.$transaction(async (tx) => {
-      const created = await tx.job.create({ data: jobData, include: JOB_DETAIL_INCLUDE });
-      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, now);
+      const { creditSubscriptionId } = await enforceActiveJobQuota(
+        tx,
+        recruiter.companyId,
+        tier,
+        now,
+      );
+      const created = await tx.job.create({
+        data: jobData,
+        include: JOB_DETAIL_INCLUDE,
+      });
+      if (creditSubscriptionId) {
+        await consumePayPerJobCreditById(
+          tx,
+          recruiter.companyId,
+          creditSubscriptionId,
+          now,
+        );
+      }
       return created;
     });
   }
@@ -531,8 +637,24 @@ const getRecruiterJobs = async (userId: string, filters: IRecruiterJobFilter) =>
     prisma.job.count({ where }),
   ]);
 
+  const attemptCountByJobId = new Map<string, number>();
+  if (jobs.length > 0) {
+    const jobIds = jobs.map((job) => job.id);
+    const attempts = await prisma.assessmentAttempt.findMany({
+      where: { application: { jobId: { in: jobIds } } },
+      select: { application: { select: { jobId: true } } },
+    });
+    for (const attempt of attempts) {
+      const jId = attempt.application.jobId;
+      attemptCountByJobId.set(jId, (attemptCountByJobId.get(jId) ?? 0) + 1);
+    }
+  }
+
   return {
-    jobs,
+    jobs: jobs.map((job) => ({
+      ...job,
+      assessmentAttemptCount: attemptCountByJobId.get(job.id) ?? 0,
+    })),
     meta: {
       page,
       limit,
@@ -553,7 +675,11 @@ const getRecruiterJobById = async (userId: string, jobId: string) => {
     throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
   }
 
-  return job;
+  const assessmentAttemptCount = await prisma.assessmentAttempt.count({
+    where: { application: { jobId: job.id } },
+  });
+
+  return { ...job, assessmentAttemptCount };
 };
 
 const updateJob = async (
@@ -628,6 +754,17 @@ const updateJob = async (
       }
     }
 
+    const isTransitioningToActive =
+      existing.status !== "ACTIVE" && payload.status === "ACTIVE";
+    const quotaResult = isTransitioningToActive
+      ? await enforceActiveJobQuota(
+          tx,
+          recruiter.companyId,
+          recruiter.company.subscriptionTier,
+          now,
+        )
+      : null;
+
     const updatedJob = await tx.job.update({
       where: { id: existing.id },
       data: {
@@ -660,18 +797,255 @@ const updateJob = async (
       include: JOB_DETAIL_INCLUDE,
     });
 
-    if (
-      existing.status !== "ACTIVE" &&
-      payload.status === "ACTIVE" &&
-      recruiter.company.subscriptionTier === "PAY_PER_JOB"
-    ) {
-      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, now);
+    if (quotaResult?.creditSubscriptionId) {
+      await consumePayPerJobCreditById(
+        tx,
+        recruiter.companyId,
+        quotaResult.creditSubscriptionId,
+        now,
+      );
     }
 
     return updatedJob;
   });
 
   return updated;
+};
+
+const updateJobAssessment = async (
+  userId: string,
+  jobId: string,
+  payload: IUpdateJobAssessmentPayload,
+  deps?: { clock?: Clock },
+): Promise<IUpdateJobAssessmentResult> => {
+  const recruiter = await prisma.recruiterProfile.findUnique({
+    where: { userId },
+    select: { id: true, companyId: true },
+  });
+
+  if (!recruiter || !recruiter.companyId) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You must be linked to a company profile before managing job assessments.",
+    );
+  }
+
+  const now = (deps?.clock ?? systemClock).now();
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    const lockedRows = await tx.$queryRaw<
+      Array<{
+        id: string;
+        companyId: string;
+        title: string;
+        status: JobStatus;
+        assessmentId: string | null;
+      }>
+    >`
+      SELECT "id", "companyId", "title", "status"::text AS "status", "assessmentId"
+      FROM "Job"
+      WHERE "id" = ${jobId}
+      FOR UPDATE
+    `;
+
+    const lockedJob = lockedRows[0];
+    if (!lockedJob) {
+      throw new AppError(httpStatus.NOT_FOUND, "Job opening not found.");
+    }
+    if (lockedJob.companyId !== recruiter.companyId) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "You do not have permission to manage assessments for this job.",
+      );
+    }
+
+    if (lockedJob.status !== "ACTIVE" && lockedJob.status !== "DRAFT") {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Assessments can only be attached or updated on active or draft jobs.",
+      );
+    }
+
+    if (payload.assessmentId === lockedJob.assessmentId) {
+      let assessment: IJobAssessmentSummary | null = null;
+      if (lockedJob.assessmentId !== null) {
+        const existingTemplate = await tx.assessmentTemplate.findUnique({
+          where: { id: lockedJob.assessmentId },
+          select: JOB_ASSESSMENT_SUMMARY_SELECT,
+        });
+        if (existingTemplate) {
+          assessment = formatAssessmentSummary(existingTemplate);
+        }
+      }
+
+      return {
+        jobId: lockedJob.id,
+        jobTitle: lockedJob.title,
+        assessmentId: lockedJob.assessmentId,
+        assessment,
+        promotedApplicantCount: 0,
+        revertedApplicantCount: 0,
+        recipientUserIds: [] as string[],
+      };
+    }
+
+    const attemptCount = await tx.assessmentAttempt.count({
+      where: { application: { jobId: lockedJob.id } },
+    });
+    if (attemptCount > 0) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Cannot change or detach the assessment once candidates have started taking it.",
+      );
+    }
+
+    if (payload.assessmentId !== null) {
+      const template = await tx.assessmentTemplate.findUnique({
+        where: { id: payload.assessmentId },
+        select: {
+          id: true,
+          companyId: true,
+          title: true,
+          description: true,
+          overallDurationSecs: true,
+          startsAt: true,
+          endsAt: true,
+          _count: { select: { questions: true } },
+        },
+      });
+      if (!template) {
+        throw new AppError(httpStatus.NOT_FOUND, "Assessment template not found.");
+      }
+      if (template.companyId !== recruiter.companyId) {
+        throw new AppError(
+          httpStatus.FORBIDDEN,
+          "You do not have permission to attach an assessment template from another company.",
+        );
+      }
+      if ((template._count?.questions ?? 0) < 1) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "Assessment template must contain at least one question before it can be attached to a job.",
+        );
+      }
+      if (
+        lockedJob.status === "ACTIVE" &&
+        template.endsAt &&
+        new Date(template.endsAt).getTime() <= now.getTime()
+      ) {
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          "Cannot attach an assessment whose schedule window has already ended. Update its start time or create a new assessment.",
+        );
+      }
+
+      await tx.job.update({
+        where: { id: lockedJob.id },
+        data: { assessmentId: payload.assessmentId },
+      });
+
+      let promotedApplicantCount = 0;
+      const recipientUserIdSet = new Set<string>();
+
+      if (lockedJob.status === "ACTIVE") {
+        const eligibleApps = await tx.application.findMany({
+          where: {
+            jobId: lockedJob.id,
+            status: { in: ["APPLIED", "ASSESSMENT_PENDING"] },
+          },
+          select: {
+            id: true,
+            status: true,
+            candidate: { select: { userId: true } },
+          },
+        });
+
+        const appliedIds: string[] = [];
+        for (const app of eligibleApps) {
+          if (app.status === "APPLIED") {
+            appliedIds.push(app.id);
+          }
+          if (app.candidate?.userId) {
+            recipientUserIdSet.add(app.candidate.userId);
+          }
+        }
+
+        if (appliedIds.length > 0) {
+          const promoted = await tx.application.updateMany({
+            where: {
+              id: { in: appliedIds },
+              status: "APPLIED",
+            },
+            data: { status: "ASSESSMENT_PENDING" },
+          });
+          promotedApplicantCount = promoted.count;
+        }
+      }
+
+      return {
+        jobId: lockedJob.id,
+        jobTitle: lockedJob.title,
+        assessmentId: payload.assessmentId,
+        assessment: formatAssessmentSummary(template),
+        promotedApplicantCount,
+        revertedApplicantCount: 0,
+        recipientUserIds: [...recipientUserIdSet],
+      };
+    }
+
+    await tx.job.update({
+      where: { id: lockedJob.id },
+      data: { assessmentId: null },
+    });
+
+    const reverted = await tx.application.updateMany({
+      where: {
+        jobId: lockedJob.id,
+        status: "ASSESSMENT_PENDING",
+      },
+      data: { status: "APPLIED" },
+    });
+
+    return {
+      jobId: lockedJob.id,
+      jobTitle: lockedJob.title,
+      assessmentId: null,
+      assessment: null,
+      promotedApplicantCount: 0,
+      revertedApplicantCount: reverted.count,
+      recipientUserIds: [] as string[],
+    };
+  });
+
+  let notifiedApplicantCount = 0;
+  if (txResult.recipientUserIds.length > 0) {
+    try {
+      await NotificationService.sendMany(
+        txResult.recipientUserIds.map((recipientUserId) => ({
+          userId: recipientUserId,
+          category: "ASSESSMENT",
+          title: "Assessment Scheduled",
+          message: `An assessment has been scheduled for ${txResult.jobTitle}. Check the Assessment Center on web or mobile for schedule details.`,
+          targetUrl: "/candidate/assessments",
+        })),
+      );
+      notifiedApplicantCount = txResult.recipientUserIds.length;
+    } catch (err) {
+      console.error(
+        "[JobService] Failed to send assessment scheduled notifications:",
+        err,
+      );
+    }
+  }
+
+  return {
+    jobId: txResult.jobId,
+    assessmentId: txResult.assessmentId,
+    assessment: txResult.assessment,
+    promotedApplicantCount: txResult.promotedApplicantCount,
+    revertedApplicantCount: txResult.revertedApplicantCount,
+    notifiedApplicantCount,
+  };
 };
 
 const deleteOrArchiveJob = async (userId: string, jobId: string) => {
@@ -838,6 +1212,7 @@ export const JobService = {
   getRecruiterJobs,
   getRecruiterJobById,
   updateJob,
+  updateJobAssessment,
   deleteOrArchiveJob,
   setJobRequirements,
   getJobRequirements,

@@ -1,4 +1,7 @@
-import type { IntegrityReviewVerdict } from "../../../generated/prisma/client";
+import type {
+  IntegrityReviewVerdict,
+  SubscriptionTier,
+} from "../../../generated/prisma/client";
 
 export interface IMcqOption {
   id: string;
@@ -86,4 +89,49 @@ export interface IReviewAttemptPayload {
 
 export interface IPublishScorePayload {
   publish: boolean;
+}
+
+export type AiQuestionDifficulty = "EASY" | "MEDIUM" | "HARD" | "MIXED";
+
+export interface IAiQuizLimitsResponse {
+  subscriptionTier: SubscriptionTier;
+  isPaidTier: boolean;
+  maxQuestions: number;
+  freeTierMaxQuestions: number;
+  paidTierMaxQuestions: number;
+  defaultMarksPerQuestion: number;
+  defaultTimeLimitSecs: number;
+}
+
+export interface IAiGenerateQuestionsPayload {
+  prompt: string;
+  questionCount: number;
+  difficulty?: AiQuestionDifficulty;
+  marksPerQuestion?: number;
+  defaultTimeLimitSecs?: number;
+  jobId?: string;
+}
+
+export interface IGeneratedMcqQuestion {
+  text: string;
+  timeLimitSecs: number;
+  options: Array<{
+    text: string;
+    marks: number;
+  }>;
+}
+
+export interface IAiGenerateQuestionsResponse {
+  questions: IGeneratedMcqQuestion[];
+  meta: {
+    subscriptionTier: SubscriptionTier;
+    isPaidTier: boolean;
+    maxQuestions: number;
+    requestedCount: number;
+    generatedCount: number;
+    difficulty: AiQuestionDifficulty;
+    marksPerQuestion: number;
+    provider: string;
+    model: string;
+  };
 }

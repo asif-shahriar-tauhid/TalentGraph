@@ -334,12 +334,38 @@ const publishTemplateScores = catchAsync(async (req: Request, res: Response) => 
   });
 });
 
+// ─── AI Quiz Generator ────────────────────────────────────────────────────────
+
+const getAiQuestionLimits = catchAsync(async (req: Request, res: Response) => {
+  const result = await AssessmentService.getAiQuestionLimits(req.user!.userId);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "AI question generation limits fetched successfully.",
+    data: result,
+  });
+});
+
+const generateAiQuestions = catchAsync(async (req: Request, res: Response) => {
+  const result = await AssessmentService.generateAiQuestions(req.user!.userId, req.body);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.OK,
+    message: "AI assessment questions generated successfully.",
+    data: result,
+  });
+});
+
 export const AssessmentController = {
   createTemplate,
   listCompanyTemplates,
   getTemplateById,
   updateTemplate,
   deleteTemplate,
+  getAiQuestionLimits,
+  generateAiQuestions,
   startAssessment,
   submitAnswer,
   uploadCameraSnapshot,

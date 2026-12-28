@@ -51,7 +51,7 @@ router.post(
 
 router.get(
   "/sub-recruiters",
-  auth("RECRUITER"),
+  auth("RECRUITER", "SUB_RECRUITER"),
   UserController.getMySubRecruiters,
 );
 

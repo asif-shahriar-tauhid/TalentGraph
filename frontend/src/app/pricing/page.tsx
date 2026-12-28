@@ -23,18 +23,33 @@ const recruiterPlans = [
     price: "৳2,000",
     cadence: "per month",
     description: "Foundational hiring tools for small engineering teams.",
+    features: [
+      "Up to 2 concurrent active jobs (soft limit)",
+      "AI Quiz Generator (up to 20 questions per assessment)",
+      "30-day prepaid cycle via bKash",
+    ],
   },
   {
     name: "Recruiter Growth",
     price: "৳5,000",
     cadence: "per month",
     description: "Higher-throughput candidate evaluation for scaling teams.",
+    features: [
+      "Up to 10 concurrent active jobs (soft limit)",
+      "AI Quiz Generator (up to 20 questions per assessment)",
+      "30-day prepaid cycle via bKash",
+    ],
   },
   {
     name: "Pay Per Job Campaign",
     price: "৳2,500",
     cadence: "per opening",
     description: "A one-time hiring campaign without a recurring subscription.",
+    features: [
+      "1 job opening campaign credit (60-day window)",
+      "AI Quiz Generator (up to 20 questions per assessment)",
+      "One-time prepaid credit via bKash",
+    ],
   },
 ];
 
@@ -84,12 +99,19 @@ export default function PricingPage() {
         </section>
 
         <section aria-labelledby="recruiter-plans-title" className="space-y-5">
-          <h2
-            className="text-xl font-semibold tracking-tight"
-            id="recruiter-plans-title"
-          >
-            Recruiter plans
-          </h2>
+          <div className="space-y-1.5">
+            <h2
+              className="text-xl font-semibold tracking-tight"
+              id="recruiter-plans-title"
+            >
+              Recruiter plans
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+              Free recruiter workspaces include AI Quiz Generator (up to 10
+              questions per assessment). Paid plans unlock up to 20
+              AI-generated questions per assessment.
+            </p>
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
             {recruiterPlans.map((plan) => (
               <article
@@ -103,9 +125,20 @@ export default function PricingPage() {
                     {plan.cadence}
                   </span>
                 </p>
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                <p className="mt-3 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
                   {plan.description}
                 </p>
+                <ul className="mt-4 flex-1 space-y-2 border-t border-zinc-200 pt-4 text-xs text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+                  {plan.features.map((feature) => (
+                    <li className="flex items-start gap-2" key={feature}>
+                      <span
+                        aria-hidden="true"
+                        className="mt-1 size-1.5 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                      />
+                      <span className="min-w-0 break-words">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
               </article>
             ))}
           </div>

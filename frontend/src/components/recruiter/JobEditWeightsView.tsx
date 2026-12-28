@@ -2,8 +2,12 @@
 
 import {
   ArrowLeft,
+  CalendarClock,
   Check,
+  ClipboardList,
+  Clock,
   LoaderCircle,
+  Lock,
   Plus,
   Save,
   Search,
@@ -14,12 +18,20 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   useMyCompany,
+  usePaymentEntitlements,
   useRecruiterJobById,
   useSearchSkills,
   useSetJobRequirements,
   useUpdateJob,
 } from "@/hooks";
+import { getApiErrorMessage } from "@/hooks/hookUtils";
+import {
+  formatJobQuotaErrorMessage,
+  getCompanyQuotaState,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
 import { useAuth } from "@/providers/authProvider";
+import JobQuotaAlert from "./JobQuotaAlert";
 import type {
   CanonicalSkill,
   ExperienceLevel,
@@ -27,8 +39,11 @@ import type {
   JobType,
   WorkArrangement,
 } from "@/types";
+import JobAssessmentManagerModal from "./JobAssessmentManagerModal";
 import {
   clampSkillWeight,
+  formatAssessmentDuration,
+  formatAssessmentWindow,
   formatLocalDateInputValue,
   normalizeSkillWeightsProportionally,
   sanitizeSkillWeightInput,
@@ -56,6 +71,7 @@ const quietButtonClass =
 export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const { user } = useAuth();
   const { data: companyRes } = useMyCompany(Boolean(user));
+  const { data: entitlementsRes } = usePaymentEntitlements(Boolean(user));
   const { data: jobRes, isLoading, isError } = useRecruiterJobById(
     jobId,
     Boolean(user),
@@ -64,7 +80,12 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const { mutate: saveRequirements, isPending: isSavingReqs } =
     useSetJobRequirements();
 
+  const [saveError, setSaveError] = useState<{
+    isQuota: boolean;
+    message: string;
+  } | null>(null);
   const [skillSearch, setSkillSearch] = useState("");
+  const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
   const { data: skillsRes } = useSearchSkills({
     q: skillSearch.trim() || undefined,
     limit: 12,
@@ -74,6 +95,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isVerified = company?.verificationStatus === "VERIFIED";
   const minClosingDate = formatLocalDateInputValue();
+  const quotaState = getCompanyQuotaState(entitlementsRes?.data);
 
   const [metaOverrides, setMetaOverrides] = useState<{
     title?: string;
@@ -173,6 +195,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   };
 
   const handleSaveMetadata = () => {
+    setSaveError(null);
     updateJob(
       {
         jobId,
@@ -189,6 +212,15 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
       },
       {
         onSuccess: () => setMetaOverrides(null),
+        onError: (error: unknown) => {
+          const isQuota = isJobQuotaExceededError(error);
+          setSaveError({
+            isQuota,
+            message: isQuota
+              ? formatJobQuotaErrorMessage(error)
+              : getApiErrorMessage(error, "Could not update job opening."),
+          });
+        },
       },
     );
   };
@@ -288,6 +320,30 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
           </Link>
         </div>
       </header>
+
+      {saveError?.isQuota ? (
+        <JobQuotaAlert
+          variant="error"
+          message={saveError.message}
+          showDraftHint
+          onDismiss={() => setSaveError(null)}
+        />
+      ) : saveError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-xs text-red-900 dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-100"
+        >
+          {saveError.message}
+        </div>
+      ) : job.status !== "ACTIVE" &&
+        quotaState.isExhausted &&
+        quotaState.summaryMessage ? (
+        <JobQuotaAlert
+          variant="warning"
+          message={quotaState.summaryMessage}
+          showDraftHint
+        />
+      ) : null}
 
       <section className={`${panelClass} space-y-4`}>
         <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-white/10">
@@ -452,6 +508,112 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
       <section className={`${panelClass} space-y-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
           <div className="flex items-center gap-2">
+            <ClipboardList className="size-4 text-[#F97316]" />
+            <div>
+              <h2 className="text-base font-bold text-[#090D16] dark:text-white">
+                Assessment
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-zinc-400">
+                Attach, switch, or detach a scheduled MCQ assessment for this
+                job opening.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsAssessmentModalOpen(true)}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold text-[#18181B] transition-colors hover:bg-[#EA580C]"
+          >
+            <ClipboardList className="size-3.5" />
+            {job.assessmentId ? "Manage Assessment" : "Attach Assessment"}
+          </button>
+        </div>
+
+        {(job.assessmentAttemptCount ?? 0) > 0 && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200"
+          >
+            <Lock
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300"
+            />
+            <span>
+              <strong>
+                Assessment locked — candidates have already started taking this
+                exam
+              </strong>{" "}
+              ({job.assessmentAttemptCount}{" "}
+              {job.assessmentAttemptCount === 1 ? "attempt" : "attempts"}{" "}
+              recorded).
+            </span>
+          </div>
+        )}
+
+        {job.status !== "ACTIVE" && job.status !== "DRAFT" && (
+          <p className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-slate-700 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300">
+            Assessments can only be attached or changed on Active or Draft jobs.
+          </p>
+        )}
+
+        {job.assessmentId ? (
+          <div className="rounded-lg border border-emerald-300 bg-emerald-50/70 p-3.5 text-xs text-emerald-950 dark:border-emerald-500/40 dark:bg-emerald-950/25 dark:text-emerald-100">
+            <div className="flex flex-wrap items-center gap-2">
+              <Check className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span className="text-sm font-bold">
+                {job.assessment?.title ?? "Attached Assessment"}
+              </span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-emerald-900 dark:text-emerald-200">
+              {(() => {
+                const count =
+                  job.assessment?.questionCount ??
+                  job.assessment?._count?.questions ??
+                  0;
+                return count > 0 ? (
+                  <span>
+                    <strong>{count}</strong>{" "}
+                    {count === 1 ? "question" : "questions"}
+                  </span>
+                ) : null;
+              })()}
+              {job.assessment?.overallDurationSecs ? (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3.5 shrink-0" />
+                  {formatAssessmentDuration(job.assessment.overallDurationSecs)}
+                </span>
+              ) : null}
+              {(() => {
+                const windowLabel = formatAssessmentWindow(
+                  job.assessment?.startsAt,
+                  job.assessment?.endsAt,
+                );
+                return windowLabel ? (
+                  <span className="inline-flex items-center gap-1 font-medium">
+                    <CalendarClock className="size-3.5 shrink-0 text-[#F97316]" />
+                    {windowLabel}
+                  </span>
+                ) : null;
+              })()}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-slate-700 dark:border-white/10 dark:bg-[#0B0C0E] dark:text-zinc-300">
+            <p className="font-semibold text-[#090D16] dark:text-white">
+              No assessment attached
+            </p>
+            <p className="mt-0.5 text-slate-600 dark:text-zinc-400">
+              Applicants are evaluated using SkillGraph evidence only. Click{" "}
+              <strong>Attach Assessment</strong> to link an existing exam or
+              create a new one.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <section className={`${panelClass} space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
+          <div className="flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-[#F97316]" />
             <div>
               <h2 className="text-base font-bold">
@@ -588,6 +750,20 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
           </div>
         </div>
       </section>
+
+      <JobAssessmentManagerModal
+        isOpen={isAssessmentModalOpen}
+        onClose={() => setIsAssessmentModalOpen(false)}
+        job={{
+          id: job.id,
+          title: job.title,
+          status: job.status,
+          assessmentId: job.assessmentId,
+          assessment: job.assessment,
+          assessmentAttemptCount: job.assessmentAttemptCount,
+          skills: job.requirements.map((r) => r.skill.name),
+        }}
+      />
     </div>
   );
 }

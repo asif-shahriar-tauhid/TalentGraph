@@ -12,17 +12,21 @@ import {
   getPublicJobs,
   getRecruiterJobById,
   getRecruiterJobs,
-  parseJobDescription,
   setJobRequirements,
   updateJob,
+  updateJobAssessment,
 } from "@/api/job.api";
 import { gooeyToast } from "@/components/ui/goey-toaster";
+import {
+  formatJobQuotaErrorMessage,
+  isJobQuotaExceededError,
+} from "@/lib/jobQuota";
 import type {
   CreateJobPayload,
-  ParseJDPayload,
   PublicJobFilter,
   RecruiterJobFilter,
   SetJobRequirementsPayload,
+  UpdateJobAssessmentPayload,
   UpdateJobPayload,
 } from "@/types";
 import { getApiErrorMessage } from "./hookUtils";
@@ -75,26 +79,6 @@ export const useRecruiterJobById = (jobId?: string | null, enabled = true) => {
   });
 };
 
-export const useParseJD = () => {
-  return useMutation({
-    mutationFn: (payload: ParseJDPayload) => parseJobDescription(payload),
-    onSuccess: (response) => {
-      gooeyToast.success("Job Description Parsed", {
-        description:
-          response.message || "Suggested skills and weights extracted.",
-      });
-    },
-    onError: (error: unknown) => {
-      gooeyToast.error("Parsing Failed", {
-        description: getApiErrorMessage(
-          error,
-          "Could not parse job description.",
-        ),
-      });
-    },
-  });
-};
-
 export const useCreateJob = () => {
   const queryClient = useQueryClient();
 
@@ -105,6 +89,7 @@ export const useCreateJob = () => {
       queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
       if (response.data?.status === "ACTIVE") {
         gooeyToast.success("Job Published", {
           description: "Now live for candidates.",
@@ -116,6 +101,12 @@ export const useCreateJob = () => {
       }
     },
     onError: (error: unknown) => {
+      if (isJobQuotaExceededError(error)) {
+        gooeyToast.error("Job Posting Quota Reached", {
+          description: formatJobQuotaErrorMessage(error),
+        });
+        return;
+      }
       gooeyToast.error("Could Not Save Job", {
         description: getApiErrorMessage(error, "Failed to create job opening."),
       });
@@ -144,13 +135,85 @@ export const useUpdateJob = () => {
         queryKey: ["public-job", variables.jobId],
       });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
       gooeyToast.success("Job Updated", {
         description: response.message || "Job opening updated successfully.",
       });
     },
     onError: (error: unknown) => {
+      if (isJobQuotaExceededError(error)) {
+        gooeyToast.error("Job Posting Quota Reached", {
+          description: formatJobQuotaErrorMessage(error),
+        });
+        return;
+      }
       gooeyToast.error("Update Failed", {
         description: getApiErrorMessage(error, "Could not update job opening."),
+      });
+    },
+  });
+};
+
+export const useUpdateJobAssessment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      payload,
+    }: {
+      jobId: string;
+      payload: UpdateJobAssessmentPayload;
+    }) => updateJobAssessment(jobId, payload),
+    onSuccess: (response, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["recruiter-jobs"] });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-job", variables.jobId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
+      queryClient.invalidateQueries({
+        queryKey: ["public-job", variables.jobId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["job-applicants"] });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-template-attempts"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+
+      if (variables.payload.assessmentId === null) {
+        const revertedCount = response.data?.revertedApplicantCount ?? 0;
+        gooeyToast.success("Assessment Detached", {
+          description:
+            revertedCount > 0
+              ? `Assessment detached. Reverted ${revertedCount} pending applicant${revertedCount === 1 ? "" : "s"} to APPLIED.`
+              : response.message || "Assessment detached from job.",
+        });
+        return;
+      }
+
+      const notifiedCount = response.data?.notifiedApplicantCount ?? 0;
+      const attachedTitle = response.data?.assessment?.title;
+      const description =
+        notifiedCount > 0
+          ? `Assessment attached. Notified ${notifiedCount} applicant${notifiedCount === 1 ? "" : "s"}.`
+          : attachedTitle
+            ? `"${attachedTitle}" attached to this job.`
+            : response.message || "Job assessment updated successfully.";
+
+      gooeyToast.success("Assessment Attached", { description });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Assessment Update Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not update job assessment.",
+        ),
       });
     },
   });
@@ -201,6 +264,7 @@ export const useDeleteOrArchiveJob = () => {
       queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
       gooeyToast.success(
         response?.data?.deleted ? "Draft Deleted" : "Job Archived",
         {

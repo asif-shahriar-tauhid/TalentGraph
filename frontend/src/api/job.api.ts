@@ -5,23 +5,14 @@ import type {
   DeleteJobResponse,
   JobItem,
   JobRequirementItem,
-  ParsedJDResult,
-  ParseJDPayload,
   PublicJobFilter,
   RecruiterJobFilter,
   SetJobRequirementsPayload,
+  UpdateJobAssessmentPayload,
+  UpdateJobAssessmentResponse,
   UpdateJobPayload,
 } from "@/types";
 import { buildQueryParams } from "./queryUtils";
-
-export const parseJobDescription = async (
-  payload: ParseJDPayload,
-): Promise<ApiResponse<ParsedJDResult>> => {
-  return apiClient("/jobs/parse-jd", {
-    method: "POST",
-    body: payload,
-  });
-};
 
 export const createJob = async (
   payload: CreateJobPayload,
@@ -75,6 +66,19 @@ export const updateJob = async (
     method: "PATCH",
     body: payload,
   });
+};
+
+export const updateJobAssessment = async (
+  jobId: string,
+  payload: UpdateJobAssessmentPayload,
+): Promise<ApiResponse<UpdateJobAssessmentResponse>> => {
+  return apiClient(
+    `/recruiter/jobs/${encodeURIComponent(jobId)}/assessment`,
+    {
+      method: "PATCH",
+      body: payload,
+    },
+  );
 };
 
 export const deleteOrArchiveJob = async (

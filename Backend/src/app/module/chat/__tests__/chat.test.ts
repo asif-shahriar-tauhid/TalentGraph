@@ -4,6 +4,10 @@ import { describe, it } from "node:test";
 import httpStatus from "http-status";
 import { LlmDeadlineExceededError, type LlmChatCallOptions } from "../../../lib/llmAdapter";
 import {
+  AI_QUIZ_FREE_TIER_MAX_QUESTIONS,
+  AI_QUIZ_PAID_TIER_MAX_QUESTIONS,
+} from "../../assessment/assessment.helpers";
+import {
   FREE_MONTHLY_CV_LIMIT,
   MAX_CV_REPOS,
   PREMIUM_MONTHLY_CV_LIMIT,
@@ -268,6 +272,28 @@ describe("chat.knowledge", () => {
       "/pricing",
     ]) {
       assert.ok(knowledge.includes(token), `Missing platform knowledge token: ${token}`);
+    }
+  });
+
+  it("includes post-posting assessment management and tiered AI Quiz Generator details", () => {
+    const knowledge = buildPlatformKnowledge();
+
+    for (const token of [
+      "/recruiter/jobs/[jobId]/applicants",
+      "/recruiter/jobs/[jobId]/edit",
+      "/recruiter/assessments",
+      "New Assessment",
+      "notifies existing active applicants automatically",
+      "Generate with AI",
+      "wrong options are set to `0`",
+      `${AI_QUIZ_FREE_TIER_MAX_QUESTIONS} questions on Free`,
+      `${AI_QUIZ_PAID_TIER_MAX_QUESTIONS} questions on Paid recruiter plans`,
+      "Starter",
+      "Pay-Per-Job",
+      "Growth",
+      `up to ${AI_QUIZ_FREE_TIER_MAX_QUESTIONS} questions per assessment`,
+    ]) {
+      assert.ok(knowledge.includes(token), `Missing recruiter assessment token: ${token}`);
     }
   });
 

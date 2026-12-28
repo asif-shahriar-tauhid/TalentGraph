@@ -2,6 +2,7 @@ import { Router } from "express";
 import { rateLimit } from "../../lib/rateLimit";
 import { auth, optionalAuth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
+import { catchAsync } from "../../utils/catchAsync";
 import { JobController } from "./job.controller";
 import { JobValidation } from "./job.validation";
 
@@ -58,10 +59,28 @@ jobRouter.delete(
 
 const recruiterJobRouter = Router();
 
+const validateJobIdParam = catchAsync(async (req, _res, next) => {
+  const parsed = await JobValidation.jobIdParamZodSchema.safeParseAsync(req.params);
+  if (!parsed.success) {
+    next(parsed.error);
+    return;
+  }
+  req.params.jobId = parsed.data.jobId;
+  next();
+});
+
 recruiterJobRouter.get(
   "/",
   auth("RECRUITER", "SUB_RECRUITER"),
   JobController.getRecruiterJobs,
+);
+
+recruiterJobRouter.patch(
+  "/:jobId/assessment",
+  auth("RECRUITER", "SUB_RECRUITER"),
+  validateJobIdParam,
+  validateRequest(JobValidation.updateJobAssessmentZodSchema),
+  JobController.updateJobAssessment,
 );
 
 recruiterJobRouter.get(

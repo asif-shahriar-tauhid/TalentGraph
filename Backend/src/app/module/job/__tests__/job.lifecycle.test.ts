@@ -251,6 +251,144 @@ describe("Finding 13 (items 1-2): JobService isJobOpen, assessmentId lock, and p
     await JobService.updateJob("u1", "job-ppj", { status: "ACTIVE", title: "Retitled" });
     assert.equal(creditDecrements, 1);
   });
+
+  it("blocks STARTER ACTIVE publish at 2/2 quota (403) while still allowing DRAFT saves", async () => {
+    let createCalled = false;
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp-starter",
+      companyId: "c-starter",
+      company: {
+        id: "c-starter",
+        verificationStatus: "VERIFIED",
+        subscriptionTier: "STARTER",
+      },
+    });
+    (prisma.skill as any).findMany = async () => [{ id: "skill-1" }];
+    (prisma.job as any).create = async ({ data }: any) => {
+      createCalled = true;
+      return { id: "draft-1", ...data };
+    };
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        job: {
+          count: async () => 2,
+          create: async () => {
+            createCalled = true;
+            return { id: "should-not-create" };
+          },
+        },
+        subscription: {
+          findFirst: async () => null,
+        },
+      });
+
+    await assert.rejects(
+      JobService.createJob("u1", {
+        title: "Backend Engineer",
+        description: "Build reliable distributed APIs and data pipelines.",
+        status: "ACTIVE",
+        requirements: [{ skillId: "skill-1", weight: 100, minThreshold: 0 }],
+      }),
+      (e: unknown) =>
+        e instanceof AppError &&
+        e.statusCode === 403 &&
+        e.message.includes("Job posting quota exhausted"),
+    );
+    assert.equal(createCalled, false);
+
+    const draft = await JobService.createJob("u1", {
+      title: "Backend Engineer",
+      description: "Build reliable distributed APIs and data pipelines.",
+      status: "DRAFT",
+      requirements: [{ skillId: "skill-1", weight: 100, minThreshold: 0 }],
+    });
+    assert.equal(createCalled, true);
+    assert.equal(draft.status, "DRAFT");
+  });
+
+  it("allows STARTER publish at 2/2 active jobs when a stacked PAY_PER_JOB credit exists", async () => {
+    let creditDecrements = 0;
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp-starter",
+      companyId: "c-starter",
+      company: {
+        id: "c-starter",
+        verificationStatus: "VERIFIED",
+        subscriptionTier: "STARTER",
+      },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          { id: "job-stacked", status: "DRAFT", assessmentId: null },
+        ],
+        jobSkillRequirement: { count: async () => 1 },
+        job: {
+          count: async () => 2,
+          update: async ({ data }: any) => ({ id: "job-stacked", ...data }),
+        },
+        subscription: {
+          findFirst: async () => ({ id: "sub-stacked-ppj" }),
+          updateMany: async (args: any) => {
+            if (args.data?.jobSlotCreditsRemaining?.decrement === 1) {
+              creditDecrements += 1;
+            }
+            return { count: 1 };
+          },
+          findMany: async () => [],
+        },
+        company: {
+          update: async ({ data }: any) => data,
+        },
+      });
+
+    const updated = await JobService.updateJob("u1", "job-stacked", {
+      status: "ACTIVE",
+    });
+    assert.equal(updated.status, "ACTIVE");
+    assert.equal(creditDecrements, 1);
+  });
+
+  it("rejects PAY_PER_JOB DRAFT -> ACTIVE publish with 403 when 0 credits remain", async () => {
+    let updateCalled = false;
+
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp-ppj",
+      companyId: "c-ppj-empty",
+      company: {
+        id: "c-ppj-empty",
+        verificationStatus: "VERIFIED",
+        subscriptionTier: "PAY_PER_JOB",
+      },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        $queryRaw: async () => [
+          { id: "job-ppj-empty", status: "DRAFT", assessmentId: null },
+        ],
+        jobSkillRequirement: { count: async () => 1 },
+        job: {
+          update: async () => {
+            updateCalled = true;
+            return { id: "job-ppj-empty" };
+          },
+        },
+        subscription: {
+          findFirst: async () => null,
+        },
+      });
+
+    await assert.rejects(
+      JobService.updateJob("u1", "job-ppj-empty", { status: "ACTIVE" }),
+      (e: unknown) =>
+        e instanceof AppError &&
+        e.statusCode === 403 &&
+        e.message.includes("Job posting quota exhausted"),
+    );
+    assert.equal(updateCalled, false);
+  });
 });
 
 describe("WS-01: closesAt > now publish guard & date-only normalization", () => {
@@ -295,6 +433,19 @@ describe("WS-01: closesAt > now publish guard & date-only normalization", () => 
       createCalls += 1;
       return { id: "job-created", ...data };
     };
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        job: {
+          count: async () => 0,
+          create: async ({ data }: any) => {
+            createCalls += 1;
+            return { id: "job-created", ...data };
+          },
+        },
+        subscription: {
+          findFirst: async () => null,
+        },
+      });
 
     for (const badClosesAt of [new Date(now.getTime() - 1), now]) {
       await assert.rejects(
@@ -363,6 +514,19 @@ describe("WS-01: closesAt > now publish guard & date-only normalization", () => 
       persistedJob = { id: "job-eod", ...data };
       return persistedJob;
     };
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        job: {
+          count: async () => 0,
+          create: async ({ data }: any) => {
+            persistedJob = { id: "job-eod", ...data };
+            return persistedJob;
+          },
+        },
+        subscription: {
+          findFirst: async () => null,
+        },
+      });
 
     const created = await JobService.createJob(
       "u1",
@@ -580,7 +744,7 @@ describe("WS-02: Fail-closed atomic PAY_PER_JOB credit enforcement", () => {
     },
   });
 
-  it("handles BVA credits (0 -> 402, 1 -> 0 & FREE, 2 -> 1 & PAY_PER_JOB) and period end boundaries on createJob", async () => {
+  it("handles BVA credits (0 -> 403, 1 -> 0 & FREE, 2 -> 1 & PAY_PER_JOB) and period end boundaries on createJob", async () => {
     const now = new Date("2026-12-29T09:00:00.000Z");
     const clock = new FakeClock(now);
     const future = new Date(now.getTime() + 1);
@@ -596,23 +760,29 @@ describe("WS-02: Fail-closed atomic PAY_PER_JOB credit enforcement", () => {
       },
     });
 
-    // 1. 0 credits -> 402, sync not called
+    // 1. 0 credits -> 403, sync not called
     const zeroState = { credits: 0, currentPeriodEnd: future, companyTier: "PAY_PER_JOB", syncCalls: 0 };
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn(makeStatefulTx(zeroState));
     await assert.rejects(
       JobService.createJob("u1", { ...basePayload, status: "ACTIVE" }, { clock }),
-      (err: unknown) => err instanceof AppError && err.statusCode === 402,
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 403 &&
+        err.message.includes("Job posting quota exhausted"),
     );
     assert.equal(zeroState.syncCalls, 0);
 
-    // 2. 1 credit, currentPeriodEnd = now (expired boundary) -> 402, sync not called
+    // 2. 1 credit, currentPeriodEnd = now (expired boundary) -> 403, sync not called
     const expiredState = { credits: 1, currentPeriodEnd: now, companyTier: "PAY_PER_JOB", syncCalls: 0 };
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn(makeStatefulTx(expiredState));
     await assert.rejects(
       JobService.createJob("u1", { ...basePayload, status: "ACTIVE" }, { clock }),
-      (err: unknown) => err instanceof AppError && err.statusCode === 402,
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 403 &&
+        err.message.includes("Job posting quota exhausted"),
     );
     assert.equal(expiredState.syncCalls, 0);
     assert.equal(expiredState.credits, 1);
@@ -637,7 +807,7 @@ describe("WS-02: Fail-closed atomic PAY_PER_JOB credit enforcement", () => {
     assert.equal(twoState.syncCalls, 1);
   });
 
-  it("throws 402 on updateJob DRAFT->ACTIVE when findFirst returns null or updateMany race returns count=0", async () => {
+  it("throws 403 on updateJob DRAFT->ACTIVE when findFirst returns null or updateMany race returns count=0", async () => {
     const now = new Date("2026-12-29T09:00:00.000Z");
     const clock = new FakeClock(now);
     const future = new Date(now.getTime() + 60_000);
@@ -652,17 +822,20 @@ describe("WS-02: Fail-closed atomic PAY_PER_JOB credit enforcement", () => {
       },
     });
 
-    // findFirst returns null -> 402, sync not called
+    // findFirst returns null -> 403, sync not called
     const nullState = { credits: 0, currentPeriodEnd: future, companyTier: "PAY_PER_JOB", syncCalls: 0 };
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn(makeStatefulTx(nullState));
     await assert.rejects(
       JobService.updateJob("u1", "job-ppj", { status: "ACTIVE" }, { clock }),
-      (err: unknown) => err instanceof AppError && err.statusCode === 402,
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 403 &&
+        err.message.includes("Job posting quota exhausted"),
     );
     assert.equal(nullState.syncCalls, 0);
 
-    // findFirst returns row, conditional updateMany returns count=0 (race) -> 402, sync not called
+    // findFirst returns row, conditional updateMany returns count=0 (race) -> 403, sync not called
     const raceState = {
       credits: 1,
       currentPeriodEnd: future,
@@ -674,7 +847,10 @@ describe("WS-02: Fail-closed atomic PAY_PER_JOB credit enforcement", () => {
       fn(makeStatefulTx(raceState));
     await assert.rejects(
       JobService.updateJob("u1", "job-ppj", { status: "ACTIVE" }, { clock }),
-      (err: unknown) => err instanceof AppError && err.statusCode === 402,
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 403 &&
+        err.message.includes("Job posting quota exhausted"),
     );
     assert.equal(raceState.syncCalls, 0);
   });
@@ -682,14 +858,26 @@ describe("WS-02: Fail-closed atomic PAY_PER_JOB credit enforcement", () => {
   it("never consumes PAY_PER_JOB credits for FREE/STARTER/GROWTH/PRO/TEAM tiers", async () => {
     const now = new Date("2026-12-29T09:00:00.000Z");
     const clock = new FakeClock(now);
-    let txCalls = 0;
+    let creditDecrements = 0;
 
     (prisma.skill as any).findMany = async () => [{ id: SKILL_A }];
     (prisma.job as any).create = async ({ data }: any) => ({ id: "job-tier", ...data });
-    (prisma as any).$transaction = async () => {
-      txCalls += 1;
-      throw new Error("Should not enter PAY_PER_JOB transaction for non-PAY_PER_JOB tier");
-    };
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        job: {
+          count: async () => 0,
+          create: async ({ data }: any) => ({ id: "job-tier", ...data }),
+        },
+        subscription: {
+          findFirst: async () => {
+            throw new Error("Should not look up PAY_PER_JOB credits when under tier limit");
+          },
+          updateMany: async () => {
+            creditDecrements += 1;
+            return { count: 1 };
+          },
+        },
+      });
 
     for (const tier of ["FREE", "STARTER", "GROWTH", "PRO", "TEAM"]) {
       (prisma.recruiterProfile as any).findUnique = async () => ({
@@ -704,6 +892,6 @@ describe("WS-02: Fail-closed atomic PAY_PER_JOB credit enforcement", () => {
       const res = await JobService.createJob("u1", { ...basePayload, status: "ACTIVE" }, { clock });
       assert.equal(res.status, "ACTIVE");
     }
-    assert.equal(txCalls, 0);
+    assert.equal(creditDecrements, 0);
   });
 });
