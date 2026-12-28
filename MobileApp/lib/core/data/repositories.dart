@@ -85,6 +85,11 @@ abstract class NotificationsRepository {
   Future<int> getUnreadCount();
   Future<void> markRead(String id);
   Future<void> markAllRead();
+  Future<void> registerDeviceToken({
+    required String token,
+    required String platform,
+  });
+  Future<void> unregisterDeviceToken({required String token});
 }
 
 abstract class CandidateProfileRepository {

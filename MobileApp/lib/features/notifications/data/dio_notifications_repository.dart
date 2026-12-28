@@ -73,4 +73,23 @@ class DioNotificationsRepository implements NotificationsRepository {
   Future<void> markAllRead() async {
     await _dioClient.authed.patch<dynamic>('/notifications/read-all');
   }
+
+  @override
+  Future<void> registerDeviceToken({
+    required String token,
+    required String platform,
+  }) async {
+    await _dioClient.authed.post<dynamic>(
+      '/notifications/devices',
+      data: {'token': token, 'platform': platform},
+    );
+  }
+
+  @override
+  Future<void> unregisterDeviceToken({required String token}) async {
+    await _dioClient.authed.post<dynamic>(
+      '/notifications/devices/unregister',
+      data: {'token': token},
+    );
+  }
 }

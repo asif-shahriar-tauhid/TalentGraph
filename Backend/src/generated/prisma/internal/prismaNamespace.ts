@@ -418,6 +418,7 @@ export const ModelName = {
   Transaction: 'Transaction',
   Notification: 'Notification',
   PushSubscription: 'PushSubscription',
+  MobilePushToken: 'MobilePushToken',
   EmailDelivery: 'EmailDelivery',
   BackgroundJob: 'BackgroundJob',
   CandidateComparison: 'CandidateComparison',
@@ -437,7 +438,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "candidateProfile" | "company" | "recruiterProfile" | "skill" | "candidateSkill" | "evidence" | "gitHubRepo" | "job" | "jobSkillRequirement" | "application" | "assessmentTemplate" | "question" | "assessmentAttempt" | "assessmentAnswer" | "assessmentSnapshot" | "assessmentAudioSnapshot" | "integrityFlag" | "subscription" | "transaction" | "notification" | "pushSubscription" | "emailDelivery" | "backgroundJob" | "candidateComparison" | "user"
+    modelProps: "candidateProfile" | "company" | "recruiterProfile" | "skill" | "candidateSkill" | "evidence" | "gitHubRepo" | "job" | "jobSkillRequirement" | "application" | "assessmentTemplate" | "question" | "assessmentAttempt" | "assessmentAnswer" | "assessmentSnapshot" | "assessmentAudioSnapshot" | "integrityFlag" | "subscription" | "transaction" | "notification" | "pushSubscription" | "mobilePushToken" | "emailDelivery" | "backgroundJob" | "candidateComparison" | "user"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1995,6 +1996,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    MobilePushToken: {
+      payload: Prisma.$MobilePushTokenPayload<ExtArgs>
+      fields: Prisma.MobilePushTokenFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MobilePushTokenFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MobilePushTokenFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>
+        }
+        findFirst: {
+          args: Prisma.MobilePushTokenFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MobilePushTokenFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>
+        }
+        findMany: {
+          args: Prisma.MobilePushTokenFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>[]
+        }
+        create: {
+          args: Prisma.MobilePushTokenCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>
+        }
+        createMany: {
+          args: Prisma.MobilePushTokenCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MobilePushTokenCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>[]
+        }
+        delete: {
+          args: Prisma.MobilePushTokenDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>
+        }
+        update: {
+          args: Prisma.MobilePushTokenUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>
+        }
+        deleteMany: {
+          args: Prisma.MobilePushTokenDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MobilePushTokenUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MobilePushTokenUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>[]
+        }
+        upsert: {
+          args: Prisma.MobilePushTokenUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MobilePushTokenPayload>
+        }
+        aggregate: {
+          args: Prisma.MobilePushTokenAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMobilePushToken>
+        }
+        groupBy: {
+          args: Prisma.MobilePushTokenGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MobilePushTokenGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MobilePushTokenCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MobilePushTokenCountAggregateOutputType> | number
+        }
+      }
+    }
     EmailDelivery: {
       payload: Prisma.$EmailDeliveryPayload<ExtArgs>
       fields: Prisma.EmailDeliveryFieldRefs
@@ -2671,6 +2746,19 @@ export const PushSubscriptionScalarFieldEnum = {
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
 
 
+export const MobilePushTokenScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  token: 'token',
+  platform: 'platform',
+  deviceId: 'deviceId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MobilePushTokenScalarFieldEnum = (typeof MobilePushTokenScalarFieldEnum)[keyof typeof MobilePushTokenScalarFieldEnum]
+
+
 export const EmailDeliveryScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -3333,6 +3421,7 @@ export type GlobalOmitConfig = {
   transaction?: Prisma.TransactionOmit
   notification?: Prisma.NotificationOmit
   pushSubscription?: Prisma.PushSubscriptionOmit
+  mobilePushToken?: Prisma.MobilePushTokenOmit
   emailDelivery?: Prisma.EmailDeliveryOmit
   backgroundJob?: Prisma.BackgroundJobOmit
   candidateComparison?: Prisma.CandidateComparisonOmit

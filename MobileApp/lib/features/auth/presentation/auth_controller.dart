@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:talentgraph/core/config/app_config.dart';
 import 'package:talentgraph/core/error/app_failure.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/core/storage/token_store.dart';
@@ -250,6 +251,68 @@ class AuthController extends Notifier<AuthState> implements AuthRefreshHandler {
       case AuthCancelled():
         state = const AuthSignedOut(notice: AuthStrings.userCancelled);
     }
+  }
+
+  /// Debug-only sign-in: logs into localhost backend as the seeded candidate
+  /// so real jobs and FCM device registration work, falling back to the mock
+  /// user when offline or pointed at a remote host.
+  Future<void> signInAsDebugCandidate() async {
+    if (!kDebugMode) return;
+    final baseUrl = AppConfig.apiBaseUrl;
+    final isLocal =
+        baseUrl.contains('127.0.0.1') || baseUrl.contains('localhost');
+
+    if (isLocal) {
+      try {
+        final response = await dioClient.plain.post<Map<String, dynamic>>(
+          '/auth/login',
+          data: const {
+            'email': 'candidate.cred@talentgraph.test',
+            'password': 'TestPass@123',
+          },
+          options: Options(
+            sendTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 5),
+          ),
+        );
+        final data = response.data?['data'];
+        if (data is Map) {
+          final accessToken = data['accessToken']?.toString() ?? '';
+          final refreshToken = data['refreshToken']?.toString() ?? '';
+          final rawUser = data['user'];
+          if (accessToken.isNotEmpty &&
+              refreshToken.isNotEmpty &&
+              rawUser is Map) {
+            await _repository.storeTokens(
+              accessToken: accessToken,
+              refreshToken: refreshToken,
+            );
+            final user = TalentGraphUser.fromMap(
+              Map<String, dynamic>.from(rawUser),
+            );
+            ref.read(sessionControllerProvider.notifier).beginSession(user);
+            state = AuthSignedIn(user);
+            return;
+          }
+        }
+      } catch (e) {
+        debugPrint('AuthController.signInAsDebugCandidate fallback: $e');
+      }
+    }
+
+    setStateForTesting(
+      const AuthSignedIn(
+        TalentGraphUser(
+          id: 'debug_1',
+          name: 'Debug User',
+          email: 'debug@example.com',
+          role: 'CANDIDATE',
+          status: 'ACTIVE',
+          imageUrl: null,
+          subscriptionPlan: SubscriptionPlan.free,
+        ),
+      ),
+    );
   }
 
   /// Sign out: delegates to SessionController.

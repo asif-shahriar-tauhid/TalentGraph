@@ -184,6 +184,12 @@ const vapidPublicKey = (process.env.VAPID_PUBLIC_KEY || "").trim();
 const vapidPrivateKey = (process.env.VAPID_PRIVATE_KEY || "").trim();
 const vapidSubject =
   (process.env.VAPID_SUBJECT || "").trim() || "mailto:admin@talentgraph.app";
+const firebaseServiceAccountJson = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();
+const firebaseProjectId = (process.env.FIREBASE_PROJECT_ID || "").trim();
+const firebaseClientEmail = (process.env.FIREBASE_CLIENT_EMAIL || "").trim();
+const firebasePrivateKey = (process.env.FIREBASE_PRIVATE_KEY || "")
+  .trim()
+  .replace(/\\n/g, "\n");
 
 const smtpUser = process.env.SMTP_USER;
 const smtpPassword = process.env.SMTP_PASSWORD;
@@ -351,4 +357,8 @@ export default {
   vapid_public_key: vapidPublicKey,
   vapid_private_key: vapidPrivateKey,
   vapid_subject: vapidSubject,
+  firebase_service_account_json: firebaseServiceAccountJson,
+  firebase_project_id: firebaseProjectId,
+  firebase_client_email: firebaseClientEmail,
+  firebase_private_key: firebasePrivateKey,
 };

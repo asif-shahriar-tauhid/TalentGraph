@@ -42,8 +42,26 @@ const pushUnsubscribeZodSchema = z.object({
   endpoint: httpsPushEndpointSchema,
 });
 
+const deviceTokenSchema = z
+  .string()
+  .trim()
+  .min(20, "Invalid device token.")
+  .max(4096, "Device token is too long.");
+
+const registerDeviceTokenZodSchema = z.object({
+  token: deviceTokenSchema,
+  platform: z.enum(["ANDROID", "IOS"]),
+  deviceId: z.string().trim().max(256).optional(),
+});
+
+const unregisterDeviceTokenZodSchema = z.object({
+  token: deviceTokenSchema,
+});
+
 export const NotificationValidation = {
   listNotificationsQueryZodSchema,
   pushSubscribeZodSchema,
   pushUnsubscribeZodSchema,
+  registerDeviceTokenZodSchema,
+  unregisterDeviceTokenZodSchema,
 };

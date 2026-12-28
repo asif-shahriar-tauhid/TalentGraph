@@ -5,6 +5,11 @@ import * as webpush from "web-push";
 import { prisma } from "../../../lib/prisma";
 import { AppError } from "../../../utils/AppError";
 import {
+  _fcmInternals,
+  sendFcmBatch,
+  sendFcmToUser,
+} from "../notification.fcm";
+import {
   _pushInternals,
   getVapidPublicKey,
   sendWebPushBatch,
@@ -30,6 +35,15 @@ describe("NotificationService", () => {
   const origVapidPrivate = process.env.VAPID_PRIVATE_KEY;
   const origVapidSubject = process.env.VAPID_SUBJECT;
 
+  const origMobileFindMany = prisma.mobilePushToken.findMany;
+  const origMobileUpsert = prisma.mobilePushToken.upsert;
+  const origMobileDeleteMany = prisma.mobilePushToken.deleteMany;
+  const origSendMulticast = _fcmInternals.sendEachForMulticast;
+  const origFcmJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const origFcmProject = process.env.FIREBASE_PROJECT_ID;
+  const origFcmEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const origFcmKey = process.env.FIREBASE_PRIVATE_KEY;
+
   afterEach(() => {
     (prisma.notification as any).create = origCreate;
     (prisma.notification as any).createMany = origCreateMany;
@@ -46,12 +60,27 @@ describe("NotificationService", () => {
     _pushInternals.sendNotification = origSendNotification;
     _pushInternals.resetState();
 
+    (prisma.mobilePushToken as any).findMany = origMobileFindMany;
+    (prisma.mobilePushToken as any).upsert = origMobileUpsert;
+    (prisma.mobilePushToken as any).deleteMany = origMobileDeleteMany;
+    _fcmInternals.sendEachForMulticast = origSendMulticast;
+    _fcmInternals.resetState();
+
     if (origVapidPublic === undefined) delete process.env.VAPID_PUBLIC_KEY;
     else process.env.VAPID_PUBLIC_KEY = origVapidPublic;
     if (origVapidPrivate === undefined) delete process.env.VAPID_PRIVATE_KEY;
     else process.env.VAPID_PRIVATE_KEY = origVapidPrivate;
     if (origVapidSubject === undefined) delete process.env.VAPID_SUBJECT;
     else process.env.VAPID_SUBJECT = origVapidSubject;
+
+    if (origFcmJson === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    else process.env.FIREBASE_SERVICE_ACCOUNT_JSON = origFcmJson;
+    if (origFcmProject === undefined) delete process.env.FIREBASE_PROJECT_ID;
+    else process.env.FIREBASE_PROJECT_ID = origFcmProject;
+    if (origFcmEmail === undefined) delete process.env.FIREBASE_CLIENT_EMAIL;
+    else process.env.FIREBASE_CLIENT_EMAIL = origFcmEmail;
+    if (origFcmKey === undefined) delete process.env.FIREBASE_PRIVATE_KEY;
+    else process.env.FIREBASE_PRIVATE_KEY = origFcmKey;
   });
 
   it("sends single and batch notifications (skipping empty batch)", async () => {
@@ -337,5 +366,204 @@ describe("NotificationService", () => {
     ]);
     assert.deepEqual(batchResult, { sent: 1, pruned: 2 });
     assert.deepEqual(deletedIds, ["sub-404", "sub-410"]);
+  });
+
+  it("validates, upserts, and unregisters mobile device tokens scoped by userId", async () => {
+    await assert.rejects(
+      NotificationService.registerDeviceToken("u1", {
+        token: "too-short",
+        platform: "ANDROID",
+      }),
+      (e: AppError) => e.statusCode === 400,
+    );
+
+    await assert.rejects(
+      NotificationService.registerDeviceToken("u1", {
+        token: "t".repeat(40),
+        platform: "WEB",
+      }),
+      (e: AppError) => e.statusCode === 400,
+    );
+
+    await assert.rejects(
+      NotificationService.unregisterDeviceToken("u1", "short"),
+      (e: AppError) => e.statusCode === 400,
+    );
+
+    let upsertArgs: any;
+    (prisma.mobilePushToken as any).upsert = async (args: any) => {
+      upsertArgs = args;
+      return {
+        id: "m1",
+        token: args.where.token,
+        platform: args.create.platform,
+        deviceId: args.create.deviceId,
+        createdAt: new Date("2026-12-28T00:00:00.000Z"),
+        updatedAt: new Date("2026-12-28T00:00:00.000Z"),
+      };
+    };
+
+    const token = "fcm_valid_token_1234567890abcdef";
+    const reg = await NotificationService.registerDeviceToken("u-new", {
+      token,
+      platform: "ANDROID",
+      deviceId: "rmx5313",
+    });
+    assert.equal(reg.id, "m1");
+    assert.deepEqual(upsertArgs.where, { token });
+    assert.equal(upsertArgs.create.userId, "u-new");
+    assert.equal(upsertArgs.update.userId, "u-new");
+    assert.equal(upsertArgs.update.platform, "ANDROID");
+    assert.equal(upsertArgs.update.deviceId, "rmx5313");
+
+    let deleteWhere: any;
+    (prisma.mobilePushToken as any).deleteMany = async ({ where }: any) => {
+      deleteWhere = where;
+      return { count: 1 };
+    };
+
+    const unreg = await NotificationService.unregisterDeviceToken("u-new", token);
+    assert.deepEqual(deleteWhere, { userId: "u-new", token });
+    assert.deepEqual(unreg, { unregistered: true, deletedCount: 1 });
+  });
+
+  it("skips FCM gracefully when Firebase credentials are unset", async () => {
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON = "";
+    process.env.FIREBASE_PROJECT_ID = "";
+    process.env.FIREBASE_CLIENT_EMAIL = "";
+    process.env.FIREBASE_PRIVATE_KEY = "";
+    _fcmInternals.resetState();
+
+    const single = await sendFcmToUser("u1", {
+      id: "n1",
+      category: "INFO",
+      title: "Hello",
+      message: "World",
+    });
+    assert.deepEqual(single, { sent: 0, pruned: 0, skipped: true });
+
+    const batch = await sendFcmBatch([
+      { userId: "u1", payload: { category: "INFO", title: "Hello", message: "World" } },
+    ]);
+    assert.deepEqual(batch, { sent: 0, pruned: 0, skipped: true });
+  });
+
+  it("sends FCM multicast (including base64 service account JSON), prunes dead tokens, and fans out from NotificationService", async () => {
+    const serviceAccount = {
+      project_id: "talentgraph-test",
+      client_email: "firebase-adminsdk@talentgraph-test.iam.gserviceaccount.com",
+      private_key: "-----BEGIN PRIVATE KEY-----\\nTEST\\n-----END PRIVATE KEY-----\\n",
+    };
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON = Buffer.from(
+      JSON.stringify(serviceAccount),
+    ).toString("base64");
+    _fcmInternals.resetState();
+
+    (prisma.mobilePushToken as any).findMany = async () => [
+      { id: "tok-ok", userId: "u1", token: "token_ok_" + "a".repeat(20) },
+      { id: "tok-gone", userId: "u1", token: "token_gone_" + "b".repeat(20) },
+      { id: "tok-bad", userId: "u1", token: "token_bad_" + "c".repeat(20) },
+      { id: "tok-err", userId: "u1", token: "token_err_" + "d".repeat(20) },
+    ];
+
+    const messages: any[] = [];
+    _fcmInternals.sendEachForMulticast = async (msg: any) => {
+      messages.push(msg);
+      return {
+        successCount: 1,
+        failureCount: 3,
+        responses: [
+          { success: true, messageId: "mid-1" },
+          {
+            success: false,
+            error: { code: "messaging/registration-token-not-registered" },
+          },
+          {
+            success: false,
+            error: { code: "messaging/invalid-registration-token" },
+          },
+          { success: false, error: { code: "messaging/internal-error" } },
+        ],
+      } as any;
+    };
+
+    let deletedIds: string[] = [];
+    (prisma.mobilePushToken as any).deleteMany = async ({ where }: any) => {
+      deletedIds = [...where.id.in].sort();
+      return { count: deletedIds.length };
+    };
+
+    const single = await sendFcmToUser("u1", {
+      id: "notif-fcm-1",
+      category: "ASSESSMENT_INVITE",
+      title: "T".repeat(160),
+      message: "M".repeat(300),
+      targetUrl: "/candidate/applications",
+      createdAt: new Date("2026-12-28T10:00:00.000Z"),
+    });
+    assert.deepEqual(single, { sent: 1, pruned: 2 });
+    assert.deepEqual(deletedIds, ["tok-bad", "tok-gone"]);
+    assert.equal(messages[0].notification.title.length, 120);
+    assert.equal(messages[0].notification.body.length, 240);
+    assert.equal(messages[0].data.id, "notif-fcm-1");
+    assert.equal(messages[0].data.category, "ASSESSMENT_INVITE");
+    assert.equal(messages[0].data.targetUrl, "/candidate/applications");
+    assert.equal(messages[0].android.priority, "high");
+    assert.equal(
+      messages[0].android.notification.channelId,
+      "talentgraph_notifications",
+    );
+
+    // NotificationService.send & sendMany fan out to FCM alongside Web Push
+    deletedIds = [];
+    const preFanoutCount = messages.length;
+    (prisma.notification as any).create = async ({ data }: any) => ({
+      id: "n-fanout",
+      ...data,
+      createdAt: new Date("2026-12-28T11:00:00.000Z"),
+      isRead: false,
+    });
+    (prisma.notification as any).createMany = async ({ data }: any) => ({
+      count: data.length,
+    });
+
+    await NotificationService.send({
+      userId: "u1",
+      category: "INFO",
+      title: "Ping",
+      message: "Single fanout",
+    });
+    await NotificationService.sendMany([
+      { userId: "u1", category: "INFO", title: "Batch Ping", message: "Batch fanout" },
+    ]);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(messages.length, preFanoutCount + 2);
+  });
+
+  it("sendTestNotification creates a notification with defaults and returns FCM delivery status", async () => {
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON = "";
+    process.env.FIREBASE_PROJECT_ID = "";
+    process.env.FIREBASE_CLIENT_EMAIL = "";
+    process.env.FIREBASE_PRIVATE_KEY = "";
+    _fcmInternals.resetState();
+
+    let createdData: any;
+    (prisma.notification as any).create = async ({ data }: any) => {
+      createdData = data;
+      return {
+        id: "n-test-1",
+        ...data,
+        createdAt: new Date("2026-12-28T12:00:00.000Z"),
+        isRead: false,
+      };
+    };
+
+    const res = await NotificationService.sendTestNotification("u1");
+    assert.equal(res.notification.id, "n-test-1");
+    assert.equal(createdData.userId, "u1");
+    assert.equal(createdData.category, "INFO");
+    assert.equal(createdData.title, "Test Notification");
+    assert.equal(createdData.targetUrl, "/notifications");
+    assert.deepEqual(res.fcm, { sent: 0, pruned: 0, skipped: true });
   });
 });

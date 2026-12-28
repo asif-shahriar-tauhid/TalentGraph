@@ -68,6 +68,15 @@ class _FakeNotificationsRepository implements NotificationsRepository {
       unreadCountOverride = 0;
     }
   }
+
+  @override
+  Future<void> registerDeviceToken({
+    required String token,
+    required String platform,
+  }) async {}
+
+  @override
+  Future<void> unregisterDeviceToken({required String token}) async {}
 }
 
 void main() {
