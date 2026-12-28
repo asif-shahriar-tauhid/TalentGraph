@@ -7,7 +7,11 @@ import type {
 } from "../../../generated/prisma/client";
 import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
-import { isJobOpen } from "../../shared/policies/jobPolicy";
+import {
+  assertClosesAtOpenForPublish,
+  isJobOpen,
+  parseClosesAtInput,
+} from "../../shared/policies/jobPolicy";
 import { AppError } from "../../utils/AppError";
 import { syncExpiredSubscriptionsForCompany } from "../payment/payment.service";
 import {
@@ -216,6 +220,9 @@ const enforcePublishGate = (
   }
 };
 
+const PAY_PER_JOB_NO_CREDITS_MESSAGE =
+  "No active Pay-Per-Job slot credits remaining. Purchase a credit or upgrade your plan to publish.";
+
 const consumePayPerJobCreditIfApplicable = async (
   tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
   companyId: string,
@@ -232,22 +239,40 @@ const consumePayPerJobCreditIfApplicable = async (
     orderBy: { currentPeriodEnd: "asc" },
     select: { id: true },
   });
-  if (!creditSub) return;
+  if (!creditSub) {
+    throw new AppError(httpStatus.PAYMENT_REQUIRED, PAY_PER_JOB_NO_CREDITS_MESSAGE);
+  }
 
-  await tx.subscription.updateMany({
-    where: { id: creditSub.id, jobSlotCreditsRemaining: { gt: 0 } },
+  const res = await tx.subscription.updateMany({
+    where: {
+      id: creditSub.id,
+      status: "ACTIVE",
+      currentPeriodEnd: { gt: now },
+      jobSlotCreditsRemaining: { gt: 0 },
+    },
     data: { jobSlotCreditsRemaining: { decrement: 1 } },
   });
+  if (res.count === 0) {
+    throw new AppError(httpStatus.PAYMENT_REQUIRED, PAY_PER_JOB_NO_CREDITS_MESSAGE);
+  }
+
   await syncExpiredSubscriptionsForCompany(companyId, now, tx);
 };
 
-const createJob = async (userId: string, payload: ICreateJobPayload) => {
+const createJob = async (
+  userId: string,
+  payload: ICreateJobPayload,
+  deps?: { clock?: Clock },
+) => {
+  const now = (deps?.clock ?? systemClock).now();
   const recruiter = await getRecruiterContext(userId);
   const targetStatus = payload.status ?? "DRAFT";
   const requirements = payload.requirements ?? [];
+  const normalizedClosesAt = parseClosesAtInput(payload.closesAt);
 
   if (targetStatus === "ACTIVE") {
     enforcePublishGate(recruiter.company.verificationStatus, requirements.length);
+    assertClosesAtOpenForPublish(normalizedClosesAt, now);
   }
 
   if (payload.assessmentId) {
@@ -271,7 +296,7 @@ const createJob = async (userId: string, payload: ICreateJobPayload) => {
     experienceLevel: payload.experienceLevel ?? null,
     responsibilities: payload.responsibilities ?? [],
     eligibilityNotes: payload.eligibilityNotes?.trim() || null,
-    closesAt: payload.closesAt ? new Date(payload.closesAt) : null,
+    closesAt: normalizedClosesAt,
     ...(requirements.length > 0
       ? {
           requirements: {
@@ -289,7 +314,7 @@ const createJob = async (userId: string, payload: ICreateJobPayload) => {
   if (targetStatus === "ACTIVE" && recruiter.company.subscriptionTier === "PAY_PER_JOB") {
     return prisma.$transaction(async (tx) => {
       const created = await tx.job.create({ data: jobData, include: JOB_DETAIL_INCLUDE });
-      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, new Date());
+      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, now);
       return created;
     });
   }
@@ -340,6 +365,15 @@ const getPublicJobs = async (
         { title: { contains: searchTerm, mode: "insensitive" } },
         { description: { contains: searchTerm, mode: "insensitive" } },
         { company: { name: { contains: searchTerm, mode: "insensitive" } } },
+        {
+          requirements: {
+            some: {
+              skill: {
+                name: { contains: searchTerm, mode: "insensitive" },
+              },
+            },
+          },
+        },
       ],
     });
   }
@@ -526,7 +560,9 @@ const updateJob = async (
   userId: string,
   jobId: string,
   payload: IUpdateJobPayload,
+  deps?: { clock?: Clock },
 ) => {
+  const now = (deps?.clock ?? systemClock).now();
   const recruiter = await getRecruiterContext(userId);
 
   if (payload.assessmentId) {
@@ -537,9 +573,14 @@ const updateJob = async (
     // Lock Job row FOR UPDATE (serializes against applyToJob's FOR SHARE lock)
     // so assessmentId cannot be swapped concurrently with the first application.
     const lockedRows = await tx.$queryRaw<
-      Array<{ id: string; status: JobStatus; assessmentId: string | null }>
+      Array<{
+        id: string;
+        status: JobStatus;
+        assessmentId: string | null;
+        closesAt: Date | string | null;
+      }>
     >`
-      SELECT "id", "status"::text AS "status", "assessmentId"
+      SELECT "id", "status"::text AS "status", "assessmentId", "closesAt"
       FROM "Job"
       WHERE "id" = ${jobId} AND "companyId" = ${recruiter.companyId}
       FOR UPDATE
@@ -558,6 +599,18 @@ const updateJob = async (
         recruiter.company.verificationStatus,
         requirementsCount,
       );
+    }
+
+    const normalizedPayloadClosesAt =
+      payload.closesAt !== undefined ? parseClosesAtInput(payload.closesAt) : undefined;
+    const effectiveStatus = payload.status ?? existing.status;
+    const effectiveClosesAt =
+      payload.closesAt !== undefined
+        ? normalizedPayloadClosesAt
+        : parseClosesAtInput(existing.closesAt);
+
+    if (effectiveStatus === "ACTIVE") {
+      assertClosesAtOpenForPublish(effectiveClosesAt, now);
     }
 
     if (
@@ -601,7 +654,7 @@ const updateJob = async (
           ? { eligibilityNotes: payload.eligibilityNotes?.trim() || null }
           : {}),
         ...(payload.closesAt !== undefined
-          ? { closesAt: payload.closesAt ? new Date(payload.closesAt) : null }
+          ? { closesAt: normalizedPayloadClosesAt }
           : {}),
       },
       include: JOB_DETAIL_INCLUDE,
@@ -612,7 +665,7 @@ const updateJob = async (
       payload.status === "ACTIVE" &&
       recruiter.company.subscriptionTier === "PAY_PER_JOB"
     ) {
-      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, new Date());
+      await consumePayPerJobCreditIfApplicable(tx, recruiter.companyId, now);
     }
 
     return updatedJob;

@@ -126,6 +126,7 @@ export interface ParsedJDRequirement {
 export interface ParsedJDResult {
   source: "gemini" | "taxonomy";
   experienceLevel: string;
+  experienceLevelEnum?: ExperienceLevel;
   suggestedRequirements: ParsedJDRequirement[];
 }
 

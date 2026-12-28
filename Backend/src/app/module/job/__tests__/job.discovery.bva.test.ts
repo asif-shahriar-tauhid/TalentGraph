@@ -222,4 +222,61 @@ describe("JobService.getPublicJobs sortBy & timeRange BVA", () => {
       (e: unknown) => e instanceof AppError && e.statusCode === 400,
     );
   });
+
+  it("WS-03: includes nested skill-name OR clause for searchTerm and omits OR clause for blank terms", async () => {
+    const clock = new FakeClock("2026-12-29T09:00:00.000Z");
+    let capturedWhere: any;
+    (prisma.job as any).findMany = async ({ where }: any) => {
+      capturedWhere = where;
+      return [];
+    };
+    (prisma.job as any).count = async () => 0;
+
+    await JobService.getPublicJobs({ searchTerm: "PostgreSQL" }, { clock });
+    const searchOrCond = capturedWhere.AND.find(
+      (c: any) => Array.isArray(c?.OR) && c.OR.some((clause: any) => clause?.title),
+    );
+    assert.ok(searchOrCond, "Expected searchTerm OR condition in where.AND");
+    assert.deepEqual(searchOrCond.OR, [
+      { title: { contains: "PostgreSQL", mode: "insensitive" } },
+      { description: { contains: "PostgreSQL", mode: "insensitive" } },
+      { company: { name: { contains: "PostgreSQL", mode: "insensitive" } } },
+      {
+        requirements: {
+          some: {
+            skill: {
+              name: { contains: "PostgreSQL", mode: "insensitive" },
+            },
+          },
+        },
+      },
+    ]);
+
+    // Blank / whitespace-only searchTerm omits OR search clause
+    for (const blank of ["", "   "]) {
+      await JobService.getPublicJobs({ searchTerm: blank }, { clock });
+      const blankOr = capturedWhere.AND.find(
+        (c: any) => Array.isArray(c?.OR) && c.OR.some((clause: any) => clause?.title),
+      );
+      assert.equal(blankOr, undefined, `Expected no search OR clause for "${blank}"`);
+    }
+
+    // 100-char searchTerm includes skill-name clause; 101-char rejects 400
+    const maxTerm = "s".repeat(100);
+    await JobService.getPublicJobs({ searchTerm: maxTerm }, { clock });
+    const maxOr = capturedWhere.AND.find(
+      (c: any) => Array.isArray(c?.OR) && c.OR.some((clause: any) => clause?.title),
+    );
+    assert.ok(
+      maxOr?.OR?.some(
+        (clause: any) =>
+          clause?.requirements?.some?.skill?.name?.contains === maxTerm &&
+          clause?.requirements?.some?.skill?.name?.mode === "insensitive",
+      ),
+    );
+    await assert.rejects(
+      JobService.getPublicJobs({ searchTerm: "s".repeat(101) }, { clock }),
+      (e: unknown) => e instanceof AppError && e.statusCode === 400,
+    );
+  });
 });

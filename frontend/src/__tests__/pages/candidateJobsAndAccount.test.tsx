@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CandidateJobsPage from "@/app/(dashboard)/candidate/jobs/page";
@@ -36,6 +36,8 @@ const hooks = vi.hoisted(() => ({
   useMarkNotificationAsRead: vi.fn(),
   useMarkAllNotificationsAsRead: vi.fn(),
   useDeleteNotification: vi.fn(),
+  useEmailPreferences: vi.fn(),
+  useUpdateEmailPreferences: vi.fn(),
   useCandidateProfile: vi.fn(),
   useGithubPublicRepos: vi.fn(),
   useGithubSyncStatus: vi.fn(),
@@ -105,6 +107,15 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
     hooks.useMarkNotificationAsRead.mockReturnValue(createMutationMock());
     hooks.useMarkAllNotificationsAsRead.mockReturnValue(createMutationMock());
     hooks.useDeleteNotification.mockReturnValue(createMutationMock());
+    hooks.useEmailPreferences.mockReturnValue(
+      createQueryMock(
+        wrapApiResponse({
+          jobRecommendationEmailsEnabled: false,
+          lastJobDigestSentAt: null,
+        }),
+      ),
+    );
+    hooks.useUpdateEmailPreferences.mockReturnValue(createMutationMock());
     hooks.useCandidateProfile.mockReturnValue(
       createQueryMock(wrapApiResponse(createMockCandidateProfile())),
     );
@@ -168,6 +179,44 @@ describe("Candidate jobs, applications, assessments, notifications, settings, an
       expect(
         screen.getByText(/No matching active jobs found/i),
       ).toBeInTheDocument();
+    });
+
+    it("passes debounced searchTerm to usePublicJobs and resets page to 1", async () => {
+      const user = userEvent.setup();
+      hooks.usePublicJobs.mockReturnValue(
+        createQueryMock(
+          wrapApiResponse(createMockPublicJobs(), "OK", {
+            page: 1,
+            limit: 10,
+            total: 20,
+            totalPages: 2,
+          }),
+        ),
+      );
+
+      render(<CandidateJobsPage />);
+
+      await user.click(screen.getByRole("button", { name: /^Next$/i }));
+      await waitFor(() => {
+        expect(hooks.usePublicJobs).toHaveBeenLastCalledWith(
+          expect.objectContaining({ page: 2, limit: 10 }),
+        );
+      });
+
+      const searchInput = screen.getByRole("searchbox", {
+        name: /Search jobs by title, skill, or company/i,
+      });
+      await user.type(searchInput, "TypeScript");
+
+      await waitFor(() => {
+        expect(hooks.usePublicJobs).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            searchTerm: "TypeScript",
+            page: 1,
+            limit: 10,
+          }),
+        );
+      });
     });
   });
 

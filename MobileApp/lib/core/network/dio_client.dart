@@ -153,6 +153,10 @@ class DioClient {
     if (data is Map<String, dynamic> &&
         data['success'] == true &&
         data.containsKey('data')) {
+      final extra = Map<String, dynamic>.from(response.extra);
+      if (data['meta'] != null) {
+        extra['meta'] = data['meta'];
+      }
       return handler.resolve(
         Response(
           data: data['data'],
@@ -160,6 +164,7 @@ class DioClient {
           statusCode: response.statusCode,
           statusMessage: response.statusMessage,
           headers: response.headers,
+          extra: extra,
         ),
       );
     }

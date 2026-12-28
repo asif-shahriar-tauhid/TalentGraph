@@ -285,3 +285,125 @@ export function normalizeSkillWeightsProportionally(
 
   return result;
 }
+
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isValidLocalCalendarDate(
+  date: Date,
+  year: number,
+  month: number,
+  day: number,
+): boolean {
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
+}
+
+/** Formats a Date or ISO/date-only string as a local calendar YYYY-MM-DD value for `<input type="date">`. */
+export function formatLocalDateInputValue(
+  date: Date | string | null | undefined = new Date(),
+): string {
+  if (date === null) return "";
+
+  let parsed: Date;
+  if (typeof date === "string") {
+    const trimmed = date.trim();
+    if (!trimmed) return "";
+
+    const match = DATE_ONLY_PATTERN.exec(trimmed);
+    if (match) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const localDate = new Date(year, month - 1, day);
+      return isValidLocalCalendarDate(localDate, year, month, day)
+        ? trimmed
+        : "";
+    }
+
+    parsed = new Date(trimmed);
+  } else {
+    parsed = date;
+  }
+
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  const y = String(parsed.getFullYear()).padStart(4, "0");
+  const m = String(parsed.getMonth() + 1).padStart(2, "0");
+  const d = String(parsed.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Serializes a strict `YYYY-MM-DD` date string to local end-of-day (23:59:59.999) ISO string, or `null` if blank/invalid. */
+export function serializeClosingDateEndOfDay(
+  dateOnly: string | null | undefined,
+): string | null {
+  if (typeof dateOnly !== "string") return null;
+  const trimmed = dateOnly.trim();
+  const match = DATE_ONLY_PATTERN.exec(trimmed);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const endOfDay = new Date(year, month - 1, day, 23, 59, 59, 999);
+
+  if (!isValidLocalCalendarDate(endOfDay, year, month, day)) {
+    return null;
+  }
+
+  return endOfDay.toISOString();
+}
+
+/** Returns `true` when `closesAt` is a valid timestamp at or before `now`. */
+export function isClosingDateExpired(
+  closesAt: string | null | undefined,
+  now: Date | number = Date.now(),
+): boolean {
+  if (!closesAt) return false;
+  const closesMs = Date.parse(closesAt);
+  const nowMs = now instanceof Date ? now.getTime() : now;
+  if (Number.isNaN(closesMs) || !Number.isFinite(nowMs)) return false;
+  return closesMs <= nowMs;
+}
+
+const VALID_EXPERIENCE_LEVELS = new Set<ExperienceLevel>([
+  "ENTRY",
+  "MID",
+  "SENIOR",
+  "STAFF",
+]);
+
+/** Maps parsed JD experience-level enum or legacy display strings to an ExperienceLevel enum value, falling back on unknown/empty input. */
+export function normalizeParsedExperienceLevel(
+  raw: string | null | undefined,
+  fallback: ExperienceLevel | "" = "MID",
+): ExperienceLevel | "" {
+  if (typeof raw !== "string") return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+
+  const upper = trimmed.toUpperCase();
+  if (VALID_EXPERIENCE_LEVELS.has(upper as ExperienceLevel)) {
+    return upper as ExperienceLevel;
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (/\b(staff|principal|architect|director|vp)\b/.test(lower)) {
+    return "STAFF";
+  }
+  if (/\b(senior|lead)\b|\bsr(?:\.|\b)/.test(lower)) {
+    return "SENIOR";
+  }
+  if (/\b(entry|junior|intern|fresher)\b|\bjr(?:\.|\b)/.test(lower)) {
+    return "ENTRY";
+  }
+  if (/\b(mid|intermediate)\b/.test(lower)) {
+    return "MID";
+  }
+
+  return fallback;
+}

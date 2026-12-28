@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/app/theme/tg_colors.dart';
+import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/auth/domain/auth_state.dart';
-import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/applications/presentation/applied_jobs_screen.dart';
@@ -270,6 +270,7 @@ class _StatefulAppShellState extends ConsumerState<_StatefulAppShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(unreadNotificationsProvider.notifier).refresh();
+      ref.read(jobsListProvider.notifier).refreshIfStale();
     }
   }
 
@@ -300,6 +301,9 @@ class _StatefulAppShellState extends ConsumerState<_StatefulAppShell>
           selectedIndex: currentIndex,
           onDestinationSelected: (index) {
             ref.read(unreadNotificationsProvider.notifier).refresh();
+            if (index == 0) {
+              ref.read(jobsListProvider.notifier).refreshIfStale();
+            }
             navigationShell.goBranch(
               index,
               initialLocation: index == currentIndex,

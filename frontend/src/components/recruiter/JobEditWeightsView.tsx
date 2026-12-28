@@ -29,8 +29,10 @@ import type {
 } from "@/types";
 import {
   clampSkillWeight,
+  formatLocalDateInputValue,
   normalizeSkillWeightsProportionally,
   sanitizeSkillWeightInput,
+  serializeClosingDateEndOfDay,
 } from "./jobWizardDraft";
 
 interface JobEditWeightsViewProps {
@@ -71,6 +73,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
   const job = jobRes?.data;
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isVerified = company?.verificationStatus === "VERIFIED";
+  const minClosingDate = formatLocalDateInputValue();
 
   const [metaOverrides, setMetaOverrides] = useState<{
     title?: string;
@@ -108,7 +111,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
         metaOverrides?.experienceLevel ?? job?.experienceLevel ?? "",
       closesAt:
         metaOverrides?.closesAt ??
-        (job?.closesAt ? job.closesAt.slice(0, 10) : ""),
+        (job?.closesAt ? formatLocalDateInputValue(job.closesAt) : ""),
     }),
     [metaOverrides, job],
   );
@@ -181,9 +184,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
           location: meta.location.trim() || null,
           jobType: meta.jobType || null,
           experienceLevel: meta.experienceLevel || null,
-          closesAt: meta.closesAt
-            ? new Date(meta.closesAt).toISOString()
-            : null,
+          closesAt: serializeClosingDateEndOfDay(meta.closesAt),
         },
       },
       {
@@ -321,8 +322,14 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">Status</label>
+            <label
+              htmlFor="edit-job-status"
+              className="mb-1 block text-xs font-semibold"
+            >
+              Status
+            </label>
             <select
+              id="edit-job-status"
               className={inputClass}
               value={meta.status}
               onChange={(e) =>
@@ -344,11 +351,16 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label
+              htmlFor="edit-job-closing-date"
+              className="mb-1 block text-xs font-semibold"
+            >
               Closing Date
             </label>
             <input
+              id="edit-job-closing-date"
               type="date"
+              min={meta.status === "ACTIVE" ? minClosingDate : undefined}
               className={inputClass}
               value={meta.closesAt}
               onChange={(e) =>

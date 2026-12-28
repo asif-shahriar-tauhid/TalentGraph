@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/domain/tg_enums.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
@@ -28,7 +30,43 @@ class MockJobsRepository implements JobsRepository {
     int page = 1,
     int limit = 100,
   }) async =>
-      List.of(_jobs);
+      (await listJobsPage(
+        searchTerm: searchTerm,
+        category: category,
+        skills: skills,
+        companyId: companyId,
+        page: page,
+        limit: limit,
+      )).jobs;
+
+  @override
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final safePage = page < 1 ? 1 : page;
+    final safeLimit = limit < 1 ? 1 : limit;
+    final total = _jobs.length;
+    final totalPages = total == 0 ? 0 : (total / safeLimit).ceil();
+    final start = (safePage - 1) * safeLimit;
+    final slice =
+        start >= total
+            ? const <JobBriefModel>[]
+            : List<JobBriefModel>.of(
+              _jobs.sublist(start, math.min(start + safeLimit, total)),
+            );
+    return JobsPageResult(
+      jobs: slice,
+      page: safePage,
+      limit: safeLimit,
+      total: total,
+      totalPages: totalPages,
+    );
+  }
 
   @override
   Future<void> toggleBookmark(String jobId) async {

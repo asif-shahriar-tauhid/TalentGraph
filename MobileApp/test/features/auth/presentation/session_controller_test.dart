@@ -122,9 +122,34 @@ class _AccountScopedJobsRepo implements JobsRepository {
     String? companyId,
     int page = 1,
     int limit = 100,
+  }) async =>
+      (await listJobsPage(
+        searchTerm: searchTerm,
+        category: category,
+        skills: skills,
+        companyId: companyId,
+        page: page,
+        limit: limit,
+      )).jobs;
+
+  @override
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
   }) async {
     final token = await _tokenStore.readAccessToken() ?? '';
-    return _jobsByToken[token] ?? const [];
+    final jobs = _jobsByToken[token] ?? const [];
+    return JobsPageResult(
+      jobs: jobs,
+      page: page,
+      limit: limit,
+      total: jobs.length,
+      totalPages: jobs.isEmpty ? 0 : 1,
+    );
   }
 
   @override

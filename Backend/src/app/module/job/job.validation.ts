@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseClosesAtInput } from "../../shared/policies/jobPolicy";
 
 const skillRequirementItemSchema = z.object({
   skillId: z.string().uuid("skillId must be a valid UUID"),
@@ -24,12 +25,15 @@ const experienceLevelSchema = z.enum(["ENTRY", "MID", "SENIOR", "STAFF"]);
 const closesAtSchema = z
   .union([
     z.null(),
-    z.date(),
+    z.date().refine((d) => !Number.isNaN(d.getTime()), "closesAt must be a valid date"),
     z
       .string()
       .trim()
       .min(1, "closesAt cannot be empty")
-      .refine((v) => !Number.isNaN(Date.parse(v)), "closesAt must be a valid date"),
+      .refine((v) => {
+        const parsed = parseClosesAtInput(v);
+        return parsed !== null && !Number.isNaN(parsed.getTime());
+      }, "closesAt must be a valid date"),
   ])
   .optional();
 

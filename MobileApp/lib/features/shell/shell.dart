@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_center_screen.dart';
 import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
 import 'package:talentgraph/features/notifications/presentation/unread_notifications_controller.dart';
@@ -40,6 +41,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.read(unreadNotificationsProvider.notifier).refresh();
+      ref.read(jobsListProvider.notifier).refreshIfStale();
     }
   }
 
@@ -76,6 +78,9 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
           selectedIndex: tabIndex,
           onDestinationSelected: (index) {
             ref.read(unreadNotificationsProvider.notifier).refresh();
+            if (index == 0) {
+              ref.read(jobsListProvider.notifier).refreshIfStale();
+            }
             final routes = ['/jobs', '/assessments', '/notifications'];
             context.go(routes[index]);
           },

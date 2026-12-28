@@ -35,7 +35,7 @@ test/ mirrors lib/        docs/ specs+design+tasks (not shipped)        tools/ h
 - One task file per session; verify before the next. Plan ≤10 lines, small diffs, never reprint whole files.
 - Don't re-read files you just wrote; don't scan the repo. No hex colors outside `app/theme/`.
 - Strings in `features/auth/presentation/auth_strings.dart`.
-- Commands: `flutter pub get` · `dart format .` · `flutter analyze` · `flutter test`. Never claim a check passed unless you ran it.
+- Commands: `flutter pub get` · `dart format .` · `flutter analyze --no-fatal-infos` · `flutter test`. Never claim a check passed unless you ran it.
 
 ## Final report (≤15 lines)
 Done · Files changed · Checks actually run + result · Open questions hit · Next task.

@@ -1,3 +1,4 @@
+import type { ExperienceLevel } from "../../../generated/prisma/client";
 import config from "../../config";
 import type {
   ICanonicalSkill,
@@ -33,6 +34,35 @@ export const detectExperienceLevel = (text: string): string => {
     return "Junior / Entry-Level";
   }
   return "Mid-Level";
+};
+
+export const mapExperienceLevelToEnum = (raw?: string): ExperienceLevel => {
+  if (!raw) return "MID";
+  const normalized = raw.trim().toLowerCase();
+  if (!normalized) return "MID";
+
+  if (
+    normalized === "staff" ||
+    /\b(staff|principal|architect|director|vp)\b/.test(normalized)
+  ) {
+    return "STAFF";
+  }
+  if (
+    normalized === "senior" ||
+    /\b(senior|lead)\b|\bsr(?:\.|\b)/.test(normalized)
+  ) {
+    return "SENIOR";
+  }
+  if (
+    normalized === "entry" ||
+    /\b(entry|junior|intern|fresher)\b|\bjr(?:\.|\b)/.test(normalized)
+  ) {
+    return "ENTRY";
+  }
+  if (normalized === "mid" || /\b(mid|intermediate)\b/.test(normalized)) {
+    return "MID";
+  }
+  return "MID";
 };
 
 const isMentionedAsPreferred = (text: string, matchedTerm: string): boolean => {
@@ -90,6 +120,7 @@ export const extractSkillsDeterministically = (
   return {
     source: "taxonomy",
     experienceLevel,
+    experienceLevelEnum: mapExperienceLevelToEnum(experienceLevel),
     suggestedRequirements: normalizeWeightsTo100(matched),
   };
 };
@@ -211,12 +242,15 @@ export const parseJDWithGemini = async (
 
       if (mapped.length === 0) continue;
 
+      const experienceLevel =
+        typeof parsed.experienceLevel === "string" && parsed.experienceLevel.trim()
+          ? parsed.experienceLevel.trim()
+          : detectExperienceLevel(text);
+
       return {
         source: "gemini",
-        experienceLevel:
-          typeof parsed.experienceLevel === "string" && parsed.experienceLevel.trim()
-            ? parsed.experienceLevel.trim()
-            : detectExperienceLevel(text),
+        experienceLevel,
+        experienceLevelEnum: mapExperienceLevelToEnum(experienceLevel),
         suggestedRequirements: normalizeWeightsTo100(mapped),
       };
     } catch (err) {

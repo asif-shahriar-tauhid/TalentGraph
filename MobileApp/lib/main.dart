@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talentgraph/app/router/app_router.dart';
 import 'package:talentgraph/app/theme/app_theme.dart';
 import 'package:talentgraph/app/theme/theme_controller.dart';
+import 'package:talentgraph/core/config/app_config.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/features/assessments/presentation/assessments_providers.dart';
@@ -29,6 +30,7 @@ SessionCleanupRegistry createAppSessionCleanupRegistry({
     final prefs = await loadPrefs();
     await prefs.remove(DioJobsRepository.bookmarksStorageKey);
     ref.invalidate(jobsListProvider);
+    ref.invalidate(jobsPaginationProvider);
   });
 
   registry.registerCleanup('subscription', (ref) async {
@@ -100,6 +102,7 @@ Future<ProviderContainer> bootstrapAppContainer({
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppConfig.logConfigInDebug();
   final container = await bootstrapAppContainer();
 
   try {

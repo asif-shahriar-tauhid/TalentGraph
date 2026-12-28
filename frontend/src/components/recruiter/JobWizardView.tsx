@@ -33,10 +33,13 @@ import {
   clampSkillWeight,
   clearJobWizardDraft,
   EMPTY_JOB_WIZARD_DRAFT,
+  formatLocalDateInputValue,
   loadJobWizardDraft,
+  normalizeParsedExperienceLevel,
   normalizeSkillWeightsProportionally,
   sanitizeSkillWeightInput,
   saveJobWizardDraft,
+  serializeClosingDateEndOfDay,
   type JobWizardDraft,
 } from "./jobWizardDraft";
 
@@ -76,6 +79,7 @@ export default function JobWizardView() {
 
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isCompanyVerified = company?.verificationStatus === "VERIFIED";
+  const minClosingDate = formatLocalDateInputValue();
   const getLiveWeight = (skill: { skillId: string; weight: number }): number => {
     const raw = weightInputs[skill.skillId];
     if (raw === undefined) return skill.weight;
@@ -154,11 +158,16 @@ export default function JobWizardView() {
             weight: req.suggestedWeight,
             minimum: 0,
           }));
-          const validExp = ["ENTRY", "MID", "SENIOR", "STAFF"].includes(
-            result.experienceLevel,
-          )
-            ? (result.experienceLevel as ExperienceLevel)
-            : draft.experienceLevel;
+          const validExp =
+            result.experienceLevelEnum &&
+            (["ENTRY", "MID", "SENIOR", "STAFF"] as readonly string[]).includes(
+              result.experienceLevelEnum,
+            )
+              ? result.experienceLevelEnum
+              : normalizeParsedExperienceLevel(
+                  result.experienceLevel,
+                  draft.experienceLevel,
+                );
           updateDraft({
             experienceLevel: validExp,
             skills: mappedSkills.length > 0 ? mappedSkills : draft.skills,
@@ -241,9 +250,7 @@ export default function JobWizardView() {
         experienceLevel: currentDraft.experienceLevel || null,
         responsibilities: currentDraft.responsibilities,
         eligibilityNotes: currentDraft.eligibilityNotes.trim() || null,
-        closesAt: currentDraft.closesAt
-          ? new Date(currentDraft.closesAt).toISOString()
-          : null,
+        closesAt: serializeClosingDateEndOfDay(currentDraft.closesAt),
         requirements: currentDraft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,
@@ -363,10 +370,14 @@ export default function JobWizardView() {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="job-wizard-title"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Job Title *
               </label>
               <input
+                id="job-wizard-title"
                 className={inputClass}
                 value={draft.title}
                 onChange={(e) => updateDraft({ title: e.target.value })}
@@ -420,10 +431,14 @@ export default function JobWizardView() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="job-wizard-experience-level"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Experience Level
               </label>
               <select
+                id="job-wizard-experience-level"
                 className={inputClass}
                 value={draft.experienceLevel}
                 onChange={(e) =>
@@ -439,11 +454,16 @@ export default function JobWizardView() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="job-wizard-closing-date"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Closing Date
               </label>
               <input
+                id="job-wizard-closing-date"
                 type="date"
+                min={minClosingDate}
                 className={inputClass}
                 value={draft.closesAt}
                 onChange={(e) => updateDraft({ closesAt: e.target.value })}
@@ -452,10 +472,14 @@ export default function JobWizardView() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label
+              htmlFor="job-wizard-description"
+              className="mb-1 block text-xs font-semibold"
+            >
               Job Description * (min 20 characters)
             </label>
             <textarea
+              id="job-wizard-description"
               rows={6}
               className={`${inputClass} resize-y`}
               value={draft.description}
