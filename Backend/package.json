@@ -58,7 +58,7 @@
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.20.0",
     "@types/web-push": "^3.6.4",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "typescript": "^7.1.2"
   },
   "overrides": {
