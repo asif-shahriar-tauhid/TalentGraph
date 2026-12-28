@@ -92,6 +92,9 @@ class PushNotificationService {
     _onMessageOpenedAppSub = FirebaseMessaging.onMessageOpenedApp.listen(
       (_) => _handleNotificationOpen(),
     );
+    // Retain FCM registration tokens until AndroidManifest enables FID and Backend
+    // upgrades firebase-admin to support FID targeting (register() / onRegistered).
+    // ignore: deprecated_member_use
     _onTokenRefreshSub = FirebaseMessaging.instance.onTokenRefresh.listen((
       token,
     ) {
@@ -183,6 +186,8 @@ class PushNotificationService {
             ?.requestNotificationsPermission();
       }
 
+      // Retain FCM registration tokens until AndroidManifest + Backend migrate to FID.
+      // ignore: deprecated_member_use
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) return;
       _lastToken = token;
@@ -222,6 +227,8 @@ class PushNotificationService {
     if (!_initialized) return;
 
     try {
+      // Retain FCM registration tokens until AndroidManifest + Backend migrate to FID.
+      // ignore: deprecated_member_use
       final token = _lastToken ?? await FirebaseMessaging.instance.getToken();
       if (token != null && token.isNotEmpty) {
         await _ref

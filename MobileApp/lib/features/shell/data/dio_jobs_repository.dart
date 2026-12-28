@@ -25,6 +25,25 @@ class DioJobsRepository implements JobsRepository {
     int page = 1,
     int limit = 100,
   }) async {
+    return (await listJobsPage(
+      searchTerm: searchTerm,
+      category: category,
+      skills: skills,
+      companyId: companyId,
+      page: page,
+      limit: limit,
+    )).jobs;
+  }
+
+  @override
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) async {
     final queryParameters = <String, dynamic>{
       'page': page,
       'limit': limit,
@@ -48,18 +67,72 @@ class DioJobsRepository implements JobsRepository {
     );
 
     final rawList = _extractJobsList(response.data);
-    if (rawList.isEmpty) {
-      return const [];
+    final jobs = <JobBriefModel>[];
+    if (rawList.isNotEmpty) {
+      final bookmarkedIds = await _loadBookmarkedIds();
+      for (final item in rawList) {
+        final map = _asStringKeyedMap(item);
+        if (map == null) continue;
+        jobs.add(_mapBrief(map, bookmarkedIds));
+      }
     }
 
-    final bookmarkedIds = await _loadBookmarkedIds();
-    final jobs = <JobBriefModel>[];
-    for (final item in rawList) {
-      final map = _asStringKeyedMap(item);
-      if (map == null) continue;
-      jobs.add(_mapBrief(map, bookmarkedIds));
+    final meta =
+        _asStringKeyedMap(response.extra['meta']) ??
+        _asStringKeyedMap(_asStringKeyedMap(response.data)?['meta']);
+
+    final resolvedPage = _parsePositiveInt(meta?['page']) ?? page;
+    final resolvedLimit = _parsePositiveInt(meta?['limit']) ?? limit;
+    final parsedTotal = _parseNonNegativeInt(meta?['total']);
+    final parsedTotalPages = _parseNonNegativeInt(meta?['totalPages']);
+
+    final int resolvedTotal;
+    final int resolvedTotalPages;
+    if (parsedTotal != null) {
+      resolvedTotal = parsedTotal;
+      resolvedTotalPages =
+          parsedTotalPages ??
+          (parsedTotal == 0 ? 0 : (parsedTotal / resolvedLimit).ceil());
+    } else {
+      resolvedTotal = jobs.length;
+      resolvedTotalPages =
+          parsedTotalPages ??
+          (jobs.isEmpty
+              ? (resolvedPage > 1 ? resolvedPage - 1 : 0)
+              : (jobs.length < resolvedLimit
+                  ? resolvedPage
+                  : resolvedPage + 1));
     }
-    return jobs;
+
+    return JobsPageResult(
+      jobs: jobs,
+      page: resolvedPage,
+      limit: resolvedLimit,
+      total: resolvedTotal,
+      totalPages: resolvedTotalPages,
+    );
+  }
+
+  int? _parsePositiveInt(dynamic value) {
+    final parsed = _parseNonNegativeInt(value);
+    return parsed != null && parsed >= 1 ? parsed : null;
+  }
+
+  int? _parseNonNegativeInt(dynamic value) {
+    if (value is int) {
+      return value >= 0 ? value : null;
+    }
+    if (value is num) {
+      if (!value.isFinite) return null;
+      final asInt = value.toInt();
+      if (value != asInt) return null;
+      return asInt >= 0 ? asInt : null;
+    }
+    if (value is String) {
+      final parsed = int.tryParse(value.trim());
+      return parsed != null && parsed >= 0 ? parsed : null;
+    }
+    return null;
   }
 
   @override

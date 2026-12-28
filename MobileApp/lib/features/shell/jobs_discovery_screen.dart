@@ -10,6 +10,41 @@ import 'package:talentgraph/features/shell/job_detail_screen.dart';
 
 typedef JobFilters = Map<String, Set<String>>;
 
+int compareRecommendedJobs(JobBriefModel a, JobBriefModel b) {
+  if (a.isVerified != b.isVerified) {
+    return a.isVerified ? -1 : 1;
+  }
+  if (a.evidenceTrailActive != b.evidenceTrailActive) {
+    return a.evidenceTrailActive ? -1 : 1;
+  }
+  final aCreated = a.createdAt;
+  final bCreated = b.createdAt;
+  if (aCreated != null && bCreated != null) {
+    final cmp = bCreated.compareTo(aCreated);
+    if (cmp != 0) return cmp;
+  } else if (aCreated != null) {
+    return -1;
+  } else if (bCreated != null) {
+    return 1;
+  }
+  return 0;
+}
+
+List<JobBriefModel> sortRecommendedJobs(List<JobBriefModel> jobs) {
+  if (jobs.length <= 1) {
+    return List<JobBriefModel>.of(jobs);
+  }
+  final indexed = List.generate(
+    jobs.length,
+    (index) => (index: index, job: jobs[index]),
+  );
+  indexed.sort((a, b) {
+    final cmp = compareRecommendedJobs(a.job, b.job);
+    return cmp != 0 ? cmp : a.index.compareTo(b.index);
+  });
+  return [for (final entry in indexed) entry.job];
+}
+
 class JobsDiscoveryScreen extends ConsumerStatefulWidget {
   const JobsDiscoveryScreen({
     super.key,
@@ -71,15 +106,13 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
 
   List<JobBriefModel> _filteredJobs(List<JobBriefModel> jobs) {
     final now = DateTime.now();
-    return jobs.where((job) {
-      // Feed tab filter
-      if (_selectedFeedTab == 1) {
-        // Recommended: evidence trail / timed assessment active
-        if (!job.evidenceTrailActive) return false;
-      } else if (_selectedFeedTab == 2) {
-        // Saved Jobs: bookmarked
-        if (!job.isBookmarked) return false;
-      }
+    final filtered =
+        jobs.where((job) {
+          // Feed tab filter
+          if (_selectedFeedTab == 2) {
+            // Saved Jobs: bookmarked
+            if (!job.isBookmarked) return false;
+          }
 
       // Search filter: match title, company, skills, or categories (case-insensitive)
       if (_searchQuery.trim().isNotEmpty) {
@@ -181,6 +214,10 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
 
       return true;
     }).toList();
+    if (_selectedFeedTab == 1) {
+      return sortRecommendedJobs(filtered);
+    }
+    return filtered;
   }
 
   JobFilters _cleanFilters(JobFilters source) {
@@ -365,10 +402,89 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     );
   }
 
+  Widget _buildPaginationFooter(
+    TgColors tokens,
+    JobsPaginationState pagination,
+  ) {
+    if (!pagination.hasMore) {
+      return const SizedBox.shrink();
+    }
+    if (pagination.isLoadingMore) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 16),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: tokens.brand,
+            ),
+          ),
+        ),
+      );
+    }
+    if (pagination.loadMoreError != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _errorMessage(pagination.loadMoreError!),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: tokens.textSecondary),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 44,
+              child: OutlinedButton(
+                onPressed: () => ref.read(jobsListProvider.notifier).loadMore(),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: tokens.brand,
+                  side: BorderSide(color: tokens.brand),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  'Retry',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 16),
+      child: SizedBox(
+        width: double.infinity,
+        height: 48,
+        child: OutlinedButton(
+          onPressed: () => ref.read(jobsListProvider.notifier).loadMore(),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: tokens.brand,
+            side: BorderSide(color: tokens.border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          child: const Text(
+            'Load more jobs',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<TgColors>()!;
     final jobsAsync = ref.watch(jobsListProvider);
+    final pagination = ref.watch(jobsPaginationProvider);
     final applicationsAsync = ref.watch(applicationsListProvider);
     final appliedJobIds = ref.watch(appliedJobIdsProvider);
     final loadedJobs = jobsAsync.value ?? const <JobBriefModel>[];
@@ -404,6 +520,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                       tokens,
                       jobsAsync,
                       loadedJobs,
+                      pagination: pagination,
                       appliedCount: appliedJobIds.length,
                       showAppliedCount: showAppliedCount,
                     ),
@@ -439,6 +556,8 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                                 tokens,
                                 hasLoadedJobs: jobs.isNotEmpty,
                               ),
+                              if (jobs.isNotEmpty && pagination.hasMore)
+                                _buildPaginationFooter(tokens, pagination),
                               const SizedBox(height: 24),
                             ],
                           );
@@ -454,6 +573,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                                 isApplied: appliedJobIds.contains(job.jobId),
                               );
                             }),
+                            _buildPaginationFooter(tokens, pagination),
                             const SizedBox(height: 24),
                           ],
                         );
@@ -473,6 +593,7 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     TgColors tokens,
     AsyncValue<List<JobBriefModel>> jobsAsync,
     List<JobBriefModel> loadedJobs, {
+    required JobsPaginationState pagination,
     required int appliedCount,
     required bool showAppliedCount,
   }) {
@@ -482,7 +603,10 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     } else if (jobsAsync.hasError && !jobsAsync.hasValue) {
       subtitle = 'Unable to load opportunities';
     } else {
-      final count = loadedJobs.length;
+      final count =
+          pagination.total > loadedJobs.length
+              ? pagination.total
+              : loadedJobs.length;
       final noun = count == 1 ? 'opportunity' : 'opportunities';
       subtitle = '$count verified $noun';
     }

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talentgraph/core/data/mock_repositories.dart';
 import 'package:talentgraph/core/network/dio_client.dart';
 import 'package:talentgraph/core/storage/token_store.dart';
 import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
@@ -577,6 +578,241 @@ void main() {
         jobsAfterRemove.firstWhere((j) => j.jobId == 'job-b').isBookmarked,
         isFalse,
       );
+    });
+  });
+
+  group('DioJobsRepository.listJobsPage', () {
+    List<Map<String, dynamic>> buildJobJsonRange(int start, int count) {
+      return List.generate(
+        count,
+        (idx) => {
+          'id': 'job-${start + idx}',
+          'title': 'Engineer ${start + idx}',
+          'description': 'Desc ${start + idx}',
+        },
+      );
+    }
+
+    test('preserves meta in Response.extra and handles 105-job pagination', () async {
+      final adapter = _StubHttpClientAdapter((options) {
+        final page = options.queryParameters['page'] as int;
+        final items =
+            page == 1
+                ? buildJobJsonRange(1, 100)
+                : buildJobJsonRange(101, 5);
+        return _jsonResponse({
+          'success': true,
+          'statusCode': 200,
+          'message': 'Job openings retrieved successfully.',
+          'data': items,
+          'meta': {
+            'page': page,
+            'limit': 100,
+            'total': 105,
+            'totalPages': 2,
+          },
+        });
+      });
+      dioClient.authed.httpClientAdapter = adapter;
+
+      // Verify DioClient._unwrapResponse directly preserves extra['meta']
+      final rawResponse = await dioClient.authed.get<dynamic>(
+        '/jobs',
+        queryParameters: {'page': 1, 'limit': 100},
+      );
+      expect(rawResponse.data, isA<List<dynamic>>());
+      expect(rawResponse.extra['meta'], {
+        'page': 1,
+        'limit': 100,
+        'total': 105,
+        'totalPages': 2,
+      });
+
+      final page1 = await repository.listJobsPage(page: 1, limit: 100);
+      expect(page1.jobs, hasLength(100));
+      expect(page1.page, 1);
+      expect(page1.limit, 100);
+      expect(page1.total, 105);
+      expect(page1.totalPages, 2);
+      expect(page1.hasMore, isTrue);
+
+      final page2 = await repository.listJobsPage(page: 2, limit: 100);
+      expect(page2.jobs, hasLength(5));
+      expect(page2.page, 2);
+      expect(page2.limit, 100);
+      expect(page2.total, 105);
+      expect(page2.totalPages, 2);
+      expect(page2.hasMore, isFalse);
+
+      // Existing listJobs() returns identical job list
+      final listResult = await repository.listJobs(page: 2, limit: 100);
+      expect(listResult.map((j) => j.jobId), page2.jobs.map((j) => j.jobId));
+
+      // Verify exact query params sent
+      expect(adapter.recordedRequests[1].queryParameters['page'], 1);
+      expect(adapter.recordedRequests[1].queryParameters['limit'], 100);
+      expect(adapter.recordedRequests[2].queryParameters['page'], 2);
+      expect(adapter.recordedRequests[2].queryParameters['limit'], 100);
+    });
+
+    test('handles BVA meta boundaries', () async {
+      Future<void> verifyCase({
+        required int count,
+        required int page,
+        required int limit,
+        required int total,
+        required int totalPages,
+        required bool expectedHasMore,
+      }) async {
+        dioClient.authed.httpClientAdapter = _StubHttpClientAdapter(
+          (_) => _jsonResponse({
+            'success': true,
+            'data': buildJobJsonRange(1, count),
+            'meta': {
+              'page': page,
+              'limit': limit,
+              'total': total,
+              'totalPages': totalPages,
+            },
+          }),
+        );
+
+        final res = await repository.listJobsPage(page: page, limit: limit);
+        expect(res.jobs, hasLength(count));
+        expect(res.total, total);
+        expect(res.totalPages, totalPages);
+        expect(res.hasMore, expectedHasMore);
+      }
+
+      // total = 0, totalPages = 0 -> hasMore = false
+      await verifyCase(
+        count: 0,
+        page: 1,
+        limit: 100,
+        total: 0,
+        totalPages: 0,
+        expectedHasMore: false,
+      );
+
+      // total = 100, limit = 100, page = 1, totalPages = 1 -> hasMore = false
+      await verifyCase(
+        count: 100,
+        page: 1,
+        limit: 100,
+        total: 100,
+        totalPages: 1,
+        expectedHasMore: false,
+      );
+
+      // total = 101, limit = 100, page = 1, totalPages = 2 -> hasMore = true
+      await verifyCase(
+        count: 100,
+        page: 1,
+        limit: 100,
+        total: 101,
+        totalPages: 2,
+        expectedHasMore: true,
+      );
+
+      // page = 2, totalPages = 2 -> hasMore = false
+      await verifyCase(
+        count: 1,
+        page: 2,
+        limit: 100,
+        total: 101,
+        totalPages: 2,
+        expectedHasMore: false,
+      );
+    });
+
+    test('falls back gracefully when meta is missing or malformed', () async {
+      // Missing meta with fewer items than limit -> hasMore = false
+      dioClient.authed.httpClientAdapter = _StubHttpClientAdapter(
+        (_) => _jsonResponse({
+          'success': true,
+          'data': buildJobJsonRange(1, 3),
+        }),
+      );
+      final missingShort = await repository.listJobsPage(page: 1, limit: 10);
+      expect(missingShort.page, 1);
+      expect(missingShort.total, 3);
+      expect(missingShort.totalPages, 1);
+      expect(missingShort.hasMore, isFalse);
+
+      // Missing meta with full page -> assumes another page exists
+      dioClient.authed.httpClientAdapter = _StubHttpClientAdapter(
+        (_) => _jsonResponse({
+          'success': true,
+          'data': buildJobJsonRange(1, 2),
+        }),
+      );
+      final missingFull = await repository.listJobsPage(page: 1, limit: 2);
+      expect(missingFull.page, 1);
+      expect(missingFull.total, 2);
+      expect(missingFull.totalPages, 2);
+      expect(missingFull.hasMore, isTrue);
+
+      // Non-map meta
+      dioClient.authed.httpClientAdapter = _StubHttpClientAdapter(
+        (_) => _jsonResponse({
+          'success': true,
+          'data': buildJobJsonRange(1, 1),
+          'meta': 'not-a-map',
+        }),
+      );
+      final nonMapMeta = await repository.listJobsPage(page: 1, limit: 10);
+      expect(nonMapMeta.page, 1);
+      expect(nonMapMeta.total, 1);
+      expect(nonMapMeta.totalPages, 1);
+      expect(nonMapMeta.hasMore, isFalse);
+
+      // Malformed meta field types
+      dioClient.authed.httpClientAdapter = _StubHttpClientAdapter(
+        (_) => _jsonResponse({
+          'success': true,
+          'data': buildJobJsonRange(1, 2),
+          'meta': {
+            'page': 'bad',
+            'limit': -5,
+            'total': 'oops',
+            'totalPages': null,
+          },
+        }),
+      );
+      final badFields = await repository.listJobsPage(page: 1, limit: 10);
+      expect(badFields.page, 1);
+      expect(badFields.limit, 10);
+      expect(badFields.total, 2);
+      expect(badFields.totalPages, 1);
+      expect(badFields.hasMore, isFalse);
+    });
+  });
+
+  group('MockJobsRepository.listJobsPage', () {
+    test('performs true slice pagination over mock jobs', () async {
+      final mockRepo = MockJobsRepository();
+
+      final page1 = await mockRepo.listJobsPage(page: 1, limit: 2);
+      expect(page1.jobs, hasLength(2));
+      expect(page1.page, 1);
+      expect(page1.limit, 2);
+      expect(page1.total, 3);
+      expect(page1.totalPages, 2);
+      expect(page1.hasMore, isTrue);
+
+      final page2 = await mockRepo.listJobsPage(page: 2, limit: 2);
+      expect(page2.jobs, hasLength(1));
+      expect(page2.page, 2);
+      expect(page2.total, 3);
+      expect(page2.totalPages, 2);
+      expect(page2.hasMore, isFalse);
+
+      final page3 = await mockRepo.listJobsPage(page: 3, limit: 2);
+      expect(page3.jobs, isEmpty);
+      expect(page3.page, 3);
+      expect(page3.total, 3);
+      expect(page3.totalPages, 2);
+      expect(page3.hasMore, isFalse);
     });
   });
 }

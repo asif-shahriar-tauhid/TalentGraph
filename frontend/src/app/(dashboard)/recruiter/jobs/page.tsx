@@ -35,6 +35,7 @@ import {
 } from "@/lib/jobQuota";
 import JobQuotaAlert from "@/components/recruiter/JobQuotaAlert";
 import { useAuth } from "@/providers/authProvider";
+import { isClosingDateExpired } from "@/components/recruiter/jobWizardDraft";
 import { downloadCsv } from "@/lib/csv";
 import type { JobItem, JobStatus } from "@/types";
 
@@ -93,7 +94,9 @@ export default function RecruiterJobsPage() {
   const [sort, setSort] = useState<JobSort>("LATEST");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const activeJobsCount = allJobs.filter((j) => j.status === "ACTIVE").length;
+  const activeJobsCount = allJobs.filter(
+    (j) => j.status === "ACTIVE" && !isClosingDateExpired(j.closesAt),
+  ).length;
   const totalApplicantsCount = allJobs.reduce(
     (sum, j) => sum + j._count.applications,
     0,
@@ -393,7 +396,17 @@ export default function RecruiterJobsPage() {
                     </td>
                   </tr>
                 ) : (
-                  filteredJobs.map((job: JobItem, index: number) => (
+                  filteredJobs.map((job: JobItem, index: number) => {
+                    const isExpired =
+                      job.status === "ACTIVE" &&
+                      isClosingDateExpired(job.closesAt);
+                    const showUnverifiedHint =
+                      !canPublish &&
+                      (job.status === "ACTIVE" ||
+                        job.status === "DRAFT" ||
+                        job.status === "PENDING_VERIFICATION");
+
+                    return (
                     <tr key={job.id} className="hover:bg-secondary/30">
                       <td className="px-4 py-3.5">
                         <p className="font-semibold text-foreground">
@@ -441,13 +454,40 @@ export default function RecruiterJobsPage() {
                         </Link>
                       </td>
                       <td className="px-4 py-3.5">
-                        <span
-                          className={`inline-flex rounded border px-2 py-0.5 font-medium ${
-                            STATUS_STYLES[job.status]
-                          }`}
-                        >
-                          {job.status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex rounded border px-2 py-0.5 font-medium ${
+                              STATUS_STYLES[job.status]
+                            }`}
+                          >
+                            {job.status}
+                          </span>
+                          {isExpired && (
+                            <span className="inline-flex rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-200">
+                              EXPIRED
+                            </span>
+                          )}
+                        </div>
+                        {isExpired && (
+                          <p className="mt-1 font-medium text-rose-700 dark:text-rose-300">
+                            Hidden from candidates · Deadline passed
+                          </p>
+                        )}
+                        {job.status === "DRAFT" && (
+                          <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
+                            Hidden from candidates · Draft
+                          </p>
+                        )}
+                        {job.status === "PENDING_VERIFICATION" && (
+                          <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
+                            Hidden from candidates · Pending verification
+                          </p>
+                        )}
+                        {showUnverifiedHint && (
+                          <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
+                            Hidden · Company unverified
+                          </p>
+                        )}
                         {job.closesAt && (
                           <p className="mt-1 text-muted-foreground">
                             Closes{" "}
@@ -538,7 +578,8 @@ export default function RecruiterJobsPage() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

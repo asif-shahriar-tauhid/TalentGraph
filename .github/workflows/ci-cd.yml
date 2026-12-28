@@ -5,7 +5,7 @@
 #   backend-db      -> real Postgres(pgvector)+Redis: apply migrations, schema/migration drift
 #                      check, boot the server and hit the health endpoint (seeds admin + skills)
 #   backend-docker  -> make sure the production image still builds
-#   frontend        -> install, route typegen + typecheck, lint, production build
+#   frontend        -> install, route typegen + typecheck, lint, tests, production build
 #   ci-ok           -> single required status check for branch protection
 #
 # CD  (push to main only, after CI is green):
@@ -185,7 +185,7 @@ jobs:
 
   # ───────────────────────────── Frontend ─────────────────────────────
   frontend:
-    name: Frontend · typecheck, lint & build
+    name: Frontend · typecheck, lint, test & build
     needs: changes
     if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -211,6 +211,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run test
+      - run: npm run test:lib
       - run: npm run build
 
   # ───────────────────────────── Gate ─────────────────────────────

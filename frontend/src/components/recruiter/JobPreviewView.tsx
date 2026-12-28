@@ -35,6 +35,7 @@ import {
   formatAssessmentDuration,
   formatAssessmentWindow,
   loadJobWizardDraft,
+  serializeClosingDateEndOfDay,
   type JobWizardDraft,
 } from "./jobWizardDraft";
 
@@ -102,7 +103,7 @@ export default function JobPreviewView() {
         experienceLevel: draft.experienceLevel || null,
         responsibilities: draft.responsibilities,
         eligibilityNotes: draft.eligibilityNotes.trim() || null,
-        closesAt: draft.closesAt ? new Date(draft.closesAt).toISOString() : null,
+        closesAt: serializeClosingDateEndOfDay(draft.closesAt),
         requirements: draft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,

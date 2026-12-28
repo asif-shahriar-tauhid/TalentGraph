@@ -645,8 +645,9 @@ Defined in [Backend/src/app/config/index.ts](Backend/src/app/config/index.ts) an
 | **Backend** | Mobile <-> Backend Contracts | `cd Backend && npm run test:contracts` | Docker (or `TEST_DATABASE_URL` + `TEST_REDIS_URL`) |
 | **Backend** | Load Test Baseline | `cd Backend && npm run test:load` | Docker (or `TEST_DATABASE_URL` + `TEST_REDIS_URL`) |
 | **Frontend** | Typecheck | `cd frontend && npm run typecheck` | `next typegen && tsc --noEmit` |
+| **Frontend** | Unit & Component Tests | `cd frontend && npm run test && npm run test:lib` | Node `24.x` (Vitest + `node --test`) |
 | **Frontend** | Lint & Prod Build | `cd frontend && npm run lint && npm run build` | Node `24.x` |
-| **MobileApp** | Static Analysis | `cd MobileApp && flutter analyze` | Flutter SDK (`Dart ^3.7.0`) |
+| **MobileApp** | Static Analysis | `cd MobileApp && flutter analyze --no-fatal-infos` | Flutter SDK (`Dart ^3.7.0`); Flutter 3.50+ emits info-level `material.dart` deprecations until `material_ui` migration |
 | **MobileApp** | Unit, Widget & Smoke Integration | `cd MobileApp && flutter test` | Flutter SDK (`FakeBackendAdapter`, no emulator needed) |
 | **MobileApp** | Device/Emulator Integration | `cd MobileApp && flutter test integration_test` | Running Android/iOS device or emulator |
 
@@ -660,7 +661,7 @@ Defined in [ci-cd.yml](.github/workflows/ci-cd.yml):
   - `backend`: Validates Prisma client freshness (`git diff --quiet -- src/generated`), runs `typecheck`, `build`, and `npm audit --omit=dev`.
   - `backend-db`: Spins up `pgvector/pgvector:pg17` + `redis:7-alpine` service containers, applies `prisma migrate deploy`, fails on schema/migration drift (`prisma migrate diff --exit-code`), boots the server, checks `/` and `404` handling, and verifies `SYSTEM_ADMIN` + `Skill` seeding.
   - `backend-docker` (PRs): Verifies `Backend/Dockerfile` image builds cleanly.
-  - `frontend`: Runs `typecheck`, `lint`, and `build`.
+  - `frontend`: Runs `typecheck`, `lint`, `test`, `test:lib`, and `build`.
   - `ci-ok`: Single branch-protection gate across all required jobs.
 - **CD (`main` only, when secrets are configured)**:
   - Publishes `ghcr.io/<owner>/talentgraph-backend:{sha,latest}`.

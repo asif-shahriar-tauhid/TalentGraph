@@ -130,5 +130,6 @@ export interface IParsedJDRequirement {
 export interface IParsedJDResult {
   source: "gemini" | "taxonomy";
   experienceLevel: string;
+  experienceLevelEnum: ExperienceLevel;
   suggestedRequirements: IParsedJDRequirement[];
 }

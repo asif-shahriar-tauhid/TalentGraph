@@ -18,7 +18,6 @@ import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/auth/presentation/auth_strings.dart';
 import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
 import 'package:talentgraph/features/profile/presentation/edit_candidate_profile_screen.dart';
-import 'package:talentgraph/features/shell/job_brief_model.dart';
 import 'package:talentgraph/features/shell/job_detail_screen.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 import 'package:talentgraph/features/subscription/data/payment_repository.dart';
@@ -35,7 +34,7 @@ class _CountingJobsRepo extends MockJobsRepository {
   int listJobsCallCount = 0;
 
   @override
-  Future<List<JobBriefModel>> listJobs({
+  Future<JobsPageResult> listJobsPage({
     String? searchTerm,
     String? category,
     String? skills,
@@ -44,7 +43,7 @@ class _CountingJobsRepo extends MockJobsRepository {
     int limit = 100,
   }) {
     listJobsCallCount++;
-    return super.listJobs(
+    return super.listJobsPage(
       searchTerm: searchTerm,
       category: category,
       skills: skills,

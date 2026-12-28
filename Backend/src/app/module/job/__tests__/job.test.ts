@@ -7,6 +7,7 @@ import { AppError } from "../../../utils/AppError";
 import {
   detectExperienceLevel,
   extractSkillsDeterministically,
+  mapExperienceLevelToEnum,
   normalizeWeightsTo100,
   parseJDWithGemini,
 } from "../job.helpers";
@@ -37,6 +38,45 @@ describe("JobValidation", () => {
 
     assert.equal(JobValidation.updateJobZodSchema.safeParse({}).success, false);
   });
+
+  it("rejects rolled-over invalid calendar dates while accepting leap days and timezone-offset ISOs", () => {
+    const validCreateBase = {
+      title: "Senior Backend Engineer",
+      description: "Build and operate distributed backend services with TypeScript.",
+    };
+
+    for (const invalidDate of ["2026-02-31", "2026-02-29"]) {
+      assert.equal(
+        JobValidation.createJobZodSchema.safeParse({
+          ...validCreateBase,
+          closesAt: invalidDate,
+        }).success,
+        false,
+        `expected createJobZodSchema to reject ${invalidDate}`,
+      );
+      assert.equal(
+        JobValidation.updateJobZodSchema.safeParse({ closesAt: invalidDate }).success,
+        false,
+        `expected updateJobZodSchema to reject ${invalidDate}`,
+      );
+    }
+
+    for (const validDate of ["2028-02-29", "2026-02-28T23:00:00-05:00"]) {
+      assert.equal(
+        JobValidation.createJobZodSchema.safeParse({
+          ...validCreateBase,
+          closesAt: validDate,
+        }).success,
+        true,
+        `expected createJobZodSchema to accept ${validDate}`,
+      );
+      assert.equal(
+        JobValidation.updateJobZodSchema.safeParse({ closesAt: validDate }).success,
+        true,
+        `expected updateJobZodSchema to accept ${validDate}`,
+      );
+    }
+  });
 });
 
 describe("job.helpers JD parser", () => {
@@ -58,6 +98,7 @@ describe("job.helpers JD parser", () => {
 
     assert.equal(parsed.source, "taxonomy");
     assert.equal(parsed.experienceLevel, "Senior");
+    assert.equal(parsed.experienceLevelEnum, "SENIOR");
     assert.equal(parsed.suggestedRequirements.length, 3);
 
     const docker = parsed.suggestedRequirements.find((r) => r.skillName === "Docker");
@@ -80,6 +121,44 @@ describe("job.helpers JD parser", () => {
     ]);
     const total = norm.reduce((s, i) => s + i.suggestedWeight, 0);
     assert.equal(Number(total.toFixed(2)), 100);
+  });
+
+  it("WS-03: maps raw experience level labels to canonical ExperienceLevel enum values", () => {
+    const cases: Array<[string | undefined, string]> = [
+      ["", "MID"],
+      [undefined, "MID"],
+      ["unknown", "MID"],
+      ["ENTRY", "ENTRY"],
+      ["Junior / Entry-Level", "ENTRY"],
+      ["Mid-Level", "MID"],
+      ["Senior", "SENIOR"],
+      ["Staff / Principal", "STAFF"],
+      ["  senior  ", "SENIOR"],
+      ["sr", "SENIOR"],
+      ["sr.", "SENIOR"],
+      ["jr", "ENTRY"],
+      ["jr.", "ENTRY"],
+      ["Principal", "STAFF"],
+    ];
+    for (const [input, expected] of cases) {
+      assert.equal(
+        mapExperienceLevelToEnum(input),
+        expected,
+        `mapExperienceLevelToEnum(${JSON.stringify(input)})`,
+      );
+    }
+
+    const staff = extractSkillsDeterministically("Staff Principal Engineer with TS", catalog);
+    assert.equal(staff.experienceLevel, "Staff / Principal");
+    assert.equal(staff.experienceLevelEnum, "STAFF");
+
+    const junior = extractSkillsDeterministically("Junior Developer using NodeJS", catalog);
+    assert.equal(junior.experienceLevel, "Junior / Entry-Level");
+    assert.equal(junior.experienceLevelEnum, "ENTRY");
+
+    const mid = extractSkillsDeterministically("Backend Developer working with TS", catalog);
+    assert.equal(mid.experienceLevel, "Mid-Level");
+    assert.equal(mid.experienceLevelEnum, "MID");
   });
 });
 
@@ -258,6 +337,8 @@ describe("parseJDWithGemini strict backup key fallback", () => {
 
     const result = await parseJDWithGemini("Senior TypeScript engineer", catalog);
     assert.equal(result?.source, "gemini");
+    assert.equal(result?.experienceLevel, "Senior");
+    assert.equal(result?.experienceLevelEnum, "SENIOR");
     assert.deepEqual(usedKeys, ["primary-jd-key"]);
   });
 

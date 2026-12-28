@@ -90,9 +90,15 @@ export const useCreateJob = () => {
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
-      gooeyToast.success("Job Saved", {
-        description: response.message || "Job opening created successfully.",
-      });
+      if (response.data?.status === "ACTIVE") {
+        gooeyToast.success("Job Published", {
+          description: "Now live for candidates.",
+        });
+      } else {
+        gooeyToast.success("Saved as Draft", {
+          description: "Hidden from candidates until published.",
+        });
+      }
     },
     onError: (error: unknown) => {
       if (isJobQuotaExceededError(error)) {

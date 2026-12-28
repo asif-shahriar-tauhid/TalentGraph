@@ -37,10 +37,36 @@ class _FailingThenRecoveringJobsRepo implements JobsRepository {
     int page = 1,
     int limit = 100,
   }) async {
+    return (await listJobsPage(
+      searchTerm: searchTerm,
+      category: category,
+      skills: skills,
+      companyId: companyId,
+      page: page,
+      limit: limit,
+    )).jobs;
+  }
+
+  @override
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) async {
     if (shouldFail) {
       throw Exception('Network unavailable');
     }
-    return _delegate.listJobs();
+    return _delegate.listJobsPage(
+      searchTerm: searchTerm,
+      category: category,
+      skills: skills,
+      companyId: companyId,
+      page: page,
+      limit: limit,
+    );
   }
 
   @override
@@ -66,7 +92,40 @@ class _CustomJobsRepo implements JobsRepository {
     int page = 1,
     int limit = 100,
   }) async =>
-      List.of(_jobs);
+      (await listJobsPage(
+        searchTerm: searchTerm,
+        category: category,
+        skills: skills,
+        companyId: companyId,
+        page: page,
+        limit: limit,
+      )).jobs;
+
+  @override
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final safePage = page < 1 ? 1 : page;
+    final safeLimit = limit < 1 ? 1 : limit;
+    final total = _jobs.length;
+    final totalPages = total == 0 ? 0 : (total / safeLimit).ceil();
+    final start = (safePage - 1) * safeLimit;
+    final end = (start + safeLimit) > total ? total : (start + safeLimit);
+    final slice =
+        start >= total ? const <JobBriefModel>[] : List.of(_jobs.sublist(start, end));
+    return JobsPageResult(
+      jobs: slice,
+      page: safePage,
+      limit: safeLimit,
+      total: total,
+      totalPages: totalPages,
+    );
+  }
 
   @override
   Future<JobDetailModel?> getJobDetail(String jobId) async =>
@@ -115,6 +174,25 @@ class _DelayedJobsRepo implements JobsRepository {
   }) => completer.future;
 
   @override
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final jobs = await completer.future;
+    return JobsPageResult(
+      jobs: jobs,
+      page: page,
+      limit: limit,
+      total: jobs.length,
+      totalPages: jobs.isEmpty ? 0 : 1,
+    );
+  }
+
+  @override
   Future<JobDetailModel?> getJobDetail(String jobId) async => null;
 
   @override
@@ -140,6 +218,50 @@ class _DelayedApplicationsRepo implements ApplicationsRepository {
 
   @override
   Future<String?> getProfileCvUrl() async => null;
+}
+
+class _PaginatedCallbackJobsRepo implements JobsRepository {
+  _PaginatedCallbackJobsRepo(this._onListJobsPage);
+
+  final Future<JobsPageResult> Function(int page, int limit) _onListJobsPage;
+  final List<(int page, int limit)> calls = [];
+
+  @override
+  Future<List<JobBriefModel>> listJobs({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) async =>
+      (await listJobsPage(
+        searchTerm: searchTerm,
+        category: category,
+        skills: skills,
+        companyId: companyId,
+        page: page,
+        limit: limit,
+      )).jobs;
+
+  @override
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  }) {
+    calls.add((page, limit));
+    return _onListJobsPage(page, limit);
+  }
+
+  @override
+  Future<JobDetailModel?> getJobDetail(String jobId) async => null;
+
+  @override
+  Future<void> toggleBookmark(String jobId) async {}
 }
 
 ProviderContainer _createTestContainer({
@@ -698,33 +820,254 @@ void main() {
     );
   });
 
-  group('JobsDiscoveryScreen feed tabs', () {
-    testWidgets("'Recommended' tab shows only evidenceTrailActive jobs", (
-      WidgetTester tester,
-    ) async {
-      final container = _createTestContainer();
+  group('sortRecommendedJobs comparator', () {
+    JobBriefModel makeJob(
+      String id, {
+      required bool isVerified,
+      required bool evidenceTrailActive,
+      DateTime? createdAt,
+    }) => JobBriefModel(
+      jobId: id,
+      title: 'Role $id',
+      company: 'Co $id',
+      isVerified: isVerified,
+      isBookmarked: false,
+      location: 'Remote',
+      jobType: 'Full-time',
+      level: 'Senior',
+      postedAgo: '1d ago',
+      summary: 'Summary $id',
+      skillChips: const ['Dart'],
+      evidenceTrailActive: evidenceTrailActive,
+      evidenceTrailText: evidenceTrailActive ? 'Timed' : 'SkillGraph',
+      createdAt: createdAt,
+    );
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: lightTheme,
-            darkTheme: darkTheme,
-            themeMode: ThemeMode.dark,
-            home: const JobsDiscoveryScreen(),
+    test(
+      'ranks verified then assessment-backed then newest createdAt desc with null last and preserves input order on ties',
+      () {
+        final t1 = DateTime(2026, 12, 10);
+        final t2 = DateTime(2026, 12, 20);
+        final input = [
+          makeJob(
+            'u_sg_null',
+            isVerified: false,
+            evidenceTrailActive: false,
+            createdAt: null,
           ),
+          makeJob(
+            'u_sg_old',
+            isVerified: false,
+            evidenceTrailActive: false,
+            createdAt: t1,
+          ),
+          makeJob(
+            'u_sg_new',
+            isVerified: false,
+            evidenceTrailActive: false,
+            createdAt: t2,
+          ),
+          makeJob(
+            'u_t_null',
+            isVerified: false,
+            evidenceTrailActive: true,
+            createdAt: null,
+          ),
+          makeJob(
+            'u_t_new',
+            isVerified: false,
+            evidenceTrailActive: true,
+            createdAt: t2,
+          ),
+          makeJob(
+            'v_sg_tie1',
+            isVerified: true,
+            evidenceTrailActive: false,
+            createdAt: t1,
+          ),
+          makeJob(
+            'v_sg_tie2',
+            isVerified: true,
+            evidenceTrailActive: false,
+            createdAt: t1,
+          ),
+          makeJob(
+            'v_sg_null',
+            isVerified: true,
+            evidenceTrailActive: false,
+            createdAt: null,
+          ),
+          makeJob(
+            'v_t_old',
+            isVerified: true,
+            evidenceTrailActive: true,
+            createdAt: t1,
+          ),
+          makeJob(
+            'v_t_new',
+            isVerified: true,
+            evidenceTrailActive: true,
+            createdAt: t2,
+          ),
+          makeJob(
+            'v_t_null',
+            isVerified: true,
+            evidenceTrailActive: true,
+            createdAt: null,
+          ),
+        ];
+
+        final originalIds = input.map((j) => j.jobId).toList();
+        final sorted = sortRecommendedJobs(input);
+
+        // Input list is not mutated.
+        expect(input.map((j) => j.jobId).toList(), originalIds);
+
+        expect(sorted.map((j) => j.jobId).toList(), [
+          'v_t_new',
+          'v_t_old',
+          'v_t_null',
+          'v_sg_tie1',
+          'v_sg_tie2',
+          'v_sg_null',
+          'u_t_new',
+          'u_t_null',
+          'u_sg_new',
+          'u_sg_old',
+          'u_sg_null',
+        ]);
+      },
+    );
+
+    test('handles empty and single-item lists cleanly', () {
+      expect(sortRecommendedJobs(const []), isEmpty);
+      final single = [
+        makeJob(
+          'only',
+          isVerified: false,
+          evidenceTrailActive: false,
+          createdAt: null,
         ),
-      );
-
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Recommended').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Staff Distributed Systems Engineer'), findsOneWidget);
-      expect(find.text('Senior Full Stack Security Engineer'), findsNothing);
-      expect(find.text('Rust Systems Core Engineer'), findsOneWidget);
+      ];
+      expect(sortRecommendedJobs(single).map((j) => j.jobId).toList(), [
+        'only',
+      ]);
     });
+  });
+
+  group('JobsDiscoveryScreen feed tabs', () {
+    testWidgets(
+      "'Recommended' tab keeps SkillGraph-only jobs visible and ranks verified + assessment-backed first",
+      (WidgetTester tester) async {
+        final container = _createTestContainer();
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Recommended').first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Staff Distributed Systems Engineer'), findsOneWidget);
+        expect(find.text('Senior Full Stack Security Engineer'), findsOneWidget);
+        expect(find.text('Rust Systems Core Engineer'), findsOneWidget);
+
+        final staffY =
+            tester
+                .getTopLeft(find.text('Staff Distributed Systems Engineer'))
+                .dy;
+        final securityY =
+            tester
+                .getTopLeft(find.text('Senior Full Stack Security Engineer'))
+                .dy;
+        final rustY =
+            tester.getTopLeft(find.text('Rust Systems Core Engineer')).dy;
+
+        // Verified + assessment-backed < verified + SkillGraph-only < unverified + assessment-backed
+        expect(staffY, lessThan(securityY));
+        expect(securityY, lessThan(rustY));
+
+        // Explicit "Timed Assessment" filter chip still filters strictly to timed-assessment roles.
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Timed Assessment'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Staff Distributed Systems Engineer'), findsOneWidget);
+        expect(find.text('Senior Full Stack Security Engineer'), findsNothing);
+        expect(find.text('Rust Systems Core Engineer'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      "'Recommended' tab renders all jobs when feed contains only SkillGraph-only roles",
+      (WidgetTester tester) async {
+        final skillGraphOnlyJobs = [
+          const JobBriefModel(
+            jobId: 'sg-1',
+            title: 'SkillGraph Backend Engineer',
+            company: 'Alpha Corp',
+            isVerified: true,
+            isBookmarked: false,
+            location: 'Remote',
+            jobType: 'Full-time',
+            level: 'Senior',
+            postedAgo: '1d ago',
+            summary: 'Profile review role.',
+            skillChips: ['Go'],
+            evidenceTrailActive: false,
+            evidenceTrailText: 'Skill evidence profile review',
+          ),
+          const JobBriefModel(
+            jobId: 'sg-2',
+            title: 'SkillGraph Mobile Engineer',
+            company: 'Beta Corp',
+            isVerified: false,
+            isBookmarked: false,
+            location: 'Hybrid',
+            jobType: 'Full-time',
+            level: 'Mid-level',
+            postedAgo: '2d ago',
+            summary: 'SkillGraph-only role.',
+            skillChips: ['Flutter'],
+            evidenceTrailActive: false,
+            evidenceTrailText: 'Skill evidence profile review',
+          ),
+        ];
+        final container = _createTestContainer(
+          customRepo: _CustomJobsRepo(skillGraphOnlyJobs),
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Recommended').first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('No jobs found'), findsNothing);
+        expect(find.text('SkillGraph Backend Engineer'), findsOneWidget);
+        expect(find.text('SkillGraph Mobile Engineer'), findsOneWidget);
+      },
+    );
 
     testWidgets("'Saved Jobs' tab reflects repository bookmark state", (
       WidgetTester tester,
@@ -1032,6 +1375,257 @@ void main() {
 
         expect(find.text('Applied (3)'), findsOneWidget);
         expect(find.text('4'), findsOneWidget);
+      },
+    );
+  });
+
+  group('JobsDiscoveryScreen pagination UI', () {
+    JobBriefModel makePagedJob(int number) => JobBriefModel(
+      jobId: 'paged-$number',
+      title: 'Paged Role $number',
+      company: 'Scale Corp $number',
+      isVerified: true,
+      isBookmarked: false,
+      location: 'Remote',
+      jobType: 'Full-time',
+      level: 'Senior',
+      postedAgo: '1d ago',
+      summary: 'Role description $number',
+      skillChips: const ['Dart'],
+      evidenceTrailActive: true,
+      evidenceTrailText: '45m timed assessment',
+    );
+
+    testWidgets(
+      'displays backend total, loads page 2 on tap without overflow at 360x800, and hides button when complete',
+      (WidgetTester tester) async {
+        await tester.binding.setSurfaceSize(const Size(360, 800));
+        addTearDown(() async {
+          await tester.binding.setSurfaceSize(const Size(800, 600));
+        });
+
+        final repo = _PaginatedCallbackJobsRepo((page, limit) async {
+          if (page == 1) {
+            return JobsPageResult(
+              jobs: [makePagedJob(1), makePagedJob(2)],
+              page: 1,
+              limit: limit,
+              total: 105,
+              totalPages: 2,
+            );
+          }
+          return JobsPageResult(
+            jobs: [makePagedJob(3), makePagedJob(4)],
+            page: 2,
+            limit: limit,
+            total: 105,
+            totalPages: 2,
+          );
+        });
+
+        final container = _createTestContainer(customRepo: repo);
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('105 verified opportunities'), findsOneWidget);
+        expect(find.text('Paged Role 1'), findsOneWidget);
+        expect(find.text('Paged Role 2'), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsOneWidget,
+        );
+
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Load more jobs'));
+        await tester.pumpAndSettle();
+
+        expect(repo.calls.map((c) => c.$1).toList(), [1, 2]);
+        expect(find.text('Paged Role 1'), findsOneWidget);
+        expect(find.text('Paged Role 2'), findsOneWidget);
+        expect(find.text('Paged Role 3'), findsOneWidget);
+        expect(find.text('Paged Role 4'), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'preserves page 1 jobs when page 2 fails and recovers on inline Retry tap',
+      (WidgetTester tester) async {
+        var failPage2 = true;
+        final repo = _PaginatedCallbackJobsRepo((page, limit) async {
+          if (page == 1) {
+            return JobsPageResult(
+              jobs: [makePagedJob(1)],
+              page: 1,
+              limit: limit,
+              total: 105,
+              totalPages: 2,
+            );
+          }
+          if (failPage2) {
+            throw Exception('page 2 failed');
+          }
+          return JobsPageResult(
+            jobs: [makePagedJob(2)],
+            page: 2,
+            limit: limit,
+            total: 105,
+            totalPages: 2,
+          );
+        });
+
+        final container = _createTestContainer(customRepo: repo);
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Load more jobs'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Paged Role 1'), findsOneWidget);
+        expect(find.text('Could not load jobs right now.'), findsOneWidget);
+        expect(find.widgetWithText(OutlinedButton, 'Retry'), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsNothing,
+        );
+
+        failPage2 = false;
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Retry'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Retry'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Paged Role 1'), findsOneWidget);
+        expect(find.text('Paged Role 2'), findsOneWidget);
+        expect(find.widgetWithText(OutlinedButton, 'Retry'), findsNothing);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets('handles BVA totals 0, 1, and 100 without Load more button', (
+      WidgetTester tester,
+    ) async {
+      for (final (total, expectedText) in [
+        (0, '0 verified opportunities'),
+        (1, '1 verified opportunity'),
+        (100, '100 verified opportunities'),
+      ]) {
+        final repo = _PaginatedCallbackJobsRepo((page, limit) async {
+          return JobsPageResult(
+            jobs: total == 0 ? const [] : [makePagedJob(1)],
+            page: 1,
+            limit: limit,
+            total: total,
+            totalPages: total == 0 ? 0 : 1,
+          );
+        });
+        final container = _createTestContainer(customRepo: repo);
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(expectedText), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsNothing,
+        );
+      }
+    });
+
+    testWidgets(
+      'BVA total 101 across 2 pages loads all 101 items and hides button',
+      (WidgetTester tester) async {
+        final all101 = List.generate(101, (i) => makePagedJob(i + 1));
+        final container = _createTestContainer(
+          customRepo: _CustomJobsRepo(all101),
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('101 verified opportunities'), findsOneWidget);
+        expect(container.read(jobsListProvider).value, hasLength(100));
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsOneWidget,
+        );
+
+        await tester.ensureVisible(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Load more jobs'));
+        await tester.pumpAndSettle();
+
+        expect(container.read(jobsListProvider).value, hasLength(101));
+        expect(find.text('Paged Role 101'), findsOneWidget);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsNothing,
+        );
       },
     );
   });

@@ -13,6 +13,24 @@ import 'package:talentgraph/features/profile/domain/candidate_profile_models.dar
 import 'package:talentgraph/features/shell/data/dio_jobs_repository.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
 
+class JobsPageResult {
+  const JobsPageResult({
+    required this.jobs,
+    required this.page,
+    required this.limit,
+    required this.total,
+    required this.totalPages,
+  });
+
+  final List<JobBriefModel> jobs;
+  final int page;
+  final int limit;
+  final int total;
+  final int totalPages;
+
+  bool get hasMore => totalPages > 0 && page < totalPages;
+}
+
 abstract class JobsRepository {
   Future<List<JobBriefModel>> listJobs({
     String? searchTerm,
@@ -22,6 +40,16 @@ abstract class JobsRepository {
     int page = 1,
     int limit = 100,
   });
+
+  Future<JobsPageResult> listJobsPage({
+    String? searchTerm,
+    String? category,
+    String? skills,
+    String? companyId,
+    int page = 1,
+    int limit = 100,
+  });
+
   Future<JobDetailModel?> getJobDetail(String jobId);
   Future<void> toggleBookmark(String jobId);
 }
@@ -120,23 +148,284 @@ final jobsRepositoryProvider = Provider<JobsRepository>((ref) {
   return DioJobsRepository(ref.watch(dioClientProvider));
 });
 
+typedef JobsClock = DateTime Function();
+
+final jobsClockProvider = Provider<JobsClock>((ref) => DateTime.now);
+
+const Object _unsetPaginationError = Object();
+
+class JobsPaginationState {
+  const JobsPaginationState({
+    this.page = 0,
+    this.total = 0,
+    this.totalPages = 0,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+    this.loadMoreError,
+  });
+
+  static const JobsPaginationState initial = JobsPaginationState();
+
+  final int page;
+  final int total;
+  final int totalPages;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final Object? loadMoreError;
+
+  JobsPaginationState copyWith({
+    int? page,
+    int? total,
+    int? totalPages,
+    bool? hasMore,
+    bool? isLoadingMore,
+    Object? loadMoreError = _unsetPaginationError,
+  }) {
+    return JobsPaginationState(
+      page: page ?? this.page,
+      total: total ?? this.total,
+      totalPages: totalPages ?? this.totalPages,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreError:
+          identical(loadMoreError, _unsetPaginationError)
+              ? this.loadMoreError
+              : loadMoreError,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JobsPaginationState &&
+          page == other.page &&
+          total == other.total &&
+          totalPages == other.totalPages &&
+          hasMore == other.hasMore &&
+          isLoadingMore == other.isLoadingMore &&
+          loadMoreError == other.loadMoreError;
+
+  @override
+  int get hashCode =>
+      Object.hash(page, total, totalPages, hasMore, isLoadingMore, loadMoreError);
+}
+
+class JobsPaginationNotifier extends Notifier<JobsPaginationState> {
+  @override
+  JobsPaginationState build() {
+    // Automatically resets on sign-out or account switch without mutating
+    // another provider synchronously during JobsListNotifier.build().
+    ref.watch(
+      authControllerProvider.select((s) => s is AuthSignedIn ? s.user.id : null),
+    );
+    return JobsPaginationState.initial;
+  }
+
+  void update(JobsPaginationState next) {
+    state = next;
+  }
+
+  void reset() {
+    state = JobsPaginationState.initial;
+  }
+}
+
+final jobsPaginationProvider =
+    NotifierProvider<JobsPaginationNotifier, JobsPaginationState>(
+      JobsPaginationNotifier.new,
+    );
+
 class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
+  static const int defaultPageLimit = 100;
+
+  DateTime? _lastFetchedAt;
+  bool _isRefreshingSilently = false;
+  bool _isLoadingMore = false;
+  int _generation = 0;
+
+  DateTime _now() => ref.read(jobsClockProvider)();
+
   @override
   Future<List<JobBriefModel>> build() async {
+    final gen = ++_generation;
+    _lastFetchedAt = null;
+    _isRefreshingSilently = false;
+    _isLoadingMore = false;
+
     final userId = ref.watch(
       authControllerProvider.select((s) => s is AuthSignedIn ? s.user.id : null),
     );
     if (userId == null) return const [];
-    return ref.watch(jobsRepositoryProvider).listJobs();
+
+    final pageResult = await ref
+        .watch(jobsRepositoryProvider)
+        .listJobsPage(page: 1, limit: defaultPageLimit);
+    if (!ref.mounted || gen != _generation) return pageResult.jobs;
+
+    _lastFetchedAt = _now();
+    ref.read(jobsPaginationProvider.notifier).update(
+      JobsPaginationState(
+        page: pageResult.page,
+        total: pageResult.total,
+        totalPages: pageResult.totalPages,
+        hasMore: pageResult.hasMore,
+      ),
+    );
+    return pageResult.jobs;
   }
 
   Future<void> refresh() async {
     if (ref.read(authControllerProvider) is! AuthSignedIn) return;
-    final next = await AsyncValue.guard(
-      () => ref.read(jobsRepositoryProvider).listJobs(),
+    final gen = ++_generation;
+    _isRefreshingSilently = false;
+    _isLoadingMore = false;
+    try {
+      final pageResult = await ref
+          .read(jobsRepositoryProvider)
+          .listJobsPage(page: 1, limit: defaultPageLimit);
+      if (!ref.mounted || gen != _generation) return;
+      _lastFetchedAt = _now();
+      ref.read(jobsPaginationProvider.notifier).update(
+        JobsPaginationState(
+          page: pageResult.page,
+          total: pageResult.total,
+          totalPages: pageResult.totalPages,
+          hasMore: pageResult.hasMore,
+        ),
+      );
+      state = AsyncData(pageResult.jobs);
+    } catch (error, stackTrace) {
+      if (!ref.mounted || gen != _generation) return;
+      state = AsyncError(error, stackTrace);
+    }
+  }
+
+  Future<void> refreshIfStale({
+    Duration minInterval = const Duration(seconds: 15),
+  }) async {
+    if (ref.read(authControllerProvider) is! AuthSignedIn) return;
+    if (_isRefreshingSilently ||
+        _isLoadingMore ||
+        (state.isLoading && !state.hasValue)) {
+      return;
+    }
+
+    final lastFetched = _lastFetchedAt;
+    if (lastFetched != null && _now().difference(lastFetched) < minInterval) {
+      return;
+    }
+
+    _isRefreshingSilently = true;
+    final gen = ++_generation;
+    try {
+      final pageResult = await ref
+          .read(jobsRepositoryProvider)
+          .listJobsPage(page: 1, limit: defaultPageLimit);
+      if (!ref.mounted || gen != _generation) return;
+
+      _lastFetchedAt = _now();
+      final pagination = ref.read(jobsPaginationProvider);
+      if (pagination.page > 1 && state.hasValue) {
+        final existingJobs = state.value ?? const <JobBriefModel>[];
+        final seenIds = <String>{};
+        final merged = <JobBriefModel>[
+          for (final job in pageResult.jobs)
+            if (seenIds.add(job.jobId)) job,
+          for (final job in existingJobs)
+            if (seenIds.add(job.jobId)) job,
+        ];
+        final effectiveTotalPages = pageResult.totalPages;
+        final effectiveHasMore =
+            effectiveTotalPages > 0 && pagination.page < effectiveTotalPages;
+        ref.read(jobsPaginationProvider.notifier).update(
+          pagination.copyWith(
+            total: pageResult.total,
+            totalPages: effectiveTotalPages,
+            hasMore: effectiveHasMore,
+            isLoadingMore: false,
+          ),
+        );
+        state = AsyncData(merged);
+      } else {
+        ref.read(jobsPaginationProvider.notifier).update(
+          JobsPaginationState(
+            page: pageResult.page,
+            total: pageResult.total,
+            totalPages: pageResult.totalPages,
+            hasMore: pageResult.hasMore,
+          ),
+        );
+        state = AsyncData(pageResult.jobs);
+      }
+    } catch (error, stackTrace) {
+      if (!ref.mounted || gen != _generation) return;
+      if (!state.hasValue) {
+        state = AsyncError(error, stackTrace);
+      }
+    } finally {
+      if (gen == _generation) {
+        _isRefreshingSilently = false;
+      }
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (ref.read(authControllerProvider) is! AuthSignedIn) return;
+
+    final pagination = ref.read(jobsPaginationProvider);
+    if (!pagination.hasMore ||
+        _isLoadingMore ||
+        pagination.isLoadingMore ||
+        !state.hasValue) {
+      return;
+    }
+
+    _isLoadingMore = true;
+    final startGen = _isRefreshingSilently ? ++_generation : _generation;
+    _isRefreshingSilently = false;
+    final nextPage = pagination.page + 1;
+    ref.read(jobsPaginationProvider.notifier).update(
+      pagination.copyWith(isLoadingMore: true, loadMoreError: null),
     );
-    if (!ref.mounted) return;
-    state = next;
+
+    try {
+      final pageResult = await ref
+          .read(jobsRepositoryProvider)
+          .listJobsPage(page: nextPage, limit: defaultPageLimit);
+      if (!ref.mounted || startGen != _generation) return;
+
+      final currentJobs = state.value ?? const <JobBriefModel>[];
+      final seenIds = {for (final job in currentJobs) job.jobId};
+      final merged = <JobBriefModel>[
+        ...currentJobs,
+        for (final job in pageResult.jobs)
+          if (seenIds.add(job.jobId)) job,
+      ];
+
+      state = AsyncData(merged);
+      ref.read(jobsPaginationProvider.notifier).update(
+        JobsPaginationState(
+          page: pageResult.page,
+          total: pageResult.total,
+          totalPages: pageResult.totalPages,
+          hasMore: pageResult.hasMore,
+          isLoadingMore: false,
+          loadMoreError: null,
+        ),
+      );
+    } catch (error) {
+      if (!ref.mounted || startGen != _generation) return;
+      ref.read(jobsPaginationProvider.notifier).update(
+        ref.read(jobsPaginationProvider).copyWith(
+          isLoadingMore: false,
+          loadMoreError: error,
+        ),
+      );
+    } finally {
+      if (startGen == _generation) {
+        _isLoadingMore = false;
+      }
+    }
   }
 
   Future<void> toggleBookmark(String jobId) async {
