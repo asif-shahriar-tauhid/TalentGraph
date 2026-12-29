@@ -1048,7 +1048,11 @@ const updateJobAssessment = async (
   };
 };
 
-const deleteOrArchiveJob = async (userId: string, jobId: string) => {
+const deleteOrArchiveJob = async (
+  userId: string,
+  jobId: string,
+  options?: { permanent?: boolean },
+) => {
   const recruiter = await getRecruiterContext(userId);
   const existing = await prisma.job.findFirst({
     where: { id: jobId, companyId: recruiter.companyId },
@@ -1057,6 +1061,67 @@ const deleteOrArchiveJob = async (userId: string, jobId: string) => {
 
   if (!existing) {
     throw new AppError(httpStatus.NOT_FOUND, "Job opening not found in your company.");
+  }
+
+  if (options?.permanent) {
+    if (existing.status !== "ARCHIVED") {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Only archived jobs can be permanently deleted. Archive the job first.",
+      );
+    }
+
+    if (existing._count.applications > 0) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Cannot permanently delete this archived job because candidate applications are linked to it. Keep it archived to preserve applicant and assessment records.",
+      );
+    }
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        if (typeof tx.application?.count === "function") {
+          const liveApps = await tx.application.count({
+            where: { jobId: existing.id },
+          });
+          if (liveApps > 0) {
+            throw new AppError(
+              httpStatus.CONFLICT,
+              "Cannot permanently delete this archived job because candidate applications are linked to it. Keep it archived to preserve applicant and assessment records.",
+            );
+          }
+        }
+        await tx.jobSkillRequirement.deleteMany({ where: { jobId: existing.id } });
+        await tx.job.delete({ where: { id: existing.id } });
+      });
+    } catch (err) {
+      if (err instanceof AppError) {
+        throw err;
+      }
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      if (code === "P2003") {
+        throw new AppError(
+          httpStatus.CONFLICT,
+          "Cannot permanently delete this archived job because related records exist. Keep it archived to preserve applicant and assessment history.",
+        );
+      }
+      if (code === "P2025") {
+        throw new AppError(
+          httpStatus.NOT_FOUND,
+          "Job opening not found in your company.",
+        );
+      }
+      throw err;
+    }
+
+    return {
+      id: existing.id,
+      deleted: true,
+      archived: false,
+    };
   }
 
   if (existing.status === "DRAFT" && existing._count.applications === 0) {

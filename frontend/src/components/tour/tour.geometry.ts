@@ -218,13 +218,39 @@ export function ensureTargetVisible(
   }
 
   // 2. Always scroll whenever target sits outside the strict safe visible band
+  //    or is clipped vertically inside a scrollable ancestor (e.g. sidebar <nav>)
   const rect = element.getBoundingClientRect();
+  const scrollParents = getAllScrollableParents(element);
+  const clippedParent = scrollParents.find((parent) => {
+    const parentRect = parent.getBoundingClientRect();
+    return (
+      rect.top - padding < parentRect.top ||
+      rect.bottom + padding > parentRect.bottom
+    );
+  });
   const isOutsideVertical =
-    rect.top - padding < safeTop || rect.bottom + padding > safeBottom;
+    rect.top - padding < safeTop ||
+    rect.bottom + padding > safeBottom ||
+    Boolean(clippedParent);
   const isOutsideHorizontal =
     rect.left < 8 || rect.right > window.innerWidth - 8;
 
   if (isOutsideVertical || isOutsideHorizontal) {
+    if (clippedParent) {
+      const parentRect = clippedParent.getBoundingClientRect();
+      const targetCenter = rect.top + rect.height / 2;
+      const parentCenter = parentRect.top + parentRect.height / 2;
+      const maxScroll = Math.max(
+        0,
+        clippedParent.scrollHeight - clippedParent.clientHeight,
+      );
+      const nextTop = Math.max(
+        0,
+        Math.min(maxScroll, clippedParent.scrollTop + (targetCenter - parentCenter)),
+      );
+      clippedParent.scrollTo({ top: nextTop, behavior: "instant" });
+    }
+
     element.scrollIntoView({
       behavior: "auto",
       block: "center",
@@ -305,6 +331,17 @@ export function isTargetOutsideSafeViewport(
 
   const vw = window.innerWidth;
   const { safeTop, safeBottom } = getStrictSafeBand(isMobileViewport(vw));
+
+  const clippedByScrollParent = getAllScrollableParents(element).some(
+    (parent) => {
+      const parentRect = parent.getBoundingClientRect();
+      return (
+        rect.top - padding < parentRect.top ||
+        rect.bottom + padding > parentRect.bottom
+      );
+    },
+  );
+  if (clippedByScrollParent) return true;
 
   if (rect.left < 8 || rect.right > vw - 8) return true;
   if (rect.top - padding < safeTop) return true;

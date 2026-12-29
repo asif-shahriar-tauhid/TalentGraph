@@ -378,5 +378,79 @@ describe("tour.geometry", () => {
         false,
       );
     });
+
+    it("scrolls clipped targets inside a scrollable sidebar <nav> container", () => {
+      const scrollSpy = vi.spyOn(Element.prototype, "scrollIntoView");
+      scrollSpy.mockClear();
+
+      const nav = document.createElement("nav");
+      nav.style.overflowY = "auto";
+      Object.defineProperty(nav, "scrollHeight", {
+        configurable: true,
+        value: 900,
+      });
+      Object.defineProperty(nav, "clientHeight", {
+        configurable: true,
+        value: 400,
+      });
+      Object.defineProperty(nav, "scrollTop", {
+        configurable: true,
+        writable: true,
+        value: 0,
+      });
+      const navScrollTo = vi.fn();
+      nav.scrollTo = navScrollTo;
+
+      const archiveLink = document.createElement("a");
+      nav.appendChild(archiveLink);
+      document.body.appendChild(nav);
+
+      mockRect(nav, { top: 120, left: 0, width: 256, height: 400 });
+      mockRect(archiveLink, { top: 680, left: 16, width: 224, height: 44 });
+
+      expect(isTargetOutsideSafeViewport(archiveLink, 6)).toBe(true);
+      ensureTargetVisible(archiveLink, 6);
+      expect(navScrollTo).toHaveBeenCalled();
+      expect(scrollSpy).toHaveBeenCalledWith({
+        behavior: "auto",
+        block: "center",
+        inline: "center",
+      });
+    });
+  });
+
+  describe("sidebar bottom item tooltip positioning", () => {
+    it.each([
+      { state: "expanded", width: 256 },
+      { state: "collapsed", width: 40 },
+    ])(
+      "places tooltip cleanly to the right without overlapping bottom sidebar item ($state)",
+      ({ width }) => {
+        const targetRect = makeTourRect(12, 740, width, 44);
+        const tooltipWidth = 360;
+        const tooltipHeight = 240;
+        const pos = computeTooltipPosition({
+          targetRect,
+          tooltipWidth,
+          tooltipHeight,
+          preferredPlacement: "right",
+          viewportWidth: 1440,
+          viewportHeight: 900,
+          headerBottom: 48,
+        });
+
+        expect(pos.placement).toBe("right");
+        expect(pos.left).toBeGreaterThanOrEqual(targetRect.right + 14);
+        expect(pos.top).toBeGreaterThanOrEqual(56);
+        expect(pos.top + tooltipHeight).toBeLessThanOrEqual(888);
+
+        const overlaps =
+          pos.left < targetRect.right &&
+          pos.left + tooltipWidth > targetRect.left &&
+          pos.top < targetRect.bottom &&
+          pos.top + tooltipHeight > targetRect.top;
+        expect(overlaps).toBe(false);
+      },
+    );
   });
 });

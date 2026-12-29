@@ -30,6 +30,7 @@ const EXPECTED_RECRUITER_ORDER = [
   "/recruiter/pipeline",
   "/recruiter/billing",
   "/recruiter/settings",
+  "/recruiter/archive",
 ];
 
 describe("tour.steps", () => {
@@ -73,6 +74,25 @@ describe("tour.steps", () => {
   it("orders Recruiter pages strictly to match sidebar navigation", () => {
     const recruiterRoutes = getTourPages("recruiter").map((page) => page.route);
     expect(recruiterRoutes).toEqual(EXPECTED_RECRUITER_ORDER);
+
+    const settingsIndex = recruiterRoutes.indexOf("/recruiter/settings");
+    const archiveIndex = recruiterRoutes.indexOf("/recruiter/archive");
+    expect(settingsIndex).toBeGreaterThan(-1);
+    expect(archiveIndex).toBe(settingsIndex + 1);
+  });
+
+  it("includes Job Archive sidebar tour step with right placement and fallback", () => {
+    const archiveStep = TOUR_STEPS.recruiter.find(
+      (step) => step.id === "recruiter-job-archive-nav",
+    );
+    expect(archiveStep).toBeDefined();
+    expect(archiveStep?.route).toBe("/recruiter/archive");
+    expect(archiveStep?.selector).toBe('[data-tour="recruiter-nav-archive"]');
+    expect(archiveStep?.fallbackSelector).toBe(
+      '[data-tour="recruiter-archive-panel"]',
+    );
+    expect(archiveStep?.sidebarTarget).toBe(true);
+    expect(archiveStep?.placement).toBe("right");
   });
 
   it("defines preClickSelector tab auto-switches for CV Builder steps", () => {

@@ -83,10 +83,18 @@ export const updateJobAssessment = async (
 
 export const deleteOrArchiveJob = async (
   jobId: string,
+  options?: { permanent?: boolean },
 ): Promise<ApiResponse<DeleteJobResponse>> => {
   return apiClient(`/jobs/${encodeURIComponent(jobId)}`, {
     method: "DELETE",
+    query: options?.permanent ? { permanent: "true" } : undefined,
   });
+};
+
+export const permanentlyDeleteArchivedJob = async (
+  jobId: string,
+): Promise<ApiResponse<DeleteJobResponse>> => {
+  return deleteOrArchiveJob(jobId, { permanent: true });
 };
 
 export const getRecruiterJobs = async (

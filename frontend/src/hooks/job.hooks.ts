@@ -12,6 +12,7 @@ import {
   getPublicJobs,
   getRecruiterJobById,
   getRecruiterJobs,
+  permanentlyDeleteArchivedJob,
   setJobRequirements,
   updateJob,
   updateJobAssessment,
@@ -265,6 +266,9 @@ export const useDeleteOrArchiveJob = () => {
       queryClient.invalidateQueries({ queryKey: ["my-company"] });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
       gooeyToast.success(
         response?.data?.deleted ? "Draft Deleted" : "Job Archived",
         {
@@ -277,6 +281,36 @@ export const useDeleteOrArchiveJob = () => {
         description: getApiErrorMessage(
           error,
           "Could not delete or archive job.",
+        ),
+      });
+    },
+  });
+};
+
+export const usePermanentDeleteJob = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (jobId: string) => permanentlyDeleteArchivedJob(jobId),
+    onSuccess: (response, jobId) => {
+      queryClient.invalidateQueries({ queryKey: ["recruiter-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-job", jobId] });
+      queryClient.invalidateQueries({ queryKey: ["public-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["my-company"] });
+      queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
+      queryClient.invalidateQueries({
+        queryKey: ["recruiter-assessment-templates"],
+      });
+      gooeyToast.success("Archived Job Deleted", {
+        description: response.message || "Job permanently deleted.",
+      });
+    },
+    onError: (error: unknown) => {
+      gooeyToast.error("Could Not Delete Job", {
+        description: getApiErrorMessage(
+          error,
+          "Could not permanently delete archived job.",
         ),
       });
     },

@@ -30,7 +30,7 @@ const CHAPTER_SUBTITLES: Record<TourRole, Record<string, string>> = {
     "ch-company": "Entity profile, verification & jobs",
     "ch-applicants": "Rankings, stages & exam review",
     "ch-pipeline": "Human-owned hiring stage board",
-    "ch-billing": "bKash plans, settings & guide replay",
+    "ch-billing": "bKash plans, settings & job archive",
   },
 };
 
@@ -718,6 +718,26 @@ export const TOUR_STEPS: Record<TourRole, TourStep[]> = {
       description:
         "Click this Help (?) button in the top bar anytime to tour just the current page, jump to any page guide, or replay the full recruiter walkthrough.",
       placement: "bottom",
+      shortcutHint: "→ / ← to step • Esc to skip",
+      padding: 6,
+    },
+
+    // ── /recruiter/archive (Job Archive — 1 step) ──
+    {
+      id: "recruiter-job-archive-nav",
+      route: "/recruiter/archive",
+      pageName: "Job Archive",
+      selector: '[data-tour="recruiter-nav-archive"]',
+      fallbackSelector: '[data-tour="recruiter-archive-panel"]',
+      sidebarTarget: true,
+      chapterId: "ch-billing",
+      chapterNumber: 5,
+      chapterTitle: "Billing & Settings",
+      title: "Job Archive & Template Vault",
+      description:
+        "Open Job Archive directly below Settings to store archived roles, inspect full details or permanently delete unused openings, and reuse them as templates for new assessments or job postings.",
+      tip: "Using an archived role as a template always creates a fresh draft without modifying the archived job or its original assessment.",
+      placement: "right",
       shortcutHint: "Press Enter or → to finish",
       padding: 6,
     },

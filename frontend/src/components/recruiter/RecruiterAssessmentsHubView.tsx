@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
   useAssessmentTemplates,
@@ -43,6 +43,10 @@ import type {
   RecruiterAttemptSummary,
 } from "@/types";
 import AssessmentTemplateForm from "./AssessmentTemplateForm";
+import {
+  consumeAssessmentTemplateDraft,
+  type AssessmentTemplateInitialDraft,
+} from "./jobArchiveTemplate";
 import {
   formatAssessmentDuration,
   formatAssessmentWindow,
@@ -127,6 +131,9 @@ export default function RecruiterAssessmentsHubView() {
 
 function AssessmentsOverview() {
   const { user } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const fromArchive = searchParams.get("fromArchive") === "1";
   const {
     data: templatesRes,
     isLoading,
@@ -135,6 +142,30 @@ function AssessmentsOverview() {
   } = useAssessmentTemplates(Boolean(user));
   const [search, setSearch] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [prefilledArchiveDraft, setPrefilledArchiveDraft] =
+    useState<AssessmentTemplateInitialDraft | null>(null);
+
+  useEffect(() => {
+    if (!fromArchive) return undefined;
+    const raf = window.requestAnimationFrame(() => {
+      const draft = consumeAssessmentTemplateDraft();
+      if (draft) {
+        setPrefilledArchiveDraft(draft);
+        setIsCreateModalOpen(true);
+      } else {
+        setIsCreateModalOpen(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [fromArchive]);
+
+  const closeCreateModal = () => {
+    setIsCreateModalOpen(false);
+    setPrefilledArchiveDraft(null);
+    if (fromArchive || searchParams.get("create") === "1") {
+      router.replace("/recruiter/assessments");
+    }
+  };
 
   const templates = useMemo(() => templatesRes?.data ?? [], [templatesRes?.data]);
   const normalizedSearch = search.trim().toLowerCase();
@@ -347,28 +378,38 @@ function AssessmentsOverview() {
       ) : null}
 
       <CreateStandaloneAssessmentModal
+        initialDraft={prefilledArchiveDraft}
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        onClose={closeCreateModal}
       />
     </div>
   );
 }
 
 function CreateStandaloneAssessmentModal({
+  initialDraft,
   isOpen,
   onClose,
 }: {
+  initialDraft?: AssessmentTemplateInitialDraft | null;
   isOpen: boolean;
   onClose: () => void;
 }) {
   if (!isOpen) return null;
 
-  return <CreateStandaloneAssessmentModalContent onClose={onClose} />;
+  return (
+    <CreateStandaloneAssessmentModalContent
+      initialDraft={initialDraft}
+      onClose={onClose}
+    />
+  );
 }
 
 function CreateStandaloneAssessmentModalContent({
+  initialDraft,
   onClose,
 }: {
+  initialDraft?: AssessmentTemplateInitialDraft | null;
   onClose: () => void;
 }) {
   const { user } = useAuth();
@@ -450,6 +491,26 @@ function CreateStandaloneAssessmentModalContent({
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
+          {initialDraft && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950 dark:border-amber-500/35 dark:bg-amber-950/30 dark:text-amber-100"
+            >
+              <p className="font-semibold">
+                Pre-filled from archived role:{" "}
+                <span className="font-bold">{initialDraft.sourceJobTitle}</span>
+              </p>
+              <p className="mt-1 leading-relaxed text-amber-900 dark:text-amber-200/90">
+                {initialDraft.clonedFromTemplateTitle
+                  ? `Cloned questions from "${initialDraft.clonedFromTemplateTitle}". `
+                  : "Pre-seeded with the archived role's skill context. "}
+                Saving creates a brand-new assessment template — the archived
+                job and any original template remain untouched. Choose a fresh
+                start date and time below.
+              </p>
+            </div>
+          )}
+
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 dark:border-white/[0.08] dark:bg-[#0B0C0E]">
             <label
               htmlFor={selectId}
@@ -482,11 +543,17 @@ function CreateStandaloneAssessmentModalContent({
           </div>
 
           <AssessmentTemplateForm
+            key={
+              initialDraft
+                ? `${initialDraft.sourceJobTitle}-${initialDraft.clonedFromTemplateTitle ?? "skills"}`
+                : "blank"
+            }
             submitLabel={
               selectedJobId
                 ? "Create & Attach Assessment"
                 : "Create Assessment"
             }
+            initialDraft={initialDraft ?? undefined}
             jobContext={
               selectedJob
                 ? {
@@ -494,7 +561,7 @@ function CreateStandaloneAssessmentModalContent({
                     title: selectedJob.title,
                     skills: selectedJob.requirements.map((r) => r.skill.name),
                   }
-                : undefined
+                : initialDraft?.jobContext
             }
             isSubmittingExternal={isAttaching}
             onCancel={onClose}

@@ -281,6 +281,148 @@ describe("JobService verification gate & lifecycle", () => {
     assert.equal(archRes.archived, true);
     assert.equal(archRes.status, "ARCHIVED");
   });
+
+  it("permanently deletes an ARCHIVED job with 0 applications, deleting requirements before job", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp1",
+      companyId: "c1",
+      company: { id: "c1", verificationStatus: "VERIFIED" },
+    });
+
+    const ops: string[] = [];
+    (prisma.job as any).findFirst = async () => ({
+      id: "job-arch-empty",
+      status: "ARCHIVED",
+      _count: { applications: 0 },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        application: {
+          count: async () => {
+            ops.push("application.count");
+            return 0;
+          },
+        },
+        jobSkillRequirement: {
+          deleteMany: async () => {
+            ops.push("jobSkillRequirement.deleteMany");
+            return { count: 2 };
+          },
+        },
+        job: {
+          delete: async () => {
+            ops.push("job.delete");
+            return {};
+          },
+        },
+      });
+
+    const res = await JobService.deleteOrArchiveJob("u1", "job-arch-empty", {
+      permanent: true,
+    });
+    assert.equal(res.deleted, true);
+    assert.equal(res.archived, false);
+    assert.deepEqual(ops, [
+      "application.count",
+      "jobSkillRequirement.deleteMany",
+      "job.delete",
+    ]);
+  });
+
+  it("rejects permanent delete on non-archived jobs with 400", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp1",
+      companyId: "c1",
+      company: { id: "c1", verificationStatus: "VERIFIED" },
+    });
+
+    for (const status of ["ACTIVE", "DRAFT"] as const) {
+      (prisma.job as any).findFirst = async () => ({
+        id: `job-${status.toLowerCase()}`,
+        status,
+        _count: { applications: 0 },
+      });
+
+      await assert.rejects(
+        () =>
+          JobService.deleteOrArchiveJob("u1", `job-${status.toLowerCase()}`, {
+            permanent: true,
+          }),
+        (err: unknown) =>
+          err instanceof Error &&
+          "statusCode" in err &&
+          (err as { statusCode?: number }).statusCode === 400,
+      );
+    }
+  });
+
+  it("rejects permanent delete on ARCHIVED job with applications (409) without calling job.delete", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp1",
+      companyId: "c1",
+      company: { id: "c1", verificationStatus: "VERIFIED" },
+    });
+
+    let deleteCalled = false;
+    (prisma.job as any).findFirst = async () => ({
+      id: "job-arch-applied",
+      status: "ARCHIVED",
+      _count: { applications: 2 },
+    });
+    (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
+      fn({
+        jobSkillRequirement: { deleteMany: async () => ({ count: 0 }) },
+        job: {
+          delete: async () => {
+            deleteCalled = true;
+            return {};
+          },
+        },
+      });
+
+    await assert.rejects(
+      () =>
+        JobService.deleteOrArchiveJob("u1", "job-arch-applied", {
+          permanent: true,
+        }),
+      (err: unknown) =>
+        err instanceof Error &&
+        "statusCode" in err &&
+        (err as { statusCode?: number }).statusCode === 409,
+    );
+    assert.equal(deleteCalled, false);
+  });
+
+  it("maps Prisma P2003 foreign key race error to 409 on permanent delete", async () => {
+    (prisma.recruiterProfile as any).findUnique = async () => ({
+      id: "rp1",
+      companyId: "c1",
+      company: { id: "c1", verificationStatus: "VERIFIED" },
+    });
+
+    (prisma.job as any).findFirst = async () => ({
+      id: "job-arch-fk-race",
+      status: "ARCHIVED",
+      _count: { applications: 0 },
+    });
+    (prisma as any).$transaction = async () => {
+      const fkErr = Object.assign(new Error("Foreign key constraint failed"), {
+        code: "P2003",
+      });
+      throw fkErr;
+    };
+
+    await assert.rejects(
+      () =>
+        JobService.deleteOrArchiveJob("u1", "job-arch-fk-race", {
+          permanent: true,
+        }),
+      (err: unknown) =>
+        err instanceof Error &&
+        "statusCode" in err &&
+        (err as { statusCode?: number }).statusCode === 409,
+    );
+  });
 });
 
 describe("parseJDWithGemini strict backup key fallback", () => {
