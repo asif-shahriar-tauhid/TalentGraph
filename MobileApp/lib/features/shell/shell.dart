@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talentgraph/core/data/repositories.dart';
 import 'package:talentgraph/features/assessments/presentation/assessment_center_screen.dart';
+import 'package:talentgraph/features/auth/domain/auth_state.dart';
+import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/notifications/presentation/notifications_screen.dart';
 import 'package:talentgraph/features/notifications/presentation/unread_notifications_controller.dart';
 import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
@@ -40,8 +42,10 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (ref.read(authControllerProvider) is! AuthSignedIn) return;
       ref.read(unreadNotificationsProvider.notifier).refresh();
       ref.read(jobsListProvider.notifier).refreshIfStale();
+      ref.read(applicationsListProvider.notifier).refreshIfStale();
     }
   }
 

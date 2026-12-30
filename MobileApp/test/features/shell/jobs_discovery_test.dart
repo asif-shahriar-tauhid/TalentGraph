@@ -1628,5 +1628,137 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'BVA total 99 has 1 page without Load more and total 250 paginates across 3 pages',
+      (WidgetTester tester) async {
+        final repo99 = _CustomJobsRepo(List.generate(99, (i) => makePagedJob(i + 1)));
+        final c99 = _createTestContainer(customRepo: repo99);
+        addTearDown(c99.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: c99,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('99 verified opportunities'), findsOneWidget);
+        expect(c99.read(jobsPaginationProvider).totalPages, 1);
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsNothing,
+        );
+
+        final repo250 = _CustomJobsRepo(List.generate(250, (i) => makePagedJob(i + 1)));
+        final c250 = _createTestContainer(customRepo: repo250);
+        addTearDown(c250.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: c250,
+            child: MaterialApp(
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: ThemeMode.dark,
+              home: const JobsDiscoveryScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('250 verified opportunities'), findsOneWidget);
+        expect(c250.read(jobsPaginationProvider).totalPages, 3);
+        expect(c250.read(jobsListProvider).value, hasLength(100));
+
+        await c250.read(jobsListProvider.notifier).loadMore();
+        await tester.pumpAndSettle();
+        expect(c250.read(jobsPaginationProvider).page, 2);
+        expect(c250.read(jobsPaginationProvider).hasMore, isTrue);
+        expect(c250.read(jobsListProvider).value, hasLength(200));
+
+        await c250.read(jobsListProvider.notifier).loadMore();
+        await tester.pumpAndSettle();
+        expect(c250.read(jobsPaginationProvider).page, 3);
+        expect(c250.read(jobsPaginationProvider).hasMore, isFalse);
+        expect(c250.read(jobsListProvider).value, hasLength(250));
+        expect(
+          find.widgetWithText(OutlinedButton, 'Load more jobs'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'BVA pagination footer hint wraps cleanly without overflow at 320px, 360px, and 390px with textScaleFactor 1.3',
+      (WidgetTester tester) async {
+        final largeLoaded = List.generate(1000, (i) => makePagedJob(i + 1));
+        final repo = _PaginatedCallbackJobsRepo((page, limit) async {
+          return JobsPageResult(
+            jobs: largeLoaded,
+            page: 10,
+            limit: limit,
+            total: 99999,
+            totalPages: 1000,
+          );
+        });
+        final container = _createTestContainer(customRepo: repo);
+        addTearDown(container.dispose);
+
+        for (final width in [320.0, 360.0, 390.0]) {
+          await tester.binding.setSurfaceSize(Size(width, 800));
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp(
+                theme: lightTheme,
+                darkTheme: darkTheme,
+                themeMode: ThemeMode.dark,
+                builder:
+                    (context, child) => MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        textScaler: const TextScaler.linear(1.3),
+                      ),
+                      child: child!,
+                    ),
+                home: JobsDiscoveryScreen(key: ValueKey(width)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Hint hidden when no search/filter is active
+          expect(
+            find.textContaining('Showing loaded 1000 of 99999 roles'),
+            findsNothing,
+          );
+
+          // Activate search query so hint appears above Load more jobs
+          await tester.enterText(find.byType(TextField), 'zzz_no_local_match');
+          await tester.pumpAndSettle();
+
+          final hintFinder = find.text(
+            'Showing loaded 1000 of 99999 roles — load more to search remaining pages',
+          );
+          final loadMoreFinder = find.widgetWithText(
+            OutlinedButton,
+            'Load more jobs',
+          );
+          expect(hintFinder, findsOneWidget, reason: 'width=$width');
+          expect(loadMoreFinder, findsOneWidget, reason: 'width=$width');
+          expect(
+            tester.getTopLeft(hintFinder).dy,
+            lessThan(tester.getTopLeft(loadMoreFinder).dy),
+            reason: 'width=$width',
+          );
+          expect(tester.takeException(), isNull, reason: 'width=$width');
+        }
+        await tester.binding.setSurfaceSize(const Size(800, 600));
+      },
+    );
   });
 }

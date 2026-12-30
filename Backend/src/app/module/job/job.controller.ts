@@ -128,16 +128,21 @@ const updateJobAssessment = catchAsync(async (req: Request, res: Response) => {
 });
 
 const deleteOrArchiveJob = catchAsync(async (req: Request, res: Response) => {
+  const permanent =
+    req.query.permanent === "true" || req.query.permanent === "1";
   const result = await JobService.deleteOrArchiveJob(
     req.user!.userId,
     req.params.id as string,
+    { permanent },
   );
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
     message: result.deleted
-      ? "Draft job opening deleted successfully."
+      ? permanent
+        ? "Archived job opening permanently deleted."
+        : "Draft job opening deleted successfully."
       : "Job opening archived successfully.",
     data: result,
   });

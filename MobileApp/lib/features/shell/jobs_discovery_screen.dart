@@ -81,6 +81,16 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
   int _selectedFeedTab = 0; // 0 = All Jobs, 1 = Recommended, 2 = Saved Jobs
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(jobsListProvider.notifier).refreshIfStale();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -88,6 +98,9 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
 
   int get _activeFilterCount =>
       _activeFilters.values.fold<int>(0, (sum, set) => sum + set.length);
+
+  bool get _hasActiveSearchOrFilters =>
+      _searchQuery.trim().isNotEmpty || _activeFilterCount > 0;
 
   List<String> _extractAvailableCategories(List<JobBriefModel> jobs) {
     final categories = <String>{};
@@ -404,8 +417,9 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
 
   Widget _buildPaginationFooter(
     TgColors tokens,
-    JobsPaginationState pagination,
-  ) {
+    JobsPaginationState pagination, {
+    required int loadedCount,
+  }) {
     if (!pagination.hasMore) {
       return const SizedBox.shrink();
     }
@@ -437,19 +451,22 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
             ),
             const SizedBox(height: 10),
             SizedBox(
-              height: 44,
-              child: OutlinedButton(
-                onPressed: () => ref.read(jobsListProvider.notifier).loadMore(),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: tokens.brand,
-                  side: BorderSide(color: tokens.brand),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+              width: double.infinity,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: OutlinedButton(
+                  onPressed: () => ref.read(jobsListProvider.notifier).loadMore(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: tokens.brand,
+                    side: BorderSide(color: tokens.brand),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                ),
-                child: const Text(
-                  'Retry',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  child: const Text(
+                    'Retry',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ),
             ),
@@ -459,23 +476,44 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
     }
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 16),
-      child: SizedBox(
-        width: double.infinity,
-        height: 48,
-        child: OutlinedButton(
-          onPressed: () => ref.read(jobsListProvider.notifier).loadMore(),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: tokens.brand,
-            side: BorderSide(color: tokens.border),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_hasActiveSearchOrFilters) ...[
+            Text(
+              'Showing loaded $loadedCount of ${pagination.total} roles — load more to search remaining pages',
+              textAlign: TextAlign.center,
+              softWrap: true,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: tokens.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          SizedBox(
+            width: double.infinity,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: OutlinedButton(
+                onPressed: () => ref.read(jobsListProvider.notifier).loadMore(),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: tokens.brand,
+                  side: BorderSide(color: tokens.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  'Load more jobs',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
           ),
-          child: const Text(
-            'Load more jobs',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -557,7 +595,11 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                                 hasLoadedJobs: jobs.isNotEmpty,
                               ),
                               if (jobs.isNotEmpty && pagination.hasMore)
-                                _buildPaginationFooter(tokens, pagination),
+                                _buildPaginationFooter(
+                                  tokens,
+                                  pagination,
+                                  loadedCount: jobs.length,
+                                ),
                               const SizedBox(height: 24),
                             ],
                           );
@@ -573,7 +615,11 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                                 isApplied: appliedJobIds.contains(job.jobId),
                               );
                             }),
-                            _buildPaginationFooter(tokens, pagination),
+                            _buildPaginationFooter(
+                              tokens,
+                              pagination,
+                              loadedCount: jobs.length,
+                            ),
                             const SizedBox(height: 24),
                           ],
                         );
@@ -1375,11 +1421,15 @@ class _JobsDiscoveryScreenState extends ConsumerState<JobsDiscoveryScreen> {
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          'View Job Details',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: Text(
+                            'View Job Details',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         SizedBox(width: 6),

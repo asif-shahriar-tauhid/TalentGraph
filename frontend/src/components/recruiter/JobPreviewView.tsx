@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowLeft,
   BadgeCheck,
   BriefcaseBusiness,
@@ -14,7 +15,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useAssessmentTemplateById,
   useCreateJob,
@@ -34,13 +36,25 @@ import {
   EMPTY_JOB_WIZARD_DRAFT,
   formatAssessmentDuration,
   formatAssessmentWindow,
+  isClosingDateExpired,
   loadJobWizardDraft,
   serializeClosingDateEndOfDay,
+  validateClosingDateForStatus,
   type JobWizardDraft,
 } from "./jobWizardDraft";
 
 const panelClass =
   "min-w-0 rounded-xl border border-slate-200 bg-white text-slate-900 dark:border-[#1F242D] dark:bg-[#121417] dark:text-white p-4 shadow-sm sm:p-6";
+
+function formatPreviewDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
 
 export default function JobPreviewView() {
   const router = useRouter();
@@ -52,6 +66,7 @@ export default function JobPreviewView() {
     isQuota: boolean;
     message: string;
   } | null>(null);
+  const submitLockRef = useRef(false);
   const [draft] = useState<JobWizardDraft>(
     () => loadJobWizardDraft() ?? EMPTY_JOB_WIZARD_DRAFT,
   );
@@ -88,9 +103,28 @@ export default function JobPreviewView() {
   const hasBasics =
     draft.title.trim().length >= 3 && draft.description.trim().length >= 20;
   const hasSkills = draft.skills.length > 0;
+  const serializedClosesAt = serializeClosingDateEndOfDay(draft.closesAt);
+  const isClosingDateInvalid =
+    draft.closesAt.trim() !== "" && serializedClosesAt === null;
+  const isExpiredClosingDate = isClosingDateExpired(serializedClosesAt);
 
   const submitJob = (status: "DRAFT" | "ACTIVE") => {
+    if (isCreating || submitLockRef.current) return;
     setSubmitError(null);
+
+    const closingDateCheck = validateClosingDateForStatus(
+      draft.closesAt,
+      status,
+    );
+    if (!closingDateCheck.ok) {
+      setSubmitError({ isQuota: false, message: closingDateCheck.message });
+      gooeyToast.error("Invalid Closing Date", {
+        description: closingDateCheck.message,
+      });
+      return;
+    }
+
+    submitLockRef.current = true;
     createJob(
       {
         title: draft.title.trim(),
@@ -103,7 +137,7 @@ export default function JobPreviewView() {
         experienceLevel: draft.experienceLevel || null,
         responsibilities: draft.responsibilities,
         eligibilityNotes: draft.eligibilityNotes.trim() || null,
-        closesAt: serializeClosingDateEndOfDay(draft.closesAt),
+        closesAt: closingDateCheck.serializedClosesAt,
         requirements: draft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,
@@ -113,10 +147,12 @@ export default function JobPreviewView() {
       },
       {
         onSuccess: () => {
+          submitLockRef.current = false;
           clearJobWizardDraft();
           router.push("/recruiter/jobs");
         },
         onError: (error: unknown) => {
+          submitLockRef.current = false;
           const isQuota = isJobQuotaExceededError(error);
           setSubmitError({
             isQuota,
@@ -124,6 +160,9 @@ export default function JobPreviewView() {
               ? formatJobQuotaErrorMessage(error)
               : getApiErrorMessage(error, "Failed to save job opening."),
           });
+        },
+        onSettled: () => {
+          submitLockRef.current = false;
         },
       },
     );
@@ -156,7 +195,14 @@ export default function JobPreviewView() {
           </button>
           <button
             type="button"
-            disabled={!hasBasics || !hasSkills || !isVerified || isCreating}
+            disabled={
+              !hasBasics ||
+              !hasSkills ||
+              !isVerified ||
+              isExpiredClosingDate ||
+              isClosingDateInvalid ||
+              isCreating
+            }
             onClick={() => submitJob("ACTIVE")}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold text-[#18181B] hover:bg-[#EA580C] disabled:opacity-50"
           >
@@ -192,6 +238,41 @@ export default function JobPreviewView() {
         />
       ) : null}
 
+      {(isExpiredClosingDate || isClosingDateInvalid) && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-100"
+        >
+          <AlertTriangle
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300"
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-md border border-amber-400 bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide text-amber-950 dark:border-amber-400/50 dark:bg-amber-900/60 dark:text-amber-100">
+                {isClosingDateInvalid ? "INVALID DATE" : "EXPIRED"}
+              </span>
+              <span className="font-semibold">
+                {isClosingDateInvalid
+                  ? "Closing date format is invalid."
+                  : "Closing date has already passed."}
+              </span>
+            </div>
+            <p className="leading-relaxed">
+              Closing date must be today or in the future to publish an active
+              job. Update the closing date in the{" "}
+              <Link
+                href="/recruiter/jobs/new"
+                className="font-semibold underline underline-offset-2 hover:text-[#E85D04] dark:hover:text-[#F97316]"
+              >
+                Job Wizard
+              </Link>
+              , or save this role as a draft.
+            </p>
+          </div>
+        </div>
+      )}
+
       {!isVerified && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
@@ -226,9 +307,25 @@ export default function JobPreviewView() {
                 .join(" · ")}
             </p>
           </div>
-          <span className="rounded bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold dark:bg-[#171A1F]">
-            {draft.skills.length} skill requirements
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-mono text-xs font-semibold ${
+                isExpiredClosingDate || isClosingDateInvalid
+                  ? "border border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200"
+                  : "bg-slate-100 text-slate-900 dark:bg-[#171A1F] dark:text-zinc-200"
+              }`}
+            >
+              <CalendarClock aria-hidden="true" className="size-3.5 shrink-0" />
+              {isClosingDateInvalid
+                ? "Invalid closing date"
+                : serializedClosesAt
+                  ? `Closes ${formatPreviewDate(serializedClosesAt)}`
+                  : "No closing date"}
+            </span>
+            <span className="rounded bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold dark:bg-[#171A1F]">
+              {draft.skills.length} skill requirements
+            </span>
+          </div>
         </div>
 
         <div>

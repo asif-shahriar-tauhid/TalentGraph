@@ -22,6 +22,7 @@ export interface NavItem {
   badge?: string | number;
   indicator?: boolean;
   description?: string;
+  dataTour?: string;
 }
 
 export interface NavGroup {

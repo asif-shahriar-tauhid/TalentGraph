@@ -694,6 +694,26 @@ void main() {
         expectedHasMore: false,
       );
 
+      // total = 1, limit = 100, page = 1, totalPages = 1 -> hasMore = false
+      await verifyCase(
+        count: 1,
+        page: 1,
+        limit: 100,
+        total: 1,
+        totalPages: 1,
+        expectedHasMore: false,
+      );
+
+      // total = 99, limit = 100, page = 1, totalPages = 1 -> hasMore = false
+      await verifyCase(
+        count: 99,
+        page: 1,
+        limit: 100,
+        total: 99,
+        totalPages: 1,
+        expectedHasMore: false,
+      );
+
       // total = 100, limit = 100, page = 1, totalPages = 1 -> hasMore = false
       await verifyCase(
         count: 100,
@@ -721,6 +741,26 @@ void main() {
         limit: 100,
         total: 101,
         totalPages: 2,
+        expectedHasMore: false,
+      );
+
+      // total = 250, limit = 100, page = 1, totalPages = 3 -> hasMore = true
+      await verifyCase(
+        count: 100,
+        page: 1,
+        limit: 100,
+        total: 250,
+        totalPages: 3,
+        expectedHasMore: true,
+      );
+
+      // total = 250, limit = 100, page = 3, totalPages = 3, count = 50 -> hasMore = false
+      await verifyCase(
+        count: 50,
+        page: 3,
+        limit: 100,
+        total: 250,
+        totalPages: 3,
         expectedHasMore: false,
       );
     });

@@ -8,16 +8,26 @@ class AppConfig {
   static const String defaultProductionApiBaseUrl =
       'https://talentgraph-backend-dl19.onrender.com/api/v1';
 
+  static const String localOverrideHint =
+      '[AppConfig] Hint: to target a local backend, run with '
+      '--dart-define=API_BASE_URL=http://10.0.2.2:5000/api/v1 '
+      '(Android emulator) or http://localhost:5000/api/v1.';
+
   static String get apiBaseUrl {
     const base = String.fromEnvironment(
       'API_BASE_URL',
       defaultValue: defaultProductionApiBaseUrl,
     );
-    return base;
+    final trimmed = base.trim();
+    return trimmed.isEmpty ? defaultProductionApiBaseUrl : trimmed;
   }
 
+  static bool isDefaultProductionUrl(String url) =>
+      url.trim().isNotEmpty &&
+      _normalizeUrl(url) == _normalizeUrl(defaultProductionApiBaseUrl);
+
   static bool get isUsingDefaultProductionUrl =>
-      _normalizeUrl(apiBaseUrl) == _normalizeUrl(defaultProductionApiBaseUrl);
+      isDefaultProductionUrl(apiBaseUrl);
 
   static bool get isLocalBackend => isLocalBackendUrl(apiBaseUrl);
 
@@ -37,7 +47,10 @@ class AppConfig {
   }
 
   static String classifyApiBaseUrl(String url) {
-    if (_normalizeUrl(url) == _normalizeUrl(defaultProductionApiBaseUrl)) {
+    if (url.trim().isEmpty) {
+      return 'unconfigured (empty)';
+    }
+    if (isDefaultProductionUrl(url)) {
       return 'default Render production';
     }
     if (isLocalBackendUrl(url)) {
@@ -46,21 +59,45 @@ class AppConfig {
     return 'custom remote backend';
   }
 
-  static String debugSummary([String? url]) {
+  static String debugSummary([String? url, bool isDebug = kDebugMode]) {
     final target = url ?? apiBaseUrl;
-    return '[AppConfig] API_BASE_URL=$target (${classifyApiBaseUrl(target)})';
+    final baseLine =
+        '[AppConfig] API_BASE_URL=$target (${classifyApiBaseUrl(target)})';
+    if (isDebug && isDefaultProductionUrl(target)) {
+      return '$baseLine\n$localOverrideHint';
+    }
+    return baseLine;
   }
 
-  static void logConfigInDebug() {
-    if (!kDebugMode) return;
-    debugPrint(debugSummary());
+  static void logConfigInDebug({
+    String? url,
+    bool isDebug = kDebugMode,
+    void Function(String)? logger,
+  }) {
+    if (!isDebug) return;
+    final message = debugSummary(url, isDebug);
+    if (logger != null) {
+      logger(message);
+    } else {
+      debugPrint(message);
+    }
   }
 
   static String _normalizeUrl(String url) {
-    final trimmed = url.trim();
-    return trimmed.endsWith('/')
-        ? trimmed.substring(0, trimmed.length - 1)
-        : trimmed;
+    var trimmed = url.trim();
+    while (trimmed.endsWith('/')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null && uri.hasScheme && uri.host.isNotEmpty) {
+      return uri
+          .replace(
+            scheme: uri.scheme.toLowerCase(),
+            host: uri.host.toLowerCase(),
+          )
+          .toString();
+    }
+    return trimmed;
   }
 
   static bool _isPrivateIpv4(String host) {

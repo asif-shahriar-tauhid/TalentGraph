@@ -582,6 +582,7 @@ export function DashboardSidebar({
                     <Link
                       key={itemIdx}
                       href={item.href}
+                      data-tour={item.dataTour}
                       onClick={() => onClose?.()}
                       className={cn(
                         "group relative flex items-center rounded-xl font-semibold transition-all",

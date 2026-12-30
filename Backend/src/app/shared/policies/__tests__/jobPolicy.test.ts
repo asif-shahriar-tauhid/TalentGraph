@@ -5,6 +5,7 @@ import { AppError } from "../../../utils/AppError";
 import { FakeClock } from "../../../../test/fakes/fakeClock";
 import {
   assertClosesAtOpenForPublish,
+  assertValidClosesAtOrNull,
   isJobOpen,
   parseClosesAtInput,
 } from "../jobPolicy";
@@ -177,5 +178,95 @@ describe("parseClosesAtInput & assertClosesAtOpenForPublish", () => {
       () => assertClosesAtOpenForPublish(endOfDay, new Date("2026-12-29T23:59:59.999Z")),
       (err: unknown) => err instanceof AppError && err.statusCode === 400,
     );
+  });
+
+  it("WS-01 BVA: assertValidClosesAtOrNull and calendar/format boundaries", () => {
+    assert.doesNotThrow(() => assertValidClosesAtOrNull(null));
+    assert.doesNotThrow(() => assertValidClosesAtOrNull(undefined));
+    assert.doesNotThrow(() => assertValidClosesAtOrNull(new Date(0)));
+    assert.doesNotThrow(() => assertValidClosesAtOrNull(new Date("9999-12-31T23:59:59.999Z")));
+    assert.throws(
+      () => assertValidClosesAtOrNull(new Date(Number.NaN)),
+      (err: unknown) =>
+        err instanceof AppError &&
+        err.statusCode === 400 &&
+        err.message === "closesAt must be a valid date.",
+    );
+
+    const validCases: Array<[string | Date | null | undefined, string | null]> = [
+      ["2026-02-28", "2026-02-28T23:59:59.999Z"],
+      ["2028-02-29", "2028-02-29T23:59:59.999Z"],
+      ["9999-12-31", "9999-12-31T23:59:59.999Z"],
+      ["1970-01-01T00:00:00.000Z", "1970-01-01T00:00:00.000Z"],
+      [new Date(0), "1970-01-01T00:00:00.000Z"],
+      ["2026-12-29T23:59:59.999+06:00", "2026-12-29T17:59:59.999Z"],
+      ["2026-12-29T23:59:59.999-08:00", "2026-12-30T07:59:59.999Z"],
+      ["", null],
+      ["   ", null],
+      [null, null],
+      [undefined, null],
+    ];
+    for (const [input, expectedIso] of validCases) {
+      const parsed = parseClosesAtInput(input);
+      assertValidClosesAtOrNull(parsed);
+      assert.equal(parsed ? parsed.toISOString() : null, expectedIso, `input=${String(input)}`);
+    }
+
+    const invalidCases = [
+      "2026-02-29",
+      "2026-02-31",
+      "2028-02-30",
+      "2026-13-01",
+      "2026-00-10",
+      "2026-04-31",
+      "not-a-date",
+      "2026-12-29T25:00:00Z",
+      "NaN",
+    ];
+    for (const input of invalidCases) {
+      const parsed = parseClosesAtInput(input);
+      assert.ok(parsed instanceof Date, `expected Date for ${input}`);
+      assert.equal(Number.isNaN(parsed.getTime()), true, `expected Invalid Date for ${input}`);
+      assert.throws(
+        () => assertValidClosesAtOrNull(parsed),
+        (err: unknown) =>
+          err instanceof AppError &&
+          err.statusCode === 400 &&
+          err.message === "closesAt must be a valid date.",
+      );
+    }
+  });
+
+  it("WS-01 Stress: 1,200 parallel mixed parseClosesAtInput calls stay fast and drift-free", async () => {
+    const samples = [
+      "2026-02-28",
+      "2026-02-29",
+      "2026-02-31",
+      "2028-02-29",
+      "2028-02-30",
+      "2026-13-01",
+      "2026-00-10",
+      "2026-04-31",
+      "2026-12-29T23:59:59.999+06:00",
+      "2026-12-29T23:59:59.999-08:00",
+      "not-a-date",
+      "2026-12-29",
+    ];
+    const start = performance.now();
+    const results = await Promise.all(
+      Array.from({ length: 1200 }, (_, i) => Promise.resolve(parseClosesAtInput(samples[i % samples.length]))),
+    );
+    const elapsedMs = performance.now() - start;
+
+    assert.equal(results.length, 1200);
+    assert.ok(elapsedMs < 200, `Expected <200ms, got ${elapsedMs.toFixed(1)}ms`);
+    for (let i = 0; i < 1200; i += samples.length) {
+      assert.equal(results[i]?.toISOString(), "2026-02-28T23:59:59.999Z");
+      assert.equal(Number.isNaN(results[i + 2]?.getTime()), true);
+      assert.equal(results[i + 3]?.toISOString(), "2028-02-29T23:59:59.999Z");
+      assert.equal(results[i + 8]?.toISOString(), "2026-12-29T17:59:59.999Z");
+      assert.equal(results[i + 9]?.toISOString(), "2026-12-30T07:59:59.999Z");
+      assert.equal(results[i + 11]?.toISOString(), "2026-12-29T23:59:59.999Z");
+    }
   });
 });

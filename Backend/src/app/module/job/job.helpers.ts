@@ -36,31 +36,38 @@ export const detectExperienceLevel = (text: string): string => {
   return "Mid-Level";
 };
 
-export const mapExperienceLevelToEnum = (raw?: string): ExperienceLevel => {
+export const mapExperienceLevelToEnum = (raw?: string | null): ExperienceLevel => {
   if (!raw) return "MID";
   const normalized = raw.trim().toLowerCase();
   if (!normalized) return "MID";
 
   if (
     normalized === "staff" ||
-    /\b(staff|principal|architect|director|vp)\b/.test(normalized)
+    /\b(?:staff|principal|architect|director|vp|c-level)\b/.test(normalized) ||
+    /\b[1-9]\d+\+?\s{0,4}years?\b/.test(normalized)
   ) {
     return "STAFF";
   }
   if (
     normalized === "senior" ||
-    /\b(senior|lead)\b|\bsr(?:\.|\b)/.test(normalized)
+    /\b(?:senior|lead)\b|\bsr(?:\.|\b)/.test(normalized) ||
+    /\b[5-9]\+?\s{0,4}years?\b/.test(normalized)
   ) {
     return "SENIOR";
   }
   if (
+    normalized === "mid" ||
+    /\b(?:mid|intermediate)\b/.test(normalized) ||
+    /(?:^|[^0-9-])[2-4](?:-[3-4])?\+?\s{0,4}years?\b/.test(normalized)
+  ) {
+    return "MID";
+  }
+  if (
     normalized === "entry" ||
-    /\b(entry|junior|intern|fresher)\b|\bjr(?:\.|\b)/.test(normalized)
+    /\b(?:entry|junior|intern|fresher)\b|\bjr(?:\.|\b)/.test(normalized) ||
+    /\b(?:0-[12]|0|1)\+?\s{0,4}years?\b/.test(normalized)
   ) {
     return "ENTRY";
-  }
-  if (normalized === "mid" || /\b(mid|intermediate)\b/.test(normalized)) {
-    return "MID";
   }
   return "MID";
 };

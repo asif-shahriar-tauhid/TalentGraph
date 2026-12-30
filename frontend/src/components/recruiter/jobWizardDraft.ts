@@ -49,32 +49,86 @@ export const EMPTY_JOB_WIZARD_DRAFT: JobWizardDraft = {
   assessmentQuestionCount: null,
 };
 
+const VALID_WORK_ARRANGEMENTS = new Set<WorkArrangement>([
+  "REMOTE",
+  "HYBRID",
+  "ONSITE",
+]);
+
+const VALID_JOB_TYPES = new Set<JobType>([
+  "FULL_TIME",
+  "CONTRACT",
+  "PART_TIME",
+  "INTERNSHIP",
+]);
+
+const VALID_EXPERIENCE_LEVELS = new Set<ExperienceLevel>([
+  "ENTRY",
+  "MID",
+  "SENIOR",
+  "STAFF",
+]);
+
+function normalizeDraftEnum<T extends string>(
+  value: unknown,
+  validSet: ReadonlySet<T>,
+): T | "" {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  const upper = trimmed.toUpperCase();
+  return validSet.has(upper as T) ? (upper as T) : "";
+}
+
+export function normalizeDraftWorkArrangement(
+  value: unknown,
+): WorkArrangement | "" {
+  return normalizeDraftEnum(value, VALID_WORK_ARRANGEMENTS);
+}
+
+export function normalizeDraftJobType(value: unknown): JobType | "" {
+  return normalizeDraftEnum(value, VALID_JOB_TYPES);
+}
+
+export function normalizeDraftExperienceLevel(
+  value: unknown,
+): ExperienceLevel | "" {
+  return normalizeDraftEnum(value, VALID_EXPERIENCE_LEVELS);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isSkillDraft(value: unknown): value is JobWizardSkillDraft {
-  return (
-    isRecord(value) &&
-    typeof value.skillId === "string" &&
-    typeof value.name === "string" &&
-    typeof value.isPreferred === "boolean" &&
-    typeof value.weight === "number" &&
-    Number.isFinite(value.weight) &&
-    typeof value.minimum === "number" &&
-    Number.isFinite(value.minimum)
-  );
-}
+function normalizeSkillDraftItem(value: unknown): JobWizardSkillDraft | null {
+  if (
+    !isRecord(value) ||
+    typeof value.skillId !== "string" ||
+    value.skillId.length === 0 ||
+    typeof value.name !== "string" ||
+    value.name.length === 0
+  ) {
+    return null;
+  }
 
-function isJobWizardDraft(value: unknown): value is Partial<JobWizardDraft> &
-  Pick<JobWizardDraft, "title" | "description" | "skills"> {
-  return (
-    isRecord(value) &&
-    typeof value.title === "string" &&
-    typeof value.description === "string" &&
-    Array.isArray(value.skills) &&
-    value.skills.every(isSkillDraft)
-  );
+  const rawWeight =
+    typeof value.weight === "number" || typeof value.weight === "string"
+      ? value.weight
+      : Number.NaN;
+  const minimum =
+    typeof value.minimum === "number" && Number.isFinite(value.minimum)
+      ? Math.max(0, Math.min(100, Math.floor(value.minimum)))
+      : 0;
+
+  return {
+    skillId: value.skillId,
+    name: value.name,
+    ...(typeof value.category === "string" ? { category: value.category } : {}),
+    isPreferred:
+      typeof value.isPreferred === "boolean" ? value.isPreferred : false,
+    weight: clampSkillWeight(rawWeight),
+    minimum,
+  };
 }
 
 function normalizeNullableString(value: unknown): string | null {
@@ -85,14 +139,25 @@ function normalizeNullableNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-export function saveJobWizardDraft(draft: JobWizardDraft) {
-  if (typeof window === "undefined") return;
-  window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+export function saveJobWizardDraft(draft: JobWizardDraft): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function loadJobWizardDraft(): JobWizardDraft | null {
   if (typeof window === "undefined") return null;
-  const saved = window.sessionStorage.getItem(STORAGE_KEY);
+
+  let saved: string | null;
+  try {
+    saved = window.sessionStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
   if (saved === null) return null;
 
   let parsed: unknown;
@@ -102,13 +167,40 @@ export function loadJobWizardDraft(): JobWizardDraft | null {
     return null;
   }
 
-  if (!isJobWizardDraft(parsed)) {
+  if (
+    !isRecord(parsed) ||
+    typeof parsed.title !== "string" ||
+    typeof parsed.description !== "string"
+  ) {
     return null;
   }
 
+  const skills = Array.isArray(parsed.skills)
+    ? parsed.skills
+        .map(normalizeSkillDraftItem)
+        .filter((item): item is JobWizardSkillDraft => item !== null)
+    : [];
+
+  const responsibilities = Array.isArray(parsed.responsibilities)
+    ? parsed.responsibilities.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : [];
+
   return {
-    ...EMPTY_JOB_WIZARD_DRAFT,
-    ...parsed,
+    title: parsed.title,
+    description: parsed.description,
+    workArrangement: normalizeDraftWorkArrangement(parsed.workArrangement),
+    location: typeof parsed.location === "string" ? parsed.location : "",
+    jobType: normalizeDraftJobType(parsed.jobType),
+    experienceLevel: normalizeDraftExperienceLevel(parsed.experienceLevel),
+    responsibilities,
+    eligibilityNotes:
+      typeof parsed.eligibilityNotes === "string"
+        ? parsed.eligibilityNotes
+        : "",
+    closesAt: typeof parsed.closesAt === "string" ? parsed.closesAt : "",
+    skills,
     assessmentId: normalizeNullableString(parsed.assessmentId),
     assessmentTitle: normalizeNullableString(parsed.assessmentTitle),
     assessmentStartsAt: normalizeNullableString(parsed.assessmentStartsAt),
@@ -122,9 +214,13 @@ export function loadJobWizardDraft(): JobWizardDraft | null {
   };
 }
 
-export function clearJobWizardDraft() {
+export function clearJobWizardDraft(): void {
   if (typeof window === "undefined") return;
-  window.sessionStorage.removeItem(STORAGE_KEY);
+  try {
+    window.sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage unavailability or privacy errors
+  }
 }
 
 export function formatAssessmentDuration(
@@ -370,12 +466,56 @@ export function isClosingDateExpired(
   return closesMs <= nowMs;
 }
 
-const VALID_EXPERIENCE_LEVELS = new Set<ExperienceLevel>([
-  "ENTRY",
-  "MID",
-  "SENIOR",
-  "STAFF",
-]);
+export const EXPIRED_CLOSING_DATE_ERROR =
+  "Closing date must be today or in the future to publish an active job.";
+
+export const INVALID_CLOSING_DATE_ERROR =
+  "Please enter a valid closing date (YYYY-MM-DD).";
+
+export type ClosingDateValidationResult =
+  | { ok: true; serializedClosesAt: string | null }
+  | {
+      ok: false;
+      reason: "INVALID" | "EXPIRED";
+      message: string;
+      serializedClosesAt: string | null;
+    };
+
+/** Validates and serializes a closing date input for the target job status. */
+export function validateClosingDateForStatus(
+  closesAt: string | null | undefined,
+  targetStatus: "DRAFT" | "ACTIVE" | "CLOSED" | "ARCHIVED",
+  now: Date | number = Date.now(),
+): ClosingDateValidationResult {
+  const raw = typeof closesAt === "string" ? closesAt.trim() : "";
+  if (raw === "") {
+    return { ok: true, serializedClosesAt: null };
+  }
+
+  const serializedClosesAt = serializeClosingDateEndOfDay(raw);
+  if (serializedClosesAt === null) {
+    return {
+      ok: false,
+      reason: "INVALID",
+      message: INVALID_CLOSING_DATE_ERROR,
+      serializedClosesAt: null,
+    };
+  }
+
+  if (
+    targetStatus === "ACTIVE" &&
+    isClosingDateExpired(serializedClosesAt, now)
+  ) {
+    return {
+      ok: false,
+      reason: "EXPIRED",
+      message: EXPIRED_CLOSING_DATE_ERROR,
+      serializedClosesAt,
+    };
+  }
+
+  return { ok: true, serializedClosesAt };
+}
 
 /** Maps parsed JD experience-level enum or legacy display strings to an ExperienceLevel enum value, falling back on unknown/empty input. */
 export function normalizeParsedExperienceLevel(

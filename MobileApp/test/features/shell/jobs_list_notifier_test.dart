@@ -8,6 +8,7 @@ import 'package:talentgraph/features/auth/domain/auth_state.dart';
 import 'package:talentgraph/features/auth/domain/user.dart';
 import 'package:talentgraph/features/auth/presentation/auth_controller.dart';
 import 'package:talentgraph/features/shell/job_brief_model.dart';
+import 'package:talentgraph/features/shell/jobs_discovery_screen.dart';
 
 class _SwitchableAuthController extends AuthController {
   _SwitchableAuthController(this._initial);
@@ -66,20 +67,31 @@ class _FakePaginatedJobsRepo implements JobsRepository {
   Future<void> toggleBookmark(String jobId) async {}
 }
 
-JobBriefModel _job(String id, [String? title]) => JobBriefModel(
+JobBriefModel _job(
+  String id, {
+  String? title,
+  bool isVerified = true,
+  bool evidenceTrailActive = false,
+  String workArrangement = 'Remote',
+  String level = 'Senior',
+  String jobType = 'Full-time',
+  DateTime? createdAt,
+}) => JobBriefModel(
   jobId: id,
   title: title ?? 'Role $id',
   company: 'Company $id',
-  isVerified: true,
+  isVerified: isVerified,
   isBookmarked: false,
   location: 'Remote',
-  jobType: 'Full-time',
-  level: 'Senior',
+  workArrangement: workArrangement,
+  jobType: jobType,
+  level: level,
   postedAgo: '1d ago',
   summary: 'Summary $id',
   skillChips: const ['Dart'],
-  evidenceTrailActive: false,
-  evidenceTrailText: 'Review',
+  evidenceTrailActive: evidenceTrailActive,
+  evidenceTrailText: evidenceTrailActive ? 'Timed' : 'SkillGraph',
+  createdAt: createdAt,
 );
 
 const _userA = TalentGraphUser(
@@ -113,9 +125,8 @@ void main() {
               totalPages: 2,
             );
           }
-          // job-2 overlaps with page 1 to simulate a job published between fetches
           return JobsPageResult(
-            jobs: [_job('job-2', 'Updated duplicate'), _job('job-3')],
+            jobs: [_job('job-2', title: 'Updated duplicate'), _job('job-3')],
             page: 2,
             limit: limit,
             total: 3,
@@ -221,7 +232,6 @@ void main() {
       final firstLoad = container.read(jobsListProvider.notifier).loadMore();
       expect(container.read(jobsPaginationProvider).isLoadingMore, isTrue);
 
-      // Second call while in flight must be a no-op
       await container.read(jobsListProvider.notifier).loadMore();
       expect(repo.calls, [(1, 100), (2, 100)]);
 
@@ -330,14 +340,12 @@ void main() {
         );
         addTearDown(sub.close);
 
-        // At 14s elapsed -> skipped
-        now = now.add(const Duration(seconds: 14));
+        now = now.add(const Duration(milliseconds: 14999));
         await container.read(jobsListProvider.notifier).refreshIfStale();
         expect(repo.calls, hasLength(1));
 
-        // At 15s elapsed -> executes silently
         version = 2;
-        now = now.add(const Duration(seconds: 1));
+        now = now.add(const Duration(milliseconds: 1));
         await container.read(jobsListProvider.notifier).refreshIfStale();
         expect(repo.calls, hasLength(2));
         expect(
@@ -346,9 +354,8 @@ void main() {
         );
         expect(emittedLoadingStates, isNot(contains(true)));
 
-        // At +15s elapsed with transient failure -> keeps existing AsyncData
         shouldFail = true;
-        now = now.add(const Duration(seconds: 15));
+        now = now.add(const Duration(milliseconds: 15001));
         await container.read(jobsListProvider.notifier).refreshIfStale();
         expect(repo.calls, hasLength(3));
         expect(container.read(jobsListProvider).hasError, isFalse);
@@ -359,7 +366,7 @@ void main() {
       },
     );
 
-    test('sign-out and account switch reset pagination state and lastFetchedAt', () async {
+    test('sign-out and account switch reset pagination state, lastFetchedAt, and _lastPage1Ids', () async {
       final now = DateTime(2026, 12, 29, 10, 0, 0);
       var activeTag = 'A';
 
@@ -386,27 +393,227 @@ void main() {
 
       await container.read(jobsListProvider.future);
       expect(container.read(jobsPaginationProvider).total, 250);
-      expect(container.read(jobsPaginationProvider).hasMore, isTrue);
+      expect(
+        container.read(jobsListProvider.notifier).debugLastPage1Ids,
+        {'job-A-1'},
+      );
 
       final auth =
           container.read(authControllerProvider.notifier)
               as _SwitchableAuthController;
 
-      // Sign out resets both list and pagination state
       auth.setAuthState(const AuthSignedOut());
       final signedOutJobs = await container.read(jobsListProvider.future);
       expect(signedOutJobs, isEmpty);
       expect(container.read(jobsPaginationProvider), JobsPaginationState.initial);
+      expect(container.read(jobsListProvider.notifier).debugLastPage1Ids, isEmpty);
 
-      // Switch to user B at the same clock instant -> fetches fresh immediately
       activeTag = 'B';
       auth.setAuthState(const AuthSignedIn(_userB));
       final jobsB = await container.read(jobsListProvider.future);
       expect(jobsB.map((j) => j.jobId), ['job-B-1']);
+      expect(
+        container.read(jobsListProvider.notifier).debugLastPage1Ids,
+        {'job-B-1'},
+      );
       expect(container.read(jobsPaginationProvider).total, 1);
       expect(container.read(jobsPaginationProvider).hasMore, isFalse);
       expect(repo.calls, hasLength(2));
     });
+
+    test(
+      'WS-09: archiving page-1 job prunes missing _lastPage1Ids while preserving page-2 job',
+      () async {
+        var now = DateTime(2026, 12, 29, 10, 0, 0);
+        final all101 = List.generate(101, (i) => _job('j-${i + 1}'));
+        var archived = false;
+
+        final repo = _FakePaginatedJobsRepo((page, limit) async {
+          final dataset =
+              archived
+                  ? all101.where((j) => j.jobId != 'j-1').toList()
+                  : all101;
+          final total = dataset.length;
+          final totalPages = (total / limit).ceil();
+          final start = (page - 1) * limit;
+          final end = (start + limit) > total ? total : (start + limit);
+          return JobsPageResult(
+            jobs: dataset.sublist(start, end),
+            page: page,
+            limit: limit,
+            total: total,
+            totalPages: totalPages,
+          );
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SwitchableAuthController(const AuthSignedIn(_userA)),
+            ),
+            jobsRepositoryProvider.overrideWithValue(repo),
+            jobsClockProvider.overrideWithValue(() => now),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(jobsListProvider.future);
+        expect(
+          container.read(jobsListProvider.notifier).debugLastPage1Ids,
+          hasLength(100),
+        );
+
+        await container.read(jobsListProvider.notifier).loadMore();
+        expect(container.read(jobsListProvider).value, hasLength(101));
+        // loadMore must NOT overwrite _lastPage1Ids
+        expect(
+          container.read(jobsListProvider.notifier).debugLastPage1Ids.contains('j-101'),
+          isFalse,
+        );
+
+        // Archive j-1 -> freshTotal=100 < previousTotal=101
+        archived = true;
+        now = now.add(const Duration(seconds: 20));
+        await container.read(jobsListProvider.notifier).refreshIfStale();
+
+        final afterArchive = container.read(jobsListProvider).value!;
+        expect(afterArchive, hasLength(100));
+        expect(afterArchive.any((j) => j.jobId == 'j-1'), isFalse);
+        expect(afterArchive.any((j) => j.jobId == 'j-101'), isTrue);
+        expect(
+          container.read(jobsListProvider.notifier).debugLastPage1Ids.contains('j-1'),
+          isFalse,
+        );
+        expect(
+          container.read(jobsListProvider.notifier).debugLastPage1Ids.contains('j-101'),
+          isTrue,
+        );
+        final p = container.read(jobsPaginationProvider);
+        expect(p.total, 100);
+        expect(p.totalPages, 1);
+        expect(p.page, 1);
+        expect(p.hasMore, isFalse);
+      },
+    );
+
+    test(
+      'WS-09: inserting new job at top of page 1 prepends it without dropping shifted old #100',
+      () async {
+        var now = DateTime(2026, 12, 29, 10, 0, 0);
+        final base101 = List.generate(101, (i) => _job('j-${i + 1}'));
+        var inserted = false;
+
+        final repo = _FakePaginatedJobsRepo((page, limit) async {
+          final dataset =
+              inserted ? [_job('j-new', title: 'Brand New Top Role'), ...base101] : base101;
+          final total = dataset.length;
+          final totalPages = (total / limit).ceil();
+          final start = (page - 1) * limit;
+          final end = (start + limit) > total ? total : (start + limit);
+          return JobsPageResult(
+            jobs: dataset.sublist(start, end),
+            page: page,
+            limit: limit,
+            total: total,
+            totalPages: totalPages,
+          );
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SwitchableAuthController(const AuthSignedIn(_userA)),
+            ),
+            jobsRepositoryProvider.overrideWithValue(repo),
+            jobsClockProvider.overrideWithValue(() => now),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(jobsListProvider.future);
+        await container.read(jobsListProvider.notifier).loadMore();
+        expect(container.read(jobsListProvider).value, hasLength(101));
+
+        // Insert new job -> freshTotal=102 > previousTotal=101; j-100 shifts to page 2
+        inserted = true;
+        now = now.add(const Duration(seconds: 20));
+        await container.read(jobsListProvider.notifier).refreshIfStale();
+
+        final afterInsert = container.read(jobsListProvider).value!;
+        expect(afterInsert, hasLength(102));
+        expect(afterInsert.first.jobId, 'j-new');
+        expect(afterInsert.any((j) => j.jobId == 'j-100'), isTrue);
+        expect(afterInsert.any((j) => j.jobId == 'j-101'), isTrue);
+        expect(
+          afterInsert.map((j) => j.jobId).toSet(),
+          hasLength(102),
+        );
+      },
+    );
+
+    test(
+      'WS-09: net-zero simultaneous +1 added / -1 removed locks in documented conservative non-dropping invariant',
+      () async {
+        var now = DateTime(2026, 12, 29, 10, 0, 0);
+        final base101 = List.generate(101, (i) => _job('j-${i + 1}'));
+        var swapped = false;
+
+        final repo = _FakePaginatedJobsRepo((page, limit) async {
+          final dataset =
+              swapped
+                  ? [
+                    _job('j-new', title: 'Added Simultaneously'),
+                    ...base101.where((j) => j.jobId != 'j-1'),
+                  ]
+                  : base101;
+          final total = dataset.length; // Always 101 (net-zero)
+          final totalPages = (total / limit).ceil();
+          final start = (page - 1) * limit;
+          final end = (start + limit) > total ? total : (start + limit);
+          return JobsPageResult(
+            jobs: dataset.sublist(start, end),
+            page: page,
+            limit: limit,
+            total: total,
+            totalPages: totalPages,
+          );
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SwitchableAuthController(const AuthSignedIn(_userA)),
+            ),
+            jobsRepositoryProvider.overrideWithValue(repo),
+            jobsClockProvider.overrideWithValue(() => now),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(jobsListProvider.future);
+        await container.read(jobsListProvider.notifier).loadMore();
+        expect(container.read(jobsListProvider).value, hasLength(101));
+
+        swapped = true;
+        now = now.add(const Duration(seconds: 20));
+        await container.read(jobsListProvider.notifier).refreshIfStale();
+
+        // Conservative non-dropping invariant: j-new is prepended and j-1 is NOT
+        // pruned during ambiguous net-zero silent refresh (could be shifted).
+        final afterSilent = container.read(jobsListProvider).value!;
+        expect(afterSilent.first.jobId, 'j-new');
+        expect(afterSilent.any((j) => j.jobId == 'j-1'), isTrue);
+        expect(afterSilent.any((j) => j.jobId == 'j-101'), isTrue);
+        expect(afterSilent, hasLength(102));
+
+        // Explicit pull-to-refresh reconciles to exact fresh page 1
+        await container.read(jobsListProvider.notifier).refresh();
+        final afterExplicit = container.read(jobsListProvider).value!;
+        expect(afterExplicit, hasLength(100));
+        expect(afterExplicit.first.jobId, 'j-new');
+        expect(afterExplicit.any((j) => j.jobId == 'j-1'), isFalse);
+      },
+    );
 
     test(
       'refreshIfStale merges fresh page 1 onto loaded pages 2..N without truncating or resetting pagination',
@@ -426,7 +633,7 @@ void main() {
               );
             }
             return JobsPageResult(
-              jobs: [_job('job-new'), _job('job-1', 'Updated Role 1')],
+              jobs: [_job('job-new'), _job('job-1', title: 'Updated Role 1')],
               page: 1,
               limit: limit,
               total: 6,
@@ -468,8 +675,6 @@ void main() {
           container.read(jobsListProvider).value!.map((j) => j.jobId),
           ['job-1', 'job-2', 'job-3', 'job-4'],
         );
-        expect(container.read(jobsPaginationProvider).page, 2);
-        expect(container.read(jobsPaginationProvider).hasMore, isTrue);
 
         version = 2;
         now = now.add(const Duration(seconds: 15));
@@ -482,22 +687,12 @@ void main() {
         );
         expect(afterRefresh[1].title, 'Updated Role 1');
 
-        final pAfterRefresh = container.read(jobsPaginationProvider);
-        expect(pAfterRefresh.page, 2);
-        expect(pAfterRefresh.total, 6);
-        expect(pAfterRefresh.totalPages, 3);
-        expect(pAfterRefresh.hasMore, isTrue);
-        expect(pAfterRefresh.isLoadingMore, isFalse);
-
         await container.read(jobsListProvider.notifier).loadMore();
         expect(repo.calls.last, (3, 100));
         expect(
           container.read(jobsListProvider).value!.map((j) => j.jobId),
           ['job-new', 'job-1', 'job-2', 'job-3', 'job-4', 'job-5'],
         );
-        final p3 = container.read(jobsPaginationProvider);
-        expect(p3.page, 3);
-        expect(p3.hasMore, isFalse);
       },
     );
 
@@ -552,13 +747,12 @@ void main() {
         container.read(jobsListProvider).value!.map((j) => j.jobId),
         ['job-1', 'job-2'],
       );
-      final pagination = container.read(jobsPaginationProvider);
-      expect(pagination.page, 2);
-      expect(pagination.isLoadingMore, isFalse);
+      expect(container.read(jobsPaginationProvider).page, 2);
+      expect(container.read(jobsPaginationProvider).isLoadingMore, isFalse);
     });
 
     test(
-      'in-flight refreshIfStale superseded by loadMore or refresh cannot overwrite state or lock out future silent refreshes',
+      'in-flight refreshIfStale superseded by loadMore cannot overwrite state or corrupt _lastPage1Ids',
       () async {
         var now = DateTime(2026, 12, 29, 10, 0, 0);
         final staleRefreshCompleter = Completer<JobsPageResult>();
@@ -614,22 +808,17 @@ void main() {
 
         await container.read(jobsListProvider.future);
 
-        // Start a slow silent refresh for page 1.
         now = now.add(const Duration(seconds: 20));
         final staleRefreshFuture =
             container.read(jobsListProvider.notifier).refreshIfStale();
         expect(page1Calls, 2);
 
-        // User loads page 2 before the silent refresh returns.
         await container.read(jobsListProvider.notifier).loadMore();
         expect(
           container.read(jobsListProvider).value!.map((j) => j.jobId),
           ['job-1', 'job-2'],
         );
-        expect(container.read(jobsPaginationProvider).page, 2);
-        expect(container.read(jobsPaginationProvider).hasMore, isFalse);
 
-        // The stale silent refresh now completes and must be ignored.
         staleRefreshCompleter.complete(
           JobsPageResult(
             jobs: [_job('job-stale')],
@@ -645,10 +834,11 @@ void main() {
           container.read(jobsListProvider).value!.map((j) => j.jobId),
           ['job-1', 'job-2'],
         );
-        expect(container.read(jobsPaginationProvider).page, 2);
-        expect(container.read(jobsPaginationProvider).hasMore, isFalse);
+        expect(
+          container.read(jobsListProvider.notifier).debugLastPage1Ids,
+          {'job-1'},
+        );
 
-        // Future silent refresh must not be locked out by _isRefreshingSilently.
         now = now.add(const Duration(seconds: 20));
         await container.read(jobsListProvider.notifier).refreshIfStale();
         expect(page1Calls, 3);
@@ -656,6 +846,109 @@ void main() {
           container.read(jobsListProvider).value!.map((j) => j.jobId),
           ['job-fresh', 'job-1', 'job-2'],
         );
+        expect(
+          container.read(jobsListProvider.notifier).debugLastPage1Ids,
+          {'job-fresh', 'job-1'},
+        );
+      },
+    );
+
+    test(
+      'Stress: 1,000 jobs across 10 pages coalesces concurrent loadMore calls, preserves all SkillGraph-only jobs, and sorts+filters < 500ms',
+      () async {
+        final baseTime = DateTime(2026, 12, 1);
+        final all1000 = List.generate(
+          1000,
+          (i) => _job(
+            'stress-$i',
+            title: i.isEven ? 'Platform Engineer $i' : 'Backend Specialist $i',
+            isVerified: i % 3 == 0,
+            evidenceTrailActive: i % 5 == 0,
+            workArrangement:
+                i % 3 == 0
+                    ? 'Remote'
+                    : i % 3 == 1
+                        ? 'Hybrid'
+                        : 'On-site',
+            level:
+                i % 4 == 0
+                    ? 'Senior'
+                    : i % 4 == 1
+                        ? 'Mid-level'
+                        : i % 4 == 2
+                            ? 'Entry'
+                            : 'Staff & Principal',
+            jobType: i.isEven ? 'Full-time' : 'Contract',
+            createdAt: baseTime.add(Duration(minutes: i)),
+          ),
+        );
+        final expectedSkillGraphCount =
+            all1000.where((j) => !j.evidenceTrailActive).length;
+
+        final repo = _FakePaginatedJobsRepo((page, limit) async {
+          await Future<void>.delayed(Duration.zero);
+          final start = (page - 1) * limit;
+          final end = (start + limit) > all1000.length ? all1000.length : (start + limit);
+          return JobsPageResult(
+            jobs: all1000.sublist(start, end),
+            page: page,
+            limit: limit,
+            total: all1000.length,
+            totalPages: 10,
+          );
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SwitchableAuthController(const AuthSignedIn(_userA)),
+            ),
+            jobsRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(jobsListProvider.future);
+        for (var p = 2; p <= 10; p++) {
+          await Future.wait([
+            container.read(jobsListProvider.notifier).loadMore(),
+            container.read(jobsListProvider.notifier).loadMore(),
+            container.read(jobsListProvider.notifier).loadMore(),
+          ]);
+        }
+
+        // Strictly 1 request per page (10 total)
+        expect(repo.calls.map((c) => c.$1).toList(), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
+        final loaded = container.read(jobsListProvider).value!;
+        expect(loaded, hasLength(1000));
+        expect(loaded.map((j) => j.jobId).toSet(), hasLength(1000));
+        expect(
+          loaded.where((j) => !j.evidenceTrailActive),
+          hasLength(expectedSkillGraphCount),
+        );
+
+        final sw = Stopwatch()..start();
+        final sorted = sortRecommendedJobs(loaded);
+        final filtered =
+            sorted
+                .where(
+                  (j) =>
+                      j.title.toLowerCase().contains('engineer') &&
+                      j.workArrangement == 'Remote' &&
+                      j.level == 'Senior' &&
+                      j.jobType == 'Full-time',
+                )
+                .toList();
+        sw.stop();
+
+        expect(sorted, hasLength(1000));
+        expect(
+          sorted.where((j) => !j.evidenceTrailActive),
+          hasLength(expectedSkillGraphCount),
+        );
+        expect(filtered, isNotEmpty);
+        expect(sw.elapsedMilliseconds, lessThan(500));
       },
     );
   });

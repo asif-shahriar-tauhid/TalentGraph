@@ -51,6 +51,13 @@ export interface AssessmentTemplateFormQuestionsSlotHelpers {
   jobContext?: AssessmentTemplateFormJobContext;
 }
 
+export interface AssessmentTemplateFormInitialDraft {
+  title?: string;
+  description?: string;
+  startsAtLocal?: string;
+  questions?: QuestionBuilderDraft[];
+}
+
 export interface AssessmentTemplateFormProps {
   submitLabel?: string;
   onCreated: (
@@ -59,6 +66,7 @@ export interface AssessmentTemplateFormProps {
   ) => void;
   onCancel?: () => void;
   jobContext?: AssessmentTemplateFormJobContext;
+  initialDraft?: AssessmentTemplateFormInitialDraft;
   isSubmittingExternal?: boolean;
   renderQuestionsHeaderSlot?: (
     helpers: AssessmentTemplateFormQuestionsSlotHelpers,
@@ -115,6 +123,7 @@ export default function AssessmentTemplateForm({
   onCreated,
   onCancel,
   jobContext,
+  initialDraft,
   isSubmittingExternal = false,
   renderQuestionsHeaderSlot,
 }: AssessmentTemplateFormProps) {
@@ -122,11 +131,17 @@ export default function AssessmentTemplateForm({
   const { mutate: createTemplate, isPending: isCreatingTemplate } =
     useCreateAssessmentTemplate();
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [startsAtLocal, setStartsAtLocal] = useState("");
+  const [title, setTitle] = useState(() => initialDraft?.title ?? "");
+  const [description, setDescription] = useState(
+    () => initialDraft?.description ?? "",
+  );
+  const [startsAtLocal, setStartsAtLocal] = useState(
+    () => initialDraft?.startsAtLocal ?? "",
+  );
   const [questions, setQuestions] = useState<QuestionBuilderDraft[]>(() =>
-    createInitialAssessmentQuestions(),
+    initialDraft?.questions && initialDraft.questions.length > 0
+      ? initialDraft.questions
+      : createInitialAssessmentQuestions(),
   );
   const [builderError, setBuilderError] = useState<string | null>(null);
 

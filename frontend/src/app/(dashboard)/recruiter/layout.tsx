@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Archive,
   Briefcase,
   Building2,
   CreditCard,
@@ -121,6 +122,15 @@ export default function RecruiterLayout({ children }: { children: ReactNode }) {
               href: "/recruiter/settings",
               icon: Settings,
               isActive: (path) => path.startsWith("/recruiter/settings"),
+            },
+            {
+              label: "Job Archive",
+              href: "/recruiter/archive",
+              icon: Archive,
+              dataTour: "recruiter-nav-archive",
+              isActive: (path) =>
+                path === "/recruiter/archive" ||
+                path.startsWith("/recruiter/archive/"),
             },
           ],
         },
