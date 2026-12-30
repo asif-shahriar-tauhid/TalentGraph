@@ -123,6 +123,28 @@ export interface SetJobRequirementsPayload {
   requirements: JobSkillRequirementInput[];
 }
 
+export interface ParseJDPayload {
+  title?: string;
+  description: string;
+}
+
+export interface ParsedJDRequirement {
+  skillId: string;
+  skillName: string;
+  category: string;
+  matchedTerm: string;
+  suggestedWeight: number;
+  suggestedMinThreshold: number;
+  isPreferred: boolean;
+}
+
+export interface ParsedJDResult {
+  source: "gemini" | "taxonomy";
+  experienceLevel: string;
+  experienceLevelEnum: ExperienceLevel;
+  suggestedRequirements: ParsedJDRequirement[];
+}
+
 export type PublicJobSortBy = "newest" | "most_applied" | "least_applied" | "best";
 
 export type PublicJobTimeRange =

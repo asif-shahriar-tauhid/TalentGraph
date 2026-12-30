@@ -15,7 +15,8 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useMyCompany,
   usePaymentEntitlements,
@@ -45,9 +46,11 @@ import {
   formatAssessmentDuration,
   formatAssessmentWindow,
   formatLocalDateInputValue,
+  isClosingDateExpired,
   normalizeSkillWeightsProportionally,
   sanitizeSkillWeightInput,
   serializeClosingDateEndOfDay,
+  validateClosingDateForStatus,
 } from "./jobWizardDraft";
 
 interface JobEditWeightsViewProps {
@@ -84,6 +87,7 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
     isQuota: boolean;
     message: string;
   } | null>(null);
+  const submitLockRef = useRef(false);
   const [skillSearch, setSkillSearch] = useState("");
   const [isAssessmentModalOpen, setIsAssessmentModalOpen] = useState(false);
   const { data: skillsRes } = useSearchSkills({
@@ -194,8 +198,29 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
     setWeightInputs({});
   };
 
+  const serializedMetaClosesAt = serializeClosingDateEndOfDay(meta.closesAt);
+  const isMetaClosingDateInvalid =
+    meta.closesAt.trim() !== "" && serializedMetaClosesAt === null;
+  const isMetaClosingDateExpiredForActive =
+    meta.status === "ACTIVE" && isClosingDateExpired(serializedMetaClosesAt);
+
   const handleSaveMetadata = () => {
+    if (isUpdatingJob || submitLockRef.current) return;
     setSaveError(null);
+
+    const closingDateCheck = validateClosingDateForStatus(
+      meta.closesAt,
+      meta.status,
+    );
+    if (!closingDateCheck.ok) {
+      setSaveError({ isQuota: false, message: closingDateCheck.message });
+      gooeyToast.error("Invalid Closing Date", {
+        description: closingDateCheck.message,
+      });
+      return;
+    }
+
+    submitLockRef.current = true;
     updateJob(
       {
         jobId,
@@ -207,12 +232,16 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
           location: meta.location.trim() || null,
           jobType: meta.jobType || null,
           experienceLevel: meta.experienceLevel || null,
-          closesAt: serializeClosingDateEndOfDay(meta.closesAt),
+          closesAt: closingDateCheck.serializedClosesAt,
         },
       },
       {
-        onSuccess: () => setMetaOverrides(null),
+        onSuccess: () => {
+          submitLockRef.current = false;
+          setMetaOverrides(null);
+        },
         onError: (error: unknown) => {
+          submitLockRef.current = false;
           const isQuota = isJobQuotaExceededError(error);
           setSaveError({
             isQuota,
@@ -220,6 +249,9 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
               ? formatJobQuotaErrorMessage(error)
               : getApiErrorMessage(error, "Could not update job opening."),
           });
+        },
+        onSettled: () => {
+          submitLockRef.current = false;
         },
       },
     );
@@ -426,12 +458,27 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
                 }))
               }
             />
+            {isMetaClosingDateInvalid ? (
+              <p className="mt-1 text-[11px] font-medium text-red-700 dark:text-red-300">
+                Please enter a valid closing date (YYYY-MM-DD).
+              </p>
+            ) : isMetaClosingDateExpiredForActive ? (
+              <p className="mt-1 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                Closing date has passed. Update the closing date to today or a
+                future date to save as ACTIVE, or switch status to DRAFT,
+                CLOSED, or ARCHIVED.
+              </p>
+            ) : null}
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label
+              htmlFor="edit-job-work-arrangement"
+              className="mb-1 block text-xs font-semibold"
+            >
               Arrangement
             </label>
             <select
+              id="edit-job-work-arrangement"
               className={inputClass}
               value={meta.workArrangement}
               onChange={(e) =>
@@ -448,8 +495,14 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">Job Type</label>
+            <label
+              htmlFor="edit-job-type"
+              className="mb-1 block text-xs font-semibold"
+            >
+              Job Type
+            </label>
             <select
+              id="edit-job-type"
               className={inputClass}
               value={meta.jobType}
               onChange={(e) =>
@@ -467,10 +520,14 @@ export default function JobEditWeightsView({ jobId }: JobEditWeightsViewProps) {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold">
+            <label
+              htmlFor="edit-job-experience-level"
+              className="mb-1 block text-xs font-semibold"
+            >
               Experience Level
             </label>
             <select
+              id="edit-job-experience-level"
               className={inputClass}
               value={meta.experienceLevel}
               onChange={(e) =>

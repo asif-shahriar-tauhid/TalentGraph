@@ -269,8 +269,10 @@ class _StatefulAppShellState extends ConsumerState<_StatefulAppShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (ref.read(authControllerProvider) is! AuthSignedIn) return;
       ref.read(unreadNotificationsProvider.notifier).refresh();
       ref.read(jobsListProvider.notifier).refreshIfStale();
+      ref.read(applicationsListProvider.notifier).refreshIfStale();
     }
   }
 

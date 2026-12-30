@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talentgraph/core/data/mock_repositories.dart';
 import 'package:talentgraph/core/domain/tg_models.dart';
@@ -242,6 +243,10 @@ class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
   bool _isRefreshingSilently = false;
   bool _isLoadingMore = false;
   int _generation = 0;
+  Set<String> _lastPage1Ids = const {};
+
+  @visibleForTesting
+  Set<String> get debugLastPage1Ids => Set.unmodifiable(_lastPage1Ids);
 
   DateTime _now() => ref.read(jobsClockProvider)();
 
@@ -251,6 +256,7 @@ class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
     _lastFetchedAt = null;
     _isRefreshingSilently = false;
     _isLoadingMore = false;
+    _lastPage1Ids = const {};
 
     final userId = ref.watch(
       authControllerProvider.select((s) => s is AuthSignedIn ? s.user.id : null),
@@ -263,6 +269,7 @@ class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
     if (!ref.mounted || gen != _generation) return pageResult.jobs;
 
     _lastFetchedAt = _now();
+    _lastPage1Ids = {for (final job in pageResult.jobs) job.jobId};
     ref.read(jobsPaginationProvider.notifier).update(
       JobsPaginationState(
         page: pageResult.page,
@@ -285,6 +292,7 @@ class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
           .listJobsPage(page: 1, limit: defaultPageLimit);
       if (!ref.mounted || gen != _generation) return;
       _lastFetchedAt = _now();
+      _lastPage1Ids = {for (final job in pageResult.jobs) job.jobId};
       ref.read(jobsPaginationProvider.notifier).update(
         JobsPaginationState(
           page: pageResult.page,
@@ -324,22 +332,73 @@ class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
       if (!ref.mounted || gen != _generation) return;
 
       _lastFetchedAt = _now();
+      final freshPage1Ids = {for (final job in pageResult.jobs) job.jobId};
       final pagination = ref.read(jobsPaginationProvider);
       if (pagination.page > 1 && state.hasValue) {
+        final previousTotal = pagination.total;
+        final freshTotal = pageResult.total;
+        final pageLimit =
+            pageResult.limit > 0 ? pageResult.limit : defaultPageLimit;
+
+        if (freshTotal == 0) {
+          _lastPage1Ids = const {};
+          ref.read(jobsPaginationProvider.notifier).update(
+            const JobsPaginationState(
+              page: 0,
+              total: 0,
+              totalPages: 0,
+              hasMore: false,
+            ),
+          );
+          state = const AsyncData(<JobBriefModel>[]);
+          return;
+        }
+
+        // Page-1 shift reconciliation during multi-page silent refresh:
+        // 1. freshTotal > previousTotal: new job(s) likely pushed old tail of
+        //    page 1 onto page 2 — do NOT prune missing _lastPage1Ids.
+        // 2. freshTotal < previousTotal OR (pageResult.jobs.length < pageLimit
+        //    && pageResult.totalPages <= 1): genuine shrinkage or all active
+        //    jobs now fit on page 1 — prune missing _lastPage1Ids while
+        //    preserving pages 2..N.
+        // 3. Ambiguous net-zero (freshTotal == previousTotal with simultaneous
+        //    +k added / -k removed across pages): conservative non-dropping
+        //    invariant — preserve missing _lastPage1Ids rather than risk
+        //    silently dropping a valid shifted job. Explicit pull-to-refresh
+        //    reconciles cleanly.
+        final shouldPruneMissingPage1 =
+            freshTotal < previousTotal ||
+            (freshTotal == previousTotal &&
+                pageResult.jobs.length < pageLimit &&
+                pageResult.totalPages <= 1);
+        final prunedIds =
+            shouldPruneMissingPage1
+                ? _lastPage1Ids.difference(freshPage1Ids)
+                : const <String>{};
+
         final existingJobs = state.value ?? const <JobBriefModel>[];
         final seenIds = <String>{};
         final merged = <JobBriefModel>[
           for (final job in pageResult.jobs)
             if (seenIds.add(job.jobId)) job,
           for (final job in existingJobs)
-            if (seenIds.add(job.jobId)) job,
+            if (!prunedIds.contains(job.jobId) && seenIds.add(job.jobId)) job,
         ];
+        _lastPage1Ids = freshPage1Ids;
+
         final effectiveTotalPages = pageResult.totalPages;
+        final effectivePage =
+            effectiveTotalPages <= 0
+                ? 0
+                : (pagination.page > effectiveTotalPages
+                    ? effectiveTotalPages
+                    : pagination.page);
         final effectiveHasMore =
-            effectiveTotalPages > 0 && pagination.page < effectiveTotalPages;
+            effectiveTotalPages > 0 && effectivePage < effectiveTotalPages;
         ref.read(jobsPaginationProvider.notifier).update(
           pagination.copyWith(
-            total: pageResult.total,
+            page: effectivePage,
+            total: freshTotal,
             totalPages: effectiveTotalPages,
             hasMore: effectiveHasMore,
             isLoadingMore: false,
@@ -347,6 +406,7 @@ class JobsListNotifier extends AsyncNotifier<List<JobBriefModel>> {
         );
         state = AsyncData(merged);
       } else {
+        _lastPage1Ids = freshPage1Ids;
         ref.read(jobsPaginationProvider.notifier).update(
           JobsPaginationState(
             page: pageResult.page,
@@ -461,22 +521,77 @@ final applicationsRepositoryProvider = Provider<ApplicationsRepository>((ref) {
 });
 
 class ApplicationsListNotifier extends AsyncNotifier<List<ApplicationModel>> {
+  DateTime? _lastFetchedAt;
+  bool _isRefreshingSilently = false;
+  int _generation = 0;
+
+  DateTime _now() => ref.read(jobsClockProvider)();
+
   @override
   Future<List<ApplicationModel>> build() async {
+    final gen = ++_generation;
+    _lastFetchedAt = null;
+    _isRefreshingSilently = false;
+
     final userId = ref.watch(
       authControllerProvider.select((s) => s is AuthSignedIn ? s.user.id : null),
     );
     if (userId == null) return const [];
-    return ref.watch(applicationsRepositoryProvider).listApplications();
+
+    final apps = await ref
+        .watch(applicationsRepositoryProvider)
+        .listApplications();
+    if (!ref.mounted || gen != _generation) return apps;
+    _lastFetchedAt = _now();
+    return apps;
   }
 
   Future<void> refresh() async {
     if (ref.read(authControllerProvider) is! AuthSignedIn) return;
+    final gen = ++_generation;
+    _isRefreshingSilently = false;
     final next = await AsyncValue.guard(
       () => ref.read(applicationsRepositoryProvider).listApplications(),
     );
-    if (!ref.mounted) return;
+    if (!ref.mounted || gen != _generation) return;
+    if (next.hasValue) {
+      _lastFetchedAt = _now();
+    }
     state = next;
+  }
+
+  Future<void> refreshIfStale({
+    Duration minInterval = const Duration(seconds: 15),
+  }) async {
+    if (ref.read(authControllerProvider) is! AuthSignedIn) return;
+    if (_isRefreshingSilently || (state.isLoading && !state.hasValue)) {
+      return;
+    }
+
+    final lastFetched = _lastFetchedAt;
+    if (lastFetched != null && _now().difference(lastFetched) < minInterval) {
+      return;
+    }
+
+    _isRefreshingSilently = true;
+    final gen = ++_generation;
+    try {
+      final apps = await ref
+          .read(applicationsRepositoryProvider)
+          .listApplications();
+      if (!ref.mounted || gen != _generation) return;
+      _lastFetchedAt = _now();
+      state = AsyncData(apps);
+    } catch (error, stackTrace) {
+      if (!ref.mounted || gen != _generation) return;
+      if (!state.hasValue) {
+        state = AsyncError(error, stackTrace);
+      }
+    } finally {
+      if (gen == _generation) {
+        _isRefreshingSilently = false;
+      }
+    }
   }
 }
 

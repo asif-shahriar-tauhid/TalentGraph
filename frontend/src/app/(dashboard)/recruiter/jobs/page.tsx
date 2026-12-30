@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   useDeleteOrArchiveJob,
   useMyCompany,
@@ -35,7 +35,12 @@ import {
 } from "@/lib/jobQuota";
 import JobQuotaAlert from "@/components/recruiter/JobQuotaAlert";
 import { useAuth } from "@/providers/authProvider";
-import { isClosingDateExpired } from "@/components/recruiter/jobWizardDraft";
+import {
+  buildRecruiterJobsCsvRows,
+  getInlinePublishState,
+  getJobVisibilityHint,
+  isJobActiveExpired,
+} from "@/components/recruiter/recruiterJobsHelpers";
 import { downloadCsv } from "@/lib/csv";
 import type { JobItem, JobStatus } from "@/types";
 
@@ -93,9 +98,10 @@ export default function RecruiterJobsPage() {
   const [levelFilter, setLevelFilter] = useState("ALL");
   const [sort, setSort] = useState<JobSort>("LATEST");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const publishingJobIdRef = useRef<string | null>(null);
 
   const activeJobsCount = allJobs.filter(
-    (j) => j.status === "ACTIVE" && !isClosingDateExpired(j.closesAt),
+    (j) => j.status === "ACTIVE" && !isJobActiveExpired(j),
   ).length;
   const totalApplicantsCount = allJobs.reduce(
     (sum, j) => sum + j._count.applications,
@@ -135,19 +141,10 @@ export default function RecruiterJobsPage() {
   }, [allJobs, levelFilter, normalizedSearch, sort, statusFilter]);
 
   const exportJobs = () =>
-    downloadCsv("recruiter-job-postings.csv", [
-      ["Job ID", "Title", "Level", "Skills", "Applicants", "Status"],
-      ...filteredJobs.map((job) => [
-        job.id,
-        job.title,
-        job.experienceLevel ?? "Unspecified",
-        job.requirements
-          .map((r) => `${r.skill.name}: ${r.weight}%`)
-          .join("; "),
-        String(job._count.applications),
-        job.status,
-      ]),
-    ]);
+    downloadCsv(
+      "recruiter-job-postings.csv",
+      buildRecruiterJobsCsvRows(filteredJobs),
+    );
 
   const countForStatus = (status: StatusFilter) =>
     status === "ALL"
@@ -397,14 +394,24 @@ export default function RecruiterJobsPage() {
                   </tr>
                 ) : (
                   filteredJobs.map((job: JobItem, index: number) => {
-                    const isExpired =
-                      job.status === "ACTIVE" &&
-                      isClosingDateExpired(job.closesAt);
-                    const showUnverifiedHint =
-                      !canPublish &&
-                      (job.status === "ACTIVE" ||
-                        job.status === "DRAFT" ||
-                        job.status === "PENDING_VERIFICATION");
+                    const isExpired = isJobActiveExpired(job);
+                    const visibilityHint = getJobVisibilityHint({
+                      status: job.status,
+                      closesAt: job.closesAt,
+                      verificationStatus: company?.verificationStatus,
+                    });
+                    const publishState = getInlinePublishState({
+                      status: job.status,
+                      closesAt: job.closesAt,
+                      verificationStatus: company?.verificationStatus,
+                      isUpdating,
+                    });
+                    const hintToneClass =
+                      visibilityHint?.tone === "danger"
+                        ? "text-rose-700 dark:text-rose-300"
+                        : visibilityHint?.tone === "warning"
+                          ? "text-amber-800 dark:text-amber-300"
+                          : "text-slate-600 dark:text-zinc-400";
 
                     return (
                     <tr key={job.id} className="hover:bg-secondary/30">
@@ -468,24 +475,9 @@ export default function RecruiterJobsPage() {
                             </span>
                           )}
                         </div>
-                        {isExpired && (
-                          <p className="mt-1 font-medium text-rose-700 dark:text-rose-300">
-                            Hidden from candidates · Deadline passed
-                          </p>
-                        )}
-                        {job.status === "DRAFT" && (
-                          <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
-                            Hidden from candidates · Draft
-                          </p>
-                        )}
-                        {job.status === "PENDING_VERIFICATION" && (
-                          <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
-                            Hidden from candidates · Pending verification
-                          </p>
-                        )}
-                        {showUnverifiedHint && (
-                          <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
-                            Hidden · Company unverified
+                        {visibilityHint && (
+                          <p className={`mt-1 font-medium ${hintToneClass}`}>
+                            {visibilityHint.reason}
                           </p>
                         )}
                         {job.closesAt && (
@@ -502,16 +494,19 @@ export default function RecruiterJobsPage() {
                             index === 0 ? "recruiter-job-row-actions" : undefined
                           }
                         >
-                          {job.status === "DRAFT" && (
+                          {publishState.visible && (
                             <button
                               type="button"
-                              disabled={isUpdating || !canPublish}
-                              title={
-                                canPublish
-                                  ? "Publish job"
-                                  : "Company verification required"
-                              }
+                              disabled={publishState.disabled}
+                              title={publishState.title}
                               onClick={() => {
+                                if (
+                                  publishState.disabled ||
+                                  publishingJobIdRef.current === job.id
+                                ) {
+                                  return;
+                                }
+                                publishingJobIdRef.current = job.id;
                                 setPublishError(null);
                                 updateJob(
                                   {
@@ -531,6 +526,11 @@ export default function RecruiterJobsPage() {
                                               "Could not publish job opening.",
                                             ),
                                       });
+                                    },
+                                    onSettled: () => {
+                                      if (publishingJobIdRef.current === job.id) {
+                                        publishingJobIdRef.current = null;
+                                      }
                                     },
                                   },
                                 );

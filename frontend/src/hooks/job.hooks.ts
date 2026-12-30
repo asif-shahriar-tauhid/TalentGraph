@@ -137,9 +137,22 @@ export const useUpdateJob = () => {
       });
       queryClient.invalidateQueries({ queryKey: ["recruiter-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["payment-entitlements"] });
-      gooeyToast.success("Job Updated", {
-        description: response.message || "Job opening updated successfully.",
-      });
+      if (
+        variables.payload.status === "ACTIVE" &&
+        response.data?.status === "ACTIVE"
+      ) {
+        gooeyToast.success("Job Published", {
+          description: "Now live for candidates.",
+        });
+      } else if (variables.payload.status === "DRAFT") {
+        gooeyToast.success("Saved as Draft", {
+          description: "Hidden from candidates until published.",
+        });
+      } else {
+        gooeyToast.success("Job Updated", {
+          description: response.message || "Job opening updated successfully.",
+        });
+      }
     },
     onError: (error: unknown) => {
       if (isJobQuotaExceededError(error)) {

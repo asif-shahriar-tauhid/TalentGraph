@@ -10,6 +10,7 @@ import { prisma } from "../../lib/prisma";
 import { type Clock, systemClock } from "../../shared/clock";
 import {
   assertClosesAtOpenForPublish,
+  assertValidClosesAtOrNull,
   isJobOpen,
   parseClosesAtInput,
 } from "../../shared/policies/jobPolicy";
@@ -64,7 +65,7 @@ const parseSafePagination = (
 
 const validateSearchTerm = (raw?: string): string => {
   const term = typeof raw === "string" ? raw.trim() : "";
-  if (term.length > JOB_LIMITS.MAX_SEARCH_TERM_LENGTH) {
+  if ([...term].length > JOB_LIMITS.MAX_SEARCH_TERM_LENGTH) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
       `Search term cannot exceed ${JOB_LIMITS.MAX_SEARCH_TERM_LENGTH} characters.`,
@@ -354,6 +355,7 @@ const createJob = async (
   const targetStatus = payload.status ?? "DRAFT";
   const requirements = payload.requirements ?? [];
   const normalizedClosesAt = parseClosesAtInput(payload.closesAt);
+  assertValidClosesAtOrNull(normalizedClosesAt);
 
   if (targetStatus === "ACTIVE") {
     enforcePublishGate(recruiter.company.verificationStatus, requirements.length);
@@ -396,17 +398,23 @@ const createJob = async (
       : {}),
   };
 
-  const tier = recruiter.company.subscriptionTier ?? "FREE";
-  const needsQuotaCheck =
-    targetStatus === "ACTIVE" &&
-    (tier === "PAY_PER_JOB" || getSoftActiveJobLimit(tier) !== null);
-
-  if (needsQuotaCheck) {
+  if (targetStatus === "ACTIVE") {
     return prisma.$transaction(async (tx) => {
+      const effectiveTier = await syncExpiredSubscriptionsForCompany(
+        recruiter.companyId,
+        now,
+        tx,
+      );
+      // Preserve PAY_PER_JOB credit gate if sync downgraded an exhausted/expired PAY_PER_JOB company to FREE (which has no soft limit).
+      const quotaTier =
+        recruiter.company.subscriptionTier === "PAY_PER_JOB" &&
+        effectiveTier === "FREE"
+          ? "PAY_PER_JOB"
+          : effectiveTier;
       const { creditSubscriptionId } = await enforceActiveJobQuota(
         tx,
         recruiter.companyId,
-        tier,
+        quotaTier,
         now,
       );
       const created = await tx.job.create({
@@ -620,6 +628,15 @@ const getRecruiterJobs = async (userId: string, filters: IRecruiterJobFilter) =>
       OR: [
         { title: { contains: searchTerm, mode: "insensitive" } },
         { description: { contains: searchTerm, mode: "insensitive" } },
+        {
+          requirements: {
+            some: {
+              skill: {
+                name: { contains: searchTerm, mode: "insensitive" },
+              },
+            },
+          },
+        },
       ],
     });
   }
@@ -690,6 +707,11 @@ const updateJob = async (
 ) => {
   const now = (deps?.clock ?? systemClock).now();
   const recruiter = await getRecruiterContext(userId);
+  const normalizedPayloadClosesAt =
+    payload.closesAt !== undefined
+      ? parseClosesAtInput(payload.closesAt)
+      : undefined;
+  assertValidClosesAtOrNull(normalizedPayloadClosesAt);
 
   if (payload.assessmentId) {
     await verifyAssessmentOwnership(payload.assessmentId, recruiter.companyId);
@@ -727,8 +749,6 @@ const updateJob = async (
       );
     }
 
-    const normalizedPayloadClosesAt =
-      payload.closesAt !== undefined ? parseClosesAtInput(payload.closesAt) : undefined;
     const effectiveStatus = payload.status ?? existing.status;
     const effectiveClosesAt =
       payload.closesAt !== undefined
@@ -756,14 +776,25 @@ const updateJob = async (
 
     const isTransitioningToActive =
       existing.status !== "ACTIVE" && payload.status === "ACTIVE";
-    const quotaResult = isTransitioningToActive
-      ? await enforceActiveJobQuota(
-          tx,
-          recruiter.companyId,
-          recruiter.company.subscriptionTier,
-          now,
-        )
-      : null;
+    let quotaResult: { creditSubscriptionId: string | null } | null = null;
+    if (isTransitioningToActive) {
+      const effectiveTier = await syncExpiredSubscriptionsForCompany(
+        recruiter.companyId,
+        now,
+        tx,
+      );
+      const quotaTier =
+        recruiter.company.subscriptionTier === "PAY_PER_JOB" &&
+        effectiveTier === "FREE"
+          ? "PAY_PER_JOB"
+          : effectiveTier;
+      quotaResult = await enforceActiveJobQuota(
+        tx,
+        recruiter.companyId,
+        quotaTier,
+        now,
+      );
+    }
 
     const updatedJob = await tx.job.update({
       where: { id: existing.id },

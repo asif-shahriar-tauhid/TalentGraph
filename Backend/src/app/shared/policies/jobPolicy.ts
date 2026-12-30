@@ -99,6 +99,24 @@ export const parseClosesAtInput = (
 };
 
 /**
+ * Rejects invalid/impossible `closesAt` dates for any job status (including DRAFT/CLOSED/ARCHIVED).
+ */
+export const assertValidClosesAtOrNull = (
+  closesAt: Date | null | undefined,
+): void => {
+  if (closesAt == null) {
+    return;
+  }
+
+  if (!Number.isFinite(closesAt.getTime())) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "closesAt must be a valid date.",
+    );
+  }
+};
+
+/**
  * Rejects publishing or keeping an ACTIVE job open with a non-future or invalid `closesAt`.
  * Uses strict `closesAt <= now` rejection to match `now < closesAt` in `isJobOpen`.
  */

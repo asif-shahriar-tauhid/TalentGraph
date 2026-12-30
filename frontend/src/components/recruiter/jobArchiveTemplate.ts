@@ -5,8 +5,12 @@ import {
   type QuestionBuilderDraft,
 } from "./AssessmentTemplateForm";
 import {
+  clampSkillWeight,
   formatLocalDateInputValue,
   isClosingDateExpired,
+  normalizeDraftExperienceLevel,
+  normalizeDraftJobType,
+  normalizeDraftWorkArrangement,
   type JobWizardDraft,
   type JobWizardSkillDraft,
 } from "./jobWizardDraft";
@@ -39,14 +43,31 @@ export function buildJobWizardDraftFromArchivedJob(
   job: JobItem,
   now: Date | number = Date.now(),
 ): ArchivedJobWizardDraft {
-  const skills: JobWizardSkillDraft[] = (job.requirements ?? []).map((req) => ({
-    skillId: req.skillId,
-    name: req.skill.name,
-    category: req.skill.category,
-    isPreferred: Boolean(req.isPreferred),
-    weight: req.weight,
-    minimum: req.minThreshold,
-  }));
+  const rawRequirements = Array.isArray(job.requirements)
+    ? job.requirements
+    : [];
+  const skills: JobWizardSkillDraft[] = rawRequirements
+    .filter(
+      (req) =>
+        req !== null &&
+        typeof req === "object" &&
+        typeof req.skillId === "string" &&
+        req.skill !== null &&
+        typeof req.skill === "object" &&
+        typeof req.skill.name === "string",
+    )
+    .map((req) => ({
+      skillId: req.skillId,
+      name: req.skill.name,
+      category: req.skill.category,
+      isPreferred: Boolean(req.isPreferred),
+      weight: clampSkillWeight(req.weight),
+      minimum:
+        typeof req.minThreshold === "number" &&
+        Number.isFinite(req.minThreshold)
+          ? Math.max(0, Math.min(100, Math.floor(req.minThreshold)))
+          : 0,
+    }));
 
   const closesAt =
     job.closesAt && !isClosingDateExpired(job.closesAt, now)
@@ -58,15 +79,21 @@ export function buildJobWizardDraftFromArchivedJob(
     ? (assessment.questionCount ?? assessment._count?.questions ?? null)
     : null;
 
+  const responsibilities = Array.isArray(job.responsibilities)
+    ? job.responsibilities.filter(
+        (item): item is string => typeof item === "string",
+      )
+    : [];
+
   return {
     status: "DRAFT",
     title: job.title,
     description: job.description,
-    workArrangement: job.workArrangement ?? "",
+    workArrangement: normalizeDraftWorkArrangement(job.workArrangement),
     location: job.location ?? "",
-    jobType: job.jobType ?? "",
-    experienceLevel: job.experienceLevel ?? "",
-    responsibilities: [...(job.responsibilities ?? [])],
+    jobType: normalizeDraftJobType(job.jobType),
+    experienceLevel: normalizeDraftExperienceLevel(job.experienceLevel),
+    responsibilities,
     eligibilityNotes: job.eligibilityNotes ?? "",
     closesAt,
     skills,

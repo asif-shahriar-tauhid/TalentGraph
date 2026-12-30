@@ -61,19 +61,59 @@ describe("JobValidation", () => {
       );
     }
 
-    for (const validDate of ["2028-02-29", "2026-02-28T23:00:00-05:00"]) {
+    for (const validDate of [
+      "2028-02-29",
+      "2026-02-28T23:00:00-05:00",
+      "2026-12-29T23:59:59.999+06:00",
+      "2026-12-29T23:59:59.999-08:00",
+      "1970-01-01T00:00:00.000Z",
+      new Date(0),
+      null,
+      undefined,
+    ]) {
       assert.equal(
         JobValidation.createJobZodSchema.safeParse({
           ...validCreateBase,
           closesAt: validDate,
         }).success,
         true,
-        `expected createJobZodSchema to accept ${validDate}`,
+        `expected createJobZodSchema to accept ${String(validDate)}`,
       );
       assert.equal(
-        JobValidation.updateJobZodSchema.safeParse({ closesAt: validDate }).success,
+        JobValidation.updateJobZodSchema.safeParse(
+          validDate === undefined
+            ? { title: "Valid Update Title" }
+            : { closesAt: validDate },
+        ).success,
         true,
-        `expected updateJobZodSchema to accept ${validDate}`,
+        `expected updateJobZodSchema to accept ${String(validDate)}`,
+      );
+    }
+
+    for (const invalidDate of [
+      "",
+      "   ",
+      "2028-02-30",
+      "2026-13-01",
+      "2026-00-10",
+      "2026-04-31",
+      "not-a-date",
+      "2026-12-29T25:00:00Z",
+      "NaN",
+      new Date(Number.NaN),
+    ]) {
+      assert.equal(
+        JobValidation.createJobZodSchema.safeParse({
+          ...validCreateBase,
+          closesAt: invalidDate,
+        }).success,
+        false,
+        `expected createJobZodSchema to reject ${String(invalidDate)}`,
+      );
+      assert.equal(
+        JobValidation.updateJobZodSchema.safeParse({ closesAt: invalidDate }).success,
+        false,
+        `expected updateJobZodSchema to reject ${String(invalidDate)}`,
       );
     }
   });
@@ -124,25 +164,59 @@ describe("job.helpers JD parser", () => {
   });
 
   it("WS-03: maps raw experience level labels to canonical ExperienceLevel enum values", () => {
-    const cases: Array<[string | undefined, string]> = [
-      ["", "MID"],
+    const validEnumValues = new Set(["ENTRY", "MID", "SENIOR", "STAFF"]);
+    const cases: Array<[string | null | undefined, string]> = [
       [undefined, "MID"],
-      ["unknown", "MID"],
+      [null, "MID"],
+      ["", "MID"],
+      ["   ", "MID"],
       ["ENTRY", "ENTRY"],
+      ["entry level", "ENTRY"],
       ["Junior / Entry-Level", "ENTRY"],
+      ["0-2 years", "ENTRY"],
+      ["1 year", "ENTRY"],
+      ["1+ years", "ENTRY"],
+      ["2 years", "MID"],
+      ["2-4 years", "MID"],
+      ["3+ years", "MID"],
+      ["4 years", "MID"],
       ["Mid-Level", "MID"],
+      ["5 years", "SENIOR"],
+      ["5+ years", "SENIOR"],
+      ["6 years", "SENIOR"],
+      ["9+ years", "SENIOR"],
       ["Senior", "SENIOR"],
-      ["Staff / Principal", "STAFF"],
       ["  senior  ", "SENIOR"],
       ["sr", "SENIOR"],
       ["sr.", "SENIOR"],
+      ["Sr. Backend", "SENIOR"],
+      ["Lead", "SENIOR"],
+      ["10 years", "STAFF"],
+      ["10+ years", "STAFF"],
+      ["12+ years", "STAFF"],
+      ["15+ years", "STAFF"],
+      ["5-10+ years", "STAFF"],
+      ["C-level", "STAFF"],
+      ["VP / Staff / Principal", "STAFF"],
+      ["Staff / Principal", "STAFF"],
+      ["Principal", "STAFF"],
       ["jr", "ENTRY"],
       ["jr.", "ENTRY"],
-      ["Principal", "STAFF"],
+      ["Unknown", "MID"],
+      // Explicit precedence matrix: STAFF > SENIOR > MID > ENTRY
+      ["Senior Principal Architect", "STAFF"],
+      ["Junior Senior Engineer", "SENIOR"],
+      ["Entry Mid Developer", "MID"],
+      ["Junior 5+ years", "SENIOR"],
+      ["10+ years intern", "STAFF"],
+      ["0 years", "ENTRY"],
+      ["100 years", "STAFF"],
     ];
     for (const [input, expected] of cases) {
+      const actual = mapExperienceLevelToEnum(input);
+      assert.ok(validEnumValues.has(actual));
       assert.equal(
-        mapExperienceLevelToEnum(input),
+        actual,
         expected,
         `mapExperienceLevelToEnum(${JSON.stringify(input)})`,
       );
@@ -151,14 +225,37 @@ describe("job.helpers JD parser", () => {
     const staff = extractSkillsDeterministically("Staff Principal Engineer with TS", catalog);
     assert.equal(staff.experienceLevel, "Staff / Principal");
     assert.equal(staff.experienceLevelEnum, "STAFF");
+    assert.ok(validEnumValues.has(staff.experienceLevelEnum));
 
     const junior = extractSkillsDeterministically("Junior Developer using NodeJS", catalog);
     assert.equal(junior.experienceLevel, "Junior / Entry-Level");
     assert.equal(junior.experienceLevelEnum, "ENTRY");
+    assert.ok(validEnumValues.has(junior.experienceLevelEnum));
 
     const mid = extractSkillsDeterministically("Backend Developer working with TS", catalog);
     assert.equal(mid.experienceLevel, "Mid-Level");
     assert.equal(mid.experienceLevelEnum, "MID");
+    assert.ok(validEnumValues.has(mid.experienceLevelEnum));
+  });
+
+  it("WS-03 Stress: mapExperienceLevelToEnum is ReDoS-safe on adversarial inputs", () => {
+    const validEnumValues = new Set(["ENTRY", "MID", "SENIOR", "STAFF"]);
+    const adversarial = [
+      "1".repeat(50_000) + " years",
+      "a".repeat(50_000) + "+",
+      "0-".repeat(25_000) + "x",
+      " ".repeat(100_000),
+    ];
+    for (const input of adversarial) {
+      const start = performance.now();
+      const result = mapExperienceLevelToEnum(input);
+      const elapsedMs = performance.now() - start;
+      assert.ok(validEnumValues.has(result));
+      assert.ok(
+        elapsedMs < 50,
+        `ReDoS guard failed (${elapsedMs.toFixed(1)}ms) for length=${input.length}`,
+      );
+    }
   });
 });
 
@@ -227,9 +324,14 @@ describe("JobService verification gate & lifecycle", () => {
 
     (prisma as any).$transaction = async (fn: (tx: any) => Promise<unknown>) =>
       fn({
-        $queryRaw: async () => [{ id: "job-1", status: "DRAFT", assessmentId: null }],
+        $queryRaw: async () => [{ id: "job-1", status: "DRAFT", assessmentId: null, closesAt: null }],
         jobSkillRequirement: { count: async () => 0 },
         application: { count: async () => 0 },
+        subscription: {
+          updateMany: async () => ({ count: 0 }),
+          findMany: async () => [],
+        },
+        company: { update: async ({ data }: any) => data },
       });
 
     await assert.rejects(
@@ -542,5 +644,50 @@ describe("parseJDWithGemini strict backup key fallback", () => {
     const result = await parseJDWithGemini("Senior TypeScript engineer", catalog);
     assert.equal(result, null);
     assert.deepEqual(usedKeys, ["primary-jd-key", "backup-jd-key"]);
+  });
+
+  it("WS-03: maps all Gemini experienceLevel outputs strictly to ExperienceLevel enum", async () => {
+    config.gemini_api_key = "primary-jd-key";
+    config.gemini_api_key_fallback = "";
+    config.gemini_model = "gemini-4-hydrogen";
+
+    const validEnumValues = new Set(["ENTRY", "MID", "SENIOR", "STAFF"]);
+    const cases: Array<[string, string]> = [
+      ["0-2 years", "ENTRY"],
+      ["Unknown", "MID"],
+      ["5+ years", "SENIOR"],
+      ["10+ years", "STAFF"],
+      ["C-level", "STAFF"],
+    ];
+
+    for (const [experienceLevel, expectedEnum] of cases) {
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        experienceLevel,
+                        skills: [
+                          { name: "TypeScript", weight: 100, minThreshold: 60, isPreferred: false },
+                        ],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        )) as typeof fetch;
+
+      const result = await parseJDWithGemini("TypeScript engineer", catalog);
+      assert.equal(result?.source, "gemini");
+      assert.ok(result && validEnumValues.has(result.experienceLevelEnum));
+      assert.equal(result?.experienceLevelEnum, expectedEnum, `raw=${experienceLevel}`);
+    }
   });
 });

@@ -55,8 +55,8 @@ const dangerButtonClass =
 const inputClass =
   "min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-[#090D16] placeholder:text-slate-500 focus-visible:border-[#F97316] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]/30 dark:border-white/[0.1] dark:bg-[#0B0C0E] dark:text-white dark:placeholder:text-zinc-500";
 
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
+export function formatDate(value: string | null | undefined): string {
+  if (!value || !value.trim()) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(undefined, {
@@ -382,7 +382,7 @@ export default function JobArchiveView() {
                               aria-hidden="true"
                               className="size-3.5 shrink-0"
                             />
-                            Archived {formatDate(job.updatedAt)}
+                            Updated {formatDate(job.updatedAt)}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>Created {formatDate(job.createdAt)}</span>
@@ -434,10 +434,10 @@ export default function JobArchiveView() {
                           {job.requirements.slice(0, 6).map((req) => (
                             <span
                               key={req.id}
-                              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#090D16] dark:border-white/[0.1] dark:bg-[#121417] dark:text-zinc-200"
+                              className="inline-flex max-w-full items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#090D16] dark:border-white/[0.1] dark:bg-[#121417] dark:text-zinc-200"
                             >
-                              {req.skill.name}
-                              <span className="text-slate-500 dark:text-zinc-400">
+                              <span className="truncate">{req.skill.name}</span>
+                              <span className="shrink-0 text-slate-500 dark:text-zinc-400">
                                 {req.weight}%
                               </span>
                             </span>
@@ -627,6 +627,8 @@ function ArchivedJobDetailModal({
   const titleId = useId();
   const metadataParts = getJobMetadataParts(job);
   const questionCount = getAssessmentQuestionCount(job);
+  const appCount = job._count?.applications ?? 0;
+  const requirements = job.requirements ?? [];
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -682,15 +684,14 @@ function ArchivedJobDetailModal({
               ARCHIVED
             </span>
             <span className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 font-mono dark:border-white/[0.08] dark:bg-[#0B0C0E]">
-              Archived {formatDate(job.updatedAt)}
+              Last updated {formatDate(job.updatedAt)}
             </span>
             <span className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 font-mono dark:border-white/[0.08] dark:bg-[#0B0C0E]">
-              {job._count.applications}{" "}
-              {job._count.applications === 1 ? "application" : "applications"}
+              {appCount} {appCount === 1 ? "application" : "applications"}
             </span>
-            {job.closesAt && (
+            {job.closesAt?.trim() && (
               <span className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2 py-0.5 font-mono dark:border-white/[0.08] dark:bg-[#0B0C0E]">
-                Closed {formatDate(job.closesAt)}
+                Deadline {formatDate(job.closesAt)}
               </span>
             )}
           </div>
@@ -736,28 +737,28 @@ function ArchivedJobDetailModal({
 
           <div className={`${subSurfaceClass} space-y-2 p-3.5`}>
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-              Skill Requirements ({job.requirements.length})
+              Skill Requirements ({requirements.length})
             </h3>
-            {job.requirements.length === 0 ? (
+            {requirements.length === 0 ? (
               <p className="text-amber-800 dark:text-amber-300">
                 No skill requirements configured for this archived role.
               </p>
             ) : (
               <div className="space-y-1.5">
-                {job.requirements.map((req) => (
+                {requirements.map((req) => (
                   <div
                     key={req.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#121417]"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[#090D16] dark:text-white">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="break-words font-semibold text-[#090D16] dark:text-white">
                         {req.skill.name}
                       </span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-white/10 dark:text-zinc-300">
+                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-white/10 dark:text-zinc-300">
                         {req.isPreferred ? "Preferred" : "Required"}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                    <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
                       Weight: {req.weight}% · Min: {req.minThreshold}
                     </span>
                   </div>
@@ -891,7 +892,7 @@ function PermanentDeleteConfirmModal({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
               This action is <strong>irreversible</strong>. Deleting{" "}
-              <strong className="text-[#090D16] dark:text-white">
+              <strong className="break-words text-[#090D16] dark:text-white">
                 &ldquo;{job.title}&rdquo;
               </strong>{" "}
               permanently removes the job record and its skill requirements from

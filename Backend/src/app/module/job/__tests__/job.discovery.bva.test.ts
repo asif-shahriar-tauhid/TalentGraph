@@ -100,10 +100,14 @@ describe("Job discovery helpers & BVA", () => {
 describe("JobService.getPublicJobs sortBy & timeRange BVA", () => {
   const origJobFindMany = prisma.job.findMany;
   const origJobCount = prisma.job.count;
+  const origRecruiterFind = prisma.recruiterProfile.findUnique;
+  const origAttemptFindMany = prisma.assessmentAttempt.findMany;
 
   afterEach(() => {
     (prisma.job as any).findMany = origJobFindMany;
     (prisma.job as any).count = origJobCount;
+    (prisma.recruiterProfile as any).findUnique = origRecruiterFind;
+    (prisma.assessmentAttempt as any).findMany = origAttemptFindMany;
   });
 
   it("BVA: enforces exact createdAt >= cutoff boundary (cutoff-1ms excluded, cutoff & cutoff+1ms & now included)", async () => {
@@ -278,5 +282,200 @@ describe("JobService.getPublicJobs sortBy & timeRange BVA", () => {
       JobService.getPublicJobs({ searchTerm: "s".repeat(101) }, { clock }),
       (e: unknown) => e instanceof AppError && e.statusCode === 400,
     );
+  });
+
+  it("WS-03: getRecruiterJobs skill-name search parity, Unicode/special-char BVA, company scoping, and public exclusions", async () => {
+    const clock = new FakeClock("2026-12-29T09:00:00.000Z");
+    let capturedWhere: any;
+
+    (prisma.recruiterProfile as any).findUnique = async ({ where }: any) => ({
+      id: `rp-${where.userId}`,
+      companyId: where.userId === "u-a" ? "company-a" : "company-b",
+      company: { id: where.userId === "u-a" ? "company-a" : "company-b" },
+    });
+    (prisma.job as any).findMany = async ({ where }: any) => {
+      capturedWhere = where;
+      return [];
+    };
+    (prisma.job as any).count = async () => 0;
+    (prisma.assessmentAttempt as any).findMany = async () => [];
+
+    // 1. ARCHIVED + skill-name search parity
+    await JobService.getRecruiterJobs("u-a", { status: "ARCHIVED", searchTerm: "PostgreSQL" });
+    assert.ok(capturedWhere.AND.some((c: any) => c.companyId === "company-a"));
+    assert.ok(capturedWhere.AND.some((c: any) => c.status === "ARCHIVED"));
+    const recOr = capturedWhere.AND.find((c: any) => Array.isArray(c?.OR));
+    assert.deepEqual(recOr?.OR, [
+      { title: { contains: "PostgreSQL", mode: "insensitive" } },
+      { description: { contains: "PostgreSQL", mode: "insensitive" } },
+      {
+        requirements: {
+          some: {
+            skill: {
+              name: { contains: "PostgreSQL", mode: "insensitive" },
+            },
+          },
+        },
+      },
+    ]);
+
+    // 2. Omitted OR clause for undefined, "", "   "
+    for (const blank of [undefined, "", "   "]) {
+      await JobService.getRecruiterJobs("u-a", { searchTerm: blank });
+      assert.equal(
+        capturedWhere.AND.find((c: any) => Array.isArray(c?.OR)),
+        undefined,
+      );
+    }
+
+    // 3. Special chars & Unicode code-point counting (parity across recruiter & public search)
+    for (const term of ["a", "C++", "Node.js", "SQL%", "100% remote", "\\", "বাঙালি", "日本語", "🚀".repeat(100)]) {
+      await JobService.getRecruiterJobs("u-a", { searchTerm: term });
+      const orClause = capturedWhere.AND.find((c: any) => Array.isArray(c?.OR));
+      assert.equal(
+        orClause?.OR?.[2]?.requirements?.some?.skill?.name?.contains,
+        term,
+        `expected exact recruiter searchTerm=${term}`,
+      );
+      assert.equal(
+        orClause?.OR?.[2]?.requirements?.some?.skill?.name?.mode,
+        "insensitive",
+        `expected insensitive recruiter mode for searchTerm=${term}`,
+      );
+
+      await JobService.getPublicJobs({ searchTerm: term }, { clock });
+      const pubOrClause = capturedWhere.AND.find(
+        (c: any) => Array.isArray(c?.OR) && c.OR.some((clause: any) => clause?.title),
+      );
+      assert.equal(
+        pubOrClause?.OR?.[3]?.requirements?.some?.skill?.name?.contains,
+        term,
+        `expected exact public searchTerm=${term}`,
+      );
+      assert.equal(
+        pubOrClause?.OR?.[3]?.requirements?.some?.skill?.name?.mode,
+        "insensitive",
+        `expected insensitive public mode for searchTerm=${term}`,
+      );
+    }
+    for (const tooLong of ["s".repeat(101), "🚀".repeat(101)]) {
+      await assert.rejects(
+        JobService.getRecruiterJobs("u-a", { searchTerm: tooLong }),
+        (e: unknown) => e instanceof AppError && e.statusCode === 400,
+      );
+      await assert.rejects(
+        JobService.getPublicJobs({ searchTerm: tooLong }, { clock }),
+        (e: unknown) => e instanceof AppError && e.statusCode === 400,
+      );
+    }
+
+    // 4. Public search keeps ACTIVE + VERIFIED + closesAt > now guards even when skill matches
+    (prisma.job as any).findMany = async ({ where }: any) => {
+      capturedWhere = where;
+      return [
+        { id: "open-match", status: "ACTIVE", closesAt: new Date("2026-12-30T00:00:00.000Z") },
+        { id: "draft-match", status: "DRAFT", closesAt: null },
+        { id: "pending-match", status: "PENDING_VERIFICATION", closesAt: null },
+        { id: "closed-match", status: "CLOSED", closesAt: null },
+        { id: "archived-match", status: "ARCHIVED", closesAt: null },
+        { id: "expired-match", status: "ACTIVE", closesAt: new Date("2026-12-29T09:00:00.000Z") },
+      ];
+    };
+    (prisma.job as any).count = async () => 1;
+    const pub = await JobService.getPublicJobs({ searchTerm: "PostgreSQL" }, { clock });
+    assert.ok(capturedWhere.AND.some((c: any) => c.status === "ACTIVE"));
+    assert.ok(capturedWhere.AND.some((c: any) => c.company?.verificationStatus === "VERIFIED"));
+    assert.deepEqual(pub.jobs.map((j) => j.id), ["open-match"]);
+  });
+
+  it("WS-03 Stress: 50 concurrent getRecruiterJobs/getPublicJobs calls stay isolated with accurate meta.totalPages", async () => {
+    const clock = new FakeClock("2026-12-29T09:00:00.000Z");
+    const dataset = Array.from({ length: 24 }, (_, i) => ({
+      id: `job-${i}`,
+      companyId: i % 2 === 0 ? "company-a" : "company-b",
+      status: i % 4 === 0 ? "ARCHIVED" : "ACTIVE",
+      title: `Role ${i}`,
+      description: `Description ${i}`,
+      closesAt: null,
+      createdAt: new Date(Date.UTC(2026, 11, 29, 8, 0, i)),
+      company: { verificationStatus: "VERIFIED" },
+      requirements: [{ skill: { name: i % 3 === 0 ? "PostgreSQL" : "TypeScript" } }],
+    }));
+
+    (prisma.recruiterProfile as any).findUnique = async ({ where }: any) => ({
+      id: `rp-${where.userId}`,
+      companyId: where.userId === "u-a" ? "company-a" : "company-b",
+      company: { id: where.userId === "u-a" ? "company-a" : "company-b" },
+    });
+    (prisma.assessmentAttempt as any).findMany = async () => [];
+
+    const filterRows = (where: any) =>
+      dataset.filter((row) =>
+        (where.AND as any[]).every((cond) => {
+          if (cond.companyId) return row.companyId === cond.companyId;
+          if (cond.status) return row.status === cond.status;
+          if (cond.company?.verificationStatus) {
+            return row.company.verificationStatus === cond.company.verificationStatus;
+          }
+          if (Array.isArray(cond.OR)) {
+            return cond.OR.some((clause: any) => {
+              if (clause.closesAt === null) return row.closesAt === null;
+              const needle: string | undefined =
+                clause.title?.contains ?? clause.requirements?.some?.skill?.name?.contains;
+              if (!needle) return false;
+              const lower = needle.toLowerCase();
+              return (
+                row.title.toLowerCase().includes(lower) ||
+                row.requirements.some((r) => r.skill.name.toLowerCase().includes(lower))
+              );
+            });
+          }
+          return true;
+        }),
+      );
+
+    (prisma.job as any).findMany = async ({ where, skip, take }: any) =>
+      filterRows(where).slice(skip, skip + take);
+    (prisma.job as any).count = async ({ where }: any) => filterRows(where).length;
+
+    const results = await Promise.all(
+      Array.from({ length: 50 }, (_, i) => {
+        const page = (i % 10) + 1;
+        const searchTerm = i % 2 === 0 ? "PostgreSQL" : "TypeScript";
+        if (i < 25) {
+          const userId = i % 2 === 0 ? "u-a" : "u-b";
+          const expectedCompany = userId === "u-a" ? "company-a" : "company-b";
+          return JobService.getRecruiterJobs(userId, {
+            status: "ARCHIVED",
+            searchTerm,
+            page,
+            limit: 2,
+          }).then((res) => ({ kind: "recruiter" as const, expectedCompany, res }));
+        }
+        return JobService.getPublicJobs({ searchTerm, page, limit: 3 }, { clock }).then((res) => ({
+          kind: "public" as const,
+          expectedCompany: null,
+          res,
+        }));
+      }),
+    );
+
+    assert.equal(results.length, 50);
+    for (const item of results) {
+      assert.equal(
+        item.res.meta.totalPages,
+        Math.ceil(item.res.meta.total / item.res.meta.limit),
+      );
+      if (item.kind === "recruiter") {
+        for (const job of item.res.jobs) {
+          assert.equal(job.companyId, item.expectedCompany);
+          assert.equal(job.status, "ARCHIVED");
+        }
+      } else {
+        for (const job of item.res.jobs) {
+          assert.equal(job.status, "ACTIVE");
+        }
+      }
+    }
   });
 });

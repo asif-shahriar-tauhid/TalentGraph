@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { gooeyToast } from "@/components/ui/goey-toaster";
 import {
   useCreateJob,
@@ -39,11 +39,13 @@ import {
   clearJobWizardDraft,
   EMPTY_JOB_WIZARD_DRAFT,
   formatLocalDateInputValue,
+  isClosingDateExpired,
   loadJobWizardDraft,
   normalizeSkillWeightsProportionally,
   sanitizeSkillWeightInput,
   saveJobWizardDraft,
   serializeClosingDateEndOfDay,
+  validateClosingDateForStatus,
   type JobWizardDraft,
 } from "./jobWizardDraft";
 
@@ -73,6 +75,7 @@ export default function JobWizardView() {
     isQuota: boolean;
     message: string;
   } | null>(null);
+  const submitLockRef = useRef(false);
   const [activeStep, setActiveStep] = useState(1);
   const [draft, setDraft] = useState<JobWizardDraft>(
     () => loadJobWizardDraft() ?? EMPTY_JOB_WIZARD_DRAFT,
@@ -88,6 +91,12 @@ export default function JobWizardView() {
   const company = companyRes?.data ?? user?.recruiterProfile?.company;
   const isCompanyVerified = company?.verificationStatus === "VERIFIED";
   const minClosingDate = formatLocalDateInputValue();
+  const serializedDraftClosesAt = serializeClosingDateEndOfDay(draft.closesAt);
+  const isDraftClosingDateInvalid =
+    draft.closesAt.trim() !== "" && serializedDraftClosesAt === null;
+  const isDraftClosingDateExpired = isClosingDateExpired(
+    serializedDraftClosesAt,
+  );
   const quotaState = getCompanyQuotaState(entitlementsRes?.data);
   const getLiveWeight = (skill: { skillId: string; weight: number }): number => {
     const raw = weightInputs[skill.skillId];
@@ -181,6 +190,7 @@ export default function JobWizardView() {
   };
 
   const handleCreate = (targetStatus: "DRAFT" | "ACTIVE") => {
+    if (isCreatingJob || submitLockRef.current) return;
     setSubmitError(null);
     const currentDraft = commitAllWeightInputs();
     if (currentDraft.title.trim().length < 3) {
@@ -202,6 +212,19 @@ export default function JobWizardView() {
       return;
     }
 
+    const closingDateCheck = validateClosingDateForStatus(
+      currentDraft.closesAt,
+      targetStatus,
+    );
+    if (!closingDateCheck.ok) {
+      setSubmitError({ isQuota: false, message: closingDateCheck.message });
+      gooeyToast.error("Invalid Closing Date", {
+        description: closingDateCheck.message,
+      });
+      return;
+    }
+
+    submitLockRef.current = true;
     createJob(
       {
         title: currentDraft.title.trim(),
@@ -214,7 +237,7 @@ export default function JobWizardView() {
         experienceLevel: currentDraft.experienceLevel || null,
         responsibilities: currentDraft.responsibilities,
         eligibilityNotes: currentDraft.eligibilityNotes.trim() || null,
-        closesAt: serializeClosingDateEndOfDay(currentDraft.closesAt),
+        closesAt: closingDateCheck.serializedClosesAt,
         requirements: currentDraft.skills.map((s) => ({
           skillId: s.skillId,
           weight: s.weight,
@@ -224,10 +247,12 @@ export default function JobWizardView() {
       },
       {
         onSuccess: () => {
+          submitLockRef.current = false;
           clearJobWizardDraft();
           router.push("/recruiter/jobs");
         },
         onError: (error: unknown) => {
+          submitLockRef.current = false;
           const isQuota = isJobQuotaExceededError(error);
           setSubmitError({
             isQuota,
@@ -235,6 +260,9 @@ export default function JobWizardView() {
               ? formatJobQuotaErrorMessage(error)
               : getApiErrorMessage(error, "Failed to save job opening."),
           });
+        },
+        onSettled: () => {
+          submitLockRef.current = false;
         },
       },
     );
@@ -367,10 +395,14 @@ export default function JobWizardView() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="job-wizard-location"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Location
               </label>
               <input
+                id="job-wizard-location"
                 className={inputClass}
                 value={draft.location}
                 onChange={(e) => updateDraft({ location: e.target.value })}
@@ -378,10 +410,14 @@ export default function JobWizardView() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="job-wizard-work-arrangement"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Work Arrangement
               </label>
               <select
+                id="job-wizard-work-arrangement"
                 className={inputClass}
                 value={draft.workArrangement}
                 onChange={(e) =>
@@ -390,22 +426,28 @@ export default function JobWizardView() {
                   })
                 }
               >
+                <option value="">Unspecified</option>
                 <option value="REMOTE">Remote</option>
                 <option value="HYBRID">Hybrid</option>
                 <option value="ONSITE">Onsite</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold">
+              <label
+                htmlFor="job-wizard-job-type"
+                className="mb-1 block text-xs font-semibold"
+              >
                 Job Type
               </label>
               <select
+                id="job-wizard-job-type"
                 className={inputClass}
                 value={draft.jobType}
                 onChange={(e) =>
                   updateDraft({ jobType: e.target.value as JobType | "" })
                 }
               >
+                <option value="">Unspecified</option>
                 <option value="FULL_TIME">Full-time</option>
                 <option value="CONTRACT">Contract</option>
                 <option value="PART_TIME">Part-time</option>
@@ -429,6 +471,7 @@ export default function JobWizardView() {
                   })
                 }
               >
+                <option value="">Unspecified</option>
                 <option value="ENTRY">Entry</option>
                 <option value="MID">Mid</option>
                 <option value="SENIOR">Senior</option>
@@ -450,6 +493,16 @@ export default function JobWizardView() {
                 value={draft.closesAt}
                 onChange={(e) => updateDraft({ closesAt: e.target.value })}
               />
+              {isDraftClosingDateInvalid ? (
+                <p className="mt-1 text-[11px] font-medium text-red-700 dark:text-red-300">
+                  Please enter a valid closing date (YYYY-MM-DD).
+                </p>
+              ) : isDraftClosingDateExpired ? (
+                <p className="mt-1 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                  This closing date has passed. You can save as a draft, but
+                  publishing as active requires today or a future date.
+                </p>
+              ) : null}
             </div>
           </div>
 
